@@ -2623,8 +2623,12 @@ function closeJournal() {
   journalOpen = false;
   journalOverlay.hidden = true;
   if (journalKind === "lumen-transmission") {
-    unlockCampaignMilestone("story-last-transmission");
-    statusLabel.textContent = "ZÁZNAM PREHRANÝ / SIGNÁL POZNÁ DVOCH OPERÁTOROV";
+    if (coopConnected && coopWorldState) {
+      if (!commitSharedWorldChange("pickup_collected", "lumen-transmission")) statusLabel.textContent = "ZÁZNAM SA NEPODARILO ZDIEĽAŤ. SKÚS ZNOVA.";
+    } else {
+      unlockCampaignMilestone("story-last-transmission");
+      statusLabel.textContent = "ZÁZNAM PREHRANÝ / SIGNÁL POZNÁ DVOCH OPERÁTOROV";
+    }
     return;
   }
   if (journalKind === "bunker-record") {
@@ -3677,6 +3681,8 @@ function commitHostWorldCommand(command, actorSlot) {
   if (command?.kind === "area_unlocked" && command.targetId === "story-power-restored"
     && !sharedDoors["bunker-power"]) return false;
   if (command?.kind === "area_unlocked" && command.targetId === "story-last-transmission"
+    && !sharedPickups.includes("lumen-transmission")) return false;
+  if (command?.kind === "pickup_collected" && command.targetId === "lumen-transmission"
     && !sharedDoors["bunker-power"]) return false;
   if (command?.kind === "door_state_changed" && command.targetId === "bunker-lab-door"
     && command.value === true && !sharedPickups.includes("bunker-keycard")) return false;
@@ -3712,6 +3718,7 @@ function commitHostWorldCommand(command, actorSlot) {
       "cave-record": "story-cave-record",
       "bunker-record": "story-bunker-record",
       "lab-report": "story-lab-report",
+      "lumen-transmission": "story-last-transmission",
     };
     const milestone = milestoneByPickup[result.event.targetId];
     if (milestone) commitHostWorldCommand(coopWorldState.createCommand("area_unlocked", milestone), actorSlot);
