@@ -1,9 +1,9 @@
 # THE WOODS: UNKNOWN
 
 Lokálny first-person survival horror prototyp pre jedného hráča, určený primárne pre Android.
-Cieľová verzia má podporovať online kooperáciu dvoch hráčov. Základný sieťový
-protokol a transportná kostra sú pripravené, ale živé spojenie, lobby a synchronizácia
-herného stavu zatiaľ nie sú implementované.
+Cieľová verzia má podporovať online kooperáciu dvoch hráčov. Základný sieťový protokol a transportná kostra aj samostatné lobby API pre pozvánky
+sú pripravené. Lobby UI, živé P2P spojenie a synchronizácia herného stavu ešte nie sú
+pripojené do herného runtime.
 
 ## Vývojový plán
 
@@ -48,6 +48,7 @@ Schválený plán ďalšej výstavby obsahuje 40 blokov (21–60), vrátane onli
 - [x] Blok 35 — vnímanie entity: zrak, baterka, zvukové podnety a pamäť pozície (implementované; čaká na runtime test)
 - [x] Blok 36 — útoky entity: varovanie, únik, presný zásah a zotavenie (implementované; čaká na runtime test)
 - [x] Blok 37 — sieťový základ: verzovaný protokol, handshake, heartbeat a PeerJS adaptér (kostra implementovaná; čaká na živý test dvoch zariadení)
+- [x] Blok 38 — lobby API: jednorazové pozvánky, expirácia, ochrana pred opakovaným použitím a rate limit (backend kostra otestovaná; čaká na nasadenie a UI)
 
 ## Spustenie prototypu
 
@@ -75,6 +76,7 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - Three.js 0.182.0 — 3D scéna a WebGL renderer
 - ES Modules a natívna import map
 - PeerJS — pripravený adaptér src/network-peerjs.js; PeerJS runtime zatiaľ nie je pripojený do aplikácie
+- Node.js 20+ — samostatná lobby invitation API služba v server/ (bez externých runtime závislostí)
 
 ## Poznámky k vývoju
 
@@ -481,3 +483,14 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - PeerJS ID slúži iba na smerovanie spojenia; samo osebe nepreukazuje identitu hráča. DTLS chráni WebRTC dátový kanál pri prenose, ale nenahrádza autentifikáciu, autoritu relácie ani serverové overovanie herných akcií.
 - Zatiaľ sa nevytvára PeerJS spojenie pri štarte hry. Lobby, pozývací kód, pripojenie druhého hráča a synchronizácia hry patria do ďalších blokov.
 - Živý NAT/TURN test, Android ↔ Android test a test pri prepnutí Wi-Fi/mobilných dát neboli vykonané.
+
+
+## Blok 38 — lobby a pozývací kód
+
+- Samostatná Node.js služba v server/ vytvára, uplatňuje a ruší pozvánky. Spustenie a API sú zdokumentované v [server/README.md](./server/README.md).
+- Pozývací kód má 12 znakov z 32-znakovej abecedy (60 bitov), zobrazuje sa v tvare 6–6 a predvolene platí 10 minút. Možný rozsah platnosti je 1 až 60 minút.
+- Kód sa v úložisku neukladá v čitateľnej podobe. Zakladateľ dostane samostatný 256-bitový token na zrušenie pozvánky; server uchováva iba jeho SHA-256 odtlačok.
+- Uplatnenie pozvánky obsadí jediný slot hosťa; opakované použitie vráti chybu session_full. Súčasťou API je aj obmedzenie požiadaviek podľa IP a obmedzenie veľkosti JSON tela.
+- Klientsky modul src/lobby-api.js komunikuje so serverom bez ukladania citlivých údajov do URL alebo localStorage.
+- Aktuálne úložisko pozvánok a rate limit sú v pamäti jedného procesu. Reštart servera zruší aktívne pozvánky; viac inštancií zatiaľ nezdieľa stav. Pred verejným nasadením treba atomické zdieľané úložisko a zdieľaný rate limiter.
+- UI lobby, PeerJS pripojenie a synchronizácia hry nie sú v tomto bloku integrované; nadväzujú v bloku 39.
