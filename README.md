@@ -13,7 +13,8 @@ bude doplnené cez PeerJS v ďalšej etape.
 - [x] Blok 5 — procedurálne zvuky lesa a ovládanie hlasitosti (implementované, čaká na runtime test)
 - [x] Blok 6 — kroky, šprint, skok, dopad a šuchot porastu (implementované, čaká na runtime test)
 - [x] Blok 7 — baterka s kužeľom svetla, dosvitom a dotykovým prepínačom (implementované, čaká na runtime test)
-- [ ] Bloky 8–20 — podľa vývojového plánu
+- [x] Blok 8 — spotreba batérie, HUD, slabnutie a automatické vypnutie (implementované, čaká na runtime test)
+- [ ] Bloky 9–20 — podľa vývojového plánu
 
 ## Spustenie prototypu
 
@@ -127,3 +128,14 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - Kužeľ má obmedzený dosvit a mäkký okraj; baterka nevytvára ďalšie dynamické tiene, aby sa zbytočne nezaťažoval mobil.
 - Baterka je v prototype zatiaľ predvolene zapnutá. Batéria, blikanie pri nízkom stave a nabíjanie prídu v ďalšej etape.
 - Vizuálny a výkonový test na fyzickom Androide ešte čaká.
+
+
+## Blok 8 — batéria baterky
+
+- Batéria začína na 100 % a pri zapnutej baterke sa vybíja iba počas aktívnej hry.
+- Plné nabitie vydrží približne 15 minút nepretržitého svietenia; pri vypnutej baterke sa energia šetrí.
+- HUD zobrazuje percentá aj stavový pásik; pri nízkej energii sa mení jeho farba.
+- Pod 20 % začne kužeľ svetla nepravidelne slabnúť; pri 0 % sa baterka automaticky vypne a tlačidlo sa zablokuje.
+- Funkcia `addFlashlightCharge(amount)` je pripravená pre budúce predmety na doplnenie energie.
+- Pauza a skrytá karta energiu nespotrebúvajú.
+- Vyváženie výdrže a blikania treba ešte otestovať priamo v Android prehliadači.
