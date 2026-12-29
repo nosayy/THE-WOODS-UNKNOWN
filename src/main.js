@@ -25,6 +25,7 @@ import { moveEntityTowardTarget } from "./entity-movement.js";
 import { updateEntityAnimation, updateEntityVisibility } from "./entity-presentation.js";
 import { createGridNavigator } from "./entity-navigation.js";
 import { getEntitySearchTarget } from "./entity-search.js";
+import { getEntityStimulusResponse } from "./entity-response.js";
 import { createEntityPerception } from "./entity-perception.js";
 import { createEntityAttack } from "./entity-attack.js";
 import { createRemotePlayerBuffer } from "./remote-player-buffer.js";
@@ -2563,13 +2564,14 @@ function updateEntity(delta, elapsed) {
     return;
   }
 
-  const noiseLevel = perception.heardNoise ? 1 : 0;
-  entityAwareness += (noiseLevel - entityAwareness) * Math.min(1, delta * 2.8);
+  const stimulusResponse = getEntityStimulusResponse(perception);
+  entityAwareness += (stimulusResponse.awareness - entityAwareness) * Math.min(1, delta * stimulusResponse.responseRate);
   const radioOutcome = getRadioChoiceOutcome(getCampaignUnlockedAreas());
   const choicePressure = getRadioChoiceEntityPressure(radioOutcome);
   const approachSpeed = watched
     ? 0.18
-    : (0.82 + entityAwareness * 1.05) * choicePressure * directorPresentation.speedMultiplier;
+    : (0.82 + entityAwareness * 1.05) * choicePressure
+      * directorPresentation.speedMultiplier * stimulusResponse.approachMultiplier;
   const aiState = entityAI.getSnapshot().state;
   const stateSpeedMultiplier = aiState === "listening" ? 0.72 : aiState === "investigating" ? 0.9 : 1;
 
