@@ -228,7 +228,7 @@ export function createNetworkSession({
       openedAt = now();
       lastReceivedAt = openedAt;
       lastHeartbeatAckAt = openedAt;
-      send("hello", { role, displayName: String(displayName).slice(0, 24) });
+      send("hello", { role, displayName: String(displayName).slice(0, 24), playerSlot: role === "host" ? "player-1" : "player-2" });
       startMonitor();
     }
     return api;
