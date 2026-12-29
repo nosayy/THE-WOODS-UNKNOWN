@@ -1,12 +1,15 @@
 import * as THREE from "three";
+import { PointerLockControls } from "three/addons/controls/PointerLockControls.js";
 
 const gameRoot = document.querySelector("#game");
 const statusLabel = document.querySelector("#scene-status");
 const intro = document.querySelector("#intro");
 const enterButton = document.querySelector("#enter-button");
+const pauseMenu = document.querySelector("#pause-menu");
+const resumeButton = document.querySelector("#resume-button");
 const errorMessage = document.querySelector("#error-message");
 
-if (!gameRoot || !statusLabel || !intro || !enterButton) {
+if (!gameRoot || !statusLabel || !intro || !enterButton || !pauseMenu || !resumeButton) {
   throw new Error("THE WOODS: UNKNOWN — chýba povinný HTML element.");
 }
 
@@ -47,7 +50,25 @@ const camera = new THREE.PerspectiveCamera(
 camera.position.set(0, 1.68, 11);
 camera.lookAt(0, 1.5, -18);
 
+// Three.js addon: pointer lock is requested only after a deliberate user click.
+const controls = new PointerLockControls(camera, renderer.domElement);
+controls.pointerSpeed = 0.72;
+controls.minPolarAngle = 0.28;
+controls.maxPolarAngle = Math.PI - 0.28;
+
 const clock = new THREE.Clock();
+const PLAYER_EYE_HEIGHT = 1.68;
+const PLAYER_RADIUS = 0.38;
+const WORLD_LIMIT = 78;
+const colliders = [];
+const pressedKeys = new Set();
+const worldUp = new THREE.Vector3(0, 1, 0);
+const forwardDirection = new THREE.Vector3();
+const rightDirection = new THREE.Vector3();
+const movementDirection = new THREE.Vector3();
+let verticalVelocity = 0;
+let isGrounded = true;
+let sceneStarted = false;
 
 const materials = {
   ground: new THREE.MeshStandardMaterial({ color: 0x182019, roughness: 1 }),
@@ -125,6 +146,12 @@ function createPine(x, z, scale, colorIndex) {
   tree.position.set(x, 0, z);
   tree.scale.setScalar(scale);
   tree.rotation.y = random() * Math.PI * 2;
+  colliders.push({
+    type: "circle",
+    x,
+    z,
+    radius: 0.42 * scale + PLAYER_RADIUS,
+  });
 
   const trunk = new THREE.Mesh(trunkGeometry, materials.trunk);
   trunk.position.y = 1.3;
@@ -165,6 +192,12 @@ for (let index = 0; index < 28; index += 1) {
   rock.castShadow = true;
   rock.receiveShadow = true;
   scene.add(rock);
+  colliders.push({
+    type: "circle",
+    x: rock.position.x,
+    z: rock.position.z,
+    radius: Math.max(rock.scale.x, rock.scale.z) * 0.72 + PLAYER_RADIUS,
+  });
 }
 
 // A small abandoned cabin gives the player a distant point of interest.
@@ -232,6 +265,13 @@ for (const x of [-1.65, 1.65]) {
 
 cabin.position.set(0, 0, -37);
 scene.add(cabin);
+colliders.push({
+  type: "box",
+  minX: -2.95 - PLAYER_RADIUS,
+  maxX: 2.95 + PLAYER_RADIUS,
+  minZ: -39.8 - PLAYER_RADIUS,
+  maxZ: -34.2 + PLAYER_RADIUS,
+});
 
 const cabinLight = new THREE.PointLight(0xd58d4e, 5, 13, 2);
 cabinLight.position.set(0, 2.1, -34.2);
@@ -263,12 +303,118 @@ const stars = new THREE.Points(
 );
 scene.add(stars);
 
-let sceneStarted = false;
+function isBlocked(x, z) {
+  if (Math.abs(x) > WORLD_LIMIT || Math.abs(z) > WORLD_LIMIT) {
+    return true;
+  }
+
+  return colliders.some((collider) => {
+    if (collider.type === "circle") {
+      const dx = x - collider.x;
+      const dz = z - collider.z;
+      return dx * dx + dz * dz < collider.radius * collider.radius;
+    }
+
+    return (
+      x > collider.minX &&
+      x < collider.maxX &&
+      z > collider.minZ &&
+      z < collider.maxZ
+    );
+  });
+}
+
+function updateMovement(delta) {
+  if (!controls.isLocked) return;
+
+  const forward = Number(pressedKeys.has("KeyW")) - Number(pressedKeys.has("KeyS"));
+  const sideways = Number(pressedKeys.has("KeyD")) - Number(pressedKeys.has("KeyA"));
+
+  movementDirection.set(0, 0, 0);
+
+  if (forward !== 0 || sideways !== 0) {
+    controls.getDirection(forwardDirection);
+    forwardDirection.y = 0;
+    forwardDirection.normalize();
+
+    rightDirection.crossVectors(forwardDirection, worldUp).normalize();
+
+    movementDirection
+      .addScaledVector(forwardDirection, forward)
+      .addScaledVector(rightDirection, sideways)
+      .normalize();
+
+    const isSprinting = pressedKeys.has("ShiftLeft") || pressedKeys.has("ShiftRight");
+    const speed = isSprinting ? 6.1 : 3.65;
+    const distance = speed * delta;
+
+    const nextX = camera.position.x + movementDirection.x * distance;
+    if (!isBlocked(nextX, camera.position.z)) {
+      camera.position.x = nextX;
+    }
+
+    const nextZ = camera.position.z + movementDirection.z * distance;
+    if (!isBlocked(camera.position.x, nextZ)) {
+      camera.position.z = nextZ;
+    }
+  }
+
+  if (pressedKeys.has("Space") && isGrounded) {
+    verticalVelocity = 5.1;
+    isGrounded = false;
+  }
+
+  if (!isGrounded) {
+    verticalVelocity -= 14 * delta;
+    camera.position.y += verticalVelocity * delta;
+
+    if (camera.position.y <= PLAYER_EYE_HEIGHT) {
+      camera.position.y = PLAYER_EYE_HEIGHT;
+      verticalVelocity = 0;
+      isGrounded = true;
+    }
+  }
+}
+
+function onKeyDown(event) {
+  if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.code)) {
+    event.preventDefault();
+  }
+  pressedKeys.add(event.code);
+}
+
+function onKeyUp(event) {
+  pressedKeys.delete(event.code);
+}
+
+window.addEventListener("keydown", onKeyDown);
+window.addEventListener("keyup", onKeyUp);
+window.addEventListener("blur", () => pressedKeys.clear());
+
+controls.addEventListener("lock", () => {
+  intro.classList.add("is-hidden");
+  pauseMenu.hidden = true;
+  document.body.classList.add("is-playing");
+  statusLabel.textContent = "V LESE / PRESKÚMAVANIE";
+});
+
+controls.addEventListener("unlock", () => {
+  document.body.classList.remove("is-playing");
+  pressedKeys.clear();
+
+  if (sceneStarted) {
+    pauseMenu.hidden = false;
+    statusLabel.textContent = "PAUZA / LES ČAKÁ";
+  }
+});
 
 enterButton.addEventListener("click", () => {
   sceneStarted = true;
-  intro.classList.add("is-hidden");
-  statusLabel.textContent = "PROTOTYP / SCÉNA PRIPRAVENÁ";
+  controls.lock();
+});
+
+resumeButton.addEventListener("click", () => {
+  controls.lock();
 });
 
 function onResize() {
@@ -285,7 +431,9 @@ function onResize() {
 window.addEventListener("resize", onResize);
 
 renderer.setAnimationLoop(() => {
-  const elapsed = clock.getElapsedTime();
+  const delta = Math.min(clock.getDelta(), 0.05);
+  const elapsed = clock.elapsedTime;
+  updateMovement(delta);
 
   // Subtle environmental motion makes the static first block feel alive.
   stars.rotation.y = Math.sin(elapsed * 0.025) * 0.012;
@@ -294,4 +442,4 @@ renderer.setAnimationLoop(() => {
   renderer.render(scene, camera);
 });
 
-statusLabel.textContent = "BLOK 1 / LESNÁ SCÉNA NAČÍTANÁ";
+statusLabel.textContent = "BLOK 2 / FPS OVLÁDANIE PRIPRAVENÉ";
