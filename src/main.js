@@ -227,7 +227,7 @@ controls.minPolarAngle = 0.28;
 controls.maxPolarAngle = Math.PI - 0.28;
 
 const clock = new THREE.Clock();
-const { PLAYER_EYE_HEIGHT, PLAYER_RADIUS, WORLD_LIMIT, FLASHLIGHT_DRAIN_PER_SECOND } = GAME_CONFIG;
+const { PLAYER_EYE_HEIGHT, PLAYER_RADIUS, WORLD_LIMIT, FLASHLIGHT_MAX_CHARGE, FLASHLIGHT_DRAIN_PER_SECOND, FLASHLIGHT_LOW_THRESHOLD, FLASHLIGHT_CRITICAL_THRESHOLD, FLASHLIGHT_BATTERY_RESTORE } = GAME_CONFIG;
 const colliders = [];
 const pressedKeys = new Set();
 const worldUp = new THREE.Vector3(0, 1, 0);
@@ -238,7 +238,7 @@ let verticalVelocity = 0;
 let isGrounded = true;
 let sceneStarted = false;
 let flashlightOn = true;
-let flashlightCharge = 100;
+let flashlightCharge = FLASHLIGHT_MAX_CHARGE;
 let batteryUiClock = 0;
 
 const materials = {
@@ -666,12 +666,17 @@ function setFlashlightEnabled(enabled) {
 
 function updateBatteryHud() {
   const roundedCharge = Math.ceil(flashlightCharge);
-  batteryFill.style.width = `${flashlightCharge}%`;
+  const isLow = flashlightCharge <= FLASHLIGHT_LOW_THRESHOLD && flashlightCharge > FLASHLIGHT_CRITICAL_THRESHOLD;
+  const isCritical = flashlightCharge <= FLASHLIGHT_CRITICAL_THRESHOLD;
+  batteryFill.style.width = `${flashlightCharge / FLASHLIGHT_MAX_CHARGE * 100}%`;
   batteryValue.textContent = `${roundedCharge}%`;
-  batteryHud.classList.toggle("is-low", flashlightCharge <= 20 && flashlightCharge > 5);
-  batteryHud.classList.toggle("is-critical", flashlightCharge <= 5);
+  batteryHud.classList.toggle("is-low", isLow);
+  batteryHud.classList.toggle("is-critical", isCritical);
+  batteryHud.classList.toggle("is-visible", flashlightOn || isLow || isCritical);
   batteryHud.setAttribute("aria-valuenow", String(roundedCharge));
-  batteryHud.setAttribute("aria-valuetext", `${roundedCharge} percent`);
+  batteryHud.setAttribute("aria-valuetext", isCritical
+    ? `${roundedCharge} percent, batéria kriticky nízka`
+    : isLow ? `${roundedCharge} percent, batéria slabne` : `${roundedCharge} percent`);
   setFlashlightEnabled(flashlightOn);
 }
 
@@ -697,11 +702,12 @@ function updateHealthHud(snapshot = healthSystem.getSnapshot()) {
   healthHud.setAttribute("aria-valuetext", `${roundedHealth} percent, ${snapshot.condition}`);
 }
 
-function addFlashlightCharge(amount = 35) {
+function addFlashlightCharge(amount = FLASHLIGHT_BATTERY_RESTORE) {
   const safeAmount = Number.isFinite(amount) ? Math.max(0, amount) : 0;
-  flashlightCharge = Math.min(100, flashlightCharge + safeAmount);
+  const previous = flashlightCharge;
+  flashlightCharge = Math.min(FLASHLIGHT_MAX_CHARGE, flashlightCharge + safeAmount);
   updateBatteryHud();
-  return flashlightCharge;
+  return flashlightCharge - previous;
 }
 
 let notebookCollected = false;
@@ -1354,7 +1360,7 @@ function validateCheckpoint(snapshot) {
       && typeof pickup.collected === "boolean"))) return false;
   if (player.playerId !== "local-player" || player.characterId !== "prototype-player"
     || !isFiniteVector(player.transform?.position, 3) || !isFiniteVector(player.transform?.quaternion, 4)
-    || !Number.isFinite(player.flashlight?.charge) || player.flashlight.charge < 0 || player.flashlight.charge > 100
+    || !Number.isFinite(player.flashlight?.charge) || player.flashlight.charge < 0 || player.flashlight.charge > FLASHLIGHT_MAX_CHARGE
     || typeof player.flashlight.enabled !== "boolean" || !player.inventory) return false;
   if (player.health && (player.health.max !== 100 || !Number.isFinite(player.health.current)
     || player.health.current <= 0 || player.health.current > player.health.max)) return false;
@@ -1580,11 +1586,13 @@ function resumeGameplayFromInventory() {
 function useSelectedInventoryItem() {
   const selected = inventory.getSnapshot().slots[selectedInventorySlot];
   if (!selected) return;
-  if (selected.itemId === "flashlight-battery" && flashlightCharge < 100) {
-    if (inventory.removeFromSlot(selectedInventorySlot, 1) !== 1) return;
-    addFlashlightCharge(35);
-    inventoryFeedback.textContent = "BATÉRIA POUŽITÁ · +35 %";
-    statusLabel.textContent = "BATERKA DOBITÁ / +35 %";
+  if (selected.itemId === "flashlight-battery" && flashlightCharge < FLASHLIGHT_MAX_CHARGE) {
+    const definition = inventory.getItemDefinition(selected.itemId);
+    const restored = Math.min(FLASHLIGHT_MAX_CHARGE - flashlightCharge, definition?.restoreAmount ?? FLASHLIGHT_BATTERY_RESTORE);
+    if (restored <= 0 || inventory.removeFromSlot(selectedInventorySlot, 1) !== 1) return;
+    const actualRestored = addFlashlightCharge(restored);
+    inventoryFeedback.textContent = `BATÉRIA POUŽITÁ · +${Math.round(actualRestored)} %`;
+    statusLabel.textContent = `BATERKA DOBITÁ / +${Math.round(actualRestored)} %`;
     renderInventory();
     return;
   }
@@ -1636,7 +1644,7 @@ function updateFlashlightBattery(delta, elapsed) {
   }
 
   if (flashlightOn) {
-    const lowBattery = THREE.MathUtils.clamp((20 - flashlightCharge) / 20, 0, 1);
+    const lowBattery = THREE.MathUtils.clamp((FLASHLIGHT_LOW_THRESHOLD - flashlightCharge) / FLASHLIGHT_LOW_THRESHOLD, 0, 1);
     const normalFlicker = Math.sin(elapsed * 17.3) * 0.55 + Math.sin(elapsed * 6.1) * 0.3;
     const weakFlicker = Math.sin(elapsed * 31) > 0.35 ? 0 : -48 * lowBattery;
     flashlight.intensity = Math.max(8, 92 + normalFlicker + weakFlicker);
@@ -2049,4 +2057,4 @@ renderer.setAnimationLoop(() => {
 if (performanceDebug) {
   console.info("[THE WOODS performance baseline] Debug sampling enabled; open DevTools console.");
 }
-statusLabel.textContent = "BLOK 31 / VÝDRŽ A ÚNAVA";
+statusLabel.textContent = "BLOK 32 / SPRÁVA ZDROJOV";
