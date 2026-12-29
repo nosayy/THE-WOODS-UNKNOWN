@@ -33,3 +33,14 @@ test("final transmission unlocks a return visit to the signal mast as the next c
   assert.equal(getCampaignObjective(ids), "SIGNÁL SA ODMLČAL. JEHO ZDROJ VŠAK STÁLE LEŽÍ V HLBOKOM LESE.");
   assert.equal(hasCampaignMilestone(ids, "story-mast-return"), true);
 });
+
+test("signal mast return unlocks the cabin radio response in strict campaign order", () => {
+  const ids = CAMPAIGN_MILESTONES.map((entry) => entry.id);
+  const mastReturned = ids.slice(0, -1);
+  assert.equal(getCampaignObjective(mastReturned), CAMPAIGN_MILESTONES.at(-1).objective);
+  const cabinResponse = [...mastReturned, "story-cabin-response"];
+  assert.equal(getCampaignObjective(cabinResponse), CAMPAIGN_MILESTONES.at(-1).objective);
+  const completed = [...ids, "story-cabin-response"];
+  assert.equal(getCampaignObjective(completed), "SIGNÁL SA ODMLČAL. JEHO ZDROJ VŠAK STÁLE LEŽÍ V HLBOKOM LESE.");
+  assert.equal(getCampaignChapter(completed), "CHATKA / ODPOVEĎ");
+});
