@@ -71,3 +71,16 @@ test("snapshot validation is read-only and rejects malformed archive state", () 
   }), false);
   assert.deepEqual(archive.getSnapshot(), valid);
 });
+
+test("reset clears old discoveries and restores all optional objectives", () => {
+  const archive = createEvidenceArchive({ evidenceDefinitions, objectiveDefinitions });
+  archive.recordEvidence("cabin-record");
+  archive.addObjectiveProgress("field-archivist", 1);
+  archive.reset();
+  assert.deepEqual(archive.getSnapshot(), {
+    discoveredEvidence: [],
+    objectives: {
+      "field-archivist": { progress: 0, status: "active", rewardId: "archivist-mark", rewardClaimed: false },
+    },
+  });
+});
