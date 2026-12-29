@@ -7,7 +7,7 @@ bude doplnené cez PeerJS v ďalšej etape.
 ## Aktuálny stav
 
 - [x] Blok 1 — technický základ a prvá 3D lesná scéna
-- [x] Blok 2 — FPS pohyb, kamera a základné kolízie
+- [ ] Blok 2 — FPS pohyb, kamera a základné kolízie (implementované, čaká na test v prehliadači)
 - [ ] Bloky 3–20 — podľa vývojového plánu
 
 ## Spustenie prototypu
@@ -47,7 +47,9 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - Multiplayer sa pridáva v samostatnej etape; zatiaľ ide o lokálny single-player prototyp.
 
 
-## Ovládanie (Blok 2)
+## Ovládanie (Blok 2 — runtime test čaká)
+
+
 
 - Klikni na **ZOBRAZIŤ PROTOTYP** a povoľ zachytenie kurzora.
 - `W A S D` — pohyb
