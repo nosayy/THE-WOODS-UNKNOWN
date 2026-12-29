@@ -1,0 +1,224 @@
+import {
+  createNetworkMessage,
+  validateNetworkMessage,
+} from "./network-protocol.js";
+
+const DEFAULTS = Object.freeze({
+  heartbeatIntervalMs: 3000,
+  heartbeatTimeoutMs: 10000,
+  handshakeTimeoutMs: 12000,
+  maxBufferedBytes: 256 * 1024,
+});
+
+const VALID_ROLES = new Set(["host", "guest"]);
+
+export function createNetworkSession({
+  sessionId,
+  localPeerId,
+  remotePeerId,
+  role,
+  displayName = "",
+  heartbeatIntervalMs = DEFAULTS.heartbeatIntervalMs,
+  heartbeatTimeoutMs = DEFAULTS.heartbeatTimeoutMs,
+  handshakeTimeoutMs = DEFAULTS.handshakeTimeoutMs,
+  maxBufferedBytes = DEFAULTS.maxBufferedBytes,
+  now = () => Date.now(),
+  setIntervalFn = (callback, delay) => globalThis.setInterval(callback, delay),
+  clearIntervalFn = (handle) => globalThis.clearInterval(handle),
+  onStatus = () => {},
+  onMessage = () => {},
+  onError = () => {},
+} = {}) {
+  const validId = (value) => typeof value === "string"
+    && /^[A-Za-z0-9_-]{8,128}$/.test(value);
+  if (!validId(sessionId) || !validId(localPeerId) || !validId(remotePeerId)
+    || localPeerId === remotePeerId || !VALID_ROLES.has(role)
+    || ![heartbeatIntervalMs, heartbeatTimeoutMs, handshakeTimeoutMs, maxBufferedBytes].every(Number.isFinite)
+    || heartbeatIntervalMs < 500
+    || heartbeatTimeoutMs <= heartbeatIntervalMs
+    || handshakeTimeoutMs < heartbeatIntervalMs
+    || maxBufferedBytes < 1024
+    || typeof now !== "function"
+    || typeof setIntervalFn !== "function"
+    || typeof clearIntervalFn !== "function"
+    || typeof onStatus !== "function"
+    || typeof onMessage !== "function"
+    || typeof onError !== "function") {
+    throw new TypeError("Neplatná konfigurácia sieťovej relácie.");
+  }
+
+  let state = "idle";
+  let connection = null;
+  let timer = null;
+  let sequence = 0;
+  let heartbeatNonce = 0;
+  let lastReceivedAt = 0;
+  let openedAt = 0;
+  let remoteHello = false;
+  let localHelloAck = false;
+  let closeReason = null;
+
+  function setState(next, detail = null) {
+    if (state === next) return;
+    state = next;
+    onStatus(Object.freeze({ state, detail, at: now() }));
+  }
+
+  function send(type, payload = {}) {
+    if (!connection?.open) return false;
+    const channel = connection.dataChannel;
+    if (Number.isFinite(channel?.bufferedAmount)
+      && channel.bufferedAmount > maxBufferedBytes) {
+      onError({ code: "backpressure", state, bufferedAmount: channel.bufferedAmount });
+      return false;
+    }
+    const message = createNetworkMessage({
+      type,
+      sessionId,
+      senderId: localPeerId,
+      sequence: sequence++,
+      sentAt: now(),
+      payload,
+    });
+    try {
+      connection.send(message);
+      return true;
+    } catch (error) {
+      onError({ code: "send_failed", error });
+      return false;
+    }
+  }
+
+  function stopTimer() {
+    if (timer !== null) clearIntervalFn(timer);
+    timer = null;
+  }
+
+  function close(reason = "closed", notifyRemote = true) {
+    if (state === "closed") return;
+    closeReason = reason;
+    if (notifyRemote && connection?.open) send("leave", { reason: String(reason).slice(0, 120) });
+    stopTimer();
+    const previous = connection;
+    connection = null;
+    setState("closed", reason);
+    try {
+      previous?.close();
+    } catch (error) {
+      onError({ code: "close_failed", error });
+    }
+  }
+
+  function handleMessage(raw) {
+    const validation = validateNetworkMessage(raw);
+    if (!validation.ok) {
+      onError({ code: "invalid_message", reason: validation.error });
+      return;
+    }
+    const message = validation.message;
+    if (message.sessionId !== sessionId || message.senderId !== remotePeerId) {
+      onError({ code: "identity_mismatch" });
+      return;
+    }
+    lastReceivedAt = now();
+
+    if (message.type === "hello") {
+      if (message.payload.role === role) {
+        close("role_conflict");
+        return;
+      }
+      remoteHello = true;
+      send("hello_ack", { accepted: true });
+      if (localHelloAck) setState("connected");
+      return;
+    }
+    if (message.type === "hello_ack") {
+      if (!message.payload.accepted) {
+        close(message.payload.reason || "rejected");
+        return;
+      }
+      localHelloAck = true;
+      if (remoteHello) setState("connected");
+      return;
+    }
+    if (message.type === "heartbeat") {
+      send("heartbeat_ack", { nonce: message.payload.nonce });
+      return;
+    }
+    if (message.type === "heartbeat_ack") return;
+    if (message.type === "leave") {
+      close(message.payload.reason || "remote_left", false);
+      return;
+    }
+    onMessage(message);
+  }
+
+  function startMonitor() {
+    stopTimer();
+    timer = setIntervalFn(() => {
+      if (state === "closed" || !connection?.open) return;
+      const currentTime = now();
+      if (state !== "connected") {
+        if (currentTime - openedAt > handshakeTimeoutMs) close("handshake_timeout");
+        return;
+      }
+      const silence = currentTime - lastReceivedAt;
+      if (silence > heartbeatTimeoutMs) {
+        close("heartbeat_timeout");
+        return;
+      }
+      if (silence > heartbeatIntervalMs * 2 && state === "connected") {
+        setState("degraded", "heartbeat_delayed");
+      }
+      send("heartbeat", { nonce: heartbeatNonce++ });
+    }, heartbeatIntervalMs);
+  }
+
+  function attach(nextConnection) {
+    if (state !== "idle" || !nextConnection
+      || typeof nextConnection.on !== "function"
+      || typeof nextConnection.send !== "function"
+      || typeof nextConnection.close !== "function") {
+      throw new TypeError("Neplatné alebo už použité dátové spojenie.");
+    }
+    connection = nextConnection;
+    setState("connecting");
+    connection.on("open", () => {
+      if (state === "closed") return;
+      openedAt = now();
+      lastReceivedAt = openedAt;
+      send("hello", { role, displayName: String(displayName).slice(0, 24) });
+      startMonitor();
+    });
+    connection.on("data", handleMessage);
+    connection.on("close", () => close("connection_closed", false));
+    connection.on("error", (error) => {
+      onError({ code: "connection_error", error });
+      if (state !== "closed") setState("degraded", "connection_error");
+    });
+    if (nextConnection.open) {
+      openedAt = now();
+      lastReceivedAt = openedAt;
+      send("hello", { role, displayName: String(displayName).slice(0, 24) });
+      startMonitor();
+    }
+    return api;
+  }
+
+  const api = Object.freeze({
+    attach,
+    send,
+    close,
+    getSnapshot: () => Object.freeze({
+      state,
+      sessionId,
+      localPeerId,
+      remotePeerId,
+      role,
+      lastReceivedAt,
+      closeReason,
+      protocolVersion: 1,
+    }),
+  });
+  return api;
+}
