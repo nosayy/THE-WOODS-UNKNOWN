@@ -31,7 +31,7 @@ export function createNetworkSession({
 } = {}) {
   const validId = (value) => typeof value === "string"
     && /^[A-Za-z0-9_-]{8,128}$/.test(value);
-  if (!validId(sessionId) || !validId(localPeerId) || !validId(remotePeerId)
+  if (!validId(sessionId) || sessionId.length > 64 || !validId(localPeerId) || !validId(remotePeerId)
     || localPeerId === remotePeerId || !VALID_ROLES.has(role)
     || ![heartbeatIntervalMs, heartbeatTimeoutMs, handshakeTimeoutMs, maxBufferedBytes].every(Number.isFinite)
     || heartbeatIntervalMs < 500
@@ -159,7 +159,10 @@ export function createNetworkSession({
       return;
     }
     if (message.type === "heartbeat_ack") {
-      if (pendingHeartbeats.delete(message.payload.nonce)) lastHeartbeatAckAt = now();
+      if (pendingHeartbeats.delete(message.payload.nonce)) {
+        lastHeartbeatAckAt = now();
+        if (state === "degraded" && remoteHello && localHelloAck) setState("connected");
+      }
       return;
     }
     if (message.type === "leave") {
@@ -216,6 +219,7 @@ export function createNetworkSession({
     if (nextConnection.open) {
       openedAt = now();
       lastReceivedAt = openedAt;
+      lastHeartbeatAckAt = openedAt;
       send("hello", { role, displayName: String(displayName).slice(0, 24) });
       startMonitor();
     }
