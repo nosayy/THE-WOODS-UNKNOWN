@@ -37,7 +37,7 @@ function createPair(role = "host", remoteSlot = role === "host" ? "player-2" : "
 
 test("protocol v2 assigns complementary player slots in the handshake", () => {
   const { connection, session, states } = createPair("host");
-  assert.equal(NETWORK_PROTOCOL_VERSION, 2);
+  assert.equal(NETWORK_PROTOCOL_VERSION, 3);
   assert.equal(connection.sent[0].type, "hello");
   assert.equal(connection.sent[0].payload.playerSlot, "player-1");
   assert.equal(connection.sent[1].type, "hello_ack");
@@ -120,4 +120,48 @@ test("a dropped data channel can attach a fresh channel with a reset sequence ge
   assert.equal(session.getSnapshot().state, "connected");
   assert.equal(session.getSnapshot().generation, 2);
   assert.ok(states.some((state) => state.state === "disconnected"));
+});
+
+test("validated player snapshots are delivered to the gameplay callback", () => {
+  const received = [];
+  const connection = new FakeConnection();
+  const session = createNetworkSession({
+    sessionId: "0123456789abcdef0123456789abcdef",
+    localPeerId: "peer-host-123456",
+    remotePeerId: "peer-guest-123456",
+    role: "host",
+    setIntervalFn: () => 1,
+    clearIntervalFn: () => {},
+    onMessage: (message) => received.push(message),
+  });
+  session.attach(connection);
+  connection.receive(createNetworkMessage({
+    type: "hello",
+    sessionId: "0123456789abcdef0123456789abcdef",
+    senderId: "peer-guest-123456",
+    sequence: 0,
+    payload: { role: "guest", playerSlot: "player-2" },
+  }));
+  connection.receive(createNetworkMessage({
+    type: "hello_ack",
+    sessionId: "0123456789abcdef0123456789abcdef",
+    senderId: "peer-guest-123456",
+    sequence: 1,
+    payload: { accepted: true },
+  }));
+  const payload = {
+    tick: 4, position: [2, 1.68, 3], rotation: [0.2, 0.1], velocity: [1, 0, 0],
+    grounded: true, moving: true, sprinting: false,
+  };
+  connection.receive(createNetworkMessage({
+    type: "player_snapshot",
+    sessionId: "0123456789abcdef0123456789abcdef",
+    senderId: "peer-guest-123456",
+    sequence: 2,
+    payload,
+  }));
+  assert.equal(received.length, 1);
+  assert.equal(received[0].type, "player_snapshot");
+  assert.deepEqual(received[0].payload, payload);
+  session.close();
 });

@@ -16,6 +16,7 @@ import { updateEntityAnimation, updateEntityVisibility } from "./entity-presenta
 import { createGridNavigator } from "./entity-navigation.js";
 import { createEntityPerception } from "./entity-perception.js";
 import { createEntityAttack } from "./entity-attack.js";
+import { createRemotePlayerBuffer } from "./remote-player-buffer.js";
 
 const gameRoot = document.querySelector("#game");
 const statusLabel = document.querySelector("#scene-status");
@@ -88,6 +89,15 @@ const coopCancelButton = document.querySelector("#coop-cancel-button");
 let coopController = null;
 let coopControllerPromise = null;
 let coopActive = false;
+let coopConnected = false;
+let localSnapshotTick = 0;
+let snapshotSendClock = 0;
+const localSnapshotVelocity = new THREE.Vector3();
+const previousSnapshotPosition = new THREE.Vector3();
+let hasPreviousSnapshotPosition = false;
+const remoteSnapshotBuffer = createRemotePlayerBuffer();
+let remotePlayerRoot = null;
+let remoteBody = null;
 const saveSystem = createSaveSystem();
 const audioEngine = new ForestAudio();
 const questManager = createQuestManager({
@@ -251,6 +261,18 @@ controls.maxPolarAngle = Math.PI - 0.28;
 
 const clock = new THREE.Clock();
 const { PLAYER_EYE_HEIGHT, PLAYER_RADIUS, WORLD_LIMIT, FLASHLIGHT_MAX_CHARGE, FLASHLIGHT_DRAIN_PER_SECOND, FLASHLIGHT_LOW_THRESHOLD, FLASHLIGHT_CRITICAL_THRESHOLD, FLASHLIGHT_BATTERY_RESTORE } = GAME_CONFIG;
+
+// Temporary low-cost remote silhouette; production character rigs arrive in block 53.
+const remotePlayerMaterial = new THREE.MeshStandardMaterial({ color: 0x87938a, roughness: 0.95 });
+const remoteHeadMaterial = new THREE.MeshStandardMaterial({ color: 0x59645d, roughness: 1 });
+remotePlayerRoot = new THREE.Group();
+remoteBody = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.3, 1.15, 7), remotePlayerMaterial);
+remoteBody.position.y = 0.88;
+const remoteHead = new THREE.Mesh(new THREE.SphereGeometry(0.23, 8, 6), remoteHeadMaterial);
+remoteHead.position.y = 1.62;
+remotePlayerRoot.add(remoteBody, remoteHead);
+remotePlayerRoot.visible = false;
+scene.add(remotePlayerRoot);
 const colliders = [];
 const pressedKeys = new Set();
 const worldUp = new THREE.Vector3(0, 1, 0);
@@ -2087,6 +2109,7 @@ async function ensureCoopController() {
     coopController = createCoopController({
       Peer,
       onStatus: renderCoopStatus,
+      onMessage: handleCoopMessage,
       onError: (event) => console.warn("CO-OP lobby:", event.code, event.error ?? ""),
     });
     return coopController;
@@ -2095,7 +2118,18 @@ async function ensureCoopController() {
   finally { coopControllerPromise = null; }
 }
 
+function handleCoopMessage(message) {
+  if (message.type === "player_snapshot") remoteSnapshotBuffer.push(message.payload);
+}
+
 function renderCoopStatus(snapshot) {
+  coopConnected = snapshot.state === "connected";
+  if (!coopConnected) {
+    remoteSnapshotBuffer.reset();
+    remotePlayerRoot.visible = false;
+    hasPreviousSnapshotPosition = false;
+    snapshotSendClock = 0;
+  }
   if (snapshot.state === "idle") {
     coopActive = false;
     coopHostButton.hidden = false;
@@ -2517,6 +2551,49 @@ renderer.setAnimationLoop(() => {
   const delta = Math.min(clock.getDelta(), 0.05);
   const elapsed = clock.elapsedTime;
   updateMovement(delta);
+  if (!hasPreviousSnapshotPosition) {
+    previousSnapshotPosition.copy(camera.position);
+    localSnapshotVelocity.set(0, 0, 0);
+    hasPreviousSnapshotPosition = true;
+  } else if (delta > 0) {
+    localSnapshotVelocity.set(
+      (camera.position.x - previousSnapshotPosition.x) / delta,
+      (camera.position.y - previousSnapshotPosition.y) / delta,
+      (camera.position.z - previousSnapshotPosition.z) / delta,
+    );
+    previousSnapshotPosition.copy(camera.position);
+  }
+  if (sceneStarted && coopConnected && coopController && !document.hidden) {
+    snapshotSendClock += delta;
+    if (snapshotSendClock >= 0.1) {
+      snapshotSendClock %= 0.1;
+      coopController.send("player_snapshot", {
+        tick: localSnapshotTick++,
+        position: [camera.position.x, camera.position.y, camera.position.z],
+        rotation: [camera.rotation.y, camera.rotation.x],
+        velocity: [localSnapshotVelocity.x, localSnapshotVelocity.y, localSnapshotVelocity.z],
+        grounded: isGrounded,
+        moving: Math.hypot(localSnapshotVelocity.x, localSnapshotVelocity.z) > 0.12,
+        sprinting: (pressedKeys.has("ShiftLeft") || pressedKeys.has("ShiftRight"))
+          && Math.hypot(localSnapshotVelocity.x, localSnapshotVelocity.z) > 0.12,
+      });
+    }
+  } else {
+    snapshotSendClock = 0;
+  }
+  const remoteState = coopConnected ? remoteSnapshotBuffer.sample() : null;
+  if (remoteState) {
+    remotePlayerRoot.visible = true;
+    remotePlayerRoot.position.set(
+      remoteState.position[0],
+      remoteState.position[1] - PLAYER_EYE_HEIGHT,
+      remoteState.position[2],
+    );
+    remotePlayerRoot.rotation.y = remoteState.rotation[0];
+    remoteBody.scale.y = remoteState.moving ? (remoteState.sprinting ? 1.04 : 1.015) : 1;
+  } else {
+    remotePlayerRoot.visible = false;
+  }
   updateFlashlightBattery(delta, elapsed);
   updateBatteryPickups(elapsed);
   updateFirstAidPickups(elapsed);
@@ -2563,4 +2640,4 @@ renderer.setAnimationLoop(() => {
 if (performanceDebug) {
   console.info("[THE WOODS performance baseline] Debug sampling enabled; open DevTools console.");
 }
-statusLabel.textContent = "BLOK 40 / OBNOVENIE CO-OP SPOJENIA";
+statusLabel.textContent = "BLOK 41 / SYNCHRONIZÁCIA POSTÁV";
