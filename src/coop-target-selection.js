@@ -1,0 +1,50 @@
+// Deterministic target selection for a host-simulated co-op entity.
+const PLAYER_SLOTS = new Set(["player-1", "player-2"]);
+
+function validPosition(position) {
+  return Array.isArray(position) && position.length === 2 && position.every(Number.isFinite);
+}
+
+export function selectEntityTarget({
+  entityPosition,
+  players,
+  lineOfSight = () => true,
+  currentTargetSlot = null,
+  switchMargin = 1.25,
+  maxDistance = Infinity,
+} = {}) {
+  if (!validPosition(entityPosition) || !Array.isArray(players)
+    || typeof lineOfSight !== "function"
+    || !(switchMargin >= 0) || !(maxDistance > 0)) return null;
+
+  const candidates = [];
+  const seenSlots = new Set();
+  for (const player of players) {
+    if (!player || !PLAYER_SLOTS.has(player.slot) || seenSlots.has(player.slot)
+      || player.active === false || !validPosition(player.position)) continue;
+    seenSlots.add(player.slot);
+    const [x, z] = player.position;
+    const distance = Math.hypot(x - entityPosition[0], z - entityPosition[1]);
+    if (distance > maxDistance) continue;
+    const visible = Boolean(lineOfSight(entityPosition[0], entityPosition[1], x, z));
+    candidates.push({ slot: player.slot, position: [x, z], distance, visible });
+  }
+
+  if (candidates.length === 0) return null;
+  const visibleCandidates = candidates.filter((candidate) => candidate.visible);
+  const pool = visibleCandidates.length ? visibleCandidates : candidates;
+  pool.sort((a, b) => a.distance - b.distance || a.slot.localeCompare(b.slot));
+  let selected = pool[0];
+
+  if (currentTargetSlot && selected.slot !== currentTargetSlot) {
+    const current = pool.find((candidate) => candidate.slot === currentTargetSlot);
+    if (current && current.distance <= selected.distance + switchMargin) selected = current;
+  }
+
+  return Object.freeze({
+    slot: selected.slot,
+    position: Object.freeze([...selected.position]),
+    distance: selected.distance,
+    visible: selected.visible,
+  });
+}
