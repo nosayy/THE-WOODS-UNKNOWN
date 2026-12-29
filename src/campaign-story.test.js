@@ -44,3 +44,12 @@ test("signal mast return unlocks the cabin radio response in strict campaign ord
   assert.equal(getCampaignObjective(ids), "SIGNÁL SA ODMLČAL. JEHO ZDROJ VŠAK STÁLE LEŽÍ V HLBOKOM LESE.");
   assert.equal(getCampaignChapter(ids), "CHATKA / ODPOVEĎ");
 });
+
+
+test("campaign adds a shared radio decision after the cabin response", () => {
+  const ids = CAMPAIGN_MILESTONES.map((entry) => entry.id);
+  assert.equal(ids.at(-1), "story-radio-decision");
+  assert.equal(getCampaignObjective(ids.slice(0, -1)), CAMPAIGN_MILESTONES.at(-1).objective);
+  assert.equal(getCampaignObjective(ids), "SIGNÁL SA ODMLČAL. JEHO ZDROJ VŠAK STÁLE LEŽÍ V HLBOKOM LESE.");
+  assert.equal(getCampaignChapter(ids), "CHATKA / ROZHODNUTIE");
+});
