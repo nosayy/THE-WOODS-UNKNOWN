@@ -20,7 +20,8 @@ bude doplnené cez PeerJS v ďalšej etape.
 - [x] Blok 12 — fyzické stopy v lese a sledovanie ich trasy (implementované, čaká na runtime test)
 - [x] Blok 13 — prvé vzdialené zjavenie entity medzi stromami (implementované, čaká na runtime test)
 - [x] Blok 14 — prvé tiché prenasledovanie entity (implementované, čaká na runtime test)
-- [ ] Bloky 15–20 — podľa vývojového plánu
+- [x] Blok 15 — zvukové prenasledovanie entity a stupňovanie napätia (implementované, čaká na runtime test)
+- [ ] Bloky 16–20 — podľa vývojového plánu
 
 ## Spustenie prototypu
 
@@ -200,3 +201,13 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - Ak sa dostane príliš blízko, opäť zmizne a úloha potvrdí, že hráč unikol.
 - Prenasledovanie je zatiaľ krátka atmosférická sekvencia bez útoku alebo poškodenia hráča.
 - Rýchlosť, vzdialenosti a čitateľnosť sekvencie treba otestovať v prehliadači aj na fyzickom Androide.
+
+
+## Blok 15 — zvukové prenasledovanie
+
+- Po začatí prenasledovania sa za hráčom ozývajú tlmené, nepravidelné kroky entity.
+- S približovaním entity sa kroky zrýchľujú a zosilňujú.
+- V nepravidelných intervaloch sa môže ozvať prasknutie konára.
+- Vietor v pozadí mierne zosilnie podľa blízkosti entity; po skončení sekvencie sa vráti na bežnú úroveň.
+- Zvuk používa procedurálne generovanie cez existujúci Web Audio engine bez externých audio súborov.
+- Intenzitu, hlasitosť a správanie na mobilných reproduktoroch treba ešte otestovať v reálnom prehliadači.
