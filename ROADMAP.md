@@ -306,10 +306,13 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - [x] Ukladať archív do checkpointu; staršie uloženia migrovať podľa už objavených dokumentov.
 - [x] Voliteľný cieľ „Archivár“: nájsť všetkých 6 dôkazov; odmena je jedna náhradná batéria do inventára každého hráča.
 - [x] Pridať testy deduplikácie, progresu, jednorazovej odmeny, obnovy, resetu a validácie snapshotu.
-- [ ] Pridať nové fyzické stopy a nahrávky do herného sveta s kontextovými interakciami.
-- [x] GitHub Actions: kontrola syntaxe a automatické testy úspešné (run 52627314149).
-- [ ] Overiť čitateľnosť archívu, ovládanie, odmenu v CO-OP a výkon na fyzickom Androide.
-- Stav: herné napojenie implementované a automaticky otestované; nové stopy/nahrávky a Android testy čakajú.
+- [x] Pridať fyzický kazetový záznamník na okraj prvej lesnej stopy s kontextovým dotykovým ovládaním.
+- [x] Prehrať pri otvorení krátky procedurálny rádiový šum a nosný tón; dialóg je dostupný aj textovo.
+- [x] Zdieľať objav nahrávky cez existujúcu CO-OP pickup udalosť a obnovovať jej stav zo snapshotu/checkpointu.
+- [x] Zachovať pôvodný cieľ Archivár 6/6, aby staršie dokončené checkpointy zostali kompatibilné.
+- [x] GitHub Actions: kontrola syntaxe a automatické testy úspešné (run 52627314149; nová nahrávka čaká na aktuálny CI).
+- [ ] Pridať ďalšie fyzické stopy/nahrávky a overiť čitateľnosť, ovládanie, odmenu v CO-OP a výkon na fyzickom Androide.
+- Stav: prvá fyzická nahrávka implementovaná; automatické testy nového commitu a Android testy čakajú.
 
 ### Blok 51 — progres kampane
 - Odomykanie lokalít, návraty do známych miest a dôsledky rozhodnutí.
