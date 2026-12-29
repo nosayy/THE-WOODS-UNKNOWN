@@ -85,6 +85,8 @@ export function createCoopController({
       try { connection?.close(); } catch {}
       return false;
     }
+    if (connectionTimer !== null) clearTimeoutFn(connectionTimer);
+    connectionTimer = null;
     const localPlayerSlot = role === "host" ? "player-1" : "player-2";
     session = createNetworkSession({
       sessionId,
@@ -151,15 +153,20 @@ export function createCoopController({
       });
       if (!result.ok) {
         if (result.error === "invalid_owner_credentials") {
-          clearPoll();
-          report("expired", { code: invitation.code });
+          const expiredCode = invitation.code;
+          await cancel();
+          report("expired", { code: expiredCode });
         } else if (result.error !== "network_unavailable") {
           report("waiting", { code: invitation.code, warning: result.error });
         }
         return;
       }
       if (result.state === "claimed" && typeof result.guestPeerId === "string") {
+        clearPoll();
         expectedGuestPeerId = result.guestPeerId;
+        connectionTimer = setTimeoutFn(() => {
+          if (!session) report("disconnected", { reason: "peer_connection_timeout" });
+        }, 20_000);
         report("guest-found", { code: invitation.code });
         const candidate = pendingIncoming.get(expectedGuestPeerId) ?? null;
         pendingIncoming.delete(expectedGuestPeerId);
