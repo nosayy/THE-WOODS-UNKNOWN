@@ -8,6 +8,8 @@ export const NETWORK_MESSAGE_TYPES = Object.freeze([
   "leave",
   "player_snapshot",
   "player_damage",
+  "revive_request",
+  "revive_state",
   "entity_snapshot",
   "world_command",
   "world_event",
@@ -93,6 +95,29 @@ function validatePayload(type, payload) {
         && Number.isFinite(payload.amount) && payload.amount > 0 && payload.amount <= 100
         && Number.isFinite(payload.currentHealth) && payload.currentHealth >= 0 && payload.currentHealth <= 100
         && payload.currentHealth <= 100 - payload.amount;
+    case "revive_request":
+      return hasOnlyKeys(payload, ["action", "targetSlot"])
+        && ["begin", "cancel"].includes(payload.action)
+        && payload.targetSlot === "player-1";
+    case "revive_state":
+      return hasOnlyKeys(payload, ["players", "revive"])
+        && Array.isArray(payload.players) && payload.players.length === 2
+        && payload.players.every((player, index) => {
+          const slot = index === 0 ? "player-1" : "player-2";
+          return isRecord(player) && hasOnlyKeys(player, ["slot", "health", "status", "downedAt", "bleedoutAt"])
+            && player.slot === slot && Number.isFinite(player.health) && player.health >= 0 && player.health <= 100
+            && ["active", "downed", "dead"].includes(player.status)
+            && (player.status === "active" ? player.health > 0 && player.downedAt === null && player.bleedoutAt === null
+              : player.health === 0 && (player.status === "dead" ? player.downedAt === null && player.bleedoutAt === null
+                : Number.isFinite(player.downedAt) && Number.isFinite(player.bleedoutAt) && player.bleedoutAt > player.downedAt));
+        })
+        && (payload.revive === null || (isRecord(payload.revive)
+          && hasOnlyKeys(payload.revive, ["reviverSlot", "targetSlot", "startedAt", "completesAt"])
+          && ["player-1", "player-2"].includes(payload.revive.reviverSlot)
+          && ["player-1", "player-2"].includes(payload.revive.targetSlot)
+          && payload.revive.reviverSlot !== payload.revive.targetSlot
+          && Number.isFinite(payload.revive.startedAt) && Number.isFinite(payload.revive.completesAt)
+          && payload.revive.completesAt > payload.revive.startedAt));
     case "world_command":
       return hasOnlyKeys(payload, ["commandId", "kind", "targetId", "value"])
         && typeof payload.commandId === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(payload.commandId)
