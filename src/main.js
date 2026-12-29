@@ -1029,6 +1029,18 @@ function addFlashlightCharge(amount = FLASHLIGHT_BATTERY_RESTORE) {
 
 let notebookCollected = false;
 let cabinRecordRead = false;
+const cabinKey = new THREE.Group();
+cabinKey.position.set(1.82, 0.94, -35.82);
+const cabinKeyMaterial = new THREE.MeshStandardMaterial({ color: 0xb58a43, metalness: 0.78, roughness: 0.3 });
+const keyShaft = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.045, 0.055), cabinKeyMaterial);
+cabinKey.add(keyShaft);
+const keyRing = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.025, 6, 12), cabinKeyMaterial);
+keyRing.position.x = -0.22;
+cabinKey.add(keyRing);
+const keyTooth = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.09, 0.055), cabinKeyMaterial);
+keyTooth.position.set(0.13, -0.045, 0);
+cabinKey.add(keyTooth);
+scene.add(cabinKey);
 const cabinRecord = new THREE.Group();
 cabinRecord.position.set(1.35, 0.94, -35.82);
 const cabinRecordPaper = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.025, 0.3), new THREE.MeshStandardMaterial({ color: 0xc8bea0, roughness: 1 }));
@@ -1094,11 +1106,13 @@ interactionSystem.register({
   getPosition: () => cabinStoreDoorPosition,
   getPrompt: () => ({
     description: "DVERE DO SKLADU",
-    actionLabel: cabinState.getSnapshot().storeroomDoorOpen ? "ZATVORIŤ DVERE" : "OTVORIŤ DVERE",
-    disabled: pendingWorldTargets.has("cabin-storeroom-door"),
+    actionLabel: !cabinState.getSnapshot().storeroomKeyFound ? "ZAMKNUTÉ / NÁJDI KĽÚČ"
+      : cabinState.getSnapshot().storeroomDoorOpen ? "ZATVORIŤ DVERE" : "OTVORIŤ DVERE",
+    disabled: !cabinState.getSnapshot().storeroomKeyFound || pendingWorldTargets.has("cabin-storeroom-door"),
     ariaLabel: "Otvoriť alebo zatvoriť dvere do skladu",
   }),
-  action: () => setCabinDoorOpen("storeroom", !cabinState.getSnapshot().storeroomDoorOpen),
+  action: () => cabinState.getSnapshot().storeroomKeyFound
+    && setCabinDoorOpen("storeroom", !cabinState.getSnapshot().storeroomDoorOpen),
 });
 interactionSystem.register({
   id: "cabin-record", priority: 3, radius: 2.25,
@@ -1111,6 +1125,24 @@ interactionSystem.register({
     ariaLabel: "Prečítať starú poznámku v chate",
   }),
   action: openCabinRecord,
+});
+interactionSystem.register({
+  id: "cabin-key", priority: 3, radius: 2.1,
+  getPosition: () => cabinKey.position,
+  isVisible: () => !cabinState.getSnapshot().storeroomKeyFound && !pendingWorldTargets.has("cabin-key"),
+  getPrompt: () => ({
+    description: "STARÝ MOSADZNÝ KĽÚČ PRI RÁDIU",
+    actionLabel: "ZOBRAŤ KĽÚČ OD SKLADU",
+    disabled: false,
+    ariaLabel: "Zobrať mosadzný kľúč od zadnej miestnosti",
+  }),
+  action: () => {
+    if (coopConnected && coopWorldState) return commitSharedWorldChange("pickup_collected", "cabin-key");
+    cabinState.markKeyFound();
+    scene.remove(cabinKey);
+    statusLabel.textContent = "KĽÚČ OD SKLADU ZÍSKANÝ";
+    return true;
+  },
 });
 
 // Block 44: the paired mechanism controls a persistent physical forest gate.
@@ -1957,7 +1989,7 @@ function openCabinRecord() {
     eyebrow: "ZÁZNAM Z CHATY / 17. OKTÓBER", title: "NOČNÁ SLUŽBA",
     paragraphs: [
       "Signálna veža sa včera v noci sama rozsvietila. Z vysielačky sa ozýval môj hlas, hoci som vtedy spal.",
-      "Kľúč od zadnej miestnosti som nechal pri rádiu. Ak sa ozve klopanie, neotváraj. Najprv sa pozri cez škáru pod dverami.",
+      "Kľúč od zadnej miestnosti leží pri rádiu. Ak sa ozve klopanie, neotváraj. Najprv sa pozri cez škáru pod dverami.",
     ],
     signature: "— správca chaty", status: "NAŠIEL SI STARÝ ZÁZNAM / NOVÁ STOPA",
   });
@@ -2194,7 +2226,8 @@ function validateCheckpoint(snapshot) {
   if (!["stalkDelay", "entitySwayTime", "entityAwareness", "entityMoveSide", "entitySideClock", "entityReappearDelay", "entityRotationY"].every((key) => Number.isFinite(story[key]))) return false;
   if (story.entityAI !== undefined && !entityAI.validateSnapshot(story.entityAI)) return false;
   if (world.cabin !== undefined && (!world.cabin || typeof world.cabin.entryDoorOpen !== "boolean"
-    || typeof world.cabin.storeroomDoorOpen !== "boolean" || typeof world.cabin.recordRead !== "boolean")) return false;
+    || typeof world.cabin.storeroomDoorOpen !== "boolean" || typeof world.cabin.recordRead !== "boolean"
+    || (world.cabin.storeroomKeyFound !== undefined && typeof world.cabin.storeroomKeyFound !== "boolean"))) return false;
   if (story.coopWorldSnapshot !== undefined && story.coopWorldSnapshot !== null) {
     const shared = story.coopWorldSnapshot;
     const validId = (id) => typeof id === "string" && /^[a-z0-9][a-z0-9_-]{0,47}$/.test(id);
@@ -2260,6 +2293,7 @@ function applyCheckpoint(snapshot) {
     setCabinDoorVisual("entry", snapshot.world.cabin.entryDoorOpen);
     setCabinDoorVisual("storeroom", snapshot.world.cabin.storeroomDoorOpen);
     if (cabinRecordRead) scene.remove(cabinRecord);
+    if (cabinState.getSnapshot().storeroomKeyFound) scene.remove(cabinKey);
   }
   persistedCoopWorldSnapshot = story.coopWorldSnapshot
     ? JSON.parse(JSON.stringify(story.coopWorldSnapshot)) : null;
@@ -2710,6 +2744,7 @@ function createCurrentCoopWorldSnapshot() {
   const quests = questManager.getSnapshot();
   const collectedPickups = [];
   if (cabinRecordRead) collectedPickups.push("cabin-record");
+  if (cabinState.getSnapshot().storeroomKeyFound) collectedPickups.push("cabin-key");
   if (notebookCollected) collectedPickups.push("field-notebook");
   batteryPickups.forEach((pickup, index) => { if (pickup.collected) collectedPickups.push(`battery-${index}`); });
   firstAidPickups.forEach((pickup, index) => { if (pickup.collected) collectedPickups.push(`first-aid-${index}`); });
@@ -2770,6 +2805,9 @@ function applySharedWorldEvent(event) {
         unregisterNotebookInteraction();
         footprintsGroup.visible = true;
       }
+    } else if (event.targetId === "cabin-key") {
+      cabinState.markKeyFound();
+      scene.remove(cabinKey);
     } else if (event.targetId === "cabin-record") {
       cabinRecordRead = true;
       cabinState.markRecordRead();
@@ -2805,6 +2843,10 @@ function applySharedWorldSnapshot(snapshot) {
   persistedCoopWorldSnapshot = JSON.parse(JSON.stringify(snapshot));
   pendingWorldTargets.clear();
   cabinRecordRead = snapshot.collectedPickups.includes("cabin-record");
+  if (snapshot.collectedPickups.includes("cabin-key")) {
+    cabinState.markKeyFound();
+    scene.remove(cabinKey);
+  }
   const currentCabin = cabinState.getSnapshot();
   cabinState.restore({
     entryDoorOpen: snapshot.doors["cabin-entry-door"] === true,
