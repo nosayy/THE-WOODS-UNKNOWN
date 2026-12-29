@@ -221,8 +221,9 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 
 ### Blok 43 — pomoc a oživovanie
 - [x] Základný doménový model: stav downed/dead, čas na záchranu, časované oživenie, zrušenie a validované obnovenie stavu.
-- [ ] Napojenie na autoritatívne poškodenie hostiteľa, sieťové správy, mobilnú interakciu a UI.
-- [ ] Otestovať celé oživenie v dvoch zariadeniach a následky, keď obaja hráči padnú.
+- [x] Napojenie na autoritatívne poškodenie hostiteľa, validované sieťové správy, mobilnú interakciu a kontextové UI; pohyb a vzdialenosť prerušujú oživovanie.
+- [ ] Doplniť bezpečnú obnovu stavu pri reconnecte a otestovať celý tok na dvoch zariadeniach; fyzické Android testy zostávajú odložené až po dokončení hry.
+- [x] Automaticky spracovať súčasné vyradenie oboch hráčov a prechod do stavu dead po vypršaní času na záchranu.
 - Individuálny stav postáv pri zachovaní spoločného postupu sveta.
 
 ### Blok 44 — kooperatívne hádanky
