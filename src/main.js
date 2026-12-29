@@ -686,7 +686,7 @@ function closeJournal() {
   footprintsDiscovered = true;
   footprintsGroup.visible = true;
   objectiveText.textContent = "SLEDUJ STOPY DO HLBŠIEHO LESA";
-  statusLabel.textContent = "NOVÁ STOPA / ODTLAČKY V BLAte";
+  statusLabel.textContent = "NOVÁ STOPA / ODTLAČKY V BLATE";
 }
 
 interactionButton.addEventListener("click", interactWithNearbyObject);
