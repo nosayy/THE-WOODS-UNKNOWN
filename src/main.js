@@ -26,6 +26,7 @@ import { updateEntityAnimation, updateEntityVisibility } from "./entity-presenta
 import { createGridNavigator } from "./entity-navigation.js";
 import { getEntitySearchTarget } from "./entity-search.js";
 import { getEntityStimulusResponse } from "./entity-response.js";
+import { createEntityWatchBehavior } from "./entity-watch.js";
 import { createEntityPerception } from "./entity-perception.js";
 import { createEntityAttack } from "./entity-attack.js";
 import { createRemotePlayerBuffer } from "./remote-player-buffer.js";
@@ -2296,6 +2297,7 @@ const entityAttackSequence = createEntityAttack({
   damage: GAME_CONFIG.ENTITY_ATTACK_DAMAGE,
 });
 const entityDirector = createEntityDirector();
+const entityWatchBehavior = createEntityWatchBehavior();
 const entityAI = createEntityAI({
   onTransition: ({ state }) => {
     if (coopConnected && coopController?.getSnapshot().role === "host" && coopWorldState) {
@@ -2565,13 +2567,17 @@ function updateEntity(delta, elapsed) {
   }
 
   const stimulusResponse = getEntityStimulusResponse(perception);
+  const watchBehavior = entityWatchBehavior.update(delta, {
+    watched: watched && !hasCover,
+    hasCover,
+    canSeePlayer: perception.canSeePlayer,
+  });
   entityAwareness += (stimulusResponse.awareness - entityAwareness) * Math.min(1, delta * stimulusResponse.responseRate);
   const radioOutcome = getRadioChoiceOutcome(getCampaignUnlockedAreas());
   const choicePressure = getRadioChoiceEntityPressure(radioOutcome);
-  const approachSpeed = watched
-    ? 0.18
-    : (0.82 + entityAwareness * 1.05) * choicePressure
-      * directorPresentation.speedMultiplier * stimulusResponse.approachMultiplier;
+  const approachSpeed = (watched ? 0.18 : (0.82 + entityAwareness * 1.05) * choicePressure
+    * directorPresentation.speedMultiplier * stimulusResponse.approachMultiplier)
+    * watchBehavior.speedMultiplier;
   const aiState = entityAI.getSnapshot().state;
   const stateSpeedMultiplier = aiState === "listening" ? 0.72 : aiState === "investigating" ? 0.9 : 1;
 
@@ -3414,6 +3420,7 @@ function applyCheckpoint(snapshot) {
   entityPathBlocked = false;
   entityPerception.reset();
   entityDirector.reset();
+  entityWatchBehavior.reset();
   entityAttackSequence.cancel();
   entityAttackCue.visible = false;
   entityEyeMaterial.color.setHex(0x9bafa0);
