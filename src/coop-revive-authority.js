@@ -40,6 +40,10 @@ export function createCoopReviveAuthority({
       return { ok: false, reason: "invalid_request" };
     }
     if (payload.action === "cancel") {
+      const active = system.snapshot().revive;
+      if (!active || active.reviverSlot !== senderSlot || active.targetSlot !== payload.targetSlot) {
+        return { ok: false, reason: "not_revive_owner" };
+      }
       const cancelled = system.cancelRevive("requested");
       return { ok: cancelled, reason: cancelled ? undefined : "no_revive_in_progress" };
     }
