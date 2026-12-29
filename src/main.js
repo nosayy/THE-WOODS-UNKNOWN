@@ -1994,6 +1994,21 @@ function validateCheckpoint(snapshot) {
   if (!["notebookCollected", "footprintsDiscovered", "tracksFollowed", "entitySeen", "entityGone", "stalkStarted", "stalkFinished", "stalkSpawned", "entityFeintUsed", "entityHiddenForReposition", "entityVisible"].every((key) => typeof story[key] === "boolean")) return false;
   if (!["stalkDelay", "entitySwayTime", "entityAwareness", "entityMoveSide", "entitySideClock", "entityReappearDelay", "entityRotationY"].every((key) => Number.isFinite(story[key]))) return false;
   if (story.entityAI !== undefined && !entityAI.validateSnapshot(story.entityAI)) return false;
+  if (story.coopWorldSnapshot !== undefined && story.coopWorldSnapshot !== null) {
+    const shared = story.coopWorldSnapshot;
+    const validId = (id) => typeof id === "string" && /^[a-z0-9][a-z0-9_-]{0,47}$/.test(id);
+    if (!Number.isSafeInteger(shared.revision) || shared.revision < 0
+      || !Array.isArray(shared.collectedPickups) || shared.collectedPickups.length > 128
+      || !shared.collectedPickups.every(validId) || new Set(shared.collectedPickups).size !== shared.collectedPickups.length
+      || !shared.doors || typeof shared.doors !== "object" || Array.isArray(shared.doors)
+      || Object.keys(shared.doors).length > 64
+      || !Object.entries(shared.doors).every(([id, open]) => validId(id) && typeof open === "boolean")
+      || !Array.isArray(shared.unlockedAreas) || shared.unlockedAreas.length > 32
+      || !shared.unlockedAreas.every(validId) || new Set(shared.unlockedAreas).size !== shared.unlockedAreas.length
+      || !["find_notebook", "follow_tracks", "tracks_end", "entity_encounter", "stalking", "caught"].includes(shared.mainQuestStage)
+      || !Number.isInteger(shared.sideQuestProgress) || shared.sideQuestProgress < 0 || shared.sideQuestProgress > 3
+      || !["dormant", "roaming", "listening", "investigating", "chasing", "attacking", "retreating", "defeated"].includes(shared.entityState)) return false;
+  }
   if (!isFiniteVector(story.entityPosition, 3) || !Array.isArray(world.pickups) || world.pickups.length < 3 || world.pickups.length > 50) return false;
   if (!world.pickups.every((pickup) => pickup && Number.isFinite(pickup.x) && Number.isFinite(pickup.z)
     && typeof pickup.collected === "boolean" && typeof pickup.countsForQuest === "boolean")) return false;
@@ -2038,6 +2053,10 @@ function applyCheckpoint(snapshot) {
   }
 
   const story = snapshot.world.story;
+  persistedCoopWorldSnapshot = story.coopWorldSnapshot
+    ? JSON.parse(JSON.stringify(story.coopWorldSnapshot)) : null;
+  setCoopGateOpen(persistedCoopWorldSnapshot?.doors?.[COOP_PUZZLE_CONFIG.puzzleId] === true);
+  if (persistedCoopWorldSnapshot?.unlockedAreas?.includes("deep-woods")) mastBeaconLight.intensity = 3.4;
   notebookCollected = story.notebookCollected;
   if (notebookCollected) {
     scene.remove(notebook);
