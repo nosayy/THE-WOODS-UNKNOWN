@@ -102,6 +102,20 @@ export function createEvidenceArchive({
     return true;
   }
 
+  function reset() {
+    state = {
+      discoveredEvidence: [],
+      objectives: Object.fromEntries(Object.entries(objectiveDefinitions).map(([id, definition]) => [id, {
+        progress: 0,
+        status: "active",
+        rewardId: definition.rewardId,
+        rewardClaimed: false,
+      }])),
+    };
+    notify();
+    return snapshot();
+  }
+
   function restore(savedSnapshot) {
     if (!validateSnapshot(savedSnapshot)) return false;
     state = {
@@ -126,6 +140,7 @@ export function createEvidenceArchive({
     claimReward,
     getSnapshot: snapshot,
     validateSnapshot,
+    reset,
     restore,
   });
 }
