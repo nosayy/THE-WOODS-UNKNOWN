@@ -333,8 +333,13 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - Stav: dve prepojené návratové udalosti sú implementované; fyzické sieťové testy a ďalšie dôsledky čakajú.
 
 ### Blok 52 — udalosti a konce
-- Dynamické udalosti, variácie stretnutí, konce a dôvody na opakované hranie.
-- Pravidlá rozhodnutí a koncov pre dvojicu hráčov.
+- [x] Pridať prvé spoločné rozhodnutie pri rádiu: odpovedať alebo zostať ticho.
+- [x] V CO-OP zbierať nezávislú voľbu každého hráča; výsledok sa uzavrie až po oboch hlasoch.
+- [x] Rozlíšiť zhodu aj nezhodu hlasov, odmietnuť duplicitný alebo cudzí hlas a uložiť výsledok do zdieľaného sveta.
+- [x] Zobraziť kontextové rozhodnutie cez dotykovo prístupné tlačidlá bez trvalého HUD prvku.
+- [x] Obnoviť vizuálny stav rádia z checkpointu aj CO-OP snapshotu.
+- [ ] Rozšíriť dôsledky rozhodnutia do ďalších stretnutí, udalostí a koncov.
+- Stav: prvý systém spoločných príbehových rozhodnutí je implementovaný; reálne testovanie na dvoch Android zariadeniach zostáva otvorené.
 
 ## Etapa 9 — grafika, zvuk a UX
 
