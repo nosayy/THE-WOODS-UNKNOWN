@@ -728,6 +728,7 @@ function cabinDoorTargetId(doorId) {
   return doorId === "entry" ? "cabin-entry-door" : "cabin-storeroom-door";
 }
 function setCabinDoorOpen(doorId, open) {
+  if (doorId === "storeroom" && open && !cabinState.getSnapshot().storeroomKeyFound) return false;
   const key = doorId === "entry" ? "entryDoorOpen" : "storeroomDoorOpen";
   if (cabinState.getSnapshot()[key] === open) return false;
   if (coopConnected && coopWorldState) {
@@ -2833,6 +2834,7 @@ function applySharedWorldEvent(event) {
   }
   if (event.kind === "pickup_collected" && event.actorSlot === localSlot) {
     statusLabel.textContent = event.targetId === "field-notebook" ? "ZÁPISNÍK ZÍSKANÝ / STOPA ODOMKNUTÁ"
+      : event.targetId === "cabin-key" ? "KĽÚČ OD SKLADU ZÍSKANÝ"
       : event.targetId === "cabin-record" ? "ZÁZNAM OBJAVENÝ / SIGNÁLNA VEŽA"
       : event.targetId.startsWith("battery-") ? "BATÉRIA ULOŽENÁ V BATOHU"
       : "LEKÁRNIČKA ULOŽENÁ V BATOHU";
@@ -2887,6 +2889,8 @@ function applySharedWorldSnapshot(snapshot) {
 }
 
 function commitHostWorldCommand(command, actorSlot) {
+  if (command?.kind === "door_state_changed" && command.targetId === "cabin-storeroom-door"
+    && command.value === true && !coopWorldState?.getSnapshot().collectedPickups.includes("cabin-key")) return false;
   const result = coopWorldState?.commit(command, actorSlot);
   if (!result?.ok) {
     if (coopWorldState) coopController?.send("world_snapshot", coopWorldState.getSnapshot());
