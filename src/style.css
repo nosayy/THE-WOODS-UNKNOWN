@@ -501,3 +501,66 @@ body.is-touch-playing .crosshair {
   .scene-status { bottom: 10px; }
   .hud { z-index: 3; }
 }
+
+
+/* Block 4 — landscape-first mobile presentation and orientation fallback. */
+.orientation-overlay[hidden] {
+  display: none;
+}
+
+.orientation-overlay {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: #070b09;
+  text-align: center;
+}
+
+.orientation-overlay__card {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  max-width: 290px;
+}
+
+.orientation-overlay__icon {
+  color: #b6c8a8;
+  font-size: 64px;
+  line-height: 1;
+  transform: rotate(-45deg);
+}
+
+.orientation-overlay strong {
+  color: #e7e9e3;
+  font-size: 14px;
+  letter-spacing: 0.18em;
+}
+
+.orientation-overlay span {
+  color: #aab2a7;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+@media (pointer: coarse) and (orientation: landscape) {
+  #game {
+    min-height: 0;
+  }
+
+  .intro {
+    padding-top: max(12px, env(safe-area-inset-top));
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+
+  .intro__eyebrow { margin-bottom: 10px; }
+  .intro__tagline { margin-top: 14px; }
+  .intro__description { margin-bottom: 16px; }
+  .intro__note { margin-top: 12px; }
+}
+
+@media (pointer: coarse) and (orientation: portrait) {
+  body { overflow: hidden; }
+}
