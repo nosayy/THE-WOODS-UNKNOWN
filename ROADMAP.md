@@ -102,8 +102,13 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - Stav: implementované; runtime test a test Android zariadenia čakajú.
 
 ### Blok 31 — výdrž a únava
-- Výdrž pri šprinte a vybraných činnostiach, regenerácia a vyčerpanie.
-- Vyváženie mobilného ovládania a čitateľné HUD indikátory.
+- [x] Výdrž 0–100; spotreba 24 bodov/s iba pri skutočnom šprinte.
+- [x] Pri vyčerpaní sa šprint zmení na bežnú chôdzu.
+- [x] Regenerácia 18 bodov/s po 1 sekunde od uvoľnenia šprintu.
+- [x] Kompaktný HUD sa zobrazuje iba pri šprinte alebo neúplnej výdrži; po doplnení zmizne.
+- [x] Výdrž sa ukladá do osobného checkpointu; staršie uloženia sa obnovia na 100.
+- [ ] Náklady na skok a ďalšie činnosti sa vyvážia v nadväzujúcich blokoch.
+- Stav: implementované; runtime a Android test čakajú.
 
 ### Blok 32 — správa zdrojov
 - Finálne pravidlá baterky, batérií a ďalších zdrojov podľa dizajnu.
