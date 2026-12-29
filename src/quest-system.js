@@ -66,8 +66,10 @@ export function createQuestManager({ definitions = QUEST_DEFINITIONS, onChange =
     const definition = definitions[questId];
     const state = states[questId];
     if (!definition || definition.type !== "main" || !state) return false;
-    const stage = definition.stages.find((entry) => entry.id === stageId);
-    if (!stage || state.stageId === stageId || state.status !== "active") return false;
+    const currentIndex = definition.stages.findIndex((entry) => entry.id === state.stageId);
+    const nextIndex = definition.stages.findIndex((entry) => entry.id === stageId);
+    if (nextIndex !== currentIndex + 1 || state.status !== "active") return false;
+    const stage = definition.stages[nextIndex];
     state.stageId = stage.id;
     state.objective = stage.objective;
     state.status = stage.status ?? "active";
