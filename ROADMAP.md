@@ -381,9 +381,10 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - [x] Pridať automatické testy pre pózy, symetriu pohybu, stabilitu pozorovania a viditeľnosť.
 - [x] Pripraviť samostatný glTF/GLB loader wrapper a lifecycle-safe animation controller pre Blender exporty vrátane cross-fade, one-shot klipov a uvoľnenia zdrojov.
 - [x] Pokryť načítanie modelu, registráciu klipov, prepínanie animácií, frame-delta limit a dispose automatickými testami.
+- [x] Definovať Blender → GLB exportný kontrakt, štandardné názvy animácií, mobilné akceptačné kritériá a validáciu povinných klipov podľa typu assetu.
 - [ ] Nahradiť dočasnú procedurálnu siluetu finálnymi rigovanými modelmi postáv, rúk, predmetov, entity a prostredia.
 - [ ] Doplniť LOD, optimalizované materiály, UV/textúry, finálne rigy a animácie; overiť pamäť a výkon na Android zariadeniach.
-- Stav: procedurálna animačná vrstva a všeobecný GLB/rig controller implementované a pokryté testami; finálne externé modely, ich integrácia, LOD a Android profilovanie zostávajú otvorené.
+- Stav: procedurálna animačná vrstva a všeobecný GLB/rig controller implementované a pokryté testami; finálne externé modely, ich integrácia, LOD a Android profilovanie zostávajú otvorené; repozitár zatiaľ neobsahuje produkčné GLB assety.
 
 ### Blok 54 — osvetlenie, počasie a efekty
 - Atmosférické svetlá, hmla, počasie, častice a efekty udalostí.
