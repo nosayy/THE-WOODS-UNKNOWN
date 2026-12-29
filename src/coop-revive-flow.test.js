@@ -40,7 +40,7 @@ test("end-to-end co-op damage, downed state, revive request and recovery", () =>
   const damage = hostAuthority.applyDamage("player-1", 100, now);
   assert.equal(damage.ok, true);
   hostHealth.restore({ current: damage.players[0].health, max: 100 });
-  sendSnapshotToGuest(damage);
+  sendSnapshotToGuest(hostAuthority.snapshot());
   assert.equal(guestState.latest.players[0].status, "downed");
   assert.equal(hostHealth.getSnapshot().current, 0);
 
@@ -64,7 +64,8 @@ test("host damage to guest is reflected in the guest local health model", () => 
   const guestHealth = createHealthSystem();
   const authority = createCoopReviveAuthority();
   const result = authority.applyDamage("player-2", 40, 1000);
-  deliver("revive_state", result, (message) => {
+  assert.equal(result.ok, true);
+  deliver("revive_state", authority.snapshot(), (message) => {
     const guest = message.payload.players.find((player) => player.slot === "player-2");
     guestHealth.restore({ current: guest.health, max: 100 });
   });
