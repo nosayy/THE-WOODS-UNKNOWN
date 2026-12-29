@@ -23,6 +23,7 @@ import { createEntityAI } from "./entity-ai.js";
 import { createEntityDirector } from "./entity-director.js";
 import { moveEntityTowardTarget } from "./entity-movement.js";
 import { updateEntityAnimation, updateEntityVisibility } from "./entity-presentation.js";
+import { createEntityAnimationBridge } from "./entity-animation-bridge.js";
 import { createGridNavigator } from "./entity-navigation.js";
 import { getEntitySearchTarget } from "./entity-search.js";
 import { getEntityStimulusResponse } from "./entity-response.js";
@@ -2251,6 +2252,11 @@ for (const side of [-1, 1]) {
   entityGroup.add(eye);
 }
 entityGroup.userData.animationRig = entityAnimationRig;
+// Production GLB rig can be attached later; procedural presentation remains the safe fallback.
+const entityAnimationBridge = createEntityAnimationBridge({
+  entity: entityGroup,
+  fallback: updateEntityAnimation,
+});
 entityGroup.visible = false;
 entityGroup.userData.baseY = 0;
 const entityAttackCueMaterial = new THREE.MeshBasicMaterial({
@@ -2349,7 +2355,7 @@ function updateEntity(delta, elapsed) {
     entityGroup.visible = remoteEntity.visible;
     entityEyeMaterial.color.setHex(remoteEntity.phase === "attacking" ? 0xffb36b : 0x9bafa0);
     entityEyeMaterial.opacity = remoteEntity.phase === "attacking" ? 1 : 0.72;
-    updateEntityAnimation(entityGroup, { elapsed, swayTime: elapsed, phase: remoteEntity.phase });
+    entityAnimationBridge.update({ elapsed, swayTime: elapsed, phase: remoteEntity.phase, delta });
     audioEngine.updateEntityStalking(22 + (1 - remoteEntity.alertLevel) * 3, remoteEntity.visible, delta);
     return;
   }
@@ -2404,7 +2410,7 @@ function updateEntity(delta, elapsed) {
 
   if (entitySeen && !entityGone) {
     entitySwayTime += delta;
-    updateEntityAnimation(entityGroup, { elapsed, swayTime: entitySwayTime, phase: "watching" });
+    entityAnimationBridge.update({ elapsed, swayTime: entitySwayTime, phase: "watching", delta });
 
     if (distance < 7.5) {
       entityGone = true;
@@ -2728,9 +2734,10 @@ function updateEntity(delta, elapsed) {
     hasCover,
     forceVisible: attackState || glimpse.visible,
   });
-  updateEntityAnimation(entityGroup, {
+  entityAnimationBridge.update({
     elapsed,
     phase: attackState ? "attacking" : glimpse.visible ? "watching" : "stalking",
+    delta,
   });
 
   const remainingDistance = Math.hypot(
