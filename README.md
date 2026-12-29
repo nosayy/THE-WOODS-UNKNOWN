@@ -21,7 +21,8 @@ bude doplnené cez PeerJS v ďalšej etape.
 - [x] Blok 13 — prvé vzdialené zjavenie entity medzi stromami (implementované, čaká na runtime test)
 - [x] Blok 14 — prvé tiché prenasledovanie entity (implementované, čaká na runtime test)
 - [x] Blok 15 — zvukové prenasledovanie entity a stupňovanie napätia (implementované, čaká na runtime test)
-- [ ] Bloky 16–20 — podľa vývojového plánu
+- [x] Blok 16 — reakcie entity na pohyb hráča a priamy pohľad (implementované, čaká na runtime test)
+- [ ] Bloky 17–20 — podľa vývojového plánu
 
 ## Spustenie prototypu
 
@@ -211,3 +212,13 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - Vietor v pozadí mierne zosilnie podľa blízkosti entity; po skončení sekvencie sa vráti na bežnú úroveň.
 - Zvuk používa procedurálne generovanie cez existujúci Web Audio engine bez externých audio súborov.
 - Intenzitu, hlasitosť a správanie na mobilných reproduktoroch treba ešte otestovať v reálnom prehliadači.
+
+
+## Blok 16 — reaktívna inteligencia entity
+
+- Entita sleduje pohyb hráča počas prenasledovania a približuje sa rôznou rýchlosťou podľa jeho aktivity.
+- Bežný pohyb ju upozorní; šprint zvyšuje jej „povedomie“ a zrýchľuje približovanie.
+- Keď sa hráč priamo otočí a sleduje ju, entita takmer zastane. Keď hráč odvráti zrak, pokračuje v približovaní.
+- Reakcia sa vyhladzuje v čase, aby sa rýchlosť nemenila skokovo pri každom dotyku ovládania.
+- Ide o prvú jednoduchú behaviorálnu vrstvu; obchádzanie prekážok, skrývanie a pokročilé rozhodovanie sú plánované na ďalšie bloky.
+- Správanie a vyváženie rýchlosti treba ešte otestovať v prehliadači aj na fyzickom Androide.
