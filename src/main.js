@@ -2452,15 +2452,22 @@ function updateEntity(delta, elapsed) {
         slot: "player-1",
         position: [camera.position.x, camera.position.z],
         active: healthSystem.getSnapshot().current > 0,
+        threat: Math.min(1,
+          (Math.hypot(localSnapshotVelocity.x, localSnapshotVelocity.z) > 3.2 ? 0.72 : 0)
+          + (flashlightOn ? 0.28 : 0)),
       },
       ...(remotePlayer ? [{
         slot: "player-2",
         position: [remotePlayer.position[0], remotePlayer.position[2]],
         active: remotePlayerHealth > 0,
+        threat: Math.min(1,
+          (remotePlayer.sprinting ? 0.72 : remotePlayer.moving ? 0.18 : 0)
+          + (remotePlayer.flashlightOn ? 0.28 : 0)),
       }] : []),
     ],
     currentTargetSlot: entityTargetSlot,
     switchMargin: 1.25,
+    threatWeight: 2.5,
     lineOfSight,
   });
   if (selectedTarget) entityTargetSlot = selectedTarget.slot;
