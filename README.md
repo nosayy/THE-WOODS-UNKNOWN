@@ -523,3 +523,8 @@ The entity perception layer now exposes the loudness and type of the strongest s
 
 
 In co-op, the entity's target choice now weighs visibility, distance, and player activity (such as sprinting) with a hysteresis margin, reducing abrupt target swaps while still allowing a more conspicuous player to draw attention.
+
+
+### Blok 53 — príprava finálnych rigovaných assetov
+- Pridaný `src/rigged-model.js`: bezpečné načítanie GLB cez injektovaný Three.js loader a správa pomenovaných animačných klipov s cross-fade, one-shot režimom a uvoľnením mixer root.
+- Produkčné modely sa nesimulujú kockami ani procedurálnou geometriou: dočasná entita zostáva výslovne fallbackom, kým nebudú dostupné reálne Blender exporty.
