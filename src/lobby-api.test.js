@@ -21,9 +21,12 @@ test("redeem and revoke use their expected API routes", async () => {
   const calls = [];
   const api = createLobbyApi({ fetchImpl: async (url, options) => { calls.push({ url, options }); return response(200, { ok: true }); } });
   await api.redeemInvitation({ code: "ABCDEF-GHJKLM", guestPeerId: "guest-peer_12345" });
+  await api.getInvitationStatus({ sessionId: "0123456789abcdef0123456789abcdef", ownerToken: "owner-token" });
   await api.revokeInvitation({ sessionId: "session-id", ownerToken: "owner-token" });
   assert.equal(calls[0].url, "/api/lobby/invitations/redeem");
-  assert.equal(calls[1].options.method, "DELETE");
+  assert.equal(calls[1].options.method, "GET");
+  assert.equal(calls[1].options.headers.authorization, "Bearer owner-token");
+  assert.equal(calls[2].options.method, "DELETE");
 });
 
 test("propagates full-session errors", async () => {
