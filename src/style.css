@@ -343,3 +343,16 @@ body.is-playing .control-hint {
     font-size: 7px;
   }
 }
+
+
+/* Block 3 — forest ambience and mobile-friendly status treatment. */
+#game canvas {
+  image-rendering: auto;
+}
+
+@media (max-width: 600px) {
+  .hud__players b {
+    display: block;
+    margin: 4px 0 0;
+  }
+}
