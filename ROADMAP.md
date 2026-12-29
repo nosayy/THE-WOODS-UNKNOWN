@@ -298,8 +298,16 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - [ ] Overiť priebeh celej línie a čitateľnosť cieľov na fyzických Android zariadeniach.
 
 ### Blok 50 — dokumenty a vedľajšie úlohy
-- Záznamy, nahrávky, stopy, voliteľné ciele a odmeny.
-- Zdieľanie objavených príbehových dôkazov medzi hráčmi.
+- [x] Vytvoriť dátovo riadený základ archívu dôkazov s deduplikáciou objavov a validáciou identifikátorov.
+- [x] Pridať stav voliteľných cieľov s limitovaným progresom, dokončením a jednorazovým vyzdvihnutím odmeny.
+- [x] Pridať obnovu a validáciu snapshotu vrátane ochrany pred neplatnými dôkazmi, nemožným progresom a sfalšovanou odmenou.
+- [x] Pridať automatické testy modulu a zaradiť ich do GitHub Actions.
+- [ ] Napojiť archív na existujúce záznamy chaty, jaskyne, bunkra, laboratória a LUMEN terminálu.
+- [ ] Pridať nové fyzické stopy a nahrávky do herného sveta s kontextovými interakciami.
+- [ ] Zdieľať objavy a stav voliteľných cieľov cez autoritatívny CO-OP snapshot a checkpointy.
+- [ ] Pripojiť odmeny k inventáru/progresu hráča a otestovať ich v dvoch klientoch.
+- [ ] Overiť čitateľnosť archívu, ovládanie a výkon na fyzickom Androide.
+- Stav: základný modul implementovaný; automatické testy čakajú na CI; herné napojenie a Android testy čakajú.
 
 ### Blok 51 — progres kampane
 - Odomykanie lokalít, návraty do známych miest a dôsledky rozhodnutí.
