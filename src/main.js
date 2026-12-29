@@ -710,6 +710,8 @@ addCabinCollider(-2.6, -0.68, -34.74, -34.5);
 addCabinCollider(0.68, 2.6, -34.74, -34.5);
 addCabinCollider(-2.6, -0.65, -37.22, -37.02);
 addCabinCollider(0.65, 2.6, -37.22, -37.02);
+addCabinCollider(0.58, 2.32, -36.22, -35.42);
+addCabinCollider(-2.3, -1.0, -38.78, -38.32);
 const cabinEntryDoorCollider = { type: "box", minX: -0.68 - PLAYER_RADIUS, maxX: 0.68 + PLAYER_RADIUS, minZ: -34.82 - PLAYER_RADIUS, maxZ: -34.55 + PLAYER_RADIUS };
 const cabinStoreDoorCollider = { type: "box", minX: -0.68 - PLAYER_RADIUS, maxX: 0.68 + PLAYER_RADIUS, minZ: -37.22 - PLAYER_RADIUS, maxZ: -37.02 + PLAYER_RADIUS };
 colliders.push(cabinEntryDoorCollider, cabinStoreDoorCollider);
@@ -728,8 +730,6 @@ function cabinDoorTargetId(doorId) {
 function setCabinDoorOpen(doorId, open) {
   const key = doorId === "entry" ? "entryDoorOpen" : "storeroomDoorOpen";
   if (cabinState.getSnapshot()[key] === open) return false;
-  cabinState.setDoor(doorId, open);
-  setCabinDoorVisual(doorId, open);
   if (coopConnected && coopWorldState) {
     if (!commitSharedWorldChange("door_state_changed", cabinDoorTargetId(doorId), open)) return false;
   } else {
@@ -742,6 +742,8 @@ function setCabinDoorOpen(doorId, open) {
     current.doors[cabinDoorTargetId(doorId)] = open;
     persistedCoopWorldSnapshot = current;
   }
+  cabinState.setDoor(doorId, open);
+  setCabinDoorVisual(doorId, open);
   statusLabel.textContent = open ? "DREVENÉ DVERE OTVORENÉ" : "DREVENÉ DVERE ZATVORENÉ";
   return true;
 }
@@ -2793,6 +2795,7 @@ function applySharedWorldEvent(event) {
   }
   if (event.kind === "pickup_collected" && event.actorSlot === localSlot) {
     statusLabel.textContent = event.targetId === "field-notebook" ? "ZÁPISNÍK ZÍSKANÝ / STOPA ODOMKNUTÁ"
+      : event.targetId === "cabin-record" ? "ZÁZNAM OBJAVENÝ / SIGNÁLNA VEŽA"
       : event.targetId.startsWith("battery-") ? "BATÉRIA ULOŽENÁ V BATOHU"
       : "LEKÁRNIČKA ULOŽENÁ V BATOHU";
   }
@@ -2801,13 +2804,17 @@ function applySharedWorldEvent(event) {
 function applySharedWorldSnapshot(snapshot) {
   persistedCoopWorldSnapshot = JSON.parse(JSON.stringify(snapshot));
   pendingWorldTargets.clear();
-  if (snapshot.collectedPickups.includes("cabin-record")) {
-    cabinRecordRead = true;
-    cabinState.markRecordRead();
-    scene.remove(cabinRecord);
-  }
-  if (snapshot.doors["cabin-entry-door"] === true) { cabinState.setDoor("entry", true); setCabinDoorVisual("entry", true); }
-  if (snapshot.doors["cabin-storeroom-door"] === true) { cabinState.setDoor("storeroom", true); setCabinDoorVisual("storeroom", true); }
+  cabinRecordRead = snapshot.collectedPickups.includes("cabin-record");
+  const currentCabin = cabinState.getSnapshot();
+  cabinState.restore({
+    entryDoorOpen: snapshot.doors["cabin-entry-door"] === true,
+    storeroomDoorOpen: snapshot.doors["cabin-storeroom-door"] === true,
+    recordRead: cabinRecordRead,
+  });
+  setCabinDoorVisual("entry", cabinState.getSnapshot().entryDoorOpen);
+  setCabinDoorVisual("storeroom", cabinState.getSnapshot().storeroomDoorOpen);
+  if (cabinRecordRead) scene.remove(cabinRecord);
+  else if (currentCabin.recordRead) scene.add(cabinRecord);
   if (snapshot.collectedPickups.includes("field-notebook") && !notebookCollected) {
     notebookCollected = true;
     scene.remove(notebook);
