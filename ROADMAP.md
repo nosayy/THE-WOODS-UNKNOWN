@@ -83,8 +83,13 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 ## Etapa 3 — survival systémy
 
 ### Blok 29 — zdravie a zranenia
-- Zdravotný stav, typy zranení, poškodenie a stavy neschopnosti.
-- Pravidlá pre samostatnú hru aj kooperáciu.
+- [x] Modulárny zdravotný model s rozsahom 0–100 a stavmi zdravý, zranený, kritický a neschopný.
+- [x] Typované poškodenie a liečenie cez API; zdroj entity spôsobuje fyzické poškodenie.
+- [x] Opakované prenasledovanie: zásah uberie 40 bodov, entita sa stiahne a neskôr zaútočí znovu; pri 0 zdravia sa spustí existujúci koniec hry.
+- [x] Kompaktný zdravotný HUD, vizuálna spätná väzba pri zásahu a uloženie zdravia v hráčskom checkpointe.
+- [x] Staršie checkpointy bez zdravotného poľa sa obnovia s plným zdravím.
+- [ ] CO-OP synchronizácia zdravotného stavu a oživovanie spoluhráča zostávajú v sieťovej etape.
+- Stav: implementované; runtime test a test Android zariadenia čakajú.
 
 ### Blok 30 — liečenie a spotrebné predmety
 - Liečivá, použitie predmetu, animácie, čas použitia a prerušenie.
