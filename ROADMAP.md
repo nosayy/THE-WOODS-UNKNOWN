@@ -261,8 +261,15 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - [ ] Overiť priechodnosť oboch dverí, kolízie nábytku, osvetlenie a výkon na fyzických Android zariadeniach.
 
 ### Blok 47 — jaskyňa
-- Podzemná lokalita s navigáciou, nebezpečenstvami, hádankami a vlastnými zvukovými podmienkami.
-- Optimalizácia svetiel a geometrie pre mobil.
+- [x] Vytvoriť priechodnú bočnú jaskyňu s chodbou, komorou, nízkopolygónovými stenami, stropom, stalaktitmi a kolíziami.
+- [x] Pridať ťažobný záznam, ktorý odhalí pravidlo zelenej minerálnej zóny a odomkne ovládacie koleso.
+- [x] Pridať kamennú bránu s fyzickou kolíziou a interakčným mechanizmom; otvorenie je podmienené prečítaním záznamu.
+- [x] Pridať minerálny vzorok v komore ako voliteľný objav.
+- [x] Zelená minerálna zóna zrýchľuje vybíjanie baterky; upozornenie je zakomponované do nájdeného záznamu.
+- [x] Pridať jaskynnú zvukovú atmosféru a odlišné kroky bez pridávania ďalších dynamických svetiel.
+- [x] Synchronizovať bránu a objavy v CO-OP; zahrnúť stav do checkpointu.
+- [x] Opraviť čítanie a obnovu stavu chaty v checkpointoch (story.cabin) a doplniť testy jaskynného postupu.
+- [ ] Overiť navigáciu, zvuk, kolízie, plynovú zónu a výkon na fyzických Android zariadeniach.
 
 ### Blok 48 — bunker a laboratórium
 - Dve nadväzujúce podzemné oblasti s prístupovými podmienkami, dokumentmi a príbehovými udalosťami.
