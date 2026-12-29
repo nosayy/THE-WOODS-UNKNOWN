@@ -10,6 +10,7 @@ import { createSaveSystem } from "./save-system.js";
 import { createCabinState } from "./cabin-state.js";
 import { createCaveState } from "./cave-state.js";
 import { createBunkerState } from "./bunker-state.js";
+import { getCampaignChapter, getCampaignObjective, hasCampaignMilestone } from "./campaign-story.js";
 import { createHealthSystem } from "./health-system.js";
 import { createConsumableSystem } from "./consumable-system.js";
 import { createStaminaSystem } from "./stamina-system.js";
@@ -139,11 +140,12 @@ const cabinState = createCabinState();
 const caveState = createCaveState();
 const bunkerState = createBunkerState();
 let journalKind = "field-notebook";
+let campaignObjectiveOverride = null;
 const audioEngine = new ForestAudio();
 const questManager = createQuestManager({
   definitions: QUEST_DEFINITIONS,
   onChange: (snapshot) => {
-    objectiveText.textContent = snapshot.main.objective;
+    objectiveText.textContent = campaignObjectiveOverride ?? snapshot.main.objective;
     sideObjectiveText.textContent = snapshot.side.objective;
   },
 });
@@ -1068,6 +1070,26 @@ bunkerConsoleButton.position.set(0.29, 0.58, 0.28);
 bunkerPowerConsole.add(bunkerConsoleButton);
 bunker.add(bunkerPowerConsole);
 
+// The final terminal is deliberately inert until the emergency circuit is restored.
+const lumenTerminal = new THREE.Group();
+lumenTerminal.position.set(-76.45, 1.32, -34.2);
+const lumenTerminalBody = new THREE.Mesh(new THREE.BoxGeometry(0.34, 1.35, 1.55), podFrameMaterial);
+lumenTerminalBody.position.y = 0.12;
+lumenTerminal.add(lumenTerminalBody);
+const lumenTerminalScreenMaterial = new THREE.MeshStandardMaterial({
+  color: 0x101716, emissive: 0x06100e, emissiveIntensity: 0.35, metalness: 0.2, roughness: 0.28,
+});
+const lumenTerminalScreen = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.62, 1.12), lumenTerminalScreenMaterial);
+lumenTerminalScreen.position.set(0.19, 0.42, 0);
+lumenTerminal.add(lumenTerminalScreen);
+const lumenTerminalIndicator = new THREE.Mesh(
+  new THREE.SphereGeometry(0.065, 8, 6),
+  new THREE.MeshBasicMaterial({ color: 0x9b302b }),
+);
+lumenTerminalIndicator.position.set(0.2, -0.18, 0.48);
+lumenTerminal.add(lumenTerminalIndicator);
+bunker.add(lumenTerminal);
+
 const bunkerLightMaterial = new THREE.MeshBasicMaterial({ color: 0x3b2421 });
 const bunkerLightPanels = [];
 for (const x of [-54.5, -59.0, -68.0, -73.0]) {
@@ -1085,6 +1107,9 @@ function setBunkerLabDoorVisual(open) {
 }
 function setBunkerPowerVisual(restored) {
   bunkerPowerLampMaterial.color.setHex(restored ? 0x55d78a : 0x9b302b);
+  lumenTerminalScreenMaterial.color.setHex(restored ? 0x1d3430 : 0x101716);
+  lumenTerminalScreenMaterial.emissive.setHex(restored ? 0x287a61 : 0x06100e);
+  lumenTerminalIndicator.material.color.setHex(restored ? 0x55d78a : 0x9b302b);
   bunkerLightMaterial.color.setHex(restored ? 0x9cbda9 : 0x3b2421);
   bunkerLightPanels.forEach((panel) => { panel.material = bunkerLightMaterial; });
   audioEngine.setFacilityPower(restored);
@@ -1096,6 +1121,7 @@ function setBunkerLabDoorOpen(open) {
   bunkerState.setLabDoorOpen(open);
   setBunkerLabDoorVisual(open);
   statusLabel.textContent = open ? "PRÍSTUP POVOLENÝ / LABORATÓRIUM" : "LABORATÓRIUM UZAMKNUTÉ";
+  if (open) unlockCampaignMilestone("story-lab-access");
   return true;
 }
 function setBunkerPowerRestored() {
@@ -1105,6 +1131,7 @@ function setBunkerPowerRestored() {
   bunkerState.setPowerRestored(true);
   setBunkerPowerVisual(true);
   statusLabel.textContent = "NÚDZOVÉ NAPÁJANIE OBNOVENÉ";
+  unlockCampaignMilestone("story-power-restored");
   return true;
 }
 
@@ -1697,6 +1724,29 @@ interactionSystem.register({
     ariaLabel: "Obnoviť núdzové napájanie laboratória",
   }),
   action: setBunkerPowerRestored,
+});
+
+interactionSystem.register({
+  id: "lumen-terminal", priority: 4, radius: 2.35,
+  getPosition: () => lumenTerminal.position,
+  isVisible: () => bunkerState.getSnapshot().powerRestored
+    && !hasCampaignMilestone(getCampaignUnlockedAreas(), "story-last-transmission"),
+  getPrompt: () => ({
+    description: "RIADIACI TERMINÁL / POSLEDNÝ ZÁZNAM",
+    actionLabel: "PREHRAŤ ZÁZNAM",
+    disabled: pendingWorldTargets.has("story-last-transmission"),
+    ariaLabel: "Prehrať posledný záznam projektu Lumen",
+  }),
+  action: () => showJournalPage("lumen-transmission", {
+    eyebrow: "PROJEKT LUMEN / AUTOMATICKÝ ZÁZNAM 009",
+    title: "NEODPOVEDAJTE",
+    paragraphs: [
+      "Ak sa v lese ozve hlas člena vášho tímu, neodpovedajte. Vzorka dokáže napodobniť hlas aj spôsob reči. Zariadenie jej neposkytlo mená operátorov. Napriek tomu ich vyslovila správne.",
+      "Posledná veta je zaznamenaná hlasom jedného z operátorov: „Neotváraj. Ja som ešte vonku.“ Časová pečiatka je o tri hodiny neskôr než výpadok napájania. V zázname sú uvedené dve aktívne osoby.",
+    ],
+    signature: "— automatický archív / LUMEN",
+    status: "POSLEDNÝ ZÁZNAM / SIGNÁL IDENTIFIKUJE DVOCH OPERÁTOROV",
+  }),
 });
 
 interactionSystem.register({
@@ -2572,6 +2622,11 @@ function closeJournal() {
   if (!journalOpen) return;
   journalOpen = false;
   journalOverlay.hidden = true;
+  if (journalKind === "lumen-transmission") {
+    unlockCampaignMilestone("story-last-transmission");
+    statusLabel.textContent = "ZÁZNAM PREHRANÝ / SIGNÁL POZNÁ DVOCH OPERÁTOROV";
+    return;
+  }
   if (journalKind === "bunker-record") {
     if (coopConnected && coopWorldState) {
       if (!commitSharedWorldChange("pickup_collected", "bunker-record")) statusLabel.textContent = "ZÁZNAM SA NEPODARILO ZDIEĽAŤ. SKÚS ZNOVA.";
@@ -2579,6 +2634,7 @@ function closeJournal() {
       bunkerState.markBunkerRecordRead();
       scene.remove(bunkerRecord);
       statusLabel.textContent = "ZÁZNAM BUNKRA ULOŽENÝ";
+      unlockCampaignMilestone("story-bunker-record");
     }
     return;
   }
@@ -2589,6 +2645,7 @@ function closeJournal() {
       bunkerState.markReportRead();
       scene.remove(labReport);
       statusLabel.textContent = "VÝSKUMNÁ SPRÁVA PREČÍTANÁ / NAPÁJANIE ODOMKNUTÉ";
+      unlockCampaignMilestone("story-lab-report");
     }
     return;
   }
@@ -2599,6 +2656,7 @@ function closeJournal() {
       caveState.markRecordRead();
       scene.remove(caveRecord);
       statusLabel.textContent = "ZÁZNAM ULOŽENÝ / BRÁNA ODOMKNUTÁ";
+      unlockCampaignMilestone("story-cave-record");
     }
     return;
   }
@@ -2610,6 +2668,7 @@ function closeJournal() {
       cabinState.markRecordRead();
       scene.remove(cabinRecord);
       statusLabel.textContent = "ZÁZNAM ULOŽENÝ / SIGNÁLNA VEŽA";
+      unlockCampaignMilestone("story-cabin-record");
     }
     return;
   }
@@ -2917,6 +2976,26 @@ function applyCheckpoint(snapshot) {
   if (restoredBunker.reportRead) scene.remove(labReport); else scene.add(labReport);
   persistedCoopWorldSnapshot = story.coopWorldSnapshot
     ? JSON.parse(JSON.stringify(story.coopWorldSnapshot)) : null;
+  if (!persistedCoopWorldSnapshot) {
+    persistedCoopWorldSnapshot = {
+      revision: 0, collectedPickups: [], doors: {}, unlockedAreas: ["forest-trail"],
+      mainQuestStage: questManager.getSnapshot().main.stageId,
+      sideQuestProgress: questManager.getSnapshot().side.progress,
+      entityState: story.entityAI?.state ?? "dormant",
+    };
+  }
+  const legacyStoryMilestones = [
+    [cabinState.getSnapshot().recordRead, "story-cabin-record"],
+    [caveState.getSnapshot().recordRead, "story-cave-record"],
+    [bunkerState.getSnapshot().bunkerRecordRead, "story-bunker-record"],
+    [bunkerState.getSnapshot().labDoorOpen, "story-lab-access"],
+    [bunkerState.getSnapshot().reportRead, "story-lab-report"],
+    [bunkerState.getSnapshot().powerRestored, "story-power-restored"],
+  ];
+  for (const [complete, milestoneId] of legacyStoryMilestones) {
+    if (complete && !persistedCoopWorldSnapshot.unlockedAreas.includes(milestoneId)) persistedCoopWorldSnapshot.unlockedAreas.push(milestoneId);
+  }
+  refreshCampaignObjective();
   setCoopGateOpen(persistedCoopWorldSnapshot?.doors?.[COOP_PUZZLE_CONFIG.puzzleId] === true);
   if (persistedCoopWorldSnapshot?.unlockedAreas?.includes("deep-woods")) mastBeaconLight.intensity = 3.4;
   notebookCollected = story.notebookCollected;
@@ -3438,6 +3517,10 @@ function applySharedWorldEvent(event) {
     statusLabel.textContent = "NOVÁ OBLASŤ ODOMKNUTÁ / HLBOKÝ LES";
     mastBeaconLight.intensity = 3.4;
   }
+  if (event.kind === "area_unlocked" && event.targetId.startsWith("story-")) {
+    refreshCampaignObjective();
+    if (event.actorSlot === localSlot) statusLabel.textContent = `KAPITOLA ODOMKNUTÁ / ${getCampaignChapter(coopWorldState?.getSnapshot().unlockedAreas ?? []) ?? "PRÍBEH"}`;
+  }
   if (event.kind === "entity_state_changed" && coopController?.getSnapshot().role === "guest") {
     const current = entityAI.getSnapshot();
     entityAI.restore({ ...current, state: event.value, stateTime: 0, lostTargetTime: 0 });
@@ -3509,6 +3592,7 @@ function applySharedWorldEvent(event) {
 
 function applySharedWorldSnapshot(snapshot) {
   persistedCoopWorldSnapshot = JSON.parse(JSON.stringify(snapshot));
+  refreshCampaignObjective();
   pendingWorldTargets.clear();
   cabinRecordRead = snapshot.collectedPickups.includes("cabin-record");
   const caveCurrent = caveState.getSnapshot();
@@ -3580,6 +3664,20 @@ function applySharedWorldSnapshot(snapshot) {
 function commitHostWorldCommand(command, actorSlot) {
   const sharedPickups = coopWorldState?.getSnapshot().collectedPickups ?? [];
   const sharedDoors = coopWorldState?.getSnapshot().doors ?? {};
+  if (command?.kind === "area_unlocked" && command.targetId === "story-cabin-record"
+    && !sharedPickups.includes("cabin-record")) return false;
+  if (command?.kind === "area_unlocked" && command.targetId === "story-cave-record"
+    && !sharedPickups.includes("cave-record")) return false;
+  if (command?.kind === "area_unlocked" && command.targetId === "story-bunker-record"
+    && !sharedPickups.includes("bunker-record")) return false;
+  if (command?.kind === "area_unlocked" && command.targetId === "story-lab-access"
+    && !sharedDoors["bunker-lab-door"]) return false;
+  if (command?.kind === "area_unlocked" && command.targetId === "story-lab-report"
+    && !sharedPickups.includes("lab-report")) return false;
+  if (command?.kind === "area_unlocked" && command.targetId === "story-power-restored"
+    && !sharedDoors["bunker-power"]) return false;
+  if (command?.kind === "area_unlocked" && command.targetId === "story-last-transmission"
+    && !sharedDoors["bunker-power"]) return false;
   if (command?.kind === "door_state_changed" && command.targetId === "bunker-lab-door"
     && command.value === true && !sharedPickups.includes("bunker-keycard")) return false;
   if (command?.kind === "pickup_collected" && command.targetId === "lab-report"
@@ -3602,7 +3700,21 @@ function commitHostWorldCommand(command, actorSlot) {
     && !coopWorldState.getSnapshot().unlockedAreas.includes("deep-woods")) {
     commitHostWorldCommand(coopWorldState.createCommand("area_unlocked", "deep-woods"), actorSlot);
   }
+  if (result.event.kind === "door_state_changed" && result.event.targetId === "bunker-lab-door" && result.event.value === true) {
+    commitHostWorldCommand(coopWorldState.createCommand("area_unlocked", "story-lab-access"), actorSlot);
+  }
+  if (result.event.kind === "door_state_changed" && result.event.targetId === "bunker-power" && result.event.value === true) {
+    commitHostWorldCommand(coopWorldState.createCommand("area_unlocked", "story-power-restored"), actorSlot);
+  }
   if (result.event.kind === "pickup_collected") {
+    const milestoneByPickup = {
+      "cabin-record": "story-cabin-record",
+      "cave-record": "story-cave-record",
+      "bunker-record": "story-bunker-record",
+      "lab-report": "story-lab-report",
+    };
+    const milestone = milestoneByPickup[result.event.targetId];
+    if (milestone) commitHostWorldCommand(coopWorldState.createCommand("area_unlocked", milestone), actorSlot);
     if (result.event.targetId === "field-notebook"
       && coopWorldState.getSnapshot().mainQuestStage === "find_notebook") {
       commitHostWorldCommand(coopWorldState.createCommand("quest_stage_changed", "follow_tracks"), actorSlot);
@@ -3636,6 +3748,32 @@ function commitSharedWorldChange(kind, targetId, value) {
 function requestSharedPickup(targetId, itemId) {
   if (!inventory.canAddItem(itemId, 1) || pendingWorldTargets.size > 0) return false;
   return commitSharedWorldChange("pickup_collected", targetId);
+}
+
+function getCampaignUnlockedAreas() {
+  return coopWorldState?.getSnapshot().unlockedAreas
+    ?? persistedCoopWorldSnapshot?.unlockedAreas ?? [];
+}
+
+function refreshCampaignObjective() {
+  campaignObjectiveOverride = getCampaignObjective(getCampaignUnlockedAreas());
+  objectiveText.textContent = campaignObjectiveOverride ?? questManager.getSnapshot().main.objective;
+}
+
+function unlockCampaignMilestone(milestoneId) {
+  const unlockedAreas = getCampaignUnlockedAreas();
+  if (hasCampaignMilestone(unlockedAreas, milestoneId)) return false;
+  if (coopConnected && coopWorldState) return commitSharedWorldChange("area_unlocked", milestoneId);
+  const current = persistedCoopWorldSnapshot ?? {
+    revision: 0, collectedPickups: [], doors: {}, unlockedAreas: ["forest-trail"],
+    mainQuestStage: questManager.getSnapshot().main.stageId,
+    sideQuestProgress: questManager.getSnapshot().side.progress,
+    entityState: entityAI.getSnapshot().state,
+  };
+  if (!current.unlockedAreas.includes(milestoneId)) current.unlockedAreas.push(milestoneId);
+  persistedCoopWorldSnapshot = current;
+  refreshCampaignObjective();
+  return true;
 }
 
 function advanceMainQuest(stageId) {
