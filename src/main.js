@@ -2227,6 +2227,10 @@ async function joinCoopSession() {
     coopActive = true;
   } catch (error) {
     coopStatus.textContent = formatLobbyError(error?.message);
+    coopActive = false;
+    coopCancelButton.hidden = true;
+    coopHostButton.hidden = false;
+    coopJoinPanel.hidden = false;
     coopHostButton.disabled = false;
     coopJoinButton.disabled = false;
   }
