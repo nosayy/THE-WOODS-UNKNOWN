@@ -24,7 +24,8 @@ bude doplnené cez PeerJS v ďalšej etape.
 - [x] Blok 16 — reakcie entity na pohyb hráča a priamy pohľad (implementované, čaká na runtime test)
 - [x] Blok 17 — skrývanie entity za prekážkami a obchádzanie stromov (implementované, čaká na runtime test)
 - [x] Blok 18 — klamlivý ústup a skryté znovuzjavenie entity (implementované, čaká na runtime test)
-- [ ] Bloky 19–20 — podľa vývojového plánu
+- [x] Blok 19 — dostihnutie hráča, strašidelná udalosť a obrazovka neúspechu (implementované, čaká na runtime test)
+- [ ] Blok 20 — záverečné doladenie a testovanie
 
 ## Spustenie prototypu
 
@@ -244,3 +245,13 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - Po znovuzjavení pokračuje v prenasledovaní; udalosť sa v jednej sekvencii nespúšťa opakovane.
 - Ak nie je dostupné vhodné bočné miesto, použije záložnú pozíciu za hráčom.
 - Časovanie, férovosť presunu a výber pozície treba ešte otestovať v bežiacej hre a na Androide.
+
+
+## Blok 19 — prvá skutočná hrozba
+
+- Ak sa entita počas prenasledovania dostane na bezprostrednú vzdialenosť, hráča dostihne.
+- Nasleduje krátky vizuálny prechod do tmavej obrazovky s textom **NAŠLA ŤA.**
+- Pohyb a dotykové ovládanie sa pri udalosti zastavia a zvuková atmosféra sa pozastaví.
+- Hráč môže zvoliť **SKÚSIŤ ZNOVA**, čím sa prototyp načíta od začiatku.
+- Ide o prvý stav neúspechu; zatiaľ nejde o uloženie postupu ani multiplayerové vyhodnotenie.
+- Spúšťaciu vzdialenosť, časovanie a čitateľnosť obrazovky treba otestovať v prehliadači aj na fyzickom Androide.
