@@ -2305,4 +2305,4 @@ renderer.setAnimationLoop(() => {
 if (performanceDebug) {
   console.info("[THE WOODS performance baseline] Debug sampling enabled; open DevTools console.");
 }
-statusLabel.textContent = "BLOK 35 / VNÍMANIE ENTITY";
+statusLabel.textContent = "BLOK 36 / ÚTOKY A VYVÁŽENIE";
