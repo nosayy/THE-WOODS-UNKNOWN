@@ -168,7 +168,8 @@ test("guest retries with the same invitation after a data-channel drop", async (
   const peer = FakePeer.instances[0];
   const first = peer.connections[0];
   first.close();
-  assert.equal(controller.getSnapshot().session.state, "disconnected");
+  assert.equal(controller.getSnapshot().session.state, "connecting");
+  assert.equal(controller.getSnapshot().session.generation, 2);
   const retry = [...intervals.values()].find((timer) => timer.delay === 2000);
   assert.ok(retry);
   retry.callback();
