@@ -379,9 +379,11 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - [x] Pridať procedurálny cyklus pomalého pohybu, jemné mikropohyby pri pozorovaní a čitateľnú prípravu útoku; animácia nemení AI rozhodnutia ani sieťovú autoritu.
 - [x] Zjednotiť deterministickú prezentáciu entity pre hostiteľa aj hosťa a odstrániť kumulatívne otáčanie pri pozorovaní.
 - [x] Pridať automatické testy pre pózy, symetriu pohybu, stabilitu pozorovania a viditeľnosť.
+- [x] Pripraviť samostatný glTF/GLB loader wrapper a lifecycle-safe animation controller pre Blender exporty vrátane cross-fade, one-shot klipov a uvoľnenia zdrojov.
+- [x] Pokryť načítanie modelu, registráciu klipov, prepínanie animácií, frame-delta limit a dispose automatickými testami.
 - [ ] Nahradiť dočasnú procedurálnu siluetu finálnymi rigovanými modelmi postáv, rúk, predmetov, entity a prostredia.
 - [ ] Doplniť LOD, optimalizované materiály, UV/textúry, finálne rigy a animácie; overiť pamäť a výkon na Android zariadeniach.
-- Stav: prvá artikulovaná animácia entity implementovaná a pokrytá testami; finálne externé modely, LOD a Android profilovanie zostávajú otvorené.
+- Stav: procedurálna animačná vrstva a všeobecný GLB/rig controller implementované a pokryté testami; finálne externé modely, ich integrácia, LOD a Android profilovanie zostávajú otvorené.
 
 ### Blok 54 — osvetlenie, počasie a efekty
 - Atmosférické svetlá, hmla, počasie, častice a efekty udalostí.
