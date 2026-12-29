@@ -45,6 +45,7 @@ Schválený plán ďalšej výstavby obsahuje 40 blokov (21–60), vrátane onli
 - [x] Blok 33 — stavový automat entity, samostatný pohyb, animácia a prezentácia hrozby (implementované; čaká na runtime test)
 - [x] Blok 34 — A* navigácia lesa, cache priechodnosti a obchádzanie prekážok (implementované; čaká na runtime test)
 - [x] Blok 35 — vnímanie entity: zrak, baterka, zvukové podnety a pamäť pozície (implementované; čaká na runtime test)
+- [x] Blok 36 — útoky entity: varovanie, únik, presný zásah a zotavenie (implementované; čaká na runtime test)
 
 ## Spustenie prototypu
 
@@ -455,4 +456,15 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - Vyhodnocovanie prebieha v intervale 0,16 sekundy a počet čakajúcich zvukových podnetov je obmedzený. Parametre sú centralizované v `src/game-config.js`.
 - Pamäť vnímania sa pri obnovení checkpointu resetuje; do checkpointu sa neukladá momentálna poloha ani zmyslový stav entity.
 - Zdieľanie vnímania medzi hráčmi a sieťová synchronizácia nie sú implementované.
+- Statická kontrola a runtime/Android test sú evidované samostatne.
+
+
+## Blok 36 — útoky a vyváženie
+
+- Nový modul `src/entity-attack.js` oddeľuje časovanie útoku a kontrolu kontaktu od Three.js scény a HUD.
+- Útok má 0,9 s prípravu, 0,18 s aktívne okno a 1,05 s zotavenie. Počas prípravy sa entita zastaví a zamkne smer výpadu; hráč môže uniknúť pohybom mimo dosahu alebo za jej chrbát.
+- Varovanie je priamo v hernom svete: pulzujúci kruh pri entite, jasnejšie oči a krátky procedurálny zvuk. Nepribudlo žiadne stále mobilné tlačidlo ani nový HUD panel.
+- Zásah sa vyhodnotí iba raz, ak je hráč v dosahu 1,85 jednotky, v prednom oblúku entity a bez prekážky medzi nimi. Minutý útok nespôsobí poškodenie.
+- Zásah spôsobí 35 bodov poškodenia; pri plnom zdraví sú potrebné tri zásahy na vyradenie hráča. Úspešný aj minutý výpad sa ukončí zotavením a odstupom entity.
+- Damage, kritické zdravie a smrť používajú existujúci health systém. Sieťová synchronizácia a výber cieľa v CO-OP nie sú implementované.
 - Statická kontrola a runtime/Android test sú evidované samostatne.
