@@ -3952,9 +3952,13 @@ function applySharedWorldEvent(event) {
     setCabinRadioResponseVisual(true);
   }
   if (event.kind === "area_unlocked" && event.targetId.startsWith("story-radio-outcome-")) {
-    setCabinRadioChoiceVisual(event.targetId.slice("story-radio-outcome-".length));
+    const outcome = event.targetId.slice("story-radio-outcome-".length);
+    setCabinRadioChoiceVisual(outcome);
+    statusLabel.textContent = outcome === "answer" ? "ODPOVEĎ VYSIELANÁ"
+      : outcome === "silence" ? "VYSIELAČKA ZOSTALA TICHÁ" : "HLASY SA ROZDELILI / SIGNÁL SA ZMENIL";
   }
-  if (event.kind === "area_unlocked" && event.targetId.startsWith("story-")) {
+  if (event.kind === "area_unlocked" && event.targetId.startsWith("story-")
+    && !isRadioChoiceVoteId(event.targetId) && !event.targetId.startsWith("story-radio-outcome-")) {
     refreshCampaignObjective();
     if (event.actorSlot === localSlot) statusLabel.textContent = `KAPITOLA ODOMKNUTÁ / ${getCampaignChapter(coopWorldState?.getSnapshot().unlockedAreas ?? []) ?? "PRÍBEH"}`;
   }
