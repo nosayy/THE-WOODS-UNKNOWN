@@ -62,3 +62,20 @@ test("invalid world snapshots and old revisions are rejected", () => {
   assert.equal(client.restoreSnapshot({ revision: 0, collectedPickups: [], doors: {}, mainQuestStage: "find_notebook", sideQuestProgress: 0, entityState: "dormant" }), true);
   assert.equal(client.restoreSnapshot({ revision: 0, collectedPickups: [], doors: {}, mainQuestStage: "find_notebook", sideQuestProgress: 0, entityState: "dormant" }), true);
 });
+
+test("co-op forest gate unlock is a shared world event and survives guest snapshot recovery", () => {
+  const authority = host();
+  const client = guest();
+  const command = authority.createCommand("door_state_changed", "forest-gate-01", true);
+  const opened = authority.commit(command, "player-2");
+  assert.equal(opened.ok, true);
+  assert.equal(opened.event.kind, "door_state_changed");
+  assert.equal(opened.event.targetId, "forest-gate-01");
+  assert.equal(opened.snapshot.doors["forest-gate-01"], true);
+  assert.equal(client.applyEvent(opened.event).ok, true);
+  assert.equal(client.getSnapshot().doors["forest-gate-01"], true);
+
+  const reconnectingGuest = guest();
+  assert.equal(reconnectingGuest.restoreSnapshot(opened.snapshot), true);
+  assert.equal(reconnectingGuest.getSnapshot().doors["forest-gate-01"], true);
+});
