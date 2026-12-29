@@ -664,7 +664,7 @@ for (const side of [-1, 1]) {
   leg.position.set(side * 0.17, 0.52, 0.02);
   entityGroup.add(leg);
   const eye = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 5), entityEyeMaterial);
-  eye.position.set(side * 0.105, 2.5, -0.255);
+  eye.position.set(side * 0.105, 2.5, 0.255);
   entityGroup.add(eye);
 }
 entityGroup.visible = false;
