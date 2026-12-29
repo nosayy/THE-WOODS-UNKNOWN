@@ -183,8 +183,15 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - Stav: pozvánkový backend a klientské API implementované a lokálne otestované; produkčné nasadenie, UI a spojenie dvoch Android zariadení čakajú.
 
 ### Blok 39 — pripojenie druhého hráča
-- Priradenie voľnej postavy a synchronizácia počiatočného stavu.
-- Vstup do existujúcej relácie bez resetovania spoločného postupu.
+- [x] Intro-only CO-OP lobby modal; host vytvorí reláciu a zobrazí pozývací kód, hosť ho zadá a uplatní cez serverové API.
+- [x] PeerJS sa načítava až po otvorení lobby; vytvára sa spoľahlivý JSON DataConnection cez verziovaný control channel.
+- [x] Host čaká na serverom potvrdené guest PeerJS ID a prijme iba spojenie od tohto peeru; nečakané prichádzajúce spojenia sa odmietajú alebo krátko čakajú v ohraničenej fronte.
+- [x] Protokol v2 prideľuje hostiteľovi slot player-1 a hosťovi player-2; handshake odmietne konflikt roly alebo slotu.
+- [x] Časové limity PeerJS otvorenia, spojenia a handshake; host prestane pollovať pozvánku po jej uplatnení alebo po nadviazaní spojenia.
+- [x] Používateľ môže reláciu zrušiť; host tým zruší aj pozvánku. Lobby je mimo herného HUD a nepridáva stále mobilné tlačidlá.
+- [ ] Zatiaľ sa nesynchronizuje 3D model hráča, transformácia, inventár ani world save; po úspešnom handshaku sa zobrazí len pridelený slot. Skutočná synchronizácia transformácií patrí do bloku 41.
+- [ ] Lobby API musí byť nasadené a nakonfigurované cez meta[name="lobby-api-url"] alebo reverse proxy; živý test dvoch Android zariadení, NAT/TURN a prepnutia siete čaká.
+- Stav: klientské lobby a PeerJS handshake implementované; herná synchronizácia a reálne zariadenia čakajú.
 
 ### Blok 40 — odpojenie a opätovné pripojenie
 - Detekcia výpadku, grace period, opätovné pripojenie a návrat do správneho stavu.
