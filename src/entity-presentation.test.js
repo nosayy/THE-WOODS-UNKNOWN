@@ -1,0 +1,51 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { updateEntityAnimation, updateEntityVisibility } from "./entity-presentation.js";
+
+function makeRig() {
+  const pivot = () => ({ rotation: { x: 0, y: 0, z: 0 } });
+  return {
+    position: { y: 0 },
+    rotation: { y: 0 },
+    visible: false,
+    userData: {
+      animationRig: {
+        head: pivot(),
+        arms: [{ pivot: pivot(), side: -1 }, { pivot: pivot(), side: 1 }],
+        legs: [{ pivot: pivot(), side: -1 }, { pivot: pivot(), side: 1 }],
+      },
+    },
+  };
+}
+
+test("stalking animation drives opposing arm and leg motion", () => {
+  const entity = makeRig();
+  updateEntityAnimation(entity, { elapsed: 0.5, phase: "stalking" });
+  const { arms, legs } = entity.userData.animationRig;
+  assert.notEqual(arms[0].pivot.rotation.x, arms[1].pivot.rotation.x);
+  assert.notEqual(legs[0].pivot.rotation.x, legs[1].pivot.rotation.x);
+  assert.ok(Number.isFinite(entity.position.y));
+});
+
+test("watching animation stays subtle and does not advance entity yaw cumulatively", () => {
+  const entity = makeRig();
+  updateEntityAnimation(entity, { elapsed: 2, swayTime: 3, phase: "watching" });
+  const firstYaw = entity.rotation.y;
+  updateEntityAnimation(entity, { elapsed: 2, swayTime: 3, phase: "watching" });
+  assert.equal(entity.rotation.y, firstYaw);
+  assert.ok(Math.abs(entity.userData.animationRig.head.rotation.y) <= 0.045);
+});
+
+test("attack animation raises the arms without changing visibility", () => {
+  const entity = makeRig();
+  updateEntityAnimation(entity, { elapsed: 0.4, phase: "attacking" });
+  assert.ok(entity.userData.animationRig.arms.every(({ pivot }) => pivot.rotation.x < -0.48));
+  assert.equal(entity.visible, false);
+});
+
+test("visibility remains based on facing and cover unless forced", () => {
+  const entity = makeRig();
+  assert.equal(updateEntityVisibility(entity, { facing: 0.8, hasCover: false }), true);
+  assert.equal(updateEntityVisibility(entity, { facing: 0.9, hasCover: true }), false);
+  assert.equal(updateEntityVisibility(entity, { facing: 0, hasCover: true, forceVisible: true }), true);
+});
