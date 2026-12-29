@@ -101,6 +101,7 @@ let coopActive = false;
 let coopConnected = false;
 let coopWorldState = null;
 let coopReviveAuthority = null;
+let latestCoopReviveSnapshot = null;
 let lastReviveStateJson = "";
 let remotePlayerHealth = 100;
 let entityCombatEventCounter = 0;
@@ -2408,6 +2409,7 @@ function advanceMainQuest(stageId) {
 
 function applyCoopReviveSnapshot(snapshot) {
   if (!snapshot?.players || snapshot.players.length !== 2) return;
+  latestCoopReviveSnapshot = snapshot;
   const localSlot = coopController?.getSnapshot().localPlayerSlot;
   const local = snapshot.players.find((player) => player.slot === localSlot);
   const remote = snapshot.players.find((player) => player.slot !== localSlot);
@@ -2511,6 +2513,7 @@ function renderCoopStatus(snapshot) {
       pendingWorldSnapshot = null;
       pendingWorldTargets.clear();
       coopReviveAuthority = null;
+      latestCoopReviveSnapshot = null;
       lastReviveStateJson = "";
       revivePrompt.hidden = true;
     }
@@ -2988,6 +2991,7 @@ renderer.setAnimationLoop(() => {
   } else {
     snapshotSendClock = 0;
   }
+  if (coopConnected && latestCoopReviveSnapshot) applyCoopReviveSnapshot(latestCoopReviveSnapshot);
   const remoteState = coopConnected ? remoteSnapshotBuffer.sample() : null;
   if (coopConnected && coopReviveAuthority && coopController?.getSnapshot().role === "host") {
     const localMoving = Math.hypot(localSnapshotVelocity.x, localSnapshotVelocity.z) > 0.12;
