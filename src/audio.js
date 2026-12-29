@@ -11,6 +11,9 @@ export class ForestAudio {
     this.windSource = null;
     this.windFilter = null;
     this.footstepClock = 0;
+    this.entityStepClock = 0;
+    this.entitySnapClock = 0;
+    this.entityThreat = 0;
   }
 
   async start() {
@@ -164,6 +167,58 @@ export class ForestAudio {
     envelope.connect(this.master);
     source.start(now, Math.random() * 2.4, 0.36);
     source.stop(now + 0.37);
+  }
+
+
+  updateEntityStalking(distance, active, delta) {
+    if (!this.context || !this.master || !this.windGain) return;
+    const running = active && this.active && !this.muted && this.context.state === "running";
+    const targetThreat = running
+      ? 1 - Math.min(Math.max(distance, 0), 22) / 22
+      : 0;
+    this.entityThreat += (targetThreat - this.entityThreat) * Math.min(1, delta * 2.4);
+    const now = this.context.currentTime;
+    this.windGain.gain.setTargetAtTime(0.24 + this.entityThreat * 0.18, now, 0.18);
+
+    if (!running) {
+      this.entityStepClock = 0;
+      this.entitySnapClock = 0;
+      return;
+    }
+
+    this.entityStepClock += delta;
+    this.entitySnapClock += delta;
+    const stepInterval = 0.92 - this.entityThreat * 0.42;
+    if (this.entityStepClock >= stepInterval) {
+      this.entityStepClock %= stepInterval;
+      this.playEntityStep(this.entityThreat);
+    }
+
+    const snapInterval = 5.5 + Math.random() * 5 - this.entityThreat * 2.2;
+    if (this.entitySnapClock >= snapInterval) {
+      this.entitySnapClock = 0;
+      if (Math.random() < 0.72) this.playBranchSnap();
+    }
+  }
+
+  playEntityStep(threat = 0) {
+    if (!this.context || this.context.state !== "running" || this.muted) return;
+    const now = this.context.currentTime;
+    const source = this.context.createBufferSource();
+    const filter = this.context.createBiquadFilter();
+    const envelope = this.context.createGain();
+    source.buffer = this.noiseBuffer;
+    source.playbackRate.value = 0.82 + Math.random() * 0.18;
+    filter.type = "lowpass";
+    filter.frequency.value = 240 + Math.random() * 160;
+    envelope.gain.setValueAtTime(0.0001, now);
+    envelope.gain.exponentialRampToValueAtTime(0.018 + threat * 0.045, now + 0.025);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+    source.connect(filter);
+    filter.connect(envelope);
+    envelope.connect(this.master);
+    source.start(now, Math.random() * 2.2, 0.26);
+    source.stop(now + 0.27);
   }
 
   playBodyMotion(landing = false) {
