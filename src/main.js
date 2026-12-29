@@ -1017,6 +1017,8 @@ function updateEntity(delta, elapsed) {
     entityGroup.visible = false;
     stalkStarted = true;
     stalkSpawned = true;
+    entityPerception.reset();
+    playerNoiseClock = 0;
     entityAI.update(0, { enabled: true, retreatComplete: true });
     questManager.setStage("main", "stalking");
     statusLabel.textContent = "POČUŤ KROKY V DIAĽKE / UTEKAJ";
@@ -1232,6 +1234,8 @@ function updateEntity(delta, elapsed) {
       stalkStarted = false;
       stalkSpawned = false;
       stalkDelay = 4.5;
+      entityPerception.reset();
+      playerNoiseClock = 0;
       entityPath = [];
       entityPathIndex = 0;
       entityPathTargetX = Number.NaN;
@@ -2213,4 +2217,4 @@ renderer.setAnimationLoop(() => {
 if (performanceDebug) {
   console.info("[THE WOODS performance baseline] Debug sampling enabled; open DevTools console.");
 }
-statusLabel.textContent = "BLOK 34 / NAVIGÁCIA ENTITY";
+statusLabel.textContent = "BLOK 35 / VNÍMANIE ENTITY";
