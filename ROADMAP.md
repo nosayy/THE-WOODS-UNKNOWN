@@ -1,0 +1,212 @@
+# THE WOODS: UNKNOWN — vývojový plán 40 blokov
+
+**Rozsah:** bloky 21–60  
+**Cieľ:** plnohodnotný mobilný first-person survival horror pre dvoch hráčov.  
+**Primárna platforma:** Android, horizontálna orientácia.  
+**Technológie:** JavaScript, Three.js, WebRTC/PeerJS podľa výsledku technického overenia.
+
+## Schválené pravidlá CO-OP a ukladania
+
+Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
+
+1. **Spoločný svet:** obaja hráči sú v tej istej hernej relácii a vidia rovnaký stav sveta.
+2. **Spoločný postup:** hlavné úlohy, odomknuté lokality, príbehové udalosti a stav kampane sú spoločné.
+3. **Individuálne postavy:** každý hráč má vlastnú postavu a vlastný progres postavy.
+4. **Individuálne uloženie postavy:** inventár, vybavenie, atribúty, schopnosti a ďalšie osobné údaje sa ukladajú samostatne pre každého hráča.
+5. **Kombinované ukladanie:** spoločný svetový save + samostatný character save pre každého hráča.
+6. **Pripojenie:** zakladateľ vytvorí reláciu a druhý hráč sa pripája pozývacím kódom.
+7. **Bezpečnosť postupu:** sieťová synchronizácia nesmie dovoliť, aby sa lokálny stav jedného hráča potichu prepísal starším stavom druhého hráča. Konflikty uloženia musia mať definované pravidlá.
+8. **Sieťová autorita:** pred implementáciou multiplayeru sa musí vybrať a zdokumentovať autoritatívny model relácie. PeerJS je transportná vrstva, nie hotový herný server ani automatická ochrana pred podvádzaním.
+
+## Etapa 1 — stabilizácia a technický základ
+
+### Blok 21 — bezpečnosť pri prerušení aplikácie
+- Pozastavenie pri skrytí stránky, strate fokusu a odchode aplikácie do pozadia.
+- Uvoľnenie dotykových vstupov a zvuku; návrat iba cez vedomé pokračovanie.
+- Stav: implementované, staticky skontrolované; čaká na Android runtime test.
+
+### Blok 22 — Android výkonový baseline
+- Zmerať FPS, frame time, draw calls, pamäť, GPU a zahrievanie na referenčných zariadeniach.
+- Zaviesť merateľné ciele a profilovanie; až potom meniť kvalitu rendereru a počty objektov.
+
+### Blok 23 — mobilné ovládanie a kamera
+- Overiť súčasné gestá, citlivosť, dead zones, okraje obrazovky a bezpečné oblasti.
+- Doplniť nastavenia citlivosti, invertovania a správania kamery podľa výsledkov testov.
+
+### Blok 24 — modulárna architektúra
+- Oddeliť herný stav, pohyb, interakcie, UI, audio, AI, ukladanie a sieť.
+- Definovať API medzi modulmi, konštanty, chybové stavy a pravidlá životného cyklu.
+
+## Etapa 2 — herná slučka
+
+### Blok 25 — systém úloh
+- Dátovo riadené hlavné a vedľajšie úlohy, podmienky, ciele a odmeny.
+- Spoločné úlohy sveta budú neskôr synchronizované v CO-OP.
+
+### Blok 26 — interakcie
+- Jednotný systém interakčných objektov: dvere, páky, skrinky, dokumenty, predmety a mechanizmy.
+- Mobilné kontextové tlačidlo, dosah, priorita objektu a spätná väzba.
+
+### Blok 27 — inventár a predmety
+- Sloty, kategórie, stohovanie, použitie, odhodenie a obmedzenia kapacity.
+- Inventár patrí hráčovi, nie spoločnému svetu; výnimky musia byť explicitne označené.
+
+### Blok 28 — checkpointy a ukladanie
+- Spoločný save sveta pre úlohy, odomknuté lokality a udalosti.
+- Individuálne save profily postáv pre inventár, vybavenie a progres; verzovanie a obnova pri poškodení.
+
+## Etapa 3 — survival systémy
+
+### Blok 29 — zdravie a zranenia
+- Zdravotný stav, typy zranení, poškodenie a stavy neschopnosti.
+- Pravidlá pre samostatnú hru aj kooperáciu.
+
+### Blok 30 — liečenie a spotrebné predmety
+- Liečivá, použitie predmetu, animácie, čas použitia a prerušenie.
+- Zdieľanie alebo odovzdávanie predmetov medzi hráčmi podľa pravidiel inventára.
+
+### Blok 31 — výdrž a únava
+- Výdrž pri šprinte a vybraných činnostiach, regenerácia a vyčerpanie.
+- Vyváženie mobilného ovládania a čitateľné HUD indikátory.
+
+### Blok 32 — správa zdrojov
+- Finálne pravidlá baterky, batérií a ďalších zdrojov podľa dizajnu.
+- Jednotný survival HUD, upozornenia a prístupnosť informácií.
+
+## Etapa 4 — entita a hororové správanie
+
+### Blok 33 — AI architektúra
+- Stavový automat alebo utility AI s jasnými stavmi: roaming, počúvanie, vyšetrovanie, prenasledovanie, útok a ústup.
+- Oddeliť rozhodovanie, pohyb, animácie a prezentáciu hrozby.
+
+### Blok 34 — navigácia
+- Navigácia v lese a interiéroch, obchádzanie prekážok, úzke priestory a zotavenie zo zaseknutia.
+- Overiť náklady a vhodnú metódu pre mobilný výkon.
+
+### Blok 35 — vnímanie hráčov
+- Detekcia zvuku, svetla, pohybu, vzdialenosti a prekážok.
+- Rozlišovať zdroje hluku a zdieľať informácie medzi AI a multiplayerovou reláciou.
+
+### Blok 36 — útoky a vyváženie
+- Čitateľné varovania, férové okná na únik, útoky a stavy po dostihnutí.
+- Testovať sólo aj CO-OP situácie; AI nesmie nespravodlivo ignorovať jedného hráča.
+
+## Etapa 5 — online CO-OP základ
+
+### Blok 37 — sieťová vrstva
+- Overiť PeerJS/WebRTC, NAT správanie, relácie, identitu hráčov a limity mobilných sietí.
+- Definovať protokol správ, heartbeat, verzie protokolu, validáciu a timeouty.
+
+### Blok 38 — lobby a pozývací kód
+- Zakladateľ vytvorí reláciu a jednorazový alebo časovo obmedzený kód.
+- Druhý hráč zadá kód; validácia, expirácia, plná relácia a chybové stavy.
+
+### Blok 39 — pripojenie druhého hráča
+- Priradenie voľnej postavy a synchronizácia počiatočného stavu.
+- Vstup do existujúcej relácie bez resetovania spoločného postupu.
+
+### Blok 40 — odpojenie a opätovné pripojenie
+- Detekcia výpadku, grace period, opätovné pripojenie a návrat do správneho stavu.
+- Pravidlá pri odchode zakladateľa a pri strate celej relácie.
+
+## Etapa 6 — kooperatívna hrateľnosť
+
+### Blok 41 — synchronizácia postáv
+- Pozície, rotácie, animácie, stavy pohybu a relevantné interakcie.
+- Interpolácia, obmedzenie jitteru a validácia neplatných aktualizácií.
+
+### Blok 42 — spoločný svet a úlohy
+- Synchronizácia dverí, predmetov, nepriateľov, udalostí, cieľov a odomknutých oblastí.
+- Jednoznačné pravidlá autority a riešenia konfliktov.
+
+### Blok 43 — pomoc a oživovanie
+- Zranený/neschopný hráč, pomoc druhého hráča, oživovanie a následky zlyhania.
+- Individuálny stav postáv pri zachovaní spoločného postupu sveta.
+
+### Blok 44 — kooperatívne hádanky
+- Mechanizmy vyžadujúce spoluprácu dvoch hráčov, synchronizované spúšťače a spoločné udalosti.
+- Bezpečné spracovanie odpojenia hráča počas hádanky.
+
+## Etapa 7 — rozšírenie sveta
+
+### Blok 45 — les a odomykanie oblastí
+- Rozšíriť les o jasné orientačné body, cesty a prepojenia.
+- Odomykanie oblastí je súčasťou spoločného world save.
+
+### Blok 46 — opustená chata
+- Plnohodnotná preskúmateľná lokalita s miestnosťami, predmetmi, udalosťami a úlohami.
+- Vstupy, dvere, svetelné zdroje a prepojenie s lesom.
+
+### Blok 47 — jaskyňa
+- Podzemná lokalita s navigáciou, nebezpečenstvami, hádankami a vlastnými zvukovými podmienkami.
+- Optimalizácia svetiel a geometrie pre mobil.
+
+### Blok 48 — bunker a laboratórium
+- Dve nadväzujúce podzemné oblasti s prístupovými podmienkami, dokumentmi a príbehovými udalosťami.
+- CO-OP interakcie a spoločné odomykanie.
+
+## Etapa 8 — príbeh a obsah
+
+### Blok 49 — hlavná príbehová línia
+- Kapitoly, hlavné zvraty, motivácie a väzby medzi lokalitami.
+- Príbeh sa ukladá ako spoločný postup sveta.
+
+### Blok 50 — dokumenty a vedľajšie úlohy
+- Záznamy, nahrávky, stopy, voliteľné ciele a odmeny.
+- Zdieľanie objavených príbehových dôkazov medzi hráčmi.
+
+### Blok 51 — progres kampane
+- Odomykanie lokalít, návraty do známych miest a dôsledky rozhodnutí.
+- Spoločný stav kampane a bezpečné pokračovanie po opätovnom pripojení.
+
+### Blok 52 — udalosti a konce
+- Dynamické udalosti, variácie stretnutí, konce a dôvody na opakované hranie.
+- Pravidlá rozhodnutí a koncov pre dvojicu hráčov.
+
+## Etapa 9 — grafika, zvuk a UX
+
+### Blok 53 — finálne modely a animácie
+- Produkčné modely postáv, ruky, predmety, entita a prostredia.
+- Optimalizované LOD, materiály, rigy a animácie vhodné pre mobil.
+
+### Blok 54 — osvetlenie, počasie a efekty
+- Atmosférické svetlá, hmla, počasie, častice a efekty udalostí.
+- Kvalitatívne profily s kontrolovaným dopadom na výkon.
+
+### Blok 55 — audio dizajn
+- Priestorové zvuky, mix, hudobné vrstvy, zvukové signály AI a nastavenia kanálov.
+- Synchronizácia udalostí dôležitých pre oboch hráčov.
+
+### Blok 56 — menu, lobby a nastavenia
+- Hlavné menu, vytvorenie/pripojenie relácie, lobby, pauza a obrazovky výsledkov.
+- Grafika, citlivosť, zvuk, jazyk, ovládanie a prístupnosť.
+
+## Etapa 10 — testovanie a príprava vydania
+
+### Blok 57 — automatizované testy
+- Testy herných systémov, ukladania, sieťového protokolu a regresií.
+- CI kontrola syntaxe, lint, test suite a reprodukovateľné buildy.
+
+### Blok 58 — CO-OP záťažové testy
+- Testovať stratu paketov, latenciu, výpadky, opätovné pripojenie a konflikty uloženia.
+- Overiť dlhšie relácie dvoch hráčov a obnovu po chybe.
+
+### Blok 59 — Android optimalizácia
+- Profilovanie na rôznych triedach zariadení, pamäť, teplota, batéria a stabilita FPS.
+- Finálne nastavenie kvality a kompatibility pre cieľové zariadenia.
+
+### Blok 60 — stabilizácia a vydanie
+- Opravy kritických chýb, regresné testy, release checklist a verzovanie.
+- Pripraviť testovaciu distribúciu a až po splnení kritérií verejné vydanie.
+
+## Pravidlá dokončenia bloku
+
+Blok sa nesmie označiť za plne dokončený iba na základe zápisu kódu. Pri každom bloku sa eviduje:
+
+- implementácia a dotknuté súbory,
+- statické kontroly a automatizované testy,
+- manuálne testy v prehliadači,
+- manuálne testy na fyzickom Androide,
+- známe obmedzenia a závislosti na ďalších blokoch.
+
+Stav sa uvádza presne ako **implementované**, **automaticky otestované**, **manuálne overené** alebo **čaká na test**.
