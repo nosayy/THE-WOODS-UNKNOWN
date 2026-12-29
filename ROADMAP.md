@@ -64,8 +64,12 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - Stav: implementované; runtime test čaká.
 
 ### Blok 27 — inventár a predmety
-- Sloty, kategórie, stohovanie, použitie, odhodenie a obmedzenia kapacity.
-- Inventár patrí hráčovi, nie spoločnému svetu; výnimky musia byť explicitne označené.
+- [x] Osobný inventár s 8 slotmi, definíciami predmetov, stohovaním a kapacitnými pravidlami.
+- [x] Batérie sa zbierajú do inventára; použitie doplní 35 % energie baterky.
+- [x] Odhodená batéria sa vráti do sveta ako vyzdvihnuteľný predmet.
+- [x] Inventár sa otvára z pauzy, bez nového stáleho tlačidla v hernom HUD; pohyb a hra sú počas správy pozastavené.
+- [ ] Kategórie a ďalšie typy predmetov sa doplnia pri zavádzaní nových herných systémov.
+- Stav: implementované; ukladanie patrí do bloku 28, runtime test čaká.
 
 ### Blok 28 — checkpointy a ukladanie
 - Spoločný save sveta pre úlohy, odomknuté lokality a udalosti.
