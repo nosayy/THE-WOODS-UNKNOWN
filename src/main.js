@@ -73,6 +73,21 @@ const saveCheckpointButton = document.querySelector("#save-checkpoint-button");
 const checkpointStatus = document.querySelector("#checkpoint-status");
 const pauseCheckpointStatus = document.querySelector("#checkpoint-status-pause");
 const continueButton = document.querySelector("#continue-button");
+const coopOpenButton = document.querySelector("#coop-open-button");
+const coopOverlay = document.querySelector("#coop-overlay");
+const coopCloseButton = document.querySelector("#coop-close-button");
+const coopHostButton = document.querySelector("#coop-host-button");
+const coopJoinPanel = document.querySelector("#coop-join-panel");
+const coopCodeInput = document.querySelector("#coop-code-input");
+const coopJoinButton = document.querySelector("#coop-join-button");
+const coopCodePanel = document.querySelector("#coop-code-panel");
+const coopCodeValue = document.querySelector("#coop-code-value");
+const coopCopyButton = document.querySelector("#coop-copy-button");
+const coopStatus = document.querySelector("#coop-status");
+const coopCancelButton = document.querySelector("#coop-cancel-button");
+let coopController = null;
+let coopControllerPromise = null;
+let coopActive = false;
 const saveSystem = createSaveSystem();
 const audioEngine = new ForestAudio();
 const questManager = createQuestManager({
@@ -114,7 +129,7 @@ let lookLastY = 0;
 let joystickX = 0;
 let joystickY = 0;
 
-if (!gameRoot || !statusLabel || !intro || !enterButton || !pauseMenu || !resumeButton || !deathOverlay || !restartButton || !objectiveText || !sideObjectiveText || !inventoryOverlay || !inventoryButton || !inventoryCloseButton || !inventorySlotsElement || !inventoryCapacityLabel || !inventorySelectedDescription || !inventoryUseButton || !inventoryDropButton || !inventoryFeedback || !saveCheckpointButton || !checkpointStatus || !pauseCheckpointStatus || !continueButton || !batteryWarning || !batteryTrack || !healthHud || !healthFill || !healthValue || !staminaHud || !staminaFill || !staminaValue || !damageFlash || !healingOverlay || !healingFill || !healingTrack || !healingStatus) {
+if (!gameRoot || !statusLabel || !intro || !enterButton || !pauseMenu || !resumeButton || !deathOverlay || !restartButton || !objectiveText || !sideObjectiveText || !inventoryOverlay || !inventoryButton || !inventoryCloseButton || !inventorySlotsElement || !inventoryCapacityLabel || !inventorySelectedDescription || !inventoryUseButton || !inventoryDropButton || !inventoryFeedback || !saveCheckpointButton || !checkpointStatus || !pauseCheckpointStatus || !continueButton || !coopOpenButton || !coopOverlay || !coopCloseButton || !coopHostButton || !coopJoinPanel || !coopCodeInput || !coopJoinButton || !coopCodePanel || !coopCodeValue || !coopCopyButton || !coopStatus || !coopCancelButton || !batteryWarning || !batteryTrack || !healthHud || !healthFill || !healthValue || !staminaHud || !staminaFill || !staminaValue || !damageFlash || !healingOverlay || !healingFill || !healingTrack || !healingStatus) {
   throw new Error("THE WOODS: UNKNOWN — chýba povinný HTML element.");
 }
 
@@ -1949,6 +1964,11 @@ if (isTouchDevice) {
 updateBatteryHud();
 
 function onKeyDown(event) {
+  if (!coopOverlay.hidden && event.code === "Escape") {
+    event.preventDefault();
+    closeCoopLobby();
+    return;
+  }
   if (inventoryOpen) {
     if (event.code === "Escape" || event.code === "Backspace") {
       event.preventDefault();
