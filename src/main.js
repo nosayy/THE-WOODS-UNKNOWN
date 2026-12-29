@@ -797,7 +797,20 @@ function toggleFlashlight() {
   setFlashlightEnabled(!flashlightOn);
 }
 
-flashlightButton.addEventListener("click", toggleFlashlight);
+if (isTouchDevice) {
+  // On Android, handle the flashlight on pointerdown so a second finger
+  // (movement/look) cannot cancel the synthetic click.
+  flashlightButton.addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.pointerType === "touch") {
+      try { flashlightButton.setPointerCapture(event.pointerId); } catch {}
+    }
+    toggleFlashlight();
+  });
+} else {
+  flashlightButton.addEventListener("click", toggleFlashlight);
+}
 updateBatteryHud();
 
 function onKeyDown(event) {
@@ -990,6 +1003,7 @@ if (isTouchDevice) {
 
   sprintButton.addEventListener("pointerdown", (event) => {
     event.preventDefault();
+    event.stopPropagation();
     pressedKeys.add("ShiftLeft");
     sprintButton.classList.add("is-pressed");
     sprintButton.setPointerCapture(event.pointerId);
@@ -1003,6 +1017,7 @@ if (isTouchDevice) {
 
   jumpButton.addEventListener("pointerdown", (event) => {
     event.preventDefault();
+    event.stopPropagation();
     pressedKeys.add("Space");
     jumpButton.classList.add("is-pressed");
     jumpButton.setPointerCapture(event.pointerId);
