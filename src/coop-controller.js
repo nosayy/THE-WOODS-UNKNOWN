@@ -83,6 +83,7 @@ export function createCoopController({ Peer, onStatus = () => {}, onError = () =
   }
   function handleIncoming(connection) {
     if (connection?.label !== NETWORK_CONTROL_CHANNEL || !connection?.peer || !invitation
+      || invitation.expiresAt <= Date.now()
       || connection.metadata?.version !== 1
       || connection.metadata?.sessionId !== invitation.sessionId
       || connection.metadata?.token !== invitation.token
