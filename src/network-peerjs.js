@@ -1,0 +1,53 @@
+// PeerJS adapter kept separate from gameplay and from the session protocol.
+export const NETWORK_CONTROL_CHANNEL = "twu-control-v1";
+
+export function createPeerJsTransport({ Peer, peerOptions = {} } = {}) {
+  if (typeof Peer !== "function" || peerOptions === null || typeof peerOptions !== "object") {
+    throw new TypeError("PeerJS musí byť dodaný ako konštruktor Peer.");
+  }
+
+  function createPeer(overrides = {}) {
+    if (overrides === null || typeof overrides !== "object") {
+      throw new TypeError("Neplatné nastavenia PeerJS.");
+    }
+    const config = {
+      ...(peerOptions.config ?? {}),
+      ...(overrides.config ?? {}),
+    };
+    return new Peer(undefined, {
+      ...peerOptions,
+      ...overrides,
+      config,
+    });
+  }
+
+  function connect(peer, remotePeerId) {
+    if (!peer || typeof peer.connect !== "function"
+      || typeof remotePeerId !== "string"
+      || !/^[A-Za-z0-9_-]{8,128}$/.test(remotePeerId)) {
+      throw new TypeError("Neplatný PeerJS cieľ.");
+    }
+    return peer.connect(remotePeerId, {
+      label: NETWORK_CONTROL_CHANNEL,
+      serialization: "json",
+      reliable: true,
+    });
+  }
+
+  function onIncoming(peer, handler) {
+    if (!peer || typeof peer.on !== "function" || typeof handler !== "function") {
+      throw new TypeError("Neplatný PeerJS listener.");
+    }
+    peer.on("connection", handler);
+    return () => {
+      if (typeof peer.off === "function") peer.off("connection", handler);
+      else if (typeof peer.removeListener === "function") peer.removeListener("connection", handler);
+    };
+  }
+
+  function destroy(peer) {
+    if (peer && typeof peer.destroy === "function") peer.destroy();
+  }
+
+  return Object.freeze({ createPeer, connect, onIncoming, destroy });
+}
