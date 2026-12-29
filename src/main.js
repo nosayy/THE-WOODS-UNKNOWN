@@ -2343,13 +2343,13 @@ function updateEntity(delta, elapsed) {
     }
     return;
   }
-  if (!tracksFollowed || stalkFinished) return;
   const gameActive = sceneStarted && (touchPlaying || controls.isLocked) && !document.hidden;
   const misdirection = forestMisdirection.update(delta, {
     active: gameActive && !stalkStarted && !stalkFinished && !entityCaught,
     environment: audioEngine.environment,
   });
   if (misdirection.event) audioEngine.playDistantMisdirection(misdirection.event);
+  if (!tracksFollowed || stalkFinished) return;
   if (!gameActive) {
     audioEngine.updateEntityStalking(22, false, delta);
     return;
