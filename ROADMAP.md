@@ -311,8 +311,12 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - [x] Zdieľať objav nahrávky cez existujúcu CO-OP pickup udalosť a obnovovať jej stav zo snapshotu/checkpointu.
 - [x] Zachovať pôvodný cieľ Archivár 6/6, aby staršie dokončené checkpointy zostali kompatibilné.
 - [x] GitHub Actions: kontrola syntaxe a automatické testy úspešné (run 52627746855, #225).
+- [x] Pridať prehľadný archív do pauzového menu: objavené dôkazy majú názov, lokalitu a stručný opis; neobjavené zostávajú bez príbehových spoilerov.
+- [x] Zobraziť samostatne počet zaznamenaných dôkazov a progres voliteľného cieľa Archivár.
+- [x] Archív je dostupný z pauzy, takže nepridáva stále tlačidlo do mobilného HUD; podporuje bezpečné oblasti a rolovanie na nízkej výške.
+- [x] Opraviť zastaraný text lobby, ktorý nesprávne tvrdil, že sa svet a postavy nesynchronizujú.
 - [ ] Pridať ďalšie fyzické stopy/nahrávky a overiť čitateľnosť, ovládanie, odmenu v CO-OP a výkon na fyzickom Androide.
-- Stav: prvá fyzická nahrávka implementovaná a automaticky otestovaná; ďalší obsah a Android testy čakajú.
+- Stav: prvá fyzická nahrávka a archív dôkazov implementované; automatické testy nového UI a Android testy čakajú.
 
 ### Blok 51 — progres kampane
 - Odomykanie lokalít, návraty do známych miest a dôsledky rozhodnutí.
