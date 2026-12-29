@@ -17,6 +17,7 @@ import { createGridNavigator } from "./entity-navigation.js";
 import { createEntityPerception } from "./entity-perception.js";
 import { createEntityAttack } from "./entity-attack.js";
 import { createRemotePlayerBuffer } from "./remote-player-buffer.js";
+import { createCoopWorldState } from "./coop-world-state.js";
 
 const gameRoot = document.querySelector("#game");
 const statusLabel = document.querySelector("#scene-status");
@@ -90,6 +91,9 @@ let coopController = null;
 let coopControllerPromise = null;
 let coopActive = false;
 let coopConnected = false;
+let coopWorldState = null;
+let pendingWorldSnapshot = null;
+const pendingWorldTargets = new Set();
 let localSnapshotTick = 0;
 let snapshotSendClock = 0;
 const localSnapshotVelocity = new THREE.Vector3();
@@ -850,7 +854,7 @@ const unregisterNotebookInteraction = interactionSystem.register({
   priority: 2,
   radius: 2.7,
   getPosition: () => notebook.position,
-  isVisible: () => !notebookCollected,
+  isVisible: () => !notebookCollected && !pendingWorldTargets.has("field-notebook"),
   getPrompt: () => ({
     description: "STARÝ POĽNÝ ZÁPISNÍK",
     actionLabel: "OTVORIŤ ZÁPISNÍK",
@@ -1077,7 +1081,7 @@ function updateEntity(delta, elapsed) {
       entityGone = true;
       entityGroup.visible = false;
       stalkDelay = 3.2;
-      questManager.setStage("main", "entity_encounter");
+      advanceMainQuest("entity_encounter");
       statusLabel.textContent = "SILUETA ZMIZLA / LES JE OPÄŤ TICHÝ";
     }
     return;
@@ -1107,7 +1111,7 @@ function updateEntity(delta, elapsed) {
     entityEyeMaterial.opacity = 0.72;
     playerNoiseClock = 0;
     entityAI.update(0, { enabled: true, retreatComplete: true });
-    questManager.setStage("main", "stalking");
+    advanceMainQuest("stalking");
     statusLabel.textContent = "POČUŤ KROKY V DIAĽKE / UTEKAJ";
   }
 
@@ -1350,7 +1354,7 @@ function updateEntity(delta, elapsed) {
         entityAI.update(0, { enabled: true, playerDown: true });
         releaseAllTouchInputs();
         touchPlaying = false;
-        questManager.setStage("main", "caught");
+        advanceMainQuest("caught");
         statusLabel.textContent = "NEBEZPEČENSTVO / ZDRAVIE VYČERPANÉ";
       } else {
         statusLabel.textContent = damage.condition === "critical"
@@ -1407,7 +1411,7 @@ function updateFootprints(elapsed) {
   const distance = Math.hypot(camera.position.x - tracksEnd.x, camera.position.z - tracksEnd.y);
   if (distance < 3.1) {
     tracksFollowed = true;
-    questManager.setStage("main", "tracks_end");
+    advanceMainQuest("tracks_end");
     statusLabel.textContent = "STOPA STRATENÁ / LES JE TICHÝ";
   }
 }
@@ -1436,14 +1440,20 @@ function openJournal() {
 function closeJournal() {
   if (!journalOpen) return;
   journalOpen = false;
-  notebookCollected = true;
-  scene.remove(notebook);
-  unregisterNotebookInteraction();
   journalOverlay.hidden = true;
-  footprintsDiscovered = true;
-  footprintsGroup.visible = true;
-  questManager.setStage("main", "follow_tracks");
-  statusLabel.textContent = "NOVÁ STOPA / ODTLAČKY V BLATE";
+  if (coopConnected && coopWorldState) {
+    if (!commitSharedWorldChange("pickup_collected", "field-notebook")) {
+      statusLabel.textContent = "ZÁPISNÍK SA NEPODARILO ZDIEĽAŤ. SKÚS ZNOVA.";
+    }
+  } else {
+    notebookCollected = true;
+    scene.remove(notebook);
+    unregisterNotebookInteraction();
+    footprintsDiscovered = true;
+    footprintsGroup.visible = true;
+    questManager.setStage("main", "follow_tracks");
+    statusLabel.textContent = "NOVÁ STOPA / ODTLAČKY V BLATE";
+  }
 }
 
 interactionButton.addEventListener("click", () => interactionSystem.interact());
@@ -1491,18 +1501,19 @@ function createBatteryPickup(x, z, index, { countsForQuest = true } = {}) {
     priority: 1,
     radius: 2.65,
     getPosition: () => pickup.position,
-    isVisible: () => !pickupState.collected,
+    isVisible: () => !pickupState.collected && !pendingWorldTargets.has(`battery-${index}`),
     getPrompt: () => {
       const canCarry = inventory.canAddItem("flashlight-battery", 1);
       return {
         description: "NÁHRADNÁ BATÉRIA",
         actionLabel: canCarry ? "ZOBRAŤ BATÉRIU" : "BATOH PLNÝ",
-        disabled: !canCarry,
+        disabled: !canCarry || pendingWorldTargets.size > 0,
         ariaLabel: canCarry ? "Vložiť náhradnú batériu do batoha" : "Batoh je plný",
       };
     },
     action: () => {
       if (pickupState.collected) return false;
+      if (coopConnected && coopWorldState) return requestSharedPickup(`battery-${index}`, "flashlight-battery");
       const result = inventory.addItem("flashlight-battery", 1);
       if (result.added !== 1) return false;
       pickupState.collected = true;
@@ -1548,18 +1559,19 @@ function createFirstAidPickup(x, z, index) {
     priority: 2,
     radius: 2.5,
     getPosition: () => pickup.position,
-    isVisible: () => !pickupState.collected,
+    isVisible: () => !pickupState.collected && !pendingWorldTargets.has(`first-aid-${index}`),
     getPrompt: () => {
       const canCarry = inventory.canAddItem("first-aid-kit", 1);
       return {
         description: "LEKÁRNIČKA",
         actionLabel: canCarry ? "ZOBRAŤ LEKÁRNIČKU" : "BATOH PLNÝ",
-        disabled: !canCarry,
+        disabled: !canCarry || pendingWorldTargets.size > 0,
         ariaLabel: canCarry ? "Vložiť lekárničku do batoha" : "Batoh je plný",
       };
     },
     action: () => {
       if (pickupState.collected) return false;
+      if (coopConnected && coopWorldState) return requestSharedPickup(`first-aid-${index}`, "first-aid-kit");
       const result = inventory.addItem("first-aid-kit", 1);
       if (result.added !== 1) return false;
       pickupState.collected = true;
@@ -2118,8 +2130,155 @@ async function ensureCoopController() {
   finally { coopControllerPromise = null; }
 }
 
+function createCurrentCoopWorldSnapshot() {
+  const quests = questManager.getSnapshot();
+  const collectedPickups = [];
+  if (notebookCollected) collectedPickups.push("field-notebook");
+  batteryPickups.forEach((pickup, index) => { if (pickup.collected) collectedPickups.push(`battery-${index}`); });
+  firstAidPickups.forEach((pickup, index) => { if (pickup.collected) collectedPickups.push(`first-aid-${index}`); });
+  return {
+    revision: 0,
+    collectedPickups,
+    doors: {},
+    mainQuestStage: quests.main.stageId,
+    sideQuestProgress: quests.side.progress,
+    entityState: entityAI.getSnapshot().state,
+  };
+}
+
+function restoreSharedQuestState(snapshot) {
+  const current = questManager.getSnapshot();
+  const stage = QUEST_DEFINITIONS.main.stages.find((entry) => entry.id === snapshot.mainQuestStage);
+  if (!stage) return false;
+  return questManager.restore({
+    main: { ...current.main, stageId: stage.id, status: stage.status ?? "active" },
+    side: { ...current.side, progress: snapshot.sideQuestProgress },
+  });
+}
+
+function applySharedWorldEvent(event) {
+  const localSlot = coopController?.getSnapshot().localPlayerSlot;
+  if (event.kind === "pickup_collected") {
+    pendingWorldTargets.delete(event.targetId);
+    if (event.targetId === "field-notebook") {
+      if (!notebookCollected) {
+        notebookCollected = true;
+        footprintsDiscovered = true;
+        scene.remove(notebook);
+        unregisterNotebookInteraction();
+        footprintsGroup.visible = true;
+      }
+    } else {
+      const batteryMatch = /^battery-(\\d+)$/.exec(event.targetId);
+      const medkitMatch = /^first-aid-(\\d+)$/.exec(event.targetId);
+      const pickup = batteryMatch ? batteryPickups[Number(batteryMatch[1])]
+        : medkitMatch ? firstAidPickups[Number(medkitMatch[1])] : null;
+      if (pickup && !pickup.collected) {
+        pickup.collected = true;
+        scene.remove(pickup.group);
+        if (event.actorSlot === localSlot) {
+          const itemId = batteryMatch ? "flashlight-battery" : "first-aid-kit";
+          const added = inventory.addItem(itemId, 1);
+          if (added.added !== 1) console.warn("CO-OP world event: inventory capacity changed before pickup confirmation.");
+        }
+      }
+    }
+  }
+  if (coopWorldState && (event.kind === "quest_stage_changed" || event.kind === "quest_progress_changed")) {
+    restoreSharedQuestState(coopWorldState.getSnapshot());
+  }
+  if (event.kind === "pickup_collected" && event.actorSlot === localSlot) {
+    statusLabel.textContent = event.targetId === "field-notebook" ? "ZÁPISNÍK ZÍSKANÝ / STOPA ODOMKNUTÁ"
+      : event.targetId.startsWith("battery-") ? "BATÉRIA ULOŽENÁ V BATOHU"
+      : "LEKÁRNIČKA ULOŽENÁ V BATOHU";
+  }
+}
+
+function applySharedWorldSnapshot(snapshot) {
+  pendingWorldTargets.clear();
+  if (snapshot.collectedPickups.includes("field-notebook") && !notebookCollected) {
+    notebookCollected = true;
+    scene.remove(notebook);
+    unregisterNotebookInteraction();
+    footprintsDiscovered = true;
+    footprintsGroup.visible = true;
+  }
+  batteryPickups.forEach((pickup, index) => {
+    if (!snapshot.collectedPickups.includes(`battery-${index}`) || pickup.collected) return;
+    pickup.collected = true;
+    scene.remove(pickup.group);
+  });
+  firstAidPickups.forEach((pickup, index) => {
+    if (!snapshot.collectedPickups.includes(`first-aid-${index}`) || pickup.collected) return;
+    pickup.collected = true;
+    scene.remove(pickup.group);
+  });
+  restoreSharedQuestState(snapshot);
+}
+
+function commitHostWorldCommand(command, actorSlot) {
+  const result = coopWorldState?.commit(command, actorSlot);
+  if (!result?.ok) {
+    if (coopWorldState) coopController?.send("world_snapshot", coopWorldState.getSnapshot());
+    return false;
+  }
+  applySharedWorldEvent(result.event);
+  coopController?.send("world_event", result.event);
+
+  if (result.event.kind === "pickup_collected") {
+    if (result.event.targetId === "field-notebook"
+      && coopWorldState.getSnapshot().mainQuestStage === "find_notebook") {
+      commitHostWorldCommand(coopWorldState.createCommand("quest_stage_changed", "follow_tracks"), actorSlot);
+    }
+    const match = /^battery-(\\d+)$/.exec(result.event.targetId);
+    const pickup = match ? batteryPickups[Number(match[1])] : null;
+    const currentProgress = coopWorldState.getSnapshot().sideQuestProgress;
+    if (pickup?.countsForQuest && currentProgress < 3) {
+      commitHostWorldCommand(
+        coopWorldState.createCommand("quest_progress_changed", "side", currentProgress + 1),
+        actorSlot,
+      );
+    }
+  }
+  return true;
+}
+
+function commitSharedWorldChange(kind, targetId, value) {
+  if (!coopConnected || !coopWorldState || !coopController) return false;
+  const command = coopWorldState.createCommand(kind, targetId, value);
+  if (!command) return false;
+  const role = coopController.getSnapshot().role;
+  if (role === "host") return commitHostWorldCommand(command, "player-1");
+  if (pendingWorldTargets.size > 0) return false;
+  pendingWorldTargets.add(targetId);
+  const sent = coopController.send("world_command", command);
+  if (!sent) pendingWorldTargets.delete(targetId);
+  return sent;
+}
+
+function requestSharedPickup(targetId, itemId) {
+  if (!inventory.canAddItem(itemId, 1) || pendingWorldTargets.size > 0) return false;
+  return commitSharedWorldChange("pickup_collected", targetId);
+}
+
+function advanceMainQuest(stageId) {
+  if (coopConnected && coopWorldState) return commitSharedWorldChange("quest_stage_changed", stageId);
+  return questManager.setStage("main", stageId);
+}
+
 function handleCoopMessage(message) {
-  if (message.type === "player_snapshot") remoteSnapshotBuffer.push(message.payload);
+  const role = coopController?.getSnapshot().role;
+  if (message.type === "player_snapshot") {
+    remoteSnapshotBuffer.push(message.payload);
+  } else if (message.type === "world_command" && role === "host" && coopWorldState) {
+    commitHostWorldCommand(message.payload, "player-2");
+  } else if (message.type === "world_event" && role === "guest" && coopWorldState) {
+    const result = coopWorldState.applyEvent(message.payload);
+    if (result.ok) applySharedWorldEvent(message.payload);
+  } else if (message.type === "world_snapshot" && role === "guest") {
+    if (!coopWorldState) pendingWorldSnapshot = message.payload;
+    else if (coopWorldState.restoreSnapshot(message.payload)) applySharedWorldSnapshot(message.payload);
+  }
 }
 
 function renderCoopStatus(snapshot) {
@@ -2129,6 +2288,24 @@ function renderCoopStatus(snapshot) {
     remotePlayerRoot.visible = false;
     hasPreviousSnapshotPosition = false;
     snapshotSendClock = 0;
+    if (snapshot.state === "idle" || snapshot.state === "disconnected") {
+      coopWorldState = null;
+      pendingWorldSnapshot = null;
+      pendingWorldTargets.clear();
+    }
+  } else if (!coopWorldState) {
+    const role = snapshot.role;
+    coopWorldState = createCoopWorldState({
+      role,
+      localPlayerSlot: snapshot.localPlayerSlot,
+      ...(role === "host" ? { initialSnapshot: createCurrentCoopWorldSnapshot() } : {}),
+    });
+  }
+  if (coopConnected && snapshot.role === "host" && coopWorldState) {
+    coopController?.send("world_snapshot", coopWorldState.getSnapshot());
+  } else if (coopConnected && snapshot.role === "guest" && coopWorldState && pendingWorldSnapshot) {
+    if (coopWorldState.restoreSnapshot(pendingWorldSnapshot)) applySharedWorldSnapshot(pendingWorldSnapshot);
+    pendingWorldSnapshot = null;
   }
   if (snapshot.state === "idle") {
     coopActive = false;
