@@ -1149,8 +1149,25 @@ function updateEntity(delta, elapsed) {
   const remotePlayer = coopConnected && coopController?.getSnapshot().role === "host"
     ? remoteSnapshotBuffer.sample()
     : null;
+  entityForwardDirection.set(0, 0, 1).applyQuaternion(entityGroup.quaternion);
   const selectedTarget = selectEntityTarget({
     entityPosition: [entityGroup.position.x, entityGroup.position.z],
+    isPreferredTarget: (slot, position) => {
+      const dx = position[0] - entityGroup.position.x;
+      const dz = position[1] - entityGroup.position.z;
+      const distance = Math.hypot(dx, dz);
+      const facingDot = distance > 0.001
+        ? (entityForwardDirection.x * dx + entityForwardDirection.z * dz) / distance
+        : 1;
+      const flashlightExposed = slot === "player-1" && flashlightOn
+        && distance <= flashlight.distance
+        && (() => {
+          const direction = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
+          const towardEntity = new THREE.Vector3(-dx, 0, -dz).normalize();
+          return direction.dot(towardEntity) > Math.cos(flashlight.angle);
+        })();
+      return facingDot >= Math.cos(GAME_CONFIG.ENTITY_SIGHT_HALF_ANGLE) || flashlightExposed;
+    },
     players: [
       {
         slot: "player-1",
@@ -2375,7 +2392,7 @@ function handleCoopMessage(message) {
     while (processedCombatEvents.size > 256) processedCombatEvents.delete(processedCombatEvents.values().next().value);
     healthSystem.restore({ current: message.payload.currentHealth, max: 100 });
     statusLabel.textContent = message.payload.currentHealth <= 0
-      ? "SPOLUHRÁČ ŤA VYRADIL / ČAKAJ NA POMOC"
+      ? "ENTITA ŤA VYRADILA / ČAKAJ NA POMOC"
       : "ZASIAHNUTÝ / USTÚP OD ENTITY";
   } else if (message.type === "world_command" && role === "host" && coopWorldState) {
     commitHostWorldCommand(message.payload, "player-2");
