@@ -44,6 +44,7 @@ Schválený plán ďalšej výstavby obsahuje 40 blokov (21–60), vrátane onli
 - [x] Blok 32 — jednotné pravidlá baterky, náhradných batérií, kontextové varovania a prehľadnejší survival HUD (implementované; čaká na runtime test)
 - [x] Blok 33 — stavový automat entity, samostatný pohyb, animácia a prezentácia hrozby (implementované; čaká na runtime test)
 - [x] Blok 34 — A* navigácia lesa, cache priechodnosti a obchádzanie prekážok (implementované; čaká na runtime test)
+- [x] Blok 35 — vnímanie entity: zrak, baterka, zvukové podnety a pamäť pozície (implementované; čaká na runtime test)
 
 ## Spustenie prototypu
 
@@ -442,4 +443,16 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - Existujúci lokálny pohyb a obchádzanie prekážok zostávajú záložným riešením.
 - Zatiaľ je pokrytý procedurálny exteriér; interiéry, dvere, schody a fyzické testy zostávajú otvorené.
 - CO-OP cieľovanie viacerých hráčov nie je súčasťou tohto bloku.
+- Statická kontrola a runtime/Android test sú evidované samostatne.
+
+
+## Blok 35 — vnímanie entity
+
+- Nový modul `src/entity-perception.js` oddeľuje zmysly a pamäť entity od Three.js scény a DOM.
+- Zrak používa smerový kužeľ, dosah a kontrolu priechodnosti medzi entitou a hráčom. Ak hráč namieri zapnutú baterku priamo na entitu a lúč nie je blokovaný, entita ho dokáže zachytiť aj mimo bežného kužeľa.
+- Skutočný pohyb hráča vytvára zvukové podnety: kroky, šprint, skok a dopad. Hlasitosť mení dosah; prekážky dosah zvuku tlmia.
+- Entita si uchováva poslednú známu pozíciu a typ podnetu. Pri strate zraku sa naviguje k poslednej známej pozícii; po uplynutí pamäťového limitu pozíciu zabudne.
+- Vyhodnocovanie prebieha v intervale 0,16 sekundy a počet čakajúcich zvukových podnetov je obmedzený. Parametre sú centralizované v `src/game-config.js`.
+- Pamäť vnímania sa pri obnovení checkpointu resetuje; do checkpointu sa neukladá momentálna poloha ani zmyslový stav entity.
+- Zdieľanie vnímania medzi hráčmi a sieťová synchronizácia nie sú implementované.
 - Statická kontrola a runtime/Android test sú evidované samostatne.
