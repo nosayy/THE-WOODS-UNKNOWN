@@ -6,6 +6,7 @@ import { GAME_CONFIG } from "./game-config.js";
 import { createQuestManager, QUEST_DEFINITIONS } from "./quest-system.js";
 import { createInteractionSystem } from "./interaction-system.js";
 import { createInventory, ITEM_DEFINITIONS } from "./inventory-system.js";
+import { createSaveSystem } from "./save-system.js";
 
 const gameRoot = document.querySelector("#game");
 const statusLabel = document.querySelector("#scene-status");
@@ -46,6 +47,10 @@ const inventorySelectedDescription = document.querySelector("#inventory-selected
 const inventoryUseButton = document.querySelector("#inventory-use-button");
 const inventoryDropButton = document.querySelector("#inventory-drop-button");
 const inventoryFeedback = document.querySelector("#inventory-feedback");
+const saveCheckpointButton = document.querySelector("#save-checkpoint-button");
+const checkpointStatus = document.querySelector("#checkpoint-status");
+const continueButton = document.querySelector("#continue-button");
+const saveSystem = createSaveSystem();
 const audioEngine = new ForestAudio();
 const questManager = createQuestManager({
   definitions: QUEST_DEFINITIONS,
@@ -86,7 +91,7 @@ let lookLastY = 0;
 let joystickX = 0;
 let joystickY = 0;
 
-if (!gameRoot || !statusLabel || !intro || !enterButton || !pauseMenu || !resumeButton || !deathOverlay || !restartButton || !objectiveText || !sideObjectiveText || !inventoryOverlay || !inventoryButton || !inventoryCloseButton || !inventorySlotsElement || !inventoryCapacityLabel || !inventorySelectedDescription || !inventoryUseButton || !inventoryDropButton || !inventoryFeedback) {
+if (!gameRoot || !statusLabel || !intro || !enterButton || !pauseMenu || !resumeButton || !deathOverlay || !restartButton || !objectiveText || !sideObjectiveText || !inventoryOverlay || !inventoryButton || !inventoryCloseButton || !inventorySlotsElement || !inventoryCapacityLabel || !inventorySelectedDescription || !inventoryUseButton || !inventoryDropButton || !inventoryFeedback || !saveCheckpointButton || !checkpointStatus || !continueButton) {
   throw new Error("THE WOODS: UNKNOWN — chýba povinný HTML element.");
 }
 
@@ -1103,6 +1108,167 @@ function createBatteryPickup(x, z, index, { countsForQuest = true } = {}) {
 
 [[-8, 5], [9, -15], [-10, -29]].forEach(([x, z], index) => createBatteryPickup(x, z, index));
 
+function createWorldSaveSnapshot() {
+  return {
+    worldId: "forest-prototype",
+    quests: questManager.getSnapshot(),
+    story: {
+      notebookCollected,
+      footprintsDiscovered,
+      tracksFollowed,
+      entitySeen,
+      entityGone,
+      stalkStarted,
+      stalkFinished,
+      stalkDelay,
+      stalkSpawned,
+      entitySwayTime,
+      entityAwareness,
+      entityMoveSide,
+      entitySideClock,
+      entityFeintUsed,
+      entityReappearDelay,
+      entityHiddenForReposition,
+      entityPosition: entityGroup.position.toArray(),
+      entityRotationY: entityGroup.rotation.y,
+      entityVisible: entityGroup.visible,
+    },
+    pickups: batteryPickups.map((pickup) => ({
+      x: pickup.group.position.x,
+      z: pickup.group.position.z,
+      collected: pickup.collected,
+      countsForQuest: pickup.countsForQuest,
+    })),
+  };
+}
+
+function createPlayerSaveSnapshot() {
+  return {
+    playerId: "local-player",
+    characterId: "prototype-player",
+    transform: {
+      position: camera.position.toArray(),
+      quaternion: camera.quaternion.toArray(),
+    },
+    flashlight: {
+      charge: flashlightCharge,
+      enabled: flashlightOn,
+    },
+    inventory: inventory.getSnapshot(),
+  };
+}
+
+function isFiniteVector(values, length) {
+  return Array.isArray(values) && values.length === length && values.every(Number.isFinite);
+}
+
+function validateCheckpoint(snapshot) {
+  if (!snapshot?.world || !snapshot?.player) return false;
+  const world = snapshot.world;
+  const player = snapshot.player;
+  const story = world.story;
+  if (world.worldId !== "forest-prototype" || !story || !world.quests) return false;
+  if (!["notebookCollected", "footprintsDiscovered", "tracksFollowed", "entitySeen", "entityGone", "stalkStarted", "stalkFinished", "stalkSpawned", "entityFeintUsed", "entityHiddenForReposition", "entityVisible"].every((key) => typeof story[key] === "boolean")) return false;
+  if (!["stalkDelay", "entitySwayTime", "entityAwareness", "entityMoveSide", "entitySideClock", "entityReappearDelay", "entityRotationY"].every((key) => Number.isFinite(story[key]))) return false;
+  if (!isFiniteVector(story.entityPosition, 3) || !Array.isArray(world.pickups) || world.pickups.length < 3 || world.pickups.length > 50) return false;
+  if (!world.pickups.every((pickup) => pickup && Number.isFinite(pickup.x) && Number.isFinite(pickup.z)
+    && typeof pickup.collected === "boolean" && typeof pickup.countsForQuest === "boolean")) return false;
+  if (player.playerId !== "local-player" || player.characterId !== "prototype-player"
+    || !isFiniteVector(player.transform?.position, 3) || !isFiniteVector(player.transform?.quaternion, 4)
+    || !Number.isFinite(player.flashlight?.charge) || player.flashlight.charge < 0 || player.flashlight.charge > 100
+    || typeof player.flashlight.enabled !== "boolean" || !player.inventory) return false;
+  return true;
+}
+
+function applyCheckpoint(snapshot) {
+  if (!validateCheckpoint(snapshot)) return false;
+  const previousInventory = inventory.getSnapshot();
+  const previousQuests = questManager.getSnapshot();
+  if (!inventory.restore(snapshot.player.inventory)) return false;
+  if (!questManager.restore(snapshot.world.quests)) {
+    inventory.restore(previousInventory);
+    questManager.restore(previousQuests);
+    return false;
+  }
+
+  const story = snapshot.world.story;
+  notebookCollected = story.notebookCollected;
+  if (notebookCollected) {
+    scene.remove(notebook);
+    unregisterNotebookInteraction();
+  } else {
+    scene.add(notebook);
+  }
+  footprintsDiscovered = story.footprintsDiscovered;
+  tracksFollowed = story.tracksFollowed;
+  footprintsGroup.visible = footprintsDiscovered;
+  entitySeen = story.entitySeen;
+  entityGone = story.entityGone;
+  stalkStarted = story.stalkStarted;
+  stalkFinished = story.stalkFinished;
+  stalkDelay = story.stalkDelay;
+  stalkSpawned = story.stalkSpawned;
+  entitySwayTime = story.entitySwayTime;
+  entityAwareness = story.entityAwareness;
+  entityMoveSide = story.entityMoveSide;
+  entitySideClock = story.entitySideClock;
+  entityFeintUsed = story.entityFeintUsed;
+  entityReappearDelay = story.entityReappearDelay;
+  entityHiddenForReposition = story.entityHiddenForReposition;
+  entityCaught = false;
+  entityAttackTimer = 0;
+  entityGroup.position.fromArray(story.entityPosition);
+  entityGroup.rotation.y = story.entityRotationY;
+  entityGroup.visible = story.entityVisible;
+
+  for (let index = 0; index < snapshot.world.pickups.length; index += 1) {
+    const savedPickup = snapshot.world.pickups[index];
+    let pickup = batteryPickups[index];
+    if (!pickup) {
+      createBatteryPickup(savedPickup.x, savedPickup.z, index, { countsForQuest: savedPickup.countsForQuest });
+      pickup = batteryPickups[index];
+    }
+    pickup.x = savedPickup.x;
+    pickup.z = savedPickup.z;
+    pickup.countsForQuest = savedPickup.countsForQuest;
+    pickup.collected = savedPickup.collected;
+    pickup.group.position.set(savedPickup.x, 0.62, savedPickup.z);
+    pickup.group.visible = !savedPickup.collected;
+    if (savedPickup.collected) scene.remove(pickup.group);
+    else scene.add(pickup.group);
+  }
+
+  camera.position.fromArray(snapshot.player.transform.position);
+  camera.quaternion.fromArray(snapshot.player.transform.quaternion);
+  flashlightCharge = snapshot.player.flashlight.charge;
+  setFlashlightEnabled(snapshot.player.flashlight.enabled);
+  updateBatteryHud();
+  inventoryFeedback.textContent = "";
+  return true;
+}
+
+async function saveCheckpoint() {
+  if (!sceneStarted || pauseMenu.hidden || inventoryOpen || entityCaught) return;
+  if (stalkStarted && !stalkFinished) {
+    checkpointStatus.textContent = "POČAS PRENASLEDOVANIA SA CHECKPOINT NEDÁ ULOŽIŤ.";
+    return;
+  }
+  saveCheckpointButton.disabled = true;
+  checkpointStatus.textContent = "UKLADÁM CHECKPOINT…";
+  try {
+    const result = await saveSystem.save({
+      world: createWorldSaveSnapshot(),
+      player: createPlayerSaveSnapshot(),
+    });
+    checkpointStatus.textContent = `CHECKPOINT ULOŽENÝ · ${new Date(result.savedAt).toLocaleTimeString()}`;
+    continueButton.hidden = false;
+  } catch (error) {
+    checkpointStatus.textContent = error?.message || "CHECKPOINT SA NEPODARILO ULOŽIŤ.";
+  } finally {
+    saveCheckpointButton.disabled = false;
+  }
+}
+
 function updateBatteryPickups(elapsed) {
   for (const pickup of batteryPickups) {
     if (pickup.collected) continue;
@@ -1305,7 +1471,7 @@ controls.addEventListener("unlock", () => {
   }
 });
 
-async function startGame() {
+async function startGame({ loadSaved = false } = {}) {
   sceneStarted = true;
   audioEngine.start();
   intro.classList.add("is-hidden");
@@ -1325,6 +1491,22 @@ async function startGame() {
         console.info("Uzamknutie orientácie nie je podporované; zobrazí sa upozornenie.", error);
       }
     }
+  }
+  if (loadSaved) {
+    checkpointStatus.textContent = "OBNOVUJEM CHECKPOINT…";
+    try {
+      const saved = await saveSystem.load();
+      if (!saved || !applyCheckpoint(saved)) throw new Error("Checkpoint sa nenašiel alebo obsahuje neplatné údaje.");
+      checkpointStatus.textContent = saved.recovered ? "OBNOVENÁ ZÁLOŽNÁ KÓPIA CHECKPOINTU." : "CHECKPOINT OBNOVENÝ.";
+    } catch (error) {
+      sceneStarted = false;
+      audioEngine.setPaused(true);
+      intro.classList.remove("is-hidden");
+      checkpointStatus.textContent = error?.message || "CHECKPOINT SA NEPODARILO OBNOVIŤ.";
+      return;
+    }
+  }
+  if (isTouchDevice) {
     touchPlaying = true;
     mobileControls.classList.add("is-visible");
     pauseMenu.hidden = true;
@@ -1335,8 +1517,17 @@ async function startGame() {
   }
 }
 
-enterButton.addEventListener("click", startGame);
+enterButton.addEventListener("click", () => startGame());
+continueButton.addEventListener("click", () => startGame({ loadSaved: true }));
+saveCheckpointButton.addEventListener("click", saveCheckpoint);
 restartButton.addEventListener("click", () => window.location.reload());
+
+saveSystem.hasSave().then((available) => {
+  continueButton.hidden = !available;
+}).catch((error) => {
+  continueButton.hidden = true;
+  checkpointStatus.textContent = error?.message || "LOKÁLNE UKLADANIE NIE JE DOSTUPNÉ.";
+});
 
 controlSettingsController.bind();
 settingsButton.addEventListener("click", () => {
@@ -1346,6 +1537,7 @@ settingsButton.addEventListener("click", () => {
 });
 
 resumeButton.addEventListener("click", () => {
+  checkpointStatus.textContent = "";
   settingsPanel.hidden = true;
   settingsButton.setAttribute("aria-expanded", "false");
   audioEngine.setPaused(false);
