@@ -4,7 +4,6 @@ const DEFAULTS = Object.freeze({
   slipSpeedMultiplier: 1.12,
 });
 
-const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 export function createEntityWatchBehavior(options = {}) {
   const config = { ...DEFAULTS, ...options };
