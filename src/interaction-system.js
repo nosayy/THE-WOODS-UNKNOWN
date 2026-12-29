@@ -2,7 +2,9 @@
 export function createInteractionSystem({ onTargetChange = () => {} } = {}) {
   const targets = new Map();
   let current = null;
+  let currentPromptSignature = null;
   let active = false;
+  let lastPlayerPosition = null;
 
   function register(definition) {
     if (!definition || typeof definition.id !== "string" || typeof definition.getPosition !== "function"
@@ -31,19 +33,20 @@ export function createInteractionSystem({ onTargetChange = () => {} } = {}) {
   }
 
   function setCurrent(next) {
-    const previousPrompt = current?.getPrompt();
-    const nextPrompt = next?.getPrompt();
-    const changed = current?.id !== next?.id
-      || previousPrompt?.description !== nextPrompt?.description
-      || previousPrompt?.actionLabel !== nextPrompt?.actionLabel
-      || previousPrompt?.disabled !== nextPrompt?.disabled
-      || previousPrompt?.ariaLabel !== nextPrompt?.ariaLabel;
-    current = next ?? null;
+    const nextTarget = next ?? null;
+    const nextPrompt = nextTarget?.getPrompt() ?? null;
+    const signature = nextPrompt
+      ? [nextPrompt.description, nextPrompt.actionLabel, nextPrompt.disabled, nextPrompt.ariaLabel].join("|")
+      : null;
+    const changed = current?.id !== nextTarget?.id || currentPromptSignature !== signature;
+    current = nextTarget;
+    currentPromptSignature = signature;
     if (changed) onTargetChange(current);
   }
 
   function update(playerPosition, isActive = true) {
     active = isActive;
+    lastPlayerPosition = playerPosition ? { x: playerPosition.x, z: playerPosition.z } : null;
     if (!active) {
       setCurrent(null);
       return null;
@@ -67,12 +70,13 @@ export function createInteractionSystem({ onTargetChange = () => {} } = {}) {
   }
 
   function interact() {
-    if (!active || !current || !current.isVisible()) return false;
+    if (!active || !current || !lastPlayerPosition || !current.isVisible()) return false;
     const position = current.getPosition();
     if (!position) return false;
-    const prompt = current.getPrompt();
-    if (prompt.disabled) return false;
-    // Re-check range at activation time so a stale prompt cannot trigger an action.
+    const distance = Math.hypot(lastPlayerPosition.x - position.x, lastPlayerPosition.z - position.z);
+    if (distance > current.radius) return false;
+    if (current.getPrompt().disabled) return false;
+    // Re-check visibility and range at activation time to reject stale taps.
     return current.action() !== false;
   }
 
