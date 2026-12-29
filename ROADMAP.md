@@ -359,6 +359,13 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - [ ] Overiť načasovanie, čitateľnosť animácie a férovosť pri hraní na Androide aj v CO-OP.
 - Stav: implementované; automatické testy a runtime/Android overenie čakajú.
 
+#### Doplnok atmosféry — zvukové klamy lesa
+- [x] Pridať zriedkavé vzdialené prasknutie, šuchot a drevené zavŕzganie s jemným stereo posunom.
+- [x] Spúšťať ich iba počas aktívneho prieskumu lesa, mimo jaskyne, zariadenia a fázy prenasledovania.
+- [x] Zvukové klamy sú čisto prezentačné: nevytvárajú AI hlukový podnet a neprezrádzajú polohu entity.
+- [ ] Doladiť hlasitosť, stereo čitateľnosť a frekvenciu na Android zariadeniach.
+- Stav: implementované; automatické testy a audio runtime overenie čakajú.
+
 ### Blok 53 — finálne modely a animácie
 - Produkčné modely postáv, ruky, predmety, entita a prostredia.
 - Optimalizované LOD, materiály, rigy a animácie vhodné pre mobil.
