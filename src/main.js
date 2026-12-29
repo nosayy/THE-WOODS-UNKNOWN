@@ -2852,7 +2852,10 @@ function applySharedWorldSnapshot(snapshot) {
     entryDoorOpen: snapshot.doors["cabin-entry-door"] === true,
     storeroomDoorOpen: snapshot.doors["cabin-storeroom-door"] === true,
     recordRead: cabinRecordRead,
+    storeroomKeyFound: snapshot.collectedPickups.includes("cabin-key"),
   });
+  if (cabinState.getSnapshot().storeroomKeyFound) scene.remove(cabinKey);
+  else scene.add(cabinKey);
   setCabinDoorVisual("entry", cabinState.getSnapshot().entryDoorOpen);
   setCabinDoorVisual("storeroom", cabinState.getSnapshot().storeroomDoorOpen);
   if (cabinRecordRead) scene.remove(cabinRecord);
