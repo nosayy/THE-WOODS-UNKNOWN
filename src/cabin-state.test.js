@@ -5,9 +5,10 @@ import { createCabinState } from "./cabin-state.js";
 test("cabin doors and record discovery persist and restore together", () => {
   const cabin = createCabinState();
   assert.equal(cabin.setDoor("entry", true), true);
+  assert.equal(cabin.setDoor("storeroom", true), false);
+  assert.equal(cabin.markKeyFound(), true);
   assert.equal(cabin.setDoor("storeroom", true), true);
   assert.equal(cabin.markRecordRead(), true);
-  assert.equal(cabin.markKeyFound(), true);
   const snapshot = cabin.getSnapshot();
   assert.deepEqual(snapshot, { entryDoorOpen: true, storeroomDoorOpen: true, recordRead: true, storeroomKeyFound: true });
   const restored = createCabinState();
