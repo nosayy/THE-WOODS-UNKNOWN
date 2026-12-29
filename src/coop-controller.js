@@ -92,6 +92,7 @@ export function createCoopController({
       displayName: role === "host" ? "Hostiteľ" : "Hosť",
       onStatus: (snapshot) => {
         if (snapshot.state === "connected") {
+          clearPoll();
           report("connected", {
             sessionId,
             remotePeerId,
