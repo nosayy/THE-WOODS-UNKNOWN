@@ -95,3 +95,31 @@ test("guest can cancel its active revive and receives the authoritative cancelle
   assert.equal(guestState.latest.revive, null);
   assert.equal(guestState.latest.players[0].status, "downed");
 });
+
+test("reconnect restores an in-progress revive and completes from the saved timer", () => {
+  let now = 1000;
+  const originalHost = createCoopReviveAuthority({ now: () => now });
+  originalHost.updatePlayer("player-1", [0, 0]);
+  originalHost.updatePlayer("player-2", [1, 0]);
+  assert.equal(originalHost.applyDamage("player-1", 100, now).ok, true);
+  assert.equal(originalHost.handleRequest("player-2", { action: "begin", targetSlot: "player-1" }, 2000).ok, true);
+
+  const reconnectSnapshot = originalHost.snapshot();
+  const reconnectedHost = createCoopReviveAuthority({ now: () => now });
+  assert.equal(reconnectedHost.restore(reconnectSnapshot), true);
+  assert.equal(reconnectedHost.snapshot().revive?.reviverSlot, "player-2");
+
+  const guestState = { latest: null };
+  deliver("revive_state", reconnectedHost.snapshot(), (message) => {
+    guestState.latest = message.payload;
+  });
+  assert.equal(guestState.latest.revive?.targetSlot, "player-1");
+
+  now = 7000;
+  reconnectedHost.updatePlayer("player-1", [0, 0]);
+  reconnectedHost.updatePlayer("player-2", [1, 0]);
+  const completed = reconnectedHost.update(now);
+  assert.equal(completed.players[0].status, "active");
+  assert.equal(completed.players[0].health, 35);
+  assert.equal(completed.revive, null);
+});
