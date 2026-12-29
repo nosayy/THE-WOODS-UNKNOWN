@@ -50,6 +50,11 @@
         <div class="stamina-hud__top"><span>VÝDRŽ</span><strong id="stamina-value">100%</strong></div>
         <div class="stamina-hud__track"><div id="stamina-fill" class="stamina-hud__fill"></div></div>
       </div>
+      <div id="revive-prompt" class="revive-prompt" hidden>
+        <span id="revive-hint">SPOLUHRÁČ POTREBUJE POMOC</span>
+        <button id="revive-button" type="button" aria-label="Začať oživovanie spoluhráča">OŽIVIŤ SPOLUHRÁČA</button>
+        <div id="revive-progress" class="revive-progress" role="progressbar" aria-label="Priebeh oživovania" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="revive-progress-fill"></div></div>
+      </div>
       <div id="interaction-prompt" class="interaction-prompt" hidden>
         <span>STARÝ POĽNÝ ZÁPISNÍK</span>
         <button id="interaction-button" type="button">OTVORIŤ ZÁPISNÍK</button>
