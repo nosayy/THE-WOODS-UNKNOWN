@@ -13,6 +13,7 @@ import { createStaminaSystem } from "./stamina-system.js";
 import { createEntityAI } from "./entity-ai.js";
 import { moveEntityTowardTarget } from "./entity-movement.js";
 import { updateEntityAnimation, updateEntityVisibility } from "./entity-presentation.js";
+import { createGridNavigator } from "./entity-navigation.js";
 
 const gameRoot = document.querySelector("#game");
 const statusLabel = document.querySelector("#scene-status");
@@ -865,6 +866,16 @@ let entityCaught = false;
 let entityAttackTimer = 0;
 let entityReappearDelay = 0;
 let entityHiddenForReposition = false;
+const entityNavigator = createGridNavigator({
+  isBlocked,
+  worldLimit: WORLD_LIMIT,
+  cellSize: 2,
+  maxExpandedNodes: 2400,
+});
+let entityPath = [];
+let entityPathIndex = 0;
+let entityPathTargetX = Number.NaN;
+let entityPathTargetZ = Number.NaN;
 const entityAI = createEntityAI({
   onTransition: ({ state }) => {
     if (state === "investigating") statusLabel.textContent = "ENTITA POČULA POHYB / PREVERUJE OKOLIE";
@@ -1036,11 +1047,43 @@ function updateEntity(delta, elapsed) {
   const stateSpeedMultiplier = aiState === "listening" ? 0.72 : aiState === "investigating" ? 0.9 : 1;
 
   if (chaseDistance > 0.001) {
+    const targetMoved = !Number.isFinite(entityPathTargetX)
+      || Math.hypot(camera.position.x - entityPathTargetX, camera.position.z - entityPathTargetZ) > 2.5;
+    if (targetMoved || entityPathIndex >= entityPath.length) {
+      entityPathTargetX = camera.position.x;
+      entityPathTargetZ = camera.position.z;
+      if (entityNavigator.hasClearPath(
+        entityGroup.position.x, entityGroup.position.z,
+        camera.position.x, camera.position.z,
+      )) {
+        entityPath = [];
+        entityPathIndex = 0;
+      } else {
+        entityPath = entityNavigator.findPath(
+          entityGroup.position.x, entityGroup.position.z,
+          camera.position.x, camera.position.z,
+        );
+        entityPathIndex = 0;
+      }
+    }
+
+    let movementTarget = { x: camera.position.x, z: camera.position.z };
+    if (entityPathIndex < entityPath.length) {
+      movementTarget = entityPath[entityPathIndex];
+      if (Math.hypot(
+        movementTarget.x - entityGroup.position.x,
+        movementTarget.z - entityGroup.position.z,
+      ) < 0.85) {
+        entityPathIndex += 1;
+        movementTarget = entityPath[entityPathIndex] ?? { x: camera.position.x, z: camera.position.z };
+      }
+    }
+
     const movement = moveEntityTowardTarget({
       x: entityGroup.position.x,
       z: entityGroup.position.z,
-      targetX: camera.position.x,
-      targetZ: camera.position.z,
+      targetX: movementTarget.x,
+      targetZ: movementTarget.z,
       delta,
       speed: approachSpeed * stateSpeedMultiplier,
       isBlocked,
@@ -1109,6 +1152,10 @@ function updateEntity(delta, elapsed) {
       stalkStarted = false;
       stalkSpawned = false;
       stalkDelay = 4.5;
+      entityPath = [];
+      entityPathIndex = 0;
+      entityPathTargetX = Number.NaN;
+      entityPathTargetZ = Number.NaN;
       entityAwareness = 0;
       entityReappearDelay = 0;
       entityHiddenForReposition = false;
@@ -1429,6 +1476,10 @@ function applyCheckpoint(snapshot) {
   entityFeintUsed = story.entityFeintUsed;
   entityReappearDelay = story.entityReappearDelay;
   entityHiddenForReposition = story.entityHiddenForReposition;
+  entityPath = [];
+  entityPathIndex = 0;
+  entityPathTargetX = Number.NaN;
+  entityPathTargetZ = Number.NaN;
   const restoredAI = story.entityAI ?? {
     state: story.stalkStarted ? "chasing" : story.entitySeen ? "listening" : story.tracksFollowed ? "roaming" : "dormant",
     stateTime: 0,
