@@ -2408,15 +2408,15 @@ function handleCoopMessage(message) {
 function renderCoopStatus(snapshot) {
   coopConnected = snapshot.state === "connected";
   if (!coopConnected) {
-    remotePlayerHealth = 100;
-    entityTargetSlot = "player-1";
-    processedCombatEvents.clear();
     remoteSnapshotBuffer.reset();
     remoteEntityBuffer.reset();
     remotePlayerRoot.visible = false;
     hasPreviousSnapshotPosition = false;
     snapshotSendClock = 0;
-    if (snapshot.state === "idle" || snapshot.state === "disconnected") {
+    if (snapshot.state === "idle" || snapshot.state === "closed") {
+      remotePlayerHealth = 100;
+      entityTargetSlot = "player-1";
+      processedCombatEvents.clear();
       coopWorldState = null;
       pendingWorldSnapshot = null;
       pendingWorldTargets.clear();
