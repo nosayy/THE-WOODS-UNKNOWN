@@ -58,6 +58,7 @@ export function createNetworkSession({
   let lastReceivedAt = 0;
   let openedAt = 0;
   let remoteHello = false;
+  let remotePlayerSlot = null;
   let localHelloAck = false;
   let closeReason = null;
 
@@ -140,9 +141,16 @@ export function createNetworkSession({
         close("role_conflict");
         return;
       }
+      const expectedRemoteSlot = role === "host" ? "player-2" : "player-1";
+      if (message.payload.playerSlot !== expectedRemoteSlot) {
+        send("hello_ack", { accepted: false, reason: "player_slot_mismatch" });
+        close("player_slot_mismatch");
+        return;
+      }
+      remotePlayerSlot = message.payload.playerSlot;
       remoteHello = true;
       send("hello_ack", { accepted: true });
-      if (localHelloAck) setState("connected");
+      if (localHelloAck) setState("connected", { remoteRole: message.payload.role, remotePlayerSlot, displayName: message.payload.displayName ?? "" });
       return;
     }
     if (message.type === "hello_ack") {
@@ -151,7 +159,7 @@ export function createNetworkSession({
         return;
       }
       localHelloAck = true;
-      if (remoteHello) setState("connected");
+      if (remoteHello) setState("connected", { remotePlayerSlot });
       return;
     }
     if (message.type === "heartbeat") {
@@ -207,7 +215,7 @@ export function createNetworkSession({
       openedAt = now();
       lastReceivedAt = openedAt;
       lastHeartbeatAckAt = openedAt;
-      send("hello", { role, displayName: String(displayName).slice(0, 24) });
+      send("hello", { role, displayName: String(displayName).slice(0, 24), playerSlot: role === "host" ? "player-1" : "player-2" });
       startMonitor();
     });
     connection.on("data", handleMessage);
@@ -238,7 +246,9 @@ export function createNetworkSession({
       role,
       lastReceivedAt,
       closeReason,
-      protocolVersion: 1,
+      remotePlayerSlot,
+      localPlayerSlot: role === "host" ? "player-1" : "player-2",
+      protocolVersion: 2,
     }),
   });
   return api;
