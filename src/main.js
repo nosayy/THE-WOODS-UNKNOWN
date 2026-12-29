@@ -2075,6 +2075,184 @@ async function startGame({ loadSaved = false } = {}) {
   if (loadSaved) statusLabel.textContent = restoredFromBackup ? "ZÁLOHA OBNOVENÁ / V LESE" : "CHECKPOINT OBNOVENÝ / V LESE";
 }
 
+async function ensureCoopController() {
+  if (coopController) return coopController;
+  if (coopControllerPromise) return coopControllerPromise;
+  coopControllerPromise = (async () => {
+    const [{ Peer }, { createLobbyApi }, { createCoopController }] = await Promise.all([
+      import("https://cdn.jsdelivr.net/npm/peerjs@1.5.5/+esm"),
+      import("./lobby-api.js"),
+      import("./coop-controller.js"),
+    ]);
+    if (typeof Peer !== "function") throw new Error("PeerJS sa nepodarilo načítať.");
+    const apiBaseUrl = document.querySelector('meta[name="lobby-api-url"]')?.content?.trim() ?? "";
+    coopController = createCoopController({
+      Peer,
+      lobbyApi: createLobbyApi({ baseUrl: apiBaseUrl }),
+      onStatus: renderCoopStatus,
+      onError: (event) => console.warn("CO-OP lobby:", event.code, event.error ?? ""),
+    });
+    return coopController;
+  })();
+  try {
+    return await coopControllerPromise;
+  } finally {
+    coopControllerPromise = null;
+  }
+}
+
+function renderCoopStatus(snapshot) {
+  if (snapshot.state === "idle") {
+    coopActive = false;
+    coopHostButton.hidden = false;
+    coopHostButton.disabled = false;
+    coopJoinPanel.hidden = false;
+    coopCodePanel.hidden = true;
+    coopCancelButton.hidden = true;
+    coopStatus.textContent = "ONLINE SPOJENIE VYŽADUJE INTERNET.";
+    return;
+  }
+  if (snapshot.state === "starting") {
+    coopStatus.textContent = "PRIPÁJAM SA K SIGNALIZAČNÉMU SERVERU…";
+  } else if (snapshot.state === "waiting") {
+    coopStatus.textContent = snapshot.warning === "invalid_owner_credentials"
+      ? "POZVÁNKA VYPRŠALA. VYTVOR NOVÚ RELÁCIU."
+      : "RELÁCIA JE PRIPRAVENÁ. ČAKÁM NA DRUHÉHO HRÁČA…";
+    if (snapshot.code) {
+      coopCodeValue.textContent = snapshot.code;
+      coopCodePanel.hidden = false;
+      coopHostButton.hidden = true;
+      coopJoinPanel.hidden = true;
+      coopCancelButton.hidden = false;
+      coopActive = true;
+    }
+  } else if (snapshot.state === "guest-found") {
+    coopStatus.textContent = "POZVÁNKA PRIJATÁ. ČAKÁM NA PRIAME SPOJENIE…";
+  } else if (snapshot.state === "connecting") {
+    coopStatus.textContent = "VYTVÁRAM ZABEZPEČENÉ SPOJENIE MEDZI HRÁČMI…";
+    coopHostButton.hidden = true;
+    coopJoinPanel.hidden = true;
+    coopCancelButton.hidden = false;
+    coopActive = true;
+  } else if (snapshot.state === "connected") {
+    const localSlot = snapshot.localPlayerSlot === "player-1" ? "HRÁČ 1" : "HRÁČ 2";
+    const remoteSlot = snapshot.remotePlayerSlot === "player-1" ? "HRÁČ 1" : "HRÁČ 2";
+    coopStatus.textContent = "SPOJENIE HOTOVÉ · TY SI " + localSlot + " · DRUHÝ HRÁČ JE " + remoteSlot + ".";
+    coopHostButton.hidden = true;
+    coopJoinPanel.hidden = true;
+    coopCancelButton.hidden = false;
+    coopActive = true;
+  } else if (snapshot.state === "disconnected") {
+    coopStatus.textContent = "SPOJENIE UKONČENÉ · " + (snapshot.reason || "ODPOJENIE") + ".";
+    coopHostButton.hidden = false;
+    coopHostButton.disabled = false;
+    coopJoinPanel.hidden = false;
+    coopCancelButton.hidden = true;
+    coopActive = false;
+  }
+}
+
+function formatLobbyError(error) {
+  const messages = {
+    invalid_or_expired_invite: "KÓD JE NEPLATNÝ ALEBO VYPRŠAL.",
+    session_full: "TÁTO RELÁCIA UŽ MÁ DRUHÉHO HRÁČA.",
+    same_peer: "NEMÔŽEŠ SA PRIPOJIŤ DO VLASTNEJ RELÁCIE.",
+    rate_limited: "PRÍLIŠ VEĽA POKUSOV. CHVÍĽU POČKAJ.",
+    network_unavailable: "LOBBY SERVER NIE JE DOSTUPNÝ.",
+    service_busy: "LOBBY JE MOMENTÁLNE PLNÉ.",
+  };
+  return messages[error] || "SPOJENIE SA NEPODARILO. SKONTROLUJ INTERNET A SKÚS ZNOVA.";
+}
+
+async function startCoopHost() {
+  coopHostButton.disabled = true;
+  coopJoinButton.disabled = true;
+  coopStatus.textContent = "VYTVÁRAM RELÁCIU…";
+  try {
+    const controller = await ensureCoopController();
+    const result = await controller.host();
+    if (!result.ok) {
+      coopStatus.textContent = formatLobbyError(result.error);
+      coopHostButton.disabled = false;
+      coopJoinButton.disabled = false;
+    }
+  } catch (error) {
+    coopStatus.textContent = formatLobbyError(error?.message);
+    coopHostButton.disabled = false;
+    coopJoinButton.disabled = false;
+  }
+}
+
+async function joinCoopSession() {
+  const code = coopCodeInput.value.trim().toUpperCase();
+  if (!/^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{6}-?[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{6}$/.test(code)) {
+    coopStatus.textContent = "ZADAJ PLATNÝ 12-ZNAKOVÝ POZÝVACÍ KÓD.";
+    coopCodeInput.focus();
+    return;
+  }
+  coopHostButton.disabled = true;
+  coopJoinButton.disabled = true;
+  coopStatus.textContent = "OVERUJEM POZÝVACÍ KÓD…";
+  try {
+    const controller = await ensureCoopController();
+    const result = await controller.join({ code });
+    if (!result.ok) {
+      coopStatus.textContent = formatLobbyError(result.error);
+      coopHostButton.disabled = false;
+      coopJoinButton.disabled = false;
+      return;
+    }
+    coopJoinPanel.hidden = true;
+    coopHostButton.hidden = true;
+    coopCancelButton.hidden = false;
+    coopActive = true;
+  } catch (error) {
+    coopStatus.textContent = formatLobbyError(error?.message);
+    coopHostButton.disabled = false;
+    coopJoinButton.disabled = false;
+  }
+}
+
+async function cancelCoopLobby() {
+  coopCancelButton.disabled = true;
+  coopStatus.textContent = "UKONČUJEM RELÁCIU…";
+  try {
+    await coopController?.cancel();
+  } finally {
+    coopCancelButton.disabled = false;
+    coopCodeInput.value = "";
+    coopActive = false;
+  }
+}
+
+function closeCoopLobby() {
+  if (coopActive) void cancelCoopLobby();
+  coopOverlay.hidden = true;
+  coopOpenButton.focus();
+}
+
+coopOpenButton.addEventListener("click", () => {
+  coopOverlay.hidden = false;
+  coopStatus.textContent = "ONLINE SPOJENIE VYŽADUJE INTERNET.";
+  coopHostButton.focus();
+});
+coopCloseButton.addEventListener("click", closeCoopLobby);
+coopHostButton.addEventListener("click", startCoopHost);
+coopJoinButton.addEventListener("click", joinCoopSession);
+coopCancelButton.addEventListener("click", cancelCoopLobby);
+coopCodeInput.addEventListener("input", () => {
+  const value = coopCodeInput.value.toUpperCase().replace(/[^23456789ABCDEFGHJKLMNPQRSTUVWXYZ]/g, "").slice(0, 12);
+  coopCodeInput.value = value.length > 6 ? value.slice(0, 6) + "-" + value.slice(6) : value;
+});
+coopCopyButton.addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(coopCodeValue.textContent);
+    coopStatus.textContent = "POZÝVACÍ KÓD SKOPÍROVANÝ.";
+  } catch {
+    coopStatus.textContent = "SKOPÍRUJ KÓD RUČNE: " + coopCodeValue.textContent;
+  }
+});
+
 enterButton.addEventListener("click", () => startGame());
 continueButton.addEventListener("click", () => startGame({ loadSaved: true }));
 saveCheckpointButton.addEventListener("click", saveCheckpoint);
