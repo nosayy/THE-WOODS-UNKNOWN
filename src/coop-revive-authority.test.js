@@ -51,3 +51,15 @@ test("revive is interrupted when a player moves away and non-host cannot mutate 
   assert.equal(guest.applyDamage("player-1", 10).reason, "not_authority");
   assert.equal(guest.handleRequest("player-2", { action: "begin", targetSlot: "player-1" }).reason, "not_authority");
 });
+
+test("only the active reviver can cancel their revive action", () => {
+  const { authority } = setup();
+  authority.updatePlayer("player-1", [0, 0]);
+  authority.updatePlayer("player-2", [1, 0]);
+  authority.applyDamage("player-1", 100, 1000);
+  authority.handleRequest("player-2", { action: "begin", targetSlot: "player-1" }, 2000);
+  assert.equal(authority.handleRequest("player-1", { action: "cancel", targetSlot: "player-2" }, 2500).reason, "not_revive_owner");
+  assert.ok(authority.snapshot().revive);
+  assert.equal(authority.handleRequest("player-2", { action: "cancel", targetSlot: "player-1" }, 2500).ok, true);
+  assert.equal(authority.snapshot().revive, null);
+});
