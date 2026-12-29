@@ -96,6 +96,16 @@
           <p class="inventory-hint">HRA JE POČAS SPRÁVY BATOHA POZASTAVENÁ</p>
         </div>
       </section>
+      <section id="evidence-archive-overlay" class="journal-overlay evidence-archive-overlay" aria-labelledby="evidence-archive-title" aria-modal="true" role="dialog" hidden>
+        <article class="journal-page evidence-archive-page">
+          <p class="journal-page__eyebrow">OSOBNÝ ARCHÍV / ZACHOVANÉ DÔKAZY</p>
+          <h2 id="evidence-archive-title">ARCHÍV</h2>
+          <p id="evidence-archive-progress" class="evidence-archive-progress" aria-live="polite">ZAZNAMENANÉ DÔKAZY 0/7</p>
+          <p id="evidence-archive-objective" class="evidence-archive-objective">ARCHIVÁR · 0/6</p>
+          <div id="evidence-archive-list" class="evidence-archive-list" aria-label="Zoznam dôkazov"></div>
+          <button id="evidence-archive-close" class="enter-button" type="button">SPÄŤ DO PAUZY</button>
+        </article>
+      </section>
       <button id="audio-toggle" class="audio-toggle" type="button" aria-label="Vypnúť zvuk">ZVUK: ZAPNUTÝ</button>
 
       <section id="intro" class="intro" aria-labelledby="game-title">
@@ -103,7 +113,7 @@
         <h1 id="game-title">THE WOODS<span>: UNKNOWN</span></h1>
         <p class="intro__tagline">LES SI PAMÄTÁ KAŽDÝ KROK.</p>
         <p class="intro__description">
-          Prvý prieskum lesa. Online kooperácia pre dvoch hráčov je vo vývoji.
+          Prvý prieskum lesa. Online kooperácia pre dvoch hráčov je v testovacej fáze.
         </p>
         <button id="enter-button" class="enter-button" type="button">
           ZOBRAZIŤ PROTOTYP
@@ -139,7 +149,7 @@
           </div>
           <p id="coop-status" class="coop-status" role="status" aria-live="polite">ONLINE SPOJENIE VYŽADUJE INTERNET.</p>
           <button id="coop-cancel-button" class="settings-button" type="button" hidden>ZRUŠIŤ RELÁCIU</button>
-          <p class="coop-panel__hint">HERNÝ SVET A POSTAVY SA ZATIAĽ NESYNCHRONIZUJÚ. TOTO JE TEST SIEŤOVÉHO SPOJENIA.</p>
+          <p class="coop-panel__hint">SPOLOČNÝ SVET A POSTUP SA SYNCHRONIZUJÚ. INVENTÁR A ZDRAVIE ZOSTÁVAJÚ OSOBNÉ. CO-OP JE STÁLE VO VÝVOJI.</p>
         </div>
       </section>
 
@@ -152,6 +162,7 @@
             POKRAČOVAŤ
           </button>
           <button id="inventory-button" class="settings-button" type="button">OTVORIŤ BATOH</button>
+          <button id="evidence-archive-button" class="settings-button" type="button">ARCHÍV DÔKAZOV</button>
           <button id="save-checkpoint-button" class="settings-button" type="button">ULOŽIŤ CHECKPOINT</button>
           <button id="settings-button" class="settings-button" type="button" aria-controls="control-settings" aria-expanded="false">NASTAVENIA OVLÁDANIA</button>
           <div id="control-settings" class="control-settings" hidden>
