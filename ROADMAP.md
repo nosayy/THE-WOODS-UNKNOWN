@@ -338,8 +338,10 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - [x] Rozlíšiť zhodu aj nezhodu hlasov, odmietnuť duplicitný alebo cudzí hlas a uložiť výsledok do zdieľaného sveta.
 - [x] Zobraziť kontextové rozhodnutie cez dotykovo prístupné tlačidlá bez trvalého HUD prvku.
 - [x] Obnoviť vizuálny stav rádia z checkpointu aj CO-OP snapshotu.
+- [x] Odpoveď pri rádiu zvyšuje neskorší tlak entity počas prenasledovania; ticho ho znižuje a nezhoda vytvára mierny medzistupeň.
+- [x] Dôsledok sa odvodzuje z jedného uloženého výsledku, takže po načítaní checkpointu alebo CO-OP snapshotu nevznikajú odlišné lokálne verzie.
 - [ ] Rozšíriť dôsledky rozhodnutia do ďalších stretnutí, udalostí a koncov.
-- Stav: prvý systém spoločných príbehových rozhodnutí je implementovaný; reálne testovanie na dvoch Android zariadeniach zostáva otvorené.
+- Stav: prvé rozhodnutie už mení neskoršie prenasledovanie; reálne testovanie na dvoch Android zariadeniach zostáva otvorené.
 
 ## Etapa 9 — grafika, zvuk a UX
 
