@@ -281,6 +281,7 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - [x] Zdieľať prístupovú kartu, dokumenty, laboratórnu bránu a stav napájania v CO-OP; hostiteľ overuje podmienky odomknutia.
 - [x] Ukladať a obnovovať celý postup bunkra a laboratória v checkpointoch.
 - [x] Pridať testy podmienok prístupovej karty, čítania správy, napájania a obnovy stavu.
+- [x] GitHub Actions: kontrola syntaxe a 83/83 automatických testov úspešných.
 - [ ] Overiť priechodnosť, kolízie, čitateľnosť interakcií a výkon na fyzických Android zariadeniach.
 
 ## Etapa 8 — príbeh a obsah
