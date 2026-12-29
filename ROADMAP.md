@@ -72,8 +72,13 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - Stav: implementované; ukladanie patrí do bloku 28, runtime test čaká.
 
 ### Blok 28 — checkpointy a ukladanie
-- Spoločný save sveta pre úlohy, odomknuté lokality a udalosti.
-- Individuálne save profily postáv pre inventár, vybavenie a progres; verzovanie a obnova pri poškodení.
+- [x] IndexedDB úložisko s verziou schémy, kontrolným súčtom, záložným párom a atomickou transakciou sveta + hráča.
+- [x] Svetový záznam: postup úloh, príbehové príznaky, entita a stav predmetov v lese.
+- [x] Hráčsky záznam: pozícia/orientácia, baterka a osobný inventár.
+- [x] Ručný checkpoint z pauzy, pokračovanie z úvodnej obrazovky a obnova záložného páru pri chybe integrity.
+- [x] Ukladanie je zablokované počas aktívneho prenasledovania entity.
+- [ ] Serverová synchronizácia a konflikty CO-OP uloženia patria do neskoršej sieťovej vrstvy.
+- Stav: implementované; runtime test, reštart a obnova poškodeného záznamu čakajú.
 
 ## Etapa 3 — survival systémy
 
