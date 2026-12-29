@@ -49,11 +49,10 @@ export function createCoopController({
   let session = null;
   let invitation = null;
   let expectedGuestPeerId = null;
-  let pendingIncoming = null;
+  const pendingIncoming = new Map();
   let pollTimer = null;
   let pollInProgress = false;
   let connectionTimer = null;
-  let disposed = false;
   let localPeerId = null;
   let activeRole = null;
 
@@ -68,8 +67,10 @@ export function createCoopController({
   }
 
   function closePending() {
-    try { pendingIncoming?.close(); } catch {}
-    pendingIncoming = null;
+    for (const connection of pendingIncoming.values()) {
+      try { connection.close(); } catch {}
+    }
+    pendingIncoming.clear();
   }
 
   function destroyPeer() {
@@ -133,11 +134,11 @@ export function createCoopController({
       attachConnection(connection, { role: "host", sessionId: invitation.sessionId, remotePeerId: expectedGuestPeerId });
       return;
     }
-    if (pendingIncoming) {
+    if (pendingIncoming.has(connection.peer) || pendingIncoming.size >= 4) {
       try { connection.close(); } catch {}
       return;
     }
-    pendingIncoming = connection;
+    pendingIncoming.set(connection.peer, connection);
   }
 
   async function pollHostInvite() {
@@ -160,15 +161,13 @@ export function createCoopController({
       if (result.state === "claimed" && typeof result.guestPeerId === "string") {
         expectedGuestPeerId = result.guestPeerId;
         report("guest-found", { code: invitation.code });
-        if (pendingIncoming) {
-          const candidate = pendingIncoming;
-          pendingIncoming = null;
-          if (!attachConnection(candidate, {
-            role: "host",
-            sessionId: invitation.sessionId,
-            remotePeerId: expectedGuestPeerId,
-          })) report("waiting", { code: invitation.code, warning: "peer_id_mismatch" });
-        }
+        const candidate = pendingIncoming.get(expectedGuestPeerId);
+        closePending();
+        if (candidate && !attachConnection(candidate, {
+          role: "host",
+          sessionId: invitation.sessionId,
+          remotePeerId: expectedGuestPeerId,
+        })) report("waiting", { code: invitation.code, warning: "peer_id_mismatch" });
       }
     } catch (error) {
       onError({ code: "invite_status_failed", error });
@@ -192,7 +191,6 @@ export function createCoopController({
 
   async function host({ ttlSeconds = 600 } = {}) {
     await cancel();
-    disposed = false;
     activeRole = "host";
     report("starting");
     try {
@@ -264,7 +262,7 @@ export function createCoopController({
     expectedGuestPeerId = null;
     destroyPeer();
     activeRole = null;
-    if (!disposed) report("idle");
+    report("idle");
   }
 
   function getSnapshot() {
