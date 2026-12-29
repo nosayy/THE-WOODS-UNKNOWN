@@ -676,9 +676,13 @@ scene.add(entityGroup);
 let entitySeen = false;
 let entityGone = false;
 let entitySwayTime = 0;
+let stalkStarted = false;
+let stalkFinished = false;
+let stalkDelay = 0;
+let stalkSpawned = false;
 
 function updateEntity(delta, elapsed) {
-  if (!tracksFollowed || entityGone) return;
+  if (!tracksFollowed || stalkFinished) return;
 
   const toEntity = new THREE.Vector3(
     entityGroup.position.x - camera.position.x,
@@ -687,12 +691,12 @@ function updateEntity(delta, elapsed) {
   );
   const distance = toEntity.length();
 
-  if (!entitySeen && distance < 29) {
+  if (!entitySeen && !entityGone && distance < 29) {
     const viewDirection = camera.getWorldDirection(new THREE.Vector3());
     viewDirection.y = 0;
     viewDirection.normalize();
-    toEntity.normalize();
-    if (viewDirection.dot(toEntity) > 0.22) {
+    const directionToEntity = toEntity.clone().normalize();
+    if (viewDirection.dot(directionToEntity) > 0.22) {
       entitySeen = true;
       entityGroup.visible = true;
       entityGroup.lookAt(camera.position.x, 0, camera.position.z);
@@ -700,16 +704,71 @@ function updateEntity(delta, elapsed) {
     }
   }
 
-  if (!entitySeen) return;
-  entitySwayTime += delta;
-  entityGroup.position.y = Math.sin(elapsed * 1.15) * 0.035;
-  entityGroup.rotation.y += Math.sin(entitySwayTime * 0.8) * 0.0008;
+  if (entitySeen && !entityGone) {
+    entitySwayTime += delta;
+    entityGroup.position.y = Math.sin(elapsed * 1.15) * 0.035;
+    entityGroup.rotation.y += Math.sin(entitySwayTime * 0.8) * 0.0008;
 
-  if (distance < 7.5) {
-    entityGone = true;
+    if (distance < 7.5) {
+      entityGone = true;
+      entityGroup.visible = false;
+      stalkDelay = 3.2;
+      objectiveText.textContent = "NIEČO ŤA SLEDOVALO. ZMIZLO TO MEDZI STROMAMI.";
+      statusLabel.textContent = "SILUETA ZMIZLA / LES JE OPÄŤ TICHÝ";
+    }
+    return;
+  }
+
+  // Block 14 — after a short silence, the entity begins stalking from behind.
+  if (!entityGone) return;
+  if (!stalkStarted) {
+    stalkDelay -= delta;
+    if (stalkDelay > 0) return;
+
+    const forward = camera.getWorldDirection(new THREE.Vector3());
+    forward.y = 0;
+    forward.normalize();
+    entityGroup.position.set(
+      camera.position.x - forward.x * 17,
+      0,
+      camera.position.z - forward.z * 17,
+    );
     entityGroup.visible = false;
-    objectiveText.textContent = "NIEČO ŤA SLEDOVALO. ZMIZLO TO MEDZI STROMAMI.";
-    statusLabel.textContent = "SILUETA ZMIZLA / LES JE OPÄŤ TICHÝ";
+    stalkStarted = true;
+    stalkSpawned = true;
+    objectiveText.textContent = "NIEČO JE ZA TEBOU. NEZASTAVUJ SA.";
+    statusLabel.textContent = "POČUŤ KROKY V DIAĽKE / UTEKAJ";
+  }
+
+  if (!stalkSpawned) return;
+  const chaseVector = new THREE.Vector3(
+    camera.position.x - entityGroup.position.x,
+    0,
+    camera.position.z - entityGroup.position.z,
+  );
+  const chaseDistance = chaseVector.length();
+  if (chaseDistance > 0.001) {
+    chaseVector.normalize();
+    entityGroup.position.addScaledVector(chaseVector, Math.min(1.15 * delta, chaseDistance));
+    entityGroup.lookAt(camera.position.x, 0, camera.position.z);
+  }
+
+  const viewDirection = camera.getWorldDirection(new THREE.Vector3());
+  viewDirection.y = 0;
+  viewDirection.normalize();
+  const towardEntity = new THREE.Vector3(
+    entityGroup.position.x - camera.position.x,
+    0,
+    entityGroup.position.z - camera.position.z,
+  ).normalize();
+  entityGroup.visible = viewDirection.dot(towardEntity) > 0.32;
+  entityGroup.position.y = Math.sin(elapsed * 2.2) * 0.045;
+
+  if (chaseDistance < 4.2) {
+    stalkFinished = true;
+    entityGroup.visible = false;
+    objectiveText.textContent = "STRIASOL SI SA. KROKY ZA TEBOU STÍCHLI.";
+    statusLabel.textContent = "TICHO / ZATIAĽ SI V BEZPEČÍ";
   }
 }
 
@@ -1157,4 +1216,4 @@ renderer.setAnimationLoop(() => {
   renderer.render(scene, camera);
 });
 
-statusLabel.textContent = "BLOK 13 / PRVÉ STRETNUTIE";
+statusLabel.textContent = "BLOK 14 / PRENASLEDOVANIE";
