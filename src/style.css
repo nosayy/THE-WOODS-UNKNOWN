@@ -1185,3 +1185,53 @@ body.is-playing .health-hud { opacity: 1; }
   .healing-overlay { bottom: max(94px, calc(env(safe-area-inset-bottom) + 82px)); }
   .healing-overlay__panel { padding: 7px 10px; }
 }
+
+
+/* Block 31 — stamina is shown only while sprinting or recovering. */
+.stamina-hud {
+  position: absolute;
+  z-index: 3;
+  top: 140px;
+  left: 24px;
+  width: 142px;
+  padding: 7px 10px;
+  border: 1px solid rgba(198, 180, 119, 0.24);
+  background: rgba(7, 13, 9, 0.68);
+  color: rgba(232, 235, 220, 0.82);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+body.is-playing .stamina-hud.is-visible { opacity: 1; }
+.stamina-hud__top {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 5px;
+  font-size: 8px;
+  letter-spacing: 0.14em;
+}
+.stamina-hud__top strong {
+  color: #d7d1b3;
+  font-variant-numeric: tabular-nums;
+}
+.stamina-hud__track {
+  height: 4px;
+  overflow: hidden;
+  background: rgba(224, 230, 211, 0.16);
+}
+.stamina-hud__fill {
+  width: 100%;
+  height: 100%;
+  background: #c5b77c;
+  transition: width 100ms linear, background 180ms ease;
+}
+.stamina-hud.is-exhausted .stamina-hud__fill { background: #bd5548; }
+.stamina-hud.is-exhausted .stamina-hud__top strong { color: #f08a7b; }
+@media (max-width: 700px) {
+  .stamina-hud {
+    top: max(138px, calc(env(safe-area-inset-top) + 84px));
+    left: max(14px, env(safe-area-inset-left));
+    width: 124px;
+    padding: 6px 8px;
+  }
+}
