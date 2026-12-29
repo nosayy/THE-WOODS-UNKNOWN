@@ -55,6 +55,7 @@ Schválený plán ďalšej výstavby obsahuje bloky 21–60, vrátane online CO-
 
 - [x] Doplnok atmosféry — zriedkavé zvukové klamy lesa bez vplyvu na AI vnímanie (implementované; automatické testy čakajú na CI, audio/Android test čaká).
 - [x] Doplnok entity — krátke periférne zjavenia bez teleportovania (implementované; automatické testy čakajú na CI, runtime/Android test čaká).
+- [x] Blok 53 — artikulovaný rig entity a procedurálne animácie chôdze, pozorovania a útoku (automatické testy doplnené; finálne assety/LOD a Android test čakajú).
 
 ## Spustenie prototypu
 
