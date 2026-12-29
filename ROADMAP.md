@@ -192,6 +192,8 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 ### Blok 40 — odpojenie a opätovné pripojenie
 - [x] Rozlíšiť krátky výpadok dátového kanála (stav disconnected), degradované spojenie a terminálne ukončenie relácie (closed).
 - [x] PeerJS signalizáciu obnovovať cez peer.reconnect() po udalosti disconnected; existujúce P2P kanály sa tým automaticky nezatvárajú.
+- [x] Po návrate aplikácie do popredia (visibilitychange) okamžite obnoviť pokus o spojenie.
+- [x] Neotvorený dátový kanál ukončiť po 20 sekundách; zánik PeerJS peeru ukončí neobnoviteľnú reláciu.
 - [x] Po strate kanála zachovať reláciu počas 30-sekundového grace period; hosť skúša nové spojenie každé 2 sekundy a hostiteľ prijme iba pôvodný PeerJS identifikátor.
 - [x] Každý nový dátový kanál dostane novú lokálnu generáciu, sekvencie sa resetujú a oneskorené správy zo starého kanála sa ignorujú.
 - [x] Po vypršaní grace period sa relácia ukončí; zánik/obnovenie stránky hostiteľa stále znamená koniec relácie, pretože neexistuje centrálne úložisko.

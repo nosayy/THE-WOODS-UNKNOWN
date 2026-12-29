@@ -2563,4 +2563,4 @@ renderer.setAnimationLoop(() => {
 if (performanceDebug) {
   console.info("[THE WOODS performance baseline] Debug sampling enabled; open DevTools console.");
 }
-statusLabel.textContent = "BLOK 39 / PEERJS CO-OP SPOJENIE";
+statusLabel.textContent = "BLOK 40 / OBNOVENIE CO-OP SPOJENIA";
