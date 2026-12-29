@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createCoopController } from "./coop-controller.js";
 import { createInvitation, parseInvitation } from "./invite-code.js";
-import { NETWORK_CONTROL_CHANNEL } from "./network-peerjs.js";
+import { NETWORK_CONTROL_CHANNEL, NETWORK_REALTIME_CHANNEL } from "./network-peerjs.js";
+import { createNetworkMessage } from "./network-protocol.js";
 
 class FakeConnection {
   constructor(peer, label = NETWORK_CONTROL_CHANNEL, metadata = {}) {
@@ -50,6 +51,7 @@ function createHarness() {
     Peer: FakePeer,
     onStatus: (status) => events.push(status),
     onError: (error) => events.push({ state: "error", ...error }),
+    onRealtimeMessage: (message) => events.push({ state: "realtime-message", message }),
     setTimeoutFn: () => 1,
     clearTimeoutFn: () => {},
   });
@@ -214,4 +216,28 @@ test("a data connection that never opens is closed and enters the reconnect grac
   assert.equal(pending.closed, true);
   assert.equal(controller.getSnapshot().session.state, "disconnected");
   await controller.cancel();
+});
+
+test("host authenticates the realtime channel and rejects another peer", async () => {
+  FakePeer.instances = [];
+  const { controller, events } = createHarness();
+  const result = await controller.host();
+  const invite = parseInvitation(result.code);
+  const peer = FakePeer.instances[0];
+  const metadata = { version: 1, sessionId: invite.sessionId, token: invite.token };
+  const control = new FakeConnection("peer-guest-123456", NETWORK_CONTROL_CHANNEL, metadata);
+  peer.emit("connection", control);
+  const realtime = new FakeConnection("peer-guest-123456", NETWORK_REALTIME_CHANNEL, metadata);
+  peer.emit("connection", realtime);
+  assert.equal(realtime.closed, false);
+  const impostor = new FakeConnection("peer-impostor-123456", NETWORK_REALTIME_CHANNEL, metadata);
+  peer.emit("connection", impostor);
+  assert.equal(impostor.closed, true);
+  realtime.emit("data", createNetworkMessage({
+    type: "entity_snapshot", sessionId: invite.sessionId, senderId: "peer-guest-123456", sequence: 0,
+    payload: { tick: 1, position: [1, 0, 2], rotation: [0.2], visible: true, state: "chasing", alertLevel: 0.82, phase: "stalking" },
+  }));
+  assert.ok(events.some((event) => event.state === "realtime-message" && event.message.type === "entity_snapshot"));
+  await controller.cancel();
+  assert.equal(realtime.closed, true);
 });
