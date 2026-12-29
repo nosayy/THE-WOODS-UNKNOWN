@@ -28,6 +28,7 @@ import { getEntitySearchTarget } from "./entity-search.js";
 import { getEntityStimulusResponse } from "./entity-response.js";
 import { createEntityWatchBehavior } from "./entity-watch.js";
 import { createForestMisdirection } from "./forest-misdirection.js";
+import { createEntityGlimpse } from "./entity-glimpse.js";
 import { createEntityPerception } from "./entity-perception.js";
 import { createEntityAttack } from "./entity-attack.js";
 import { createRemotePlayerBuffer } from "./remote-player-buffer.js";
@@ -2300,6 +2301,7 @@ const entityAttackSequence = createEntityAttack({
 const entityDirector = createEntityDirector();
 const entityWatchBehavior = createEntityWatchBehavior();
 const forestMisdirection = createForestMisdirection();
+const entityGlimpse = createEntityGlimpse();
 const entityAI = createEntityAI({
   onTransition: ({ state }) => {
     if (coopConnected && coopController?.getSnapshot().role === "host" && coopWorldState) {
@@ -2671,8 +2673,21 @@ function updateEntity(delta, elapsed) {
 
   const entityFacing = viewDirection.dot(towardEntity);
   const attackState = entityAI.getSnapshot().state === "attacking";
-  updateEntityVisibility(entityGroup, { facing: entityFacing, hasCover, forceVisible: attackState });
-  updateEntityAnimation(entityGroup, { elapsed, phase: attackState ? "attacking" : "stalking" });
+  const glimpse = entityGlimpse.update(delta, {
+    active: stalkStarted && !stalkFinished && !entityCaught && !attackState,
+    facing: entityFacing,
+    hasCover,
+    distance: chaseDistance,
+  });
+  updateEntityVisibility(entityGroup, {
+    facing: entityFacing,
+    hasCover,
+    forceVisible: attackState || glimpse.visible,
+  });
+  updateEntityAnimation(entityGroup, {
+    elapsed,
+    phase: attackState ? "attacking" : glimpse.visible ? "watching" : "stalking",
+  });
 
   const remainingDistance = Math.hypot(
     entityGroup.position.x - targetX,
@@ -3428,6 +3443,7 @@ function applyCheckpoint(snapshot) {
   entityPerception.reset();
   entityDirector.reset();
   entityWatchBehavior.reset();
+  entityGlimpse.reset();
   entityAttackSequence.cancel();
   entityAttackCue.visible = false;
   entityEyeMaterial.color.setHex(0x9bafa0);
