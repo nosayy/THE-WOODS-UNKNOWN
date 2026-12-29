@@ -13,6 +13,7 @@ export function createCabinState(initialSnapshot = null) {
   if (initialSnapshot && validSnapshot(initialSnapshot)) state = { ...state, ...initialSnapshot };
   function setDoor(doorId, open) {
     if (!CABIN_DOORS.includes(doorId) || typeof open !== "boolean") return false;
+    if (doorId === "storeroom" && open && !state.storeroomKeyFound) return false;
     const key = doorId === "entry" ? "entryDoorOpen" : "storeroomDoorOpen";
     if (state[key] === open) return false;
     state[key] = open;
