@@ -17,7 +17,8 @@ bude doplnené cez PeerJS v ďalšej etape.
 - [x] Blok 9 — náhradné batérie v lese a zbieranie na blízko (implementované, čaká na runtime test)
 - [x] Blok 10 — prvá úloha a interakcia so zápisníkom (implementované, čaká na runtime test)
 - [x] Blok 11 — obsah zápisníka a prvá stopa po entite (implementované, čaká na runtime test)
-- [ ] Bloky 12–20 — podľa vývojového plánu
+- [x] Blok 12 — fyzické stopy v lese a sledovanie ich trasy (implementované, čaká na runtime test)
+- [ ] Bloky 13–20 — podľa vývojového plánu
 
 ## Spustenie prototypu
 
@@ -170,3 +171,12 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - Po zatvorení zápisníka sa predmet odstráni a úloha sa zmení na preskúmanie okolia opustenej chaty.
 - Počas čítania je pohyb zablokovaný; stránka sa dá zavrieť tlačidlom alebo klávesom Enter/medzerníkom.
 - Príbehový text je zatiaľ pevne vložený v prototype; neskôr ho presunieme do dátového systému úloh a dialógov.
+
+
+## Blok 12 — stopy v lese
+
+- Po prečítaní zápisníka sa pri chate objaví séria párov odtlačkov v blate.
+- Odtlačky sú nízko nad zemou, majú tlmený vzhľad a jemne pulzujúci svetlý detail, aby sa dali sledovať v nočnej scéne.
+- Trasa vedie od chaty hlbšie medzi stromy; po priblížení ku koncu sa úloha zmení na zistenie, že stopy sa náhle končia.
+- Stopy sa zobrazia až po prečítaní zápisníka, aby nadväzovali na príbeh.
+- Rozmiestnenie a čitateľnosť stôp treba ešte otestovať v 3D scéne a na fyzickom Androide.
