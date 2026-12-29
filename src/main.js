@@ -734,9 +734,14 @@ const radio = new THREE.Group();
 const radioBody = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.28, 0.28), new THREE.MeshStandardMaterial({ color: 0x252a27, metalness: 0.42, roughness: 0.72 }));
 radioBody.position.y = 0.18;
 radio.add(radioBody);
-const radioDial = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), new THREE.MeshBasicMaterial({ color: 0xb18a54 }));
+const radioSignalMaterial = new THREE.MeshBasicMaterial({ color: 0xb18a54 });
+const radioDial = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), radioSignalMaterial);
 radioDial.position.set(0.16, 0.2, 0.15);
 radio.add(radioDial);
+const radioSignalLampMaterial = new THREE.MeshBasicMaterial({ color: 0x39251a });
+const radioSignalLamp = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), radioSignalLampMaterial);
+radioSignalLamp.position.set(-0.15, 0.2, 0.151);
+radio.add(radioSignalLamp);
 radio.position.set(1.42, 0.9, 1.12);
 cabin.add(radio);
 const storageShelf = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.85, 0.42), cabinInteriorMaterial);
@@ -1257,6 +1262,10 @@ function setCabinDoorOpen(doorId, open) {
 const cabinLight = new THREE.PointLight(0xd58d4e, 3.2, 8, 2);
 cabinLight.position.set(0, 2.35, -36.2);
 scene.add(cabinLight);
+function setCabinRadioResponseVisual(active) {
+  radioSignalMaterial.color.setHex(active ? 0x8dd6a0 : 0xb18a54);
+  radioSignalLampMaterial.color.setHex(active ? 0x63d88b : 0x39251a);
+}
 
 // The red signal mast is visible through the gate before the deep-woods area is unlocked.
 const signalMast = new THREE.Group();
@@ -1311,6 +1320,25 @@ function setSignalMastResponseVisual(active) {
   mastReceiverScreenMaterial.emissive.setHex(active ? 0x24784a : 0x35120d);
   mastReceiverScreenMaterial.emissiveIntensity = active ? 1.25 : 0.45;
 }
+interactionSystem.register({
+  id: "cabin-radio-return", priority: 3, radius: 2.5,
+  getPosition: () => radio.position,
+  isVisible: () => hasCampaignMilestone(getCampaignUnlockedAreas(), "story-mast-return")
+    && !hasCampaignMilestone(getCampaignUnlockedAreas(), "story-cabin-response"),
+  getPrompt: () => ({
+    description: "STARÝ RÁDIOVÝ PRIJÍMAČ / NOVÁ FREKVENCIA",
+    actionLabel: "NALADIŤ SIGNÁL",
+    disabled: false,
+    ariaLabel: "Naladiť novú frekvenciu na starom rádiu",
+  }),
+  action: () => {
+    if (!hasCampaignMilestone(getCampaignUnlockedAreas(), "story-mast-return")) return false;
+    if (!unlockCampaignMilestone("story-cabin-response")) return false;
+    statusLabel.textContent = "RÁDIOVÝ SIGNÁL ZACHYTENÝ / ZÁZNAM ULOŽENÝ";
+    return true;
+  },
+});
+
 interactionSystem.register({
   id: "signal-mast-return", priority: 3, radius: 3.2,
   getPosition: () => mastReceiver.position,
@@ -3223,6 +3251,7 @@ function applyCheckpoint(snapshot) {
     if (complete && !persistedCoopWorldSnapshot.unlockedAreas.includes(milestoneId)) persistedCoopWorldSnapshot.unlockedAreas.push(milestoneId);
   }
   setSignalMastResponseVisual(hasCampaignMilestone(persistedCoopWorldSnapshot.unlockedAreas, "story-mast-return"));
+  setCabinRadioResponseVisual(hasCampaignMilestone(persistedCoopWorldSnapshot.unlockedAreas, "story-cabin-response"));
   refreshCampaignObjective();
   setCoopGateOpen(persistedCoopWorldSnapshot?.doors?.[COOP_PUZZLE_CONFIG.puzzleId] === true);
   if (persistedCoopWorldSnapshot?.unlockedAreas?.includes("deep-woods")
@@ -3817,6 +3846,9 @@ function applySharedWorldEvent(event) {
   if (event.kind === "area_unlocked" && event.targetId === "story-mast-return") {
     setSignalMastResponseVisual(true);
   }
+  if (event.kind === "area_unlocked" && event.targetId === "story-cabin-response") {
+    setCabinRadioResponseVisual(true);
+  }
   if (event.kind === "area_unlocked" && event.targetId.startsWith("story-")) {
     refreshCampaignObjective();
     if (event.actorSlot === localSlot) statusLabel.textContent = `KAPITOLA ODOMKNUTÁ / ${getCampaignChapter(coopWorldState?.getSnapshot().unlockedAreas ?? []) ?? "PRÍBEH"}`;
@@ -3904,6 +3936,7 @@ function applySharedWorldEvent(event) {
 function applySharedWorldSnapshot(snapshot) {
   persistedCoopWorldSnapshot = JSON.parse(JSON.stringify(snapshot));
   setSignalMastResponseVisual(hasCampaignMilestone(snapshot.unlockedAreas, "story-mast-return"));
+  setCabinRadioResponseVisual(hasCampaignMilestone(snapshot.unlockedAreas, "story-cabin-response"));
   for (const evidenceId of EVIDENCE_IDS) {
     if (snapshot.collectedPickups.includes(evidenceId)) recordArchiveEvidence(evidenceId);
   }
@@ -3998,6 +4031,8 @@ function commitHostWorldCommand(command, actorSlot) {
     && !sharedPickups.includes("lumen-transmission")) return false;
   if (command?.kind === "area_unlocked" && command.targetId === "story-mast-return"
     && !coopWorldState?.getSnapshot().unlockedAreas.includes("story-last-transmission")) return false;
+  if (command?.kind === "area_unlocked" && command.targetId === "story-cabin-response"
+    && !coopWorldState?.getSnapshot().unlockedAreas.includes("story-mast-return")) return false;
   if (command?.kind === "pickup_collected" && command.targetId === "lumen-transmission"
     && !sharedDoors["bunker-power"]) return false;
   if (command?.kind === "door_state_changed" && command.targetId === "bunker-lab-door"
@@ -4097,6 +4132,7 @@ function unlockCampaignMilestone(milestoneId) {
   if (!current.unlockedAreas.includes(milestoneId)) current.unlockedAreas.push(milestoneId);
   persistedCoopWorldSnapshot = current;
   if (milestoneId === "story-mast-return") setSignalMastResponseVisual(true);
+  if (milestoneId === "story-cabin-response") setCabinRadioResponseVisual(true);
   refreshCampaignObjective();
   return true;
 }
