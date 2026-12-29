@@ -508,7 +508,7 @@ controls.addEventListener("unlock", () => {
   }
 });
 
-function startGame() {
+async function startGame() {
   sceneStarted = true;
   intro.classList.add("is-hidden");
   if (isTouchDevice) {
