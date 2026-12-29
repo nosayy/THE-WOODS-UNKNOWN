@@ -35,6 +35,7 @@ Schválený plán ďalšej výstavby obsahuje 40 blokov (21–60), vrátane onli
 - [x] Blok 23 — nastavenia citlivosti kamery, invertovania a dead zone joysticku (implementované; čaká na Android runtime test)
 - [x] Blok 24 — prvé oddelenie konfigurácie a nastavení ovládania do modulov (implementované; čaká na runtime regresný test)
 - [x] Blok 25 — dátovo riadené hlavné a vedľajšie úlohy, stavové prechody a počítanie predmetov (implementované; čaká na runtime test)
+- [x] Blok 26 — jednotný kontextový systém interakcií a jedno zdieľané mobilné tlačidlo (implementované; čaká na runtime test)
 
 ## Spustenie prototypu
 
@@ -326,3 +327,14 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - HUD zobrazuje samostatne hlavnú a vedľajšiu úlohu.
 - Stav úloh je zatiaľ iba v pamäti aktuálnej relácie; ukladanie a CO-OP synchronizácia patria do neskorších blokov.
 - Runtime test v prehliadači a na Androide zatiaľ nebol vykonaný.
+
+
+## Blok 26 — jednotný systém interakcií
+
+- `src/interaction-system.js` spravuje registráciu interaktívnych objektov, dosah, výber najbližšieho cieľa, dostupnosť akcie a jej vykonanie.
+- Zápisník aj všetky tri batérie používajú rovnaký systém a rovnaké kontextové tlačidlo.
+- Samostatný prompt batérie bol odstránený; na obrazovke sa zobrazuje najviac jedna relevantná interakcia.
+- Tlačidlo má minimálnu výšku 48 CSS px, ostáva kontextové a je skryté, keď hráč nie je pri objekte.
+- Kláves E a dotykové tlačidlo používajú rovnakú akciu systému.
+- Dvere, páky, skrinky a mechanizmy možno neskôr registrovať bez pridávania ďalších stálych tlačidiel.
+- Runtime test na prehliadači a fyzickom Androide zatiaľ nebol vykonaný.
