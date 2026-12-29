@@ -2426,7 +2426,7 @@ function applyCoopReviveSnapshot(snapshot) {
   if (bothUnavailable) {
     statusLabel.textContent = snapshot.players.every((player) => player.status === "dead")
       ? "OBA HRÁČI ZOMRELI / RELÁCIA UKONČENÁ"
-      : "OBAJA HRÁČI SÚ VYRadenÍ / NIKTO NEMÔŽE OŽIVOVAŤ";
+      : "OBAJA HRÁČI SÚ VYRADENÍ / NIKTO NEMÔŽE OŽIVOVAŤ";
   }
   if (local?.status === "dead") {
     deathOverlay.hidden = false;
