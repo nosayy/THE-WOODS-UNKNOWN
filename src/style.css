@@ -1145,3 +1145,43 @@ body.is-playing .health-hud { opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
   .damage-flash.is-visible { animation-duration: 1ms; }
 }
+
+
+/* Block 30 — timed first-aid feedback; the overlay has no extra control. */
+.healing-overlay[hidden] { display: none; }
+.healing-overlay {
+  position: absolute;
+  z-index: 5;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(112px, calc(env(safe-area-inset-bottom) + 100px));
+  left: max(14px, env(safe-area-inset-left));
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.healing-overlay__panel {
+  width: min(250px, 72vw);
+  padding: 10px 13px;
+  border: 1px solid rgba(220, 210, 170, 0.32);
+  background: rgba(7, 13, 9, 0.84);
+  color: #e8e5d7;
+  text-align: center;
+  font-size: 9px;
+  letter-spacing: 0.13em;
+}
+.healing-overlay__track {
+  height: 4px;
+  margin-top: 8px;
+  overflow: hidden;
+  background: rgba(224, 230, 211, 0.18);
+}
+.healing-overlay__fill {
+  width: 0;
+  height: 100%;
+  background: #d3c69d;
+  transition: width 70ms linear;
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .healing-overlay { bottom: max(94px, calc(env(safe-area-inset-bottom) + 82px)); }
+  .healing-overlay__panel { padding: 7px 10px; }
+}
