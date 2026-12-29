@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  canSubmitRadioChoice, getRadioChoiceOutcome, getRadioChoiceOutcomeId,
+  canAcceptRadioChoiceVote, canSubmitRadioChoice, getRadioChoiceOutcome, getRadioChoiceOutcomeId,
   getRadioChoiceVoteId, isRadioChoiceVoteId,
 } from "./campaign-decisions.js";
 
@@ -40,4 +40,13 @@ test("host accepts only the owning player's first radio vote", () => {
   assert.equal(canAcceptRadioChoiceVote(ready, "player-2", getRadioChoiceVoteId("player-1", "silence")), false);
   assert.equal(canAcceptRadioChoiceVote([...ready, getRadioChoiceVoteId("player-1", "answer")],
     "player-1", getRadioChoiceVoteId("player-1", "silence")), false);
+});
+
+
+test("radio response changes later entity stalking pressure without branching the whole campaign", () => {
+  assert.equal(getRadioChoiceEntityPressure("answer"), 1.2);
+  assert.equal(getRadioChoiceEntityPressure("silence"), 0.82);
+  assert.equal(getRadioChoiceEntityPressure("discord"), 1.08);
+  assert.equal(getRadioChoiceEntityPressure(null), 1);
+  assert.equal(getRadioChoiceEntityPressure("invalid"), 1);
 });
