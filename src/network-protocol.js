@@ -14,6 +14,8 @@ export const NETWORK_MESSAGE_TYPES = Object.freeze([
   "world_command",
   "world_event",
   "world_snapshot",
+  "puzzle_request",
+  "puzzle_state",
 ]);
 export const NETWORK_LIMITS = Object.freeze({
   maxSessionIdLength: 64,
@@ -130,6 +132,22 @@ function validatePayload(type, payload) {
         && validWorldChange(payload.value, payload.kind, payload.targetId);
     case "world_snapshot":
       return validWorldSnapshot(payload);
+    case "puzzle_request":
+      return hasOnlyKeys(payload, ["action", "puzzleId", "commandId"])
+        && ["activate", "deactivate"].includes(payload.action)
+        && payload.puzzleId === "forest-gate-01"
+        && typeof payload.commandId === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(payload.commandId);
+    case "puzzle_state":
+      return hasOnlyKeys(payload, ["puzzleId", "revision", "activeSlots", "chargingSince", "solved", "solvedAt"])
+        && payload.puzzleId === "forest-gate-01"
+        && Number.isSafeInteger(payload.revision) && payload.revision >= 0
+        && Array.isArray(payload.activeSlots) && payload.activeSlots.length <= 2
+        && payload.activeSlots.every((slot) => slot === "player-1" || slot === "player-2")
+        && new Set(payload.activeSlots).size === payload.activeSlots.length
+        && (payload.chargingSince === null || Number.isFinite(payload.chargingSince) && payload.chargingSince >= 0)
+        && typeof payload.solved === "boolean"
+        && (payload.solvedAt === null || Number.isFinite(payload.solvedAt) && payload.solvedAt >= 0)
+        && (!payload.solved || payload.activeSlots.length === 2 && payload.solvedAt !== null);
     case "entity_snapshot":
       return hasOnlyKeys(payload, ["tick", "position", "rotation", "visible", "state", "alertLevel", "phase"])
         && Number.isSafeInteger(payload.tick) && payload.tick >= 0
