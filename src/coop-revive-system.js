@@ -83,6 +83,15 @@ export function createCoopReviveSystem({
     return { ok: true, ...snapshot() };
   }
 
+  function requestRevive({ requesterSlot, targetSlot, distance, requesterMoving = false } = {}, nowMs = now()) {
+    if (!validSlot(requesterSlot) || !validSlot(targetSlot) || requesterSlot === targetSlot) {
+      return { ok: false, reason: "invalid_players" };
+    }
+    if (!Number.isFinite(distance) || distance > 2.4) return { ok: false, reason: "out_of_range" };
+    if (requesterMoving) return { ok: false, reason: "reviver_moving" };
+    return beginRevive(requesterSlot, targetSlot, nowMs);
+  }
+
   function cancelRevive(reason = "cancelled") {
     if (!activeRevive) return false;
     const previous = activeRevive;
@@ -140,5 +149,5 @@ export function createCoopReviveSystem({
     return true;
   }
 
-  return Object.freeze({ snapshot, damage, beginRevive, completeRevive, cancelRevive, expire, update, restore });
+  return Object.freeze({ snapshot, damage, beginRevive, requestRevive, completeRevive, cancelRevive, expire, update, restore });
 }
