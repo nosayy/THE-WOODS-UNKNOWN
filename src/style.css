@@ -625,6 +625,8 @@ body.is-playing .audio-toggle {
 .battery-hud {
   position: absolute;
   z-index: 3;
+  opacity: 0;
+  transition: opacity 180ms ease;
   top: 52px;
   left: 24px;
   width: 142px;
@@ -633,6 +635,9 @@ body.is-playing .audio-toggle {
   background: rgba(7, 13, 9, 0.68);
   color: rgba(232, 235, 220, 0.82);
   pointer-events: none;
+}
+body.is-playing .battery-hud {
+  opacity: 1;
 }
 .battery-hud__top {
   display: flex;
