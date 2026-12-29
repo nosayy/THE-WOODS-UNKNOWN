@@ -301,14 +301,15 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - [x] Vytvoriť dátovo riadený základ archívu dôkazov s deduplikáciou objavov a validáciou identifikátorov.
 - [x] Pridať stav voliteľných cieľov s limitovaným progresom, dokončením a jednorazovým vyzdvihnutím odmeny.
 - [x] Pridať obnovu a validáciu snapshotu vrátane ochrany pred neplatnými dôkazmi, nemožným progresom a sfalšovanou odmenou.
-- [x] Pridať automatické testy modulu a zaradiť ich do GitHub Actions.
-- [ ] Napojiť archív na existujúce záznamy chaty, jaskyne, bunkra, laboratória a LUMEN terminálu.
+- [x] Napojiť zápisník, záznam chaty, jaskyne, bunkra, laboratórnu správu a LUMEN prenos na archív.
+- [x] Zdieľať objavy cez existujúce autoritatívne CO-OP pickup udalosti a obnovovať archív z hostiteľského snapshotu.
+- [x] Ukladať archív do checkpointu; staršie uloženia migrovať podľa už objavených dokumentov.
+- [x] Voliteľný cieľ „Archivár“: nájsť všetkých 6 dôkazov; odmena je jedna náhradná batéria do inventára každého hráča.
+- [x] Pridať testy deduplikácie, progresu, jednorazovej odmeny, obnovy, resetu a validácie snapshotu.
 - [ ] Pridať nové fyzické stopy a nahrávky do herného sveta s kontextovými interakciami.
-- [ ] Zdieľať objavy a stav voliteľných cieľov cez autoritatívny CO-OP snapshot a checkpointy.
-- [ ] Pripojiť odmeny k inventáru/progresu hráča a otestovať ich v dvoch klientoch.
-- [ ] Overiť čitateľnosť archívu, ovládanie a výkon na fyzickom Androide.
-- [x] GitHub Actions: kontrola syntaxe a automatické testy úspešné (run 52626679809).
-- Stav: základný modul implementovaný a automaticky otestovaný; herné napojenie a Android testy čakajú.
+- [x] GitHub Actions: kontrola syntaxe a automatické testy úspešné (run 52627314149).
+- [ ] Overiť čitateľnosť archívu, ovládanie, odmenu v CO-OP a výkon na fyzickom Androide.
+- Stav: herné napojenie implementované a automaticky otestované; nové stopy/nahrávky a Android testy čakajú.
 
 ### Blok 51 — progres kampane
 - Odomykanie lokalít, návraty do známych miest a dôsledky rozhodnutí.
