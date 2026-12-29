@@ -148,8 +148,14 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - Stav: lokálne vnímanie pre jedného hráča implementované; runtime a Android test čakajú.
 
 ### Blok 36 — útoky a vyváženie
-- Čitateľné varovania, férové okná na únik, útoky a stavy po dostihnutí.
-- Testovať sólo aj CO-OP situácie; AI nesmie nespravodlivo ignorovať jedného hráča.
+- [x] Útok má oddelenú prípravu (0,9 s), aktívne okno (0,18 s) a zotavenie (1,05 s).
+- [x] Varovanie vo svete: pulzujúci kruh pri entite, zmena očí a procedurálny zvuk; bez nového HUD tlačidla.
+- [x] Zásah sa vyhodnotí iba raz a len v dosahu, prednom oblúku a pri voľnej trase.
+- [x] Hráč sa môže útoku vyhnúť pohybom mimo dosahu alebo za chrbát entity ešte pred zásahom.
+- [x] Minutý aj úspešný výpad má zotavenie a následný odstup entity; opakovaný okamžitý útok nie je možný.
+- [x] Vyváženie: 35 bodov poškodenia, tri zásahy pri plnom zdraví; poškodenie a kritické stavy používajú existujúci health systém.
+- [ ] CO-OP target selection a synchronizácia útokov až po implementácii sieťovej vrstvy.
+- Stav: lokálny súbojový cyklus implementovaný; runtime a Android test čakajú.
 
 ## Etapa 5 — online CO-OP základ
 
