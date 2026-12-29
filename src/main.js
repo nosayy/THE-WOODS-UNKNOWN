@@ -904,7 +904,6 @@ colliders.push(
   { type: "box", minX: -35.0, maxX: -14.0, minZ: -30.85, maxZ: -30.15 },
   { type: "box", minX: -44.3, maxX: -34.5, minZ: -38.85, maxZ: -38.15 },
   { type: "box", minX: -44.3, maxX: -34.5, minZ: -30.25, maxZ: -29.55 },
-  { type: "box", minX: -44.65, maxX: -44.0, minZ: -38.2, maxZ: -30.2 },
   { type: "circle", x: -19.4, z: -31.9, radius: 0.62 + PLAYER_RADIUS },
   { type: "circle", x: -27.8, z: -36.6, radius: 0.62 + PLAYER_RADIUS },
   { type: "circle", x: -31.2, z: -32.0, radius: 0.58 + PLAYER_RADIUS },
@@ -915,18 +914,18 @@ const bunker = new THREE.Group();
 const bunkerConcrete = new THREE.MeshStandardMaterial({ color: 0x444944, roughness: 0.96, metalness: 0.08 });
 const bunkerFloorMaterial = new THREE.MeshStandardMaterial({ color: 0x303632, roughness: 0.92, metalness: 0.12 });
 const bunkerLabMaterial = new THREE.MeshStandardMaterial({ color: 0x3c4546, roughness: 0.86, metalness: 0.18 });
-const bunkerFloor = new THREE.Mesh(new THREE.BoxGeometry(33.6, 0.22, 11.2), bunkerFloorMaterial);
+const bunkerFloor = new THREE.Mesh(new THREE.BoxGeometry(33.6, 0.22, 8.7), bunkerFloorMaterial);
 bunkerFloor.position.set(-61.0, -0.11, -34.2);
 bunker.add(bunkerFloor);
-const bunkerRoof = new THREE.Mesh(new THREE.BoxGeometry(33.6, 0.46, 11.2), bunkerConcrete);
+const bunkerRoof = new THREE.Mesh(new THREE.BoxGeometry(33.6, 0.46, 8.7), bunkerConcrete);
 bunkerRoof.position.set(-61.0, 3.82, -34.2);
 bunker.add(bunkerRoof);
-for (const z of [-28.75, -39.65]) {
-  const wall = new THREE.Mesh(new THREE.BoxGeometry(33.6, 3.8, 0.46), bunkerConcrete);
+for (const z of [-29.85, -38.55]) {
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(33.6, 3.8, 0.58), bunkerConcrete);
   wall.position.set(-61.0, 1.9, z);
   bunker.add(wall);
 }
-const bunkerEndWall = new THREE.Mesh(new THREE.BoxGeometry(0.46, 3.8, 11.2), bunkerConcrete);
+const bunkerEndWall = new THREE.Mesh(new THREE.BoxGeometry(0.46, 3.8, 8.7), bunkerConcrete);
 bunkerEndWall.position.set(-77.8, 1.9, -34.2);
 bunker.add(bunkerEndWall);
 
@@ -1107,8 +1106,8 @@ function setBunkerPowerRestored() {
 
 colliders.push(
   { type: "box", minX: -78.05, maxX: -77.55, minZ: -39.9, maxZ: -28.5 },
-  { type: "box", minX: -78.0, maxX: -44.0, minZ: -40.0, maxZ: -39.4 },
-  { type: "box", minX: -78.0, maxX: -44.0, minZ: -29.0, maxZ: -28.4 },
+  { type: "box", minX: -78.0, maxX: -44.0, minZ: -38.85, maxZ: -38.25 },
+  { type: "box", minX: -78.0, maxX: -44.0, minZ: -30.15, maxZ: -29.55 },
   { type: "box", minX: -64.24 - PLAYER_RADIUS, maxX: -63.76 + PLAYER_RADIUS, minZ: -39.4, maxZ: -37.05 },
   { type: "box", minX: -64.24 - PLAYER_RADIUS, maxX: -63.76 + PLAYER_RADIUS, minZ: -31.35, maxZ: -29.0 },
   { type: "box", minX: -57.25, maxX: -55.35, minZ: -32.75, maxZ: -31.65 },
@@ -4427,4 +4426,4 @@ renderer.setAnimationLoop(() => {
 if (performanceDebug) {
   console.info("[THE WOODS performance baseline] Debug sampling enabled; open DevTools console.");
 }
-statusLabel.textContent = "BLOK 47 / PODZEMNÁ JASKYŇA";
+statusLabel.textContent = "BLOK 48 / BUNKER A LABORATÓRIUM";
