@@ -5,6 +5,6 @@
   "engines": { "node": ">=20" },
   "scripts": {
     "start": "node server.js",
-    "test": "node --test invite-service.test.js ../src/lobby-api.test.js"
+    "test": "node --test invite-service.test.js ../src/lobby-api.test.js ../src/coop-controller.test.js ../src/network-session.test.js"
   }
 }
