@@ -326,8 +326,11 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - [x] Obnova checkpointu a prijatie hostiteľského snapshotu obnovujú rovnaký vizuálny stav prijímača.
 - [x] Opraviť tvorbu CO-OP snapshotu tak, aby LUMEN prenos kontroloval skutočný zoznam odomknutých míľnikov.
 - [x] Testovať poradie nového míľnika a návratového cieľa.
+- [x] Pridať druhú návratovú udalosť: po kontrole prijímača pri veži sa v chatke odomkne interakcia so starým rádiom.
+- [x] Aktivácia rádia mení fyzický indikátor prijímača a vytvorí ďalší hostiteľom overený míľnik kampane.
+- [x] Obnova checkpointu aj CO-OP snapshotu obnovuje stav rádia; poradie míľnikov pokrývajú testy.
 - [ ] Doplniť ďalšie návratové udalosti, dôsledky rozhodnutí a otestovať reálne opätovné pripojenie dvoch Android zariadení.
-- Stav: prvá trvalá návratová udalosť je implementovaná; fyzické sieťové testy a ďalšie dôsledky čakajú.
+- Stav: dve prepojené návratové udalosti sú implementované; fyzické sieťové testy a ďalšie dôsledky čakajú.
 
 ### Blok 52 — udalosti a konce
 - Dynamické udalosti, variácie stretnutí, konce a dôvody na opakované hranie.
