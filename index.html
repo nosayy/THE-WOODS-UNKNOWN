@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#070b09" />
     <meta
       name="description"
-      content="THE WOODS: UNKNOWN — dvojhráčový kooperatívny survival horror."
+      content="THE WOODS: UNKNOWN — prototyp lesného survival hororu; online kooperácia pre dvoch hráčov je plánovaná."
     />
     <title>THE WOODS: UNKNOWN</title>
     <link rel="stylesheet" href="./src/style.css" />
@@ -29,7 +29,7 @@
           <span>THE WOODS: UNKNOWN sa hrá v horizontálnom režime.</span>
         </div>
       </div>
-      <div id="scene-status" class="scene-status">NAČÍTAVAM LES…</div>
+      <div id="scene-status" class="scene-status" role="status" aria-live="polite">NAČÍTAVAM LES…</div>
       <div id="battery-hud" class="battery-hud" role="progressbar" aria-label="Batéria baterky" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
         <div class="battery-hud__top"><span>BATÉRIA</span><strong id="battery-value">100%</strong></div>
         <div class="battery-hud__track"><div id="battery-fill" class="battery-hud__fill"></div></div>
@@ -44,7 +44,7 @@
       </div>
       <div id="objective-hud" class="objective-hud">
         <span>AKTUÁLNA ÚLOHA</span>
-        <strong id="objective-text">NÁJDI STRATENÝ ZÁPISNÍK PRI CHATE</strong>
+        <strong id="objective-text" aria-live="polite">NÁJDI STRATENÝ ZÁPISNÍK PRI CHATE</strong>
       </div>
       <section id="journal-overlay" class="journal-overlay" aria-labelledby="journal-title" aria-modal="true" role="dialog" hidden>
         <article class="journal-page">
@@ -70,7 +70,7 @@
           ZOBRAZIŤ PROTOTYP
         </button>
         <p class="intro__note">
-          BLOK 13 / PRVÉ STRETNUTIE — HRA NA ŠÍRKU
+          BLOK 20 / PROTOTYP PRIPRAVENÝ NA TEST — HRA NA ŠÍRKU
         </p>
       </section>
 
