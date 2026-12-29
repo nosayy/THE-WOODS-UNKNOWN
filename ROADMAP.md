@@ -419,3 +419,11 @@ Blok sa nesmie označiť za plne dokončený iba na základe zápisu kódu. Pri 
 - známe obmedzenia a závislosti na ďalších blokoch.
 
 Stav sa uvádza presne ako **implementované**, **automaticky otestované**, **manuálne overené** alebo **čaká na test**.
+
+
+### Block 49 — cover-aware entity search
+
+- [x] Add an occluded waypoint selector around the last remembered sighting.
+- [x] Keep the entity's search grounded in remembered coordinates; do not grant hidden player tracking.
+- [x] Reuse existing terrain blocking and A* navigation, without teleporting the entity.
+- [x] Add deterministic unit tests and include them in CI.
