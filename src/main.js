@@ -2608,6 +2608,21 @@ function updateEntity(delta, elapsed) {
   let navigationTargetZ = perception.canSeePlayer
     ? targetZ
     : searchTarget?.z ?? knownTarget?.z ?? targetZ;
+  if (!perception.canSeePlayer && knownTarget && perception.lastKnownSource === "sight"
+    && perception.memoryAge !== null && perception.memoryAge <= 3.2) {
+    const coverWaypoint = getEntityCoverWaypoint({
+      entityX: entityGroup.position.x,
+      entityZ: entityGroup.position.z,
+      memoryX: knownTarget.x,
+      memoryZ: knownTarget.z,
+      isBlocked,
+      lineOfSight,
+    });
+    if (coverWaypoint) {
+      navigationTargetX = coverWaypoint.x;
+      navigationTargetZ = coverWaypoint.z;
+    }
+  }
   const hasPerceptionTarget = perception.canSeePlayer || Boolean(searchTarget ?? knownTarget);
   if (aiState !== "attacking" && chaseDistance > 0.001 && hasPerceptionTarget) {
     entityPathRetry = Math.max(0, entityPathRetry - delta);
@@ -2615,23 +2630,6 @@ function updateEntity(delta, elapsed) {
       || Math.hypot(navigationTargetX - entityPathTargetX, navigationTargetZ - entityPathTargetZ) > GAME_CONFIG.ENTITY_NAV_TARGET_REPATH_DISTANCE;
     const pathFinished = entityPath.length > 0 && entityPathIndex >= entityPath.length;
     if (targetMoved || pathFinished || (entityPathBlocked && entityPathRetry <= 0)) {
-      // Block 49 — when sight is lost behind terrain, circle the last seen position
-      // using an occluded waypoint. Never use the player's current coordinates here.
-      if (!perception.canSeePlayer && knownTarget && perception.lastKnownSource === "sight"
-        && perception.memoryAge !== null && perception.memoryAge <= 3.2) {
-        const coverWaypoint = getEntityCoverWaypoint({
-          entityX: entityGroup.position.x,
-          entityZ: entityGroup.position.z,
-          memoryX: knownTarget.x,
-          memoryZ: knownTarget.z,
-          isBlocked,
-          lineOfSight,
-        });
-        if (coverWaypoint) {
-          navigationTargetX = coverWaypoint.x;
-          navigationTargetZ = coverWaypoint.z;
-        }
-      }
       entityPathTargetX = navigationTargetX;
       entityPathTargetZ = navigationTargetZ;
       const directPathClear = entityNavigator.hasClearPath(
