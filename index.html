@@ -31,6 +31,12 @@
       </div>
       <div id="scene-status" class="scene-status" role="status" aria-live="polite">NAČÍTAVAM LES…</div>
       <div id="damage-flash" class="damage-flash" aria-hidden="true"></div>
+      <div id="healing-overlay" class="healing-overlay" role="status" aria-live="polite" hidden>
+        <div class="healing-overlay__panel">
+          <span id="healing-status">OŠETRUJEŠ SA</span>
+          <div class="healing-overlay__track"><div id="healing-fill" class="healing-overlay__fill"></div></div>
+        </div>
+      </div>
       <div id="health-hud" class="health-hud" role="progressbar" aria-label="Zdravie hráča" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
         <div class="health-hud__top"><span>ZDRAVIE</span><strong id="health-value">100%</strong></div>
         <div class="health-hud__track"><div id="health-fill" class="health-hud__fill"></div></div>
@@ -95,7 +101,7 @@
         <button id="continue-button" class="settings-button" type="button" hidden>POKRAČOVAŤ Z CHECKPOINTU</button>
         <p id="checkpoint-status" class="checkpoint-status" role="status" aria-live="polite"></p>
         <p class="intro__note">
-          PROTOTYP / BLOK 29 — ZDRAVIE A ZRANENIA / HRA NA ŠÍRKU
+          PROTOTYP / BLOK 30 — LIEČENIE A SPOTREBNÉ PREDMETY / HRA NA ŠÍRKU
         </p>
       </section>
 
