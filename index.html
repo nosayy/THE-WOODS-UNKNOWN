@@ -87,6 +87,8 @@
         <button id="enter-button" class="enter-button" type="button">
           ZOBRAZIŤ PROTOTYP
         </button>
+        <button id="continue-button" class="settings-button" type="button" hidden>POKRAČOVAŤ Z CHECKPOINTU</button>
+        <p id="checkpoint-status" class="checkpoint-status" role="status" aria-live="polite"></p>
         <p class="intro__note">
           PROTOTYP / BLOK 27 — INVENTÁR A PREDMETY / HRA NA ŠÍRKU
         </p>
@@ -101,6 +103,7 @@
             POKRAČOVAŤ
           </button>
           <button id="inventory-button" class="settings-button" type="button">OTVORIŤ BATOH</button>
+          <button id="save-checkpoint-button" class="settings-button" type="button">ULOŽIŤ CHECKPOINT</button>
           <button id="settings-button" class="settings-button" type="button" aria-controls="control-settings" aria-expanded="false">NASTAVENIA OVLÁDANIA</button>
           <div id="control-settings" class="control-settings" hidden>
             <label for="look-sensitivity">CITLIVOSŤ KAMERY <output id="look-sensitivity-value">1.0×</output></label>
@@ -109,6 +112,7 @@
             <input id="joystick-deadzone" type="range" min="0" max="0.25" step="0.01" value="0.08" />
             <label class="control-settings__toggle" for="invert-look"><input id="invert-look" type="checkbox" /> INVERTOVAŤ VERTIKÁLNU KAMERU</label>
           </div>
+          <p id="checkpoint-status-pause" class="checkpoint-status checkpoint-status--pause" role="status" aria-live="polite"></p>
           <p class="pause-menu__hint">I — batoh · ESC — pokračovať alebo pozastaviť</p>
         </div>
       </section>
