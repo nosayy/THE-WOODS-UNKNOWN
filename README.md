@@ -11,7 +11,8 @@ bude doplnené cez PeerJS v ďalšej etape.
 - [x] Blok 3 — rozšírený les, podrasť a atmosféra (implementované, čaká na test v prehliadači)
 - [x] Blok 4 — mobilný režim na šírku, fullscreen a odolnejšie dotykové vstupy (implementované, čaká na Android test)
 - [x] Blok 5 — procedurálne zvuky lesa a ovládanie hlasitosti (implementované, čaká na runtime test)
-- [ ] Bloky 6–20 — podľa vývojového plánu
+- [x] Blok 6 — kroky, šprint, skok, dopad a šuchot porastu (implementované, čaká na runtime test)
+- [ ] Bloky 7–20 — podľa vývojového plánu
 
 ## Spustenie prototypu
 
@@ -106,3 +107,13 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - Tlačidlo **ZVUK: ZAPNUTÝ/VYPNUTÝ** umožňuje atmosféru stíšiť; pri pauze sa audio kontext pozastaví.
 - Procedurálny zvuk je zatiaľ atmosféra prototypu. Priestorové zvuky entity a konkrétnych lokácií prídu v ďalších blokoch.
 - Test prehrávania v reálnom Android prehliadači ešte čaká.
+
+
+## Blok 6 — zvuky pohybu
+
+- Kroky sa prehrávajú podľa skutočného posunu hráča, nie iba podľa stlačenia joysticku.
+- Chôdza a šprint majú odlišnú kadenciu a charakter úderu.
+- Cesta má tlmenejší krok; mimo nej sa pridáva jemný šuchot porastu.
+- Skok a dopad majú samostatné krátke procedurálne zvuky.
+- Zvuk krokov sa nevytvára počas státia, vo vzduchu, pri pauze ani pri vypnutom zvuku.
+- Testovanie synchronizácie a hlasitosti na fyzickom Androide ešte čaká.
