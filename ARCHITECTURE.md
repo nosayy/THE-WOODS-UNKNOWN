@@ -60,3 +60,9 @@ The game simulation remains locally executed on both clients. The intro lobby cr
 - `ui/`: HUD, menus, prompts and accessibility.
 
 These directories are planned boundaries, not claims that those systems already exist.
+
+
+## Rigged 3D assets and animation lifecycle
+
+- `src/rigged-model.js` — promise wrapper for injected Three.js glTF/GLB loaders and a lifecycle-safe animation controller for Blender-exported rigs. It registers named clips, cross-fades actions, supports repeat/one-shot playback, clamps unusually large frame deltas and uncaches the mixer root on disposal.
+- The loader/controller does not invent or generate production geometry. Final character, entity, hand and prop assets must be authored/exported as real rigged GLB files; the current procedural entity remains a temporary fallback until those files are supplied.
