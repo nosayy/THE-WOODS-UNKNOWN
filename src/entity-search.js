@@ -14,7 +14,7 @@ export function getEntitySearchTarget({
   source = "sight",
 } = {}) {
   if (![entityX, entityZ, memoryX, memoryZ, memoryAge].every(Number.isFinite)
-    || memoryAge < 0 || !["sight", "movement", "sprint", "interaction", "impact"].includes(source)) {
+    || memoryAge < 0 || !["sight", "movement", "footstep", "sprint", "jump", "landing", "interaction", "impact"].includes(source)) {
     return null;
   }
   const phase = SEARCH_PHASES.find((entry) => memoryAge <= entry.until);
