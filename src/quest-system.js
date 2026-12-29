@@ -1,0 +1,97 @@
+// Data-driven quest definitions and state transitions for the local prototype.
+export const QUEST_DEFINITIONS = Object.freeze({
+  main: Object.freeze({
+    id: "main",
+    type: "main",
+    title: "Stopy v lese",
+    stages: Object.freeze([
+      { id: "find_notebook", objective: "NÁJDI STRATENÝ ZÁPISNÍK PRI CHATE" },
+      { id: "follow_tracks", objective: "SLEDUJ STOPY DO HLBŠIEHO LESA" },
+      { id: "tracks_end", objective: "STOPY SA NÁHLE KONČIA. NIEČO TU BOLO." },
+      { id: "entity_encounter", objective: "NIEČO ŤA SLEDOVALO. ZMIZLO TO MEDZI STROMAMI." },
+      { id: "stalking", objective: "NIEČO JE ZA TEBOU. NEZASTAVUJ SA." },
+      { id: "caught", objective: "ENTITA ŤA DOHNALA.", status: "failed" },
+    ]),
+  }),
+  side: Object.freeze({
+    id: "side",
+    type: "side",
+    title: "Náhradné batérie",
+    target: 3,
+    objective: "NÁJDI NÁHRADNÉ BATÉRIE",
+    completedObjective: "NÁHRADNÉ BATÉRIE ZHROMAŽDENÉ",
+  }),
+});
+
+function cloneQuestState(definition) {
+  if (definition.type === "main") {
+    const firstStage = definition.stages[0];
+    return {
+      id: definition.id,
+      type: definition.type,
+      title: definition.title,
+      stageId: firstStage.id,
+      objective: firstStage.objective,
+      status: "active",
+    };
+  }
+  return {
+    id: definition.id,
+    type: definition.type,
+    title: definition.title,
+    progress: 0,
+    target: definition.target,
+    objective: `${definition.objective} 0/${definition.target}`,
+    status: "active",
+  };
+}
+
+export function createQuestManager({ definitions = QUEST_DEFINITIONS, onChange = () => {} } = {}) {
+  const states = Object.fromEntries(
+    Object.entries(definitions).map(([id, definition]) => [id, cloneQuestState(definition)]),
+  );
+
+  function snapshot() {
+    return {
+      main: { ...states.main },
+      side: { ...states.side },
+    };
+  }
+
+  function notify() {
+    onChange(snapshot());
+  }
+
+  function setStage(questId, stageId) {
+    const definition = definitions[questId];
+    const state = states[questId];
+    if (!definition || definition.type !== "main" || !state) return false;
+    const stage = definition.stages.find((entry) => entry.id === stageId);
+    if (!stage || state.stageId === stageId || state.status !== "active") return false;
+    state.stageId = stage.id;
+    state.objective = stage.objective;
+    state.status = stage.status ?? "active";
+    notify();
+    return true;
+  }
+
+  function addProgress(questId, amount = 1) {
+    const definition = definitions[questId];
+    const state = states[questId];
+    if (!definition || definition.type !== "side" || !state || state.status !== "active") return false;
+    const increment = Number(amount);
+    if (!Number.isFinite(increment) || increment <= 0) return false;
+    state.progress = Math.min(state.target, state.progress + increment);
+    if (state.progress >= state.target) {
+      state.status = "completed";
+      state.objective = definition.completedObjective;
+    } else {
+      state.objective = `${definition.objective} ${state.progress}/${state.target}`;
+    }
+    notify();
+    return true;
+  }
+
+  notify();
+  return Object.freeze({ setStage, addProgress, getSnapshot: snapshot });
+}
