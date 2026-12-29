@@ -54,6 +54,7 @@ Schválený plán ďalšej výstavby obsahuje bloky 21–60, vrátane online CO-
 - [x] Doplnok AI — psychologické správanie entity: zastavenie pri dlhom pohľade a krátky presun po strate kontaktu (implementované; 5 modulových testov úspešne spustených lokálne, runtime/Android test čaká)
 
 - [x] Doplnok atmosféry — zriedkavé zvukové klamy lesa bez vplyvu na AI vnímanie (implementované; automatické testy čakajú na CI, audio/Android test čaká).
+- [x] Doplnok entity — krátke periférne zjavenia bez teleportovania (implementované; automatické testy čakajú na CI, runtime/Android test čaká).
 
 ## Spustenie prototypu
 
