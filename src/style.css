@@ -379,11 +379,17 @@ body.is-playing .control-hint {
 }
 
 .mobile-controls.is-touch-device.is-visible {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
   display: block;
+  pointer-events: none;
+  touch-action: none;
 }
 
 .joystick {
   position: absolute;
+  pointer-events: auto;
   bottom: max(26px, env(safe-area-inset-bottom));
   left: max(22px, env(safe-area-inset-left));
   width: 132px;
@@ -420,6 +426,7 @@ body.is-playing .control-hint {
 
 .mobile-actions {
   position: absolute;
+  pointer-events: none;
   z-index: 4;
   right: max(22px, env(safe-area-inset-right));
   bottom: max(28px, env(safe-area-inset-bottom));
@@ -432,6 +439,7 @@ body.is-playing .control-hint {
 }
 
 .mobile-action {
+  pointer-events: auto;
   width: 62px;
   height: 62px;
   border: 1px solid rgba(220, 232, 210, 0.46);
