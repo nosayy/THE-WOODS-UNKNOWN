@@ -9,6 +9,7 @@ import { createInventory, ITEM_DEFINITIONS } from "./inventory-system.js";
 import { createSaveSystem } from "./save-system.js";
 import { createHealthSystem } from "./health-system.js";
 import { createConsumableSystem } from "./consumable-system.js";
+import { createStaminaSystem } from "./stamina-system.js";
 
 const gameRoot = document.querySelector("#game");
 const statusLabel = document.querySelector("#scene-status");
@@ -37,6 +38,9 @@ const batteryValue = document.querySelector("#battery-value");
 const healthHud = document.querySelector("#health-hud");
 const healthFill = document.querySelector("#health-fill");
 const healthValue = document.querySelector("#health-value");
+const staminaHud = document.querySelector("#stamina-hud");
+const staminaFill = document.querySelector("#stamina-fill");
+const staminaValue = document.querySelector("#stamina-value");
 const damageFlash = document.querySelector("#damage-flash");
 const healingOverlay = document.querySelector("#healing-overlay");
 const healingFill = document.querySelector("#healing-fill");
@@ -102,7 +106,7 @@ let lookLastY = 0;
 let joystickX = 0;
 let joystickY = 0;
 
-if (!gameRoot || !statusLabel || !intro || !enterButton || !pauseMenu || !resumeButton || !deathOverlay || !restartButton || !objectiveText || !sideObjectiveText || !inventoryOverlay || !inventoryButton || !inventoryCloseButton || !inventorySlotsElement || !inventoryCapacityLabel || !inventorySelectedDescription || !inventoryUseButton || !inventoryDropButton || !inventoryFeedback || !saveCheckpointButton || !checkpointStatus || !pauseCheckpointStatus || !continueButton || !healthHud || !healthFill || !healthValue || !damageFlash || !healingOverlay || !healingFill || !healingTrack || !healingStatus) {
+if (!gameRoot || !statusLabel || !intro || !enterButton || !pauseMenu || !resumeButton || !deathOverlay || !restartButton || !objectiveText || !sideObjectiveText || !inventoryOverlay || !inventoryButton || !inventoryCloseButton || !inventorySlotsElement || !inventoryCapacityLabel || !inventorySelectedDescription || !inventoryUseButton || !inventoryDropButton || !inventoryFeedback || !saveCheckpointButton || !checkpointStatus || !pauseCheckpointStatus || !continueButton || !healthHud || !healthFill || !healthValue || !staminaHud || !staminaFill || !staminaValue || !damageFlash || !healingOverlay || !healingFill || !healingTrack || !healingStatus) {
   throw new Error("THE WOODS: UNKNOWN — chýba povinný HTML element.");
 }
 
@@ -118,6 +122,14 @@ const healthSystem = createHealthSystem({
       consumableSystem?.cancel("damage");
     }
   },
+});
+
+const staminaSystem = createStaminaSystem({
+  maxStamina: GAME_CONFIG.MAX_STAMINA,
+  sprintDrainPerSecond: GAME_CONFIG.SPRINT_STAMINA_DRAIN_PER_SECOND,
+  regenerationPerSecond: GAME_CONFIG.STAMINA_REGEN_PER_SECOND,
+  regenerationDelay: GAME_CONFIG.STAMINA_REGEN_DELAY,
+  onChange: updateStaminaHud,
 });
 
 consumableSystem = createConsumableSystem({
@@ -575,6 +587,7 @@ function updateMovement(delta) {
   const startZ = camera.position.z;
   const wasGrounded = isGrounded;
 
+  const sprintRequested = pressedKeys.has("ShiftLeft") || pressedKeys.has("ShiftRight");
   const forward = (Number(pressedKeys.has("KeyW")) - Number(pressedKeys.has("KeyS"))) - joystickY;
   const sideways = (Number(pressedKeys.has("KeyD")) - Number(pressedKeys.has("KeyA"))) + joystickX;
 
@@ -596,7 +609,7 @@ function updateMovement(delta) {
       .addScaledVector(rightDirection, sideways)
       .normalize();
 
-    const isSprinting = pressedKeys.has("ShiftLeft") || pressedKeys.has("ShiftRight");
+    const isSprinting = sprintRequested && staminaSystem.canSprint();
     const speed = isSprinting ? 6.1 : 3.65;
     const distance = speed * delta;
 
@@ -630,7 +643,9 @@ function updateMovement(delta) {
 
   const actualDistance = Math.hypot(camera.position.x - startX, camera.position.z - startZ);
   const moving = actualDistance > 0.0008;
-  const sprinting = pressedKeys.has("ShiftLeft") || pressedKeys.has("ShiftRight");
+  const sprinting = sprintRequested && staminaSystem.canSprint() && moving;
+  staminaSystem.update(delta, { draining: sprinting, recovering: !sprintRequested, active: true });
+  updateStaminaHud();
   const surface = Math.abs(camera.position.x) < 2.1 ? "trail" : "forest";
   audioEngine.updateFootsteps(moving, sprinting, isGrounded, delta, surface);
   if (!wasGrounded && isGrounded) audioEngine.playLanding();
@@ -658,6 +673,17 @@ function updateBatteryHud() {
   batteryHud.setAttribute("aria-valuenow", String(roundedCharge));
   batteryHud.setAttribute("aria-valuetext", `${roundedCharge} percent`);
   setFlashlightEnabled(flashlightOn);
+}
+
+function updateStaminaHud(snapshot = staminaSystem.getSnapshot()) {
+  const roundedStamina = Math.ceil(snapshot.current);
+  staminaFill.style.width = `${snapshot.ratio * 100}%`;
+  staminaValue.textContent = `${roundedStamina}%`;
+  staminaHud.classList.toggle("is-exhausted", snapshot.exhausted);
+  const sprintHeld = pressedKeys.has("ShiftLeft") || pressedKeys.has("ShiftRight");
+  staminaHud.classList.toggle("is-visible", snapshot.current < snapshot.max - 0.01 || sprintHeld);
+  staminaHud.setAttribute("aria-valuenow", String(roundedStamina));
+  staminaHud.setAttribute("aria-valuetext", `${roundedStamina} percent`);
 }
 
 function updateHealthHud(snapshot = healthSystem.getSnapshot()) {
@@ -1300,6 +1326,7 @@ function createPlayerSaveSnapshot() {
       enabled: flashlightOn,
     },
     health: healthSystem.getSnapshot(),
+    stamina: staminaSystem.getSnapshot(),
     inventory: inventory.getSnapshot(),
   };
 }
@@ -1331,6 +1358,8 @@ function validateCheckpoint(snapshot) {
     || typeof player.flashlight.enabled !== "boolean" || !player.inventory) return false;
   if (player.health && (player.health.max !== 100 || !Number.isFinite(player.health.current)
     || player.health.current <= 0 || player.health.current > player.health.max)) return false;
+  if (player.stamina && (player.stamina.max !== GAME_CONFIG.MAX_STAMINA || !Number.isFinite(player.stamina.current)
+    || player.stamina.current < 0 || player.stamina.current > player.stamina.max)) return false;
   return true;
 }
 
@@ -1348,6 +1377,12 @@ function applyCheckpoint(snapshot) {
     inventory.restore(previousInventory);
     questManager.restore(previousQuests);
     healthSystem.restore({ current: 100, max: 100 });
+    return false;
+  }
+  if (!staminaSystem.restore(snapshot.player.stamina ?? { current: GAME_CONFIG.MAX_STAMINA, max: GAME_CONFIG.MAX_STAMINA })) {
+    inventory.restore(previousInventory);
+    questManager.restore(previousQuests);
+    healthSystem.restore(snapshot.player.health ?? { current: 100, max: 100 });
     return false;
   }
 
@@ -2014,4 +2049,4 @@ renderer.setAnimationLoop(() => {
 if (performanceDebug) {
   console.info("[THE WOODS performance baseline] Debug sampling enabled; open DevTools console.");
 }
-statusLabel.textContent = "BLOK 30 / LIEČENIE A SPOTREBNÉ PREDMETY";
+statusLabel.textContent = "BLOK 31 / VÝDRŽ A ÚNAVA";
