@@ -680,6 +680,7 @@ let stalkStarted = false;
 let stalkFinished = false;
 let stalkDelay = 0;
 let stalkSpawned = false;
+let entityAwareness = 0;
 
 function updateEntity(delta, elapsed) {
   if (!tracksFollowed || stalkFinished) return;
@@ -753,12 +754,12 @@ function updateEntity(delta, elapsed) {
   );
   const chaseDistance = chaseVector.length();
   audioEngine.updateEntityStalking(chaseDistance, true, delta);
-  if (chaseDistance > 0.001) {
-    chaseVector.normalize();
-    entityGroup.position.addScaledVector(chaseVector, Math.min(1.15 * delta, chaseDistance));
-    entityGroup.lookAt(camera.position.x, 0, camera.position.z);
-  }
 
+  // Block 16 — the entity listens for movement and reacts to being watched.
+  const playerMoving = Math.abs(joystickX) + Math.abs(joystickY) > 0.2
+    || ["KeyW", "KeyA", "KeyS", "KeyD"].some((key) => pressedKeys.has(key));
+  const playerSprinting = playerMoving
+    && (pressedKeys.has("ShiftLeft") || pressedKeys.has("ShiftRight"));
   const viewDirection = camera.getWorldDirection(new THREE.Vector3());
   viewDirection.y = 0;
   viewDirection.normalize();
@@ -767,6 +768,20 @@ function updateEntity(delta, elapsed) {
     0,
     entityGroup.position.z - camera.position.z,
   ).normalize();
+  const watched = viewDirection.dot(towardEntity) > 0.68;
+
+  const noiseLevel = playerSprinting ? 1 : playerMoving ? 0.45 : 0;
+  entityAwareness += (noiseLevel - entityAwareness) * Math.min(1, delta * 2.8);
+  const approachSpeed = watched
+    ? 0.18
+    : 0.82 + entityAwareness * 1.05;
+
+  if (chaseDistance > 0.001) {
+    chaseVector.normalize();
+    entityGroup.position.addScaledVector(chaseVector, Math.min(approachSpeed * delta, chaseDistance));
+    entityGroup.lookAt(camera.position.x, 0, camera.position.z);
+  }
+
   entityGroup.visible = viewDirection.dot(towardEntity) > 0.32;
   entityGroup.position.y = Math.sin(elapsed * 2.2) * 0.045;
 
@@ -1223,4 +1238,4 @@ renderer.setAnimationLoop(() => {
   renderer.render(scene, camera);
 });
 
-statusLabel.textContent = "BLOK 15 / ZVUKOVÉ PRENASLEDOVANIE";
+statusLabel.textContent = "BLOK 16 / REAKTÍVNA ENTITA";
