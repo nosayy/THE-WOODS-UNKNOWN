@@ -516,3 +516,6 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 ### Entity cover behavior
 
 When the entity loses sight behind terrain, it can choose an occluded waypoint around the last remembered position and route toward it using the existing navigation grid. The behavior uses remembered evidence rather than the player's live position, and it does not teleport the entity.
+
+
+The entity perception layer now exposes the loudness and type of the strongest sound it hears, allowing the existing response system to distinguish a quiet footstep from a sprint, landing, or impact.
