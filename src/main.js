@@ -33,6 +33,7 @@ const orientationOverlay = document.querySelector("#orientation-overlay");
 const audioToggle = document.querySelector("#audio-toggle");
 const flashlightButton = document.querySelector("#flashlight-button");
 const batteryHud = document.querySelector("#battery-hud");
+const batteryTrack = document.querySelector("#battery-track");
 const batteryFill = document.querySelector("#battery-fill");
 const batteryValue = document.querySelector("#battery-value");
 const batteryWarning = document.querySelector("#battery-warning");
@@ -107,7 +108,7 @@ let lookLastY = 0;
 let joystickX = 0;
 let joystickY = 0;
 
-if (!gameRoot || !statusLabel || !intro || !enterButton || !pauseMenu || !resumeButton || !deathOverlay || !restartButton || !objectiveText || !sideObjectiveText || !inventoryOverlay || !inventoryButton || !inventoryCloseButton || !inventorySlotsElement || !inventoryCapacityLabel || !inventorySelectedDescription || !inventoryUseButton || !inventoryDropButton || !inventoryFeedback || !saveCheckpointButton || !checkpointStatus || !pauseCheckpointStatus || !continueButton || !batteryWarning || !healthHud || !healthFill || !healthValue || !staminaHud || !staminaFill || !staminaValue || !damageFlash || !healingOverlay || !healingFill || !healingTrack || !healingStatus) {
+if (!gameRoot || !statusLabel || !intro || !enterButton || !pauseMenu || !resumeButton || !deathOverlay || !restartButton || !objectiveText || !sideObjectiveText || !inventoryOverlay || !inventoryButton || !inventoryCloseButton || !inventorySlotsElement || !inventoryCapacityLabel || !inventorySelectedDescription || !inventoryUseButton || !inventoryDropButton || !inventoryFeedback || !saveCheckpointButton || !checkpointStatus || !pauseCheckpointStatus || !continueButton || !batteryWarning || !batteryTrack || !healthHud || !healthFill || !healthValue || !staminaHud || !staminaFill || !staminaValue || !damageFlash || !healingOverlay || !healingFill || !healingTrack || !healingStatus) {
   throw new Error("THE WOODS: UNKNOWN — chýba povinný HTML element.");
 }
 
@@ -676,8 +677,8 @@ function updateBatteryHud() {
   batteryHud.classList.toggle("is-visible", flashlightOn || isLow || isCritical);
   batteryWarning.hidden = !isLow && !isCritical;
   batteryWarning.textContent = isCritical ? (flashlightCharge <= 0 ? "BATÉRIA VYBITÁ" : "BATÉRIA KRITICKÁ") : "BATÉRIA SLABNE";
-  batteryHud.setAttribute("aria-valuenow", String(roundedCharge));
-  batteryHud.setAttribute("aria-valuetext", isCritical
+  batteryTrack.setAttribute("aria-valuenow", String(roundedCharge));
+  batteryTrack.setAttribute("aria-valuetext", isCritical
     ? `${roundedCharge} percent, batéria kriticky nízka`
     : isLow ? `${roundedCharge} percent, batéria slabne` : `${roundedCharge} percent`);
   setFlashlightEnabled(flashlightOn);
