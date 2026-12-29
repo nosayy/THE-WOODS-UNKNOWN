@@ -10,15 +10,18 @@ export function createPeerJsTransport({ Peer, peerOptions = {} } = {}) {
     if (overrides === null || typeof overrides !== "object") {
       throw new TypeError("Neplatné nastavenia PeerJS.");
     }
-    const config = {
-      ...(peerOptions.config ?? {}),
-      ...(overrides.config ?? {}),
-    };
-    return new Peer(undefined, {
-      ...peerOptions,
-      ...overrides,
-      config,
-    });
+    const hasIceConfig = Object.prototype.hasOwnProperty.call(peerOptions, "config")
+      || Object.prototype.hasOwnProperty.call(overrides, "config");
+    const options = { ...peerOptions, ...overrides };
+    if (hasIceConfig) {
+      options.config = {
+        ...(peerOptions.config ?? {}),
+        ...(overrides.config ?? {}),
+      };
+    } else {
+      delete options.config;
+    }
+    return new Peer(undefined, options);
   }
 
   function connect(peer, remotePeerId) {
