@@ -232,8 +232,8 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - [x] Návrh prvého mechanizmu: dve samostatné tlakové dosky, ktoré musia hráči aktivovať súčasne a podržať 1,5 sekundy.
 - [x] Hostiteľský stavový model s kontrolou vzdialenosti, ochranou proti duplicitným príkazom, resetom pri opustení dosky a odpojení hráča.
 - [x] Validované sieťové správy pre požiadavky a autoritatívny stav hádanky; automatické testy doménového modelu a protokolu.
-- [ ] Napojenie mechanizmu na herný svet, mobilnú interakciu a synchronizáciu medzi hráčmi.
-- [ ] Testy celého sieťového toku, reconnectu a odpojenia počas riešenia.
+- [x] Napojenie dvoch viditeľných tlakových dosiek na kontextovú interakciu; každý hráč aktivuje svoju dosku a hostiteľ kontroluje vzdialenosť aj opustenie dosky.
+- [x] Synchronizácia požiadaviek a autoritatívneho stavu cez validovaný protokol; integračné testy hostiteľ/hosť, odmietnutie mimo dosahu a reset pri odpojení.
 - [ ] Fyzické Android testy na dvoch zariadeniach po dokončení hry.
 
 ## Etapa 7 — rozšírenie sveta
