@@ -12,6 +12,7 @@ The browser prototype is a local single-player experience. Online CO-OP is a fut
 - `src/game-config.js` — shared gameplay tuning values and control preference defaults/ranges.
 - `src/quest-system.js` — data-driven main/side quest definitions and in-memory progress transitions; it reports snapshots to the UI through a callback.
 - `src/interaction-system.js` — proximity-based interactable registry, nearest-target selection, availability checks and one shared action dispatch path.
+- `src/inventory-system.js` — item definitions and player-owned slot/stack state; independent from DOM and rendering. Persistence is deferred to the save system.
 
 ## Dependency rules
 
