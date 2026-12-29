@@ -602,3 +602,20 @@ body.is-playing .audio-toggle {
     padding: 0 14px;
   }
 }
+
+
+/* Block 7 — flashlight toggle shares the right-hand touch cluster. */
+.mobile-action--flashlight {
+  width: 58px;
+  height: 58px;
+  grid-column: 1;
+  grid-row: 1;
+  border-color: rgba(232, 210, 154, 0.68);
+  background: rgba(65, 53, 28, 0.72);
+  font-size: 8px;
+}
+.mobile-action--flashlight.is-pressed {
+  border-color: rgba(255, 232, 170, 0.95);
+  background: rgba(124, 101, 51, 0.88);
+  box-shadow: 0 0 18px rgba(235, 198, 112, 0.2);
+}
