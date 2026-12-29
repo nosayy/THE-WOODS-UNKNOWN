@@ -3,6 +3,7 @@ import { PointerLockControls } from "three/addons/controls/PointerLockControls.j
 import { ForestAudio } from "./audio.js";
 import { createControlSettings } from "./control-settings.js";
 import { GAME_CONFIG } from "./game-config.js";
+import { createQuestManager, QUEST_DEFINITIONS } from "./quest-system.js";
 
 const gameRoot = document.querySelector("#game");
 const statusLabel = document.querySelector("#scene-status");
@@ -33,9 +34,17 @@ const pickupButton = document.querySelector("#pickup-button");
 const interactionPrompt = document.querySelector("#interaction-prompt");
 const interactionButton = document.querySelector("#interaction-button");
 const objectiveText = document.querySelector("#objective-text");
+const sideObjectiveText = document.querySelector("#side-objective-text");
 const journalOverlay = document.querySelector("#journal-overlay");
 const journalCloseButton = document.querySelector("#journal-close-button");
 const audioEngine = new ForestAudio();
+const questManager = createQuestManager({
+  definitions: QUEST_DEFINITIONS,
+  onChange: (snapshot) => {
+    objectiveText.textContent = snapshot.main.objective;
+    sideObjectiveText.textContent = snapshot.side.objective;
+  },
+});
 let journalOpen = false;
 let audioMuted = false;
 const isTouchDevice = window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
@@ -753,7 +762,7 @@ function updateEntity(delta, elapsed) {
       entityGone = true;
       entityGroup.visible = false;
       stalkDelay = 3.2;
-      objectiveText.textContent = "NIEČO ŤA SLEDOVALO. ZMIZLO TO MEDZI STROMAMI.";
+      questManager.setStage("main", "entity_encounter");
       statusLabel.textContent = "SILUETA ZMIZLA / LES JE OPÄŤ TICHÝ";
     }
     return;
@@ -776,7 +785,7 @@ function updateEntity(delta, elapsed) {
     entityGroup.visible = false;
     stalkStarted = true;
     stalkSpawned = true;
-    objectiveText.textContent = "NIEČO JE ZA TEBOU. NEZASTAVUJ SA.";
+    questManager.setStage("main", "stalking");
     statusLabel.textContent = "POČUŤ KROKY V DIAĽKE / UTEKAJ";
   }
 
@@ -929,7 +938,7 @@ function updateEntity(delta, elapsed) {
     audioEngine.playLanding();
     releaseAllTouchInputs();
     touchPlaying = false;
-    objectiveText.textContent = "ENTITA ŤA DOHNALA.";
+    questManager.setStage("main", "caught");
     statusLabel.textContent = "NEBEZPEČENSTVO / UŽ JE PRÍLIŠ BLÍZKO";
   }
 }
@@ -941,7 +950,7 @@ function updateFootprints(elapsed) {
   const distance = Math.hypot(camera.position.x - tracksEnd.x, camera.position.z - tracksEnd.y);
   if (distance < 3.1) {
     tracksFollowed = true;
-    objectiveText.textContent = "STOPY SA NÁHLE KONČIA. NIEČO TU BOLO.";
+    questManager.setStage("main", "tracks_end");
     statusLabel.textContent = "STOPA STRATENÁ / LES JE TICHÝ";
   }
 }
@@ -987,7 +996,7 @@ function closeJournal() {
   journalOverlay.hidden = true;
   footprintsDiscovered = true;
   footprintsGroup.visible = true;
-  objectiveText.textContent = "SLEDUJ STOPY DO HLBŠIEHO LESA";
+  questManager.setStage("main", "follow_tracks");
   statusLabel.textContent = "NOVÁ STOPA / ODTLAČKY V BLATE";
 }
 
@@ -1065,6 +1074,7 @@ function collectNearbyBattery() {
   nearbyBatteryPickup.collected = true;
   scene.remove(nearbyBatteryPickup.group);
   addFlashlightCharge(35);
+  questManager.addProgress("side", 1);
   nearbyBatteryPickup = null;
   pickupPrompt.hidden = true;
   statusLabel.textContent = "NÁJDENÁ BATÉRIA / +35 %";
