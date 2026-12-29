@@ -1,0 +1,68 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createNetworkMessage, NETWORK_PROTOCOL_VERSION, validateNetworkMessage } from "./network-protocol.js";
+
+const metadata = {
+  sessionId: "0123456789abcdef0123456789abcdef",
+  senderId: "peer-host-123456",
+  sequence: 2,
+};
+
+test("protocol v6 accepts bounded host-issued damage for player two", () => {
+  const message = createNetworkMessage({
+    ...metadata,
+    type: "player_damage",
+    payload: {
+      eventId: "entity-hit-17",
+      targetSlot: "player-2",
+      amount: 35,
+      currentHealth: 30,
+    },
+  });
+  assert.equal(NETWORK_PROTOCOL_VERSION, 6);
+  assert.equal(validateNetworkMessage(message).ok, true);
+});
+
+test("damage messages reject a player-one target and unknown sources", () => {
+  const base = {
+    protocolVersion: 6,
+    type: "player_damage",
+    ...metadata,
+    sentAt: Date.now(),
+    payload: {
+      eventId: "entity-hit-18",
+      targetSlot: "player-1",
+      amount: 35,
+      currentHealth: 30,
+    },
+  };
+  assert.equal(validateNetworkMessage(base).ok, false);
+  assert.equal(validateNetworkMessage({
+    ...base,
+    payload: { ...base.payload, targetSlot: "player-2", eventId: "forged-hit-18" },
+  }).ok, false);
+});
+
+test("damage messages reject invalid amounts, health and event identifiers", () => {
+  const base = {
+    protocolVersion: 6,
+    type: "player_damage",
+    ...metadata,
+    sentAt: Date.now(),
+    payload: {
+      eventId: "entity-hit-19",
+      targetSlot: "player-2",
+      amount: 35,
+      currentHealth: 30,
+    },
+  };
+  for (const payload of [
+    { ...base.payload, amount: 0 },
+    { ...base.payload, amount: 101 },
+    { ...base.payload, amount: 35, currentHealth: -1 },
+    { ...base.payload, amount: 35, currentHealth: 101 },
+    { ...base.payload, amount: 80, currentHealth: 30 },
+  ]) {
+    assert.equal(validateNetworkMessage({ ...base, payload }).ok, false);
+  }
+});
