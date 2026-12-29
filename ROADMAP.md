@@ -26,8 +26,10 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - Stav: implementované, staticky skontrolované; čaká na Android runtime test.
 
 ### Blok 22 — Android výkonový baseline
-- Zmerať FPS, frame time, draw calls, pamäť, GPU a zahrievanie na referenčných zariadeniach.
-- Zaviesť merateľné ciele a profilovanie; až potom meniť kvalitu rendereru a počty objektov.
+- [x] Pridaná opt-in diagnostika cez `?debug=perf`: FPS, priemerný/maximálny frame time, draw calls, trojuholníky, geometrie, textúry, dostupný JS heap, pixel ratio a viewport.
+- [ ] Zaznamenať reálne hodnoty na referenčných Android zariadeniach a cieľových prehliadačoch; GPU teplota a spotreba sa musia overiť externými nástrojmi zariadenia.
+- [ ] Až podľa nameraných dát nastaviť výkonové ciele a upraviť kvalitu rendereru/počty objektov.
+- Stav: diagnostika implementovaná; meranie na zariadeniach čaká.
 
 ### Blok 23 — mobilné ovládanie a kamera
 - Overiť súčasné gestá, citlivosť, dead zones, okraje obrazovky a bezpečné oblasti.
