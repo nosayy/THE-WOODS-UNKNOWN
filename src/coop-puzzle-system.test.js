@@ -74,3 +74,16 @@ test("solved puzzle is persistent and cannot be reset by leaving or disconnect",
   assert.equal(system.disconnect("player-2"), false);
   assert.equal(system.snapshot().solved, true);
 });
+
+
+test("guest applies monotonic authoritative snapshots but cannot author state", () => {
+  const guest = createCoopPuzzleSystem({ role: "guest" });
+  const host = createCoopPuzzleSystem();
+  activate(host, "player-1", "host-1", 1000);
+  const snapshot = host.snapshot();
+  assert.equal(guest.applySnapshot(snapshot), true);
+  assert.deepEqual(guest.snapshot(), snapshot);
+  assert.equal(guest.applySnapshot(snapshot), true);
+  assert.equal(guest.applySnapshot({ ...snapshot, revision: 0 }), false);
+  assert.equal(guest.activate("player-2", { commandId: "guest-1", inRange: true }).reason, "host_authority_required");
+});
