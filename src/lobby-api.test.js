@@ -26,6 +26,7 @@ test("redeem and revoke use their expected API routes", async () => {
   assert.equal(calls[0].url, "/api/lobby/invitations/redeem");
   assert.equal(calls[1].options.method, "GET");
   assert.equal(calls[1].options.headers.authorization, "Bearer owner-token");
+  assert.equal(Object.prototype.hasOwnProperty.call(calls[1].options, "body"), false);
   assert.equal(calls[2].options.method, "DELETE");
 });
 
