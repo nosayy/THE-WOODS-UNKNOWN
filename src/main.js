@@ -1793,4 +1793,4 @@ renderer.setAnimationLoop(() => {
 if (performanceDebug) {
   console.info("[THE WOODS performance baseline] Debug sampling enabled; open DevTools console.");
 }
-statusLabel.textContent = "BLOK 27 / INVENTÁR A PREDMETY";
+statusLabel.textContent = "BLOK 28 / CHECKPOINTY A UKLADANIE";
