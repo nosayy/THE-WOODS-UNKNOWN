@@ -27,3 +27,12 @@ export function getRadioChoiceOutcomeId(outcome) {
 export function isRadioChoiceVoteId(id) {
   return typeof id === "string" && /^story-radio-vote-player-[12]-(?:answer|silence)$/.test(id);
 }
+
+export function canAcceptRadioChoiceVote(unlockedAreas, actorSlot, targetId) {
+  if (!isRadioChoiceVoteId(targetId)) return false;
+  const expectedSlot = targetId.includes("-player-1-") ? "player-1" : "player-2";
+  const choice = targetId.endsWith("-answer") ? "answer" : "silence";
+  return actorSlot === expectedSlot
+    && canSubmitRadioChoice(unlockedAreas, expectedSlot)
+    && targetId === getRadioChoiceVoteId(expectedSlot, choice);
+}
