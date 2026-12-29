@@ -8,6 +8,7 @@ import { createInteractionSystem } from "./interaction-system.js";
 import { createInventory, ITEM_DEFINITIONS } from "./inventory-system.js";
 import { createSaveSystem } from "./save-system.js";
 import { createHealthSystem } from "./health-system.js";
+import { createConsumableSystem } from "./consumable-system.js";
 
 const gameRoot = document.querySelector("#game");
 const statusLabel = document.querySelector("#scene-status");
@@ -37,6 +38,9 @@ const healthHud = document.querySelector("#health-hud");
 const healthFill = document.querySelector("#health-fill");
 const healthValue = document.querySelector("#health-value");
 const damageFlash = document.querySelector("#damage-flash");
+const healingOverlay = document.querySelector("#healing-overlay");
+const healingFill = document.querySelector("#healing-fill");
+const healingStatus = document.querySelector("#healing-status");
 const interactionPrompt = document.querySelector("#interaction-prompt");
 const interactionButton = document.querySelector("#interaction-button");
 const objectiveText = document.querySelector("#objective-text");
@@ -97,9 +101,11 @@ let lookLastY = 0;
 let joystickX = 0;
 let joystickY = 0;
 
-if (!gameRoot || !statusLabel || !intro || !enterButton || !pauseMenu || !resumeButton || !deathOverlay || !restartButton || !objectiveText || !sideObjectiveText || !inventoryOverlay || !inventoryButton || !inventoryCloseButton || !inventorySlotsElement || !inventoryCapacityLabel || !inventorySelectedDescription || !inventoryUseButton || !inventoryDropButton || !inventoryFeedback || !saveCheckpointButton || !checkpointStatus || !pauseCheckpointStatus || !continueButton || !healthHud || !healthFill || !healthValue || !damageFlash) {
+if (!gameRoot || !statusLabel || !intro || !enterButton || !pauseMenu || !resumeButton || !deathOverlay || !restartButton || !objectiveText || !sideObjectiveText || !inventoryOverlay || !inventoryButton || !inventoryCloseButton || !inventorySlotsElement || !inventoryCapacityLabel || !inventorySelectedDescription || !inventoryUseButton || !inventoryDropButton || !inventoryFeedback || !saveCheckpointButton || !checkpointStatus || !pauseCheckpointStatus || !continueButton || !healthHud || !healthFill || !healthValue || !damageFlash || !healingOverlay || !healingFill || !healingStatus) {
   throw new Error("THE WOODS: UNKNOWN — chýba povinný HTML element.");
 }
+
+let consumableSystem = null;
 
 const healthSystem = createHealthSystem({
   onChange: (snapshot, event) => {
@@ -108,6 +114,30 @@ const healthSystem = createHealthSystem({
       damageFlash.classList.remove("is-visible");
       void damageFlash.offsetWidth;
       damageFlash.classList.add("is-visible");
+      consumableSystem?.cancel("damage");
+    }
+  },
+});
+
+consumableSystem = createConsumableSystem({
+  inventory,
+  health: healthSystem,
+  itemId: "first-aid-kit",
+  durationSeconds: 3,
+  healingAmount: 45,
+  onChange: (snapshot, event) => {
+    healingOverlay.hidden = !snapshot.active;
+    healingFill.style.width = `${snapshot.progress * 100}%`;
+    if (snapshot.active) healingStatus.textContent = `OŠETRUJEŠ SA · ${snapshot.remaining.toFixed(1)} s`;
+    if (event?.kind === "completed") statusLabel.textContent = `OŠETRENIE DOKONČENÉ / +${Math.round(event.healing)} ZDRAVIA`;
+    if (event?.kind === "cancelled") {
+      const messages = {
+        damage: "OŠETROVANIE PRERUŠENÉ / ZASIAHLA ŤA ENTITA",
+        movement: "OŠETROVANIE PRERUŠENÉ / POHYB",
+        paused: "OŠETROVANIE PRERUŠENÉ / PAUZA",
+        "item-unavailable": "OŠETROVACÍ PREDMET NIE JE DOSTUPNÝ",
+      };
+      statusLabel.textContent = messages[event.reason] ?? "OŠETROVANIE PRERUŠENÉ";
     }
   },
 });
@@ -532,6 +562,12 @@ function isBlocked(x, z) {
 }
 
 function updateMovement(delta) {
+  if (consumableSystem.isActive()) {
+    const movementRequested = Math.abs(joystickX) > 0.12 || Math.abs(joystickY) > 0.12
+      || ["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "ShiftLeft", "ShiftRight", "Space"].some((key) => pressedKeys.has(key));
+    if (movementRequested) consumableSystem.cancel("movement");
+    else return;
+  }
   if (journalOpen || inventoryOpen || (!controls.isLocked && !touchPlaying)) return;
   const startX = camera.position.x;
   const startZ = camera.position.z;
@@ -1154,6 +1190,62 @@ function createBatteryPickup(x, z, index, { countsForQuest = true } = {}) {
 
 [[-8, 5], [9, -15], [-10, -29]].forEach(([x, z], index) => createBatteryPickup(x, z, index));
 
+const firstAidPickups = [];
+
+function createFirstAidPickup(x, z, index) {
+  const pickup = new THREE.Group();
+  pickup.position.set(x, 0.42, z);
+  const casingMaterial = new THREE.MeshStandardMaterial({
+    color: 0xe4e3d8, roughness: 0.72, emissive: 0x332c28, emissiveIntensity: 0.18,
+  });
+  const redMaterial = new THREE.MeshStandardMaterial({
+    color: 0x9f302a, roughness: 0.58, emissive: 0x45100d, emissiveIntensity: 0.28,
+  });
+  const casing = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.38, 0.56), casingMaterial);
+  pickup.add(casing);
+  const crossVertical = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.025, 0.42), redMaterial);
+  crossVertical.position.y = 0.205;
+  pickup.add(crossVertical);
+  const crossHorizontal = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.025, 0.14), redMaterial);
+  crossHorizontal.position.y = 0.207;
+  pickup.add(crossHorizontal);
+  const glow = new THREE.PointLight(0xb94a40, 1.15, 3.8, 2);
+  glow.position.y = 0.45;
+  pickup.add(glow);
+  pickup.userData.baseY = pickup.position.y;
+  pickup.userData.phase = index * 2.1 + 0.6;
+  scene.add(pickup);
+  const pickupState = { group: pickup, x, z, collected: false };
+  firstAidPickups.push(pickupState);
+  interactionSystem.register({
+    id: `first-aid-${index}`,
+    priority: 2,
+    radius: 2.5,
+    getPosition: () => pickup.position,
+    isVisible: () => !pickupState.collected,
+    getPrompt: () => {
+      const canCarry = inventory.canAddItem("first-aid-kit", 1);
+      return {
+        description: "LEKÁRNIČKA",
+        actionLabel: canCarry ? "ZOBRAŤ LEKÁRNIČKU" : "BATOH PLNÝ",
+        disabled: !canCarry,
+        ariaLabel: canCarry ? "Vložiť lekárničku do batoha" : "Batoh je plný",
+      };
+    },
+    action: () => {
+      if (pickupState.collected) return false;
+      const result = inventory.addItem("first-aid-kit", 1);
+      if (result.added !== 1) return false;
+      pickupState.collected = true;
+      scene.remove(pickup);
+      statusLabel.textContent = "LEKÁRNIČKA ULOŽENÁ V BATOHU";
+      return true;
+    },
+  });
+}
+
+[[-5, -38], [15, -28]].forEach(([x, z], index) => createFirstAidPickup(x, z, index));
+
 function createWorldSaveSnapshot() {
   return {
     worldId: "forest-prototype",
@@ -1184,6 +1276,11 @@ function createWorldSaveSnapshot() {
       z: pickup.group.position.z,
       collected: pickup.collected,
       countsForQuest: pickup.countsForQuest,
+    })),
+    medkits: firstAidPickups.map((pickup) => ({
+      x: pickup.group.position.x,
+      z: pickup.group.position.z,
+      collected: pickup.collected,
     })),
   };
 }
@@ -1220,6 +1317,9 @@ function validateCheckpoint(snapshot) {
   if (!isFiniteVector(story.entityPosition, 3) || !Array.isArray(world.pickups) || world.pickups.length < 3 || world.pickups.length > 50) return false;
   if (!world.pickups.every((pickup) => pickup && Number.isFinite(pickup.x) && Number.isFinite(pickup.z)
     && typeof pickup.collected === "boolean" && typeof pickup.countsForQuest === "boolean")) return false;
+  if (world.medkits !== undefined && (!Array.isArray(world.medkits) || world.medkits.length > 30
+    || !world.medkits.every((pickup) => pickup && Number.isFinite(pickup.x) && Number.isFinite(pickup.z)
+      && typeof pickup.collected === "boolean"))) return false;
   if (player.playerId !== "local-player" || player.characterId !== "prototype-player"
     || !isFiniteVector(player.transform?.position, 3) || !isFiniteVector(player.transform?.quaternion, 4)
     || !Number.isFinite(player.flashlight?.charge) || player.flashlight.charge < 0 || player.flashlight.charge > 100
@@ -1293,6 +1393,22 @@ function applyCheckpoint(snapshot) {
     else scene.add(pickup.group);
   }
 
+  for (let index = 0; index < (snapshot.world.medkits ?? []).length; index += 1) {
+    const savedPickup = snapshot.world.medkits[index];
+    let pickup = firstAidPickups[index];
+    if (!pickup) {
+      createFirstAidPickup(savedPickup.x, savedPickup.z, index);
+      pickup = firstAidPickups[index];
+    }
+    pickup.x = savedPickup.x;
+    pickup.z = savedPickup.z;
+    pickup.collected = savedPickup.collected;
+    pickup.group.position.set(savedPickup.x, 0.42, savedPickup.z);
+    pickup.group.visible = !savedPickup.collected;
+    if (savedPickup.collected) scene.remove(pickup.group);
+    else scene.add(pickup.group);
+  }
+
   camera.position.fromArray(snapshot.player.transform.position);
   camera.quaternion.fromArray(snapshot.player.transform.quaternion);
   flashlightCharge = snapshot.player.flashlight.charge;
@@ -1333,6 +1449,14 @@ function updateBatteryPickups(elapsed) {
   }
 }
 
+function updateFirstAidPickups(elapsed) {
+  for (const pickup of firstAidPickups) {
+    if (pickup.collected) continue;
+    pickup.group.rotation.y = Math.sin(elapsed * 0.62 + pickup.group.userData.phase) * 0.12;
+    pickup.group.position.y = pickup.group.userData.baseY + Math.sin(elapsed * 1.5 + pickup.group.userData.phase) * 0.055;
+  }
+}
+
 function renderInventory() {
   const snapshot = inventory.getSnapshot();
   inventoryCapacityLabel.textContent = `OBSADENÉ SLOTY ${snapshot.usedSlots}/${snapshot.capacity}`;
@@ -1366,10 +1490,14 @@ function renderInventory() {
   inventorySelectedDescription.textContent = selected
     ? `${definition?.name ?? selected.itemId} · ${definition?.description ?? ""} · ${selected.quantity} ks`
     : "Vyber predmet v batohu.";
-  const canUse = Boolean(selected && selected.itemId === "flashlight-battery" && flashlightCharge < 100);
-  inventoryUseButton.disabled = !canUse;
+  const canUseBattery = Boolean(selected && selected.itemId === "flashlight-battery" && flashlightCharge < 100);
+  const canUseMedkit = Boolean(selected && selected.itemId === "first-aid-kit"
+    && healthSystem.getSnapshot().current < healthSystem.getSnapshot().max && !consumableSystem.isActive());
+  inventoryUseButton.disabled = !(canUseBattery || canUseMedkit);
   inventoryDropButton.disabled = !selected || !definition?.droppable;
-  inventoryUseButton.textContent = flashlightCharge >= 100 ? "BATERKA JE PLNÁ" : "POUŽIŤ";
+  inventoryUseButton.textContent = selected?.itemId === "first-aid-kit"
+    ? (healthSystem.getSnapshot().current >= 100 ? "ZDRAVIE JE PLNÉ" : "OŠETRIŤ SA")
+    : flashlightCharge >= 100 ? "BATERKA JE PLNÁ" : "POUŽIŤ";
   if (!inventoryUiReady) inventoryFeedback.textContent = "";
 }
 
@@ -1395,14 +1523,41 @@ function closeInventory() {
   statusLabel.textContent = "PAUZA / LES ČAKÁ";
 }
 
+function resumeGameplayFromInventory() {
+  inventoryOpen = false;
+  inventoryOverlay.hidden = true;
+  pauseMenu.hidden = true;
+  audioEngine.setPaused(false);
+  if (isTouchDevice) {
+    touchPlaying = true;
+    mobileControls.classList.add("is-visible");
+    document.body.classList.add("is-playing", "is-touch-playing");
+  } else {
+    controls.lock();
+  }
+}
+
 function useSelectedInventoryItem() {
   const selected = inventory.getSnapshot().slots[selectedInventorySlot];
-  if (!selected || selected.itemId !== "flashlight-battery" || flashlightCharge >= 100) return;
-  if (inventory.removeFromSlot(selectedInventorySlot, 1) !== 1) return;
-  addFlashlightCharge(35);
-  inventoryFeedback.textContent = "BATÉRIA POUŽITÁ · +35 %";
-  statusLabel.textContent = "BATERKA DOBITÁ / +35 %";
-  renderInventory();
+  if (!selected) return;
+  if (selected.itemId === "flashlight-battery" && flashlightCharge < 100) {
+    if (inventory.removeFromSlot(selectedInventorySlot, 1) !== 1) return;
+    addFlashlightCharge(35);
+    inventoryFeedback.textContent = "BATÉRIA POUŽITÁ · +35 %";
+    statusLabel.textContent = "BATERKA DOBITÁ / +35 %";
+    renderInventory();
+    return;
+  }
+  if (selected.itemId === "first-aid-kit") {
+    if (!consumableSystem.start(selectedInventorySlot)) {
+      inventoryFeedback.textContent = "LEKÁRNIČKU MÔŽEŠ POUŽIŤ LEN PRI ZRANENÍ.";
+      return;
+    }
+    resumeGameplayFromInventory();
+    releaseAllTouchInputs();
+    pressedKeys.clear();
+    statusLabel.textContent = "OŠETRUJEŠ SA / ZOSTAŇ NA MIESTE";
+  }
 }
 
 function dropSelectedInventoryItem() {
@@ -1625,6 +1780,7 @@ function releaseAllTouchInputs() {
 
 function pauseGame() {
   if (!sceneStarted) return;
+  consumableSystem.cancel("paused");
   if (journalOpen) closeJournal();
   if (isTouchDevice) {
     settingsPanel.hidden = true;
@@ -1808,6 +1964,8 @@ renderer.setAnimationLoop(() => {
   updateMovement(delta);
   updateFlashlightBattery(delta, elapsed);
   updateBatteryPickups(elapsed);
+  updateFirstAidPickups(elapsed);
+  consumableSystem.update(delta);
   updateNearbyInteraction(elapsed);
   updateFootprints(elapsed);
   updateEntity(delta, elapsed);
@@ -1850,4 +2008,4 @@ renderer.setAnimationLoop(() => {
 if (performanceDebug) {
   console.info("[THE WOODS performance baseline] Debug sampling enabled; open DevTools console.");
 }
-statusLabel.textContent = "BLOK 29 / ZDRAVIE A ZRANENIA";
+statusLabel.textContent = "BLOK 30 / LIEČENIE A SPOTREBNÉ PREDMETY";
