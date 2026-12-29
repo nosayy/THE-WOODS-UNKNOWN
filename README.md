@@ -33,6 +33,7 @@ Schválený plán ďalšej výstavby obsahuje 40 blokov (21–60), vrátane onli
 - [x] Blok 21 — bezpečná pauza pri prerušení aplikácie (implementované, staticky skontrolované; čaká na Android runtime test)
 - [x] Blok 22 — diagnostika výkonového baseline (implementovaná; merania vyžadujú reálny prehliadač/zariadenie)
 - [x] Blok 23 — nastavenia citlivosti kamery, invertovania a dead zone joysticku (implementované; čaká na Android runtime test)
+- [x] Blok 24 — prvé oddelenie konfigurácie a nastavení ovládania do modulov (implementované; čaká na runtime regresný test)
 
 ## Spustenie prototypu
 
@@ -302,3 +303,14 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - Nastavenia sa ukladajú lokálne v prehliadači; pri nedostupnom úložisku hra bezpečne použije predvolené hodnoty.
 - Dotykové oblasti používajú Pointer Events, pointer capture a spracovanie zrušenia/straty pointer capture, aby sa vstupy uvoľnili korektne.
 - Súčasný joystick, rozhliadanie a akčné tlačidlá ostávajú oddelené dotykové oblasti. Reálne testovanie súbežných gest na fyzickom Androide ešte čaká.
+
+
+## Blok 24 — modulárna architektúra
+
+- `src/main.js` zostáva kompozičným bodom hry.
+- `src/game-config.js` centralizuje zdieľané herné konštanty a rozsahy nastavení.
+- `src/control-settings.js` vlastní validáciu, lokálne ukladanie a UI väzby nastavení ovládania.
+- `src/audio.js` už samostatne vlastní procedurálny audio engine.
+- Pravidlá závislostí a plánované hranice ďalších modulov sú v [ARCHITECTURE.md](./ARCHITECTURE.md).
+- Ide o prvý bezpečný krok modularizácie; svet, pohyb, AI a UI ešte nie sú plne vyčlenené do samostatných modulov.
+- Runtime regresný test zatiaľ nebol vykonaný.
