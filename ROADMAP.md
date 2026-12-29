@@ -366,6 +366,14 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - [ ] Doladiť hlasitosť, stereo čitateľnosť a frekvenciu na Android zariadeniach.
 - Stav: implementované; automatické testy a audio runtime overenie čakajú.
 
+#### Doplnok entity — krátke periférne zjavenia
+- [x] Entita sa môže na krátky okamih ukázať na okraji periférneho videnia, iba v bezpečnej vzdialenosti a bez prekážky medzi ňou a hráčom.
+- [x] Zjavenie má krátke trvanie a dlhý cooldown; pri priamom pohľade sa nespúšťa.
+- [x] Nevykonáva teleport ani nemení pozíciu entity; využíva iba jej aktuálnu fyzickú polohu.
+- [x] Správanie je oddelené do čistého modulu a pokryté automatickými testami.
+- [ ] Overiť čitateľnosť, férovosť a výkon na fyzickom Androide aj v CO-OP.
+- Stav: implementované; CI a runtime/Android test čakajú.
+
 ### Blok 53 — finálne modely a animácie
 - Produkčné modely postáv, ruky, predmety, entita a prostredia.
 - Optimalizované LOD, materiály, rigy a animácie vhodné pre mobil.
