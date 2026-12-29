@@ -130,8 +130,12 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - Stav: architektúra implementovaná; runtime a fyzický Android test čakajú.
 
 ### Blok 34 — navigácia
-- Navigácia v lese a interiéroch, obchádzanie prekážok, úzke priestory a zotavenie zo zaseknutia.
-- Overiť náklady a vhodnú metódu pre mobilný výkon.
+- [x] Lazy cached grid s A* pre hľadanie obchádzky v procedurálnom lese.
+- [x] Osem smerov pohybu, zákaz diagonálneho prechodu cez zablokované rohy a vyhladzovanie trasy podľa priamej priechodnosti.
+- [x] Priama cesta sa používa bez A*; prepočítanie nastáva po významnom posune hráča alebo dokončení trasy. Neúspešné hľadanie má časový odstup.
+- [x] Lokálne obchádzanie zostáva ako záloha pri nedostupnej trase. Navigačná mriežka sa vytvorí až pri prvej potrebe.
+- [ ] Navigácia v interiéroch, úzke priestory, dvere/schody a robustné zotavenie zo zaseknutia ostávajú otvorené pre ďalšie bloky a testy.
+- Stav: lesná A* navigácia implementovaná; runtime a fyzický Android test čakajú.
 
 ### Blok 35 — vnímanie hráčov
 - Detekcia zvuku, svetla, pohybu, vzdialenosti a prekážok.
