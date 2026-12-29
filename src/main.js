@@ -2079,26 +2079,20 @@ async function ensureCoopController() {
   if (coopController) return coopController;
   if (coopControllerPromise) return coopControllerPromise;
   coopControllerPromise = (async () => {
-    const [{ Peer }, { createLobbyApi }, { createCoopController }] = await Promise.all([
+    const [{ Peer }, { createCoopController }] = await Promise.all([
       import("https://cdn.jsdelivr.net/npm/peerjs@1.5.5/+esm"),
-      import("./lobby-api.js"),
       import("./coop-controller.js"),
     ]);
     if (typeof Peer !== "function") throw new Error("PeerJS sa nepodarilo načítať.");
-    const apiBaseUrl = document.querySelector('meta[name="lobby-api-url"]')?.content?.trim() ?? "";
     coopController = createCoopController({
       Peer,
-      lobbyApi: createLobbyApi({ baseUrl: apiBaseUrl }),
       onStatus: renderCoopStatus,
       onError: (event) => console.warn("CO-OP lobby:", event.code, event.error ?? ""),
     });
     return coopController;
   })();
-  try {
-    return await coopControllerPromise;
-  } finally {
-    coopControllerPromise = null;
-  }
+  try { return await coopControllerPromise; }
+  finally { coopControllerPromise = null; }
 }
 
 function renderCoopStatus(snapshot) {
@@ -2117,7 +2111,7 @@ function renderCoopStatus(snapshot) {
     coopHostButton.hidden = true;
     coopJoinPanel.hidden = true;
     coopCancelButton.hidden = false;
-    coopStatus.textContent = "PRIPÁJAM SA K SIGNALIZAČNÉMU SERVERU…";
+    coopStatus.textContent = "PRIPÁJAM SA K PEERJS SIGNALIZÁCII…";
   } else if (snapshot.state === "waiting") {
     coopStatus.textContent = snapshot.warning === "invalid_owner_credentials"
       ? "POZVÁNKA VYPRŠALA. VYTVOR NOVÚ RELÁCIU."
@@ -2165,12 +2159,10 @@ function renderCoopStatus(snapshot) {
 
 function formatLobbyError(error) {
   const messages = {
-    invalid_or_expired_invite: "KÓD JE NEPLATNÝ ALEBO VYPRŠAL.",
-    session_full: "TÁTO RELÁCIA UŽ MÁ DRUHÉHO HRÁČA.",
-    same_peer: "NEMÔŽEŠ SA PRIPOJIŤ DO VLASTNEJ RELÁCIE.",
-    rate_limited: "PRÍLIŠ VEĽA POKUSOV. CHVÍĽU POČKAJ.",
-    network_unavailable: "LOBBY SERVER NIE JE DOSTUPNÝ.",
-    service_busy: "LOBBY JE MOMENTÁLNE PLNÉ.",
+    invalid_invite_format: "POZVÁNKA NEMÁ PLATNÝ FORMÁT.",
+    invite_expired: "POZVÁNKA VYPRŠALA. POŽIADAJ O NOVÚ.",
+    invalid_invite_expiry: "POZVÁNKA MÁ NEPLATNÚ EXPIRÁCIU.",
+    secure_random_unavailable: "BEZPEČNÉ VYTVORENIE POZVÁNKY NIE JE DOSTUPNÉ.",
   };
   return messages[error] || "SPOJENIE SA NEPODARILO. SKONTROLUJ INTERNET A SKÚS ZNOVA.";
 }
@@ -2201,9 +2193,9 @@ async function startCoopHost() {
 }
 
 async function joinCoopSession() {
-  const code = coopCodeInput.value.trim().toUpperCase();
-  if (!/^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{6}-?[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{6}$/.test(code)) {
-    coopStatus.textContent = "ZADAJ PLATNÝ 12-ZNAKOVÝ POZÝVACÍ KÓD.";
+  const code = coopCodeInput.value.trim();
+  if (!code || code.length > 1024) {
+    coopStatus.textContent = "VLOŽ CELÚ POZVÁNKU, KTORÚ TI POSLAL HOSTITEĽ.";
     coopCodeInput.focus();
     return;
   }
@@ -2211,7 +2203,7 @@ async function joinCoopSession() {
   coopCancelButton.hidden = false;
   coopHostButton.disabled = true;
   coopJoinButton.disabled = true;
-  coopStatus.textContent = "OVERUJEM POZÝVACÍ KÓD…";
+  coopStatus.textContent = "KONTROLUJEM POZVÁNKU A PRIPÁJAM SA…";
   try {
     const controller = await ensureCoopController();
     const result = await controller.join({ code });
@@ -2273,8 +2265,7 @@ coopHostButton.addEventListener("click", startCoopHost);
 coopJoinButton.addEventListener("click", joinCoopSession);
 coopCancelButton.addEventListener("click", cancelCoopLobby);
 coopCodeInput.addEventListener("input", () => {
-  const value = coopCodeInput.value.toUpperCase().replace(/[^23456789ABCDEFGHJKLMNPQRSTUVWXYZ]/g, "").slice(0, 12);
-  coopCodeInput.value = value.length > 6 ? value.slice(0, 6) + "-" + value.slice(6) : value;
+  coopCodeInput.value = coopCodeInput.value.trim().slice(0, 1024);
 });
 coopCopyButton.addEventListener("click", async () => {
   try {
