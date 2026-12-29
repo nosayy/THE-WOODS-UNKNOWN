@@ -57,7 +57,7 @@ export function createEntityPerception(options = {}) {
 
   function remember(x, z, source, duration) {
     if (![x, z, duration].every(Number.isFinite)) return;
-    if (lastKnownPosition && memoryAge < duration && source !== "sight") return;
+    if (lastKnownPosition && memoryAge < duration && source !== "sight" && lastKnownSource === "sight") return;
     lastKnownPosition = { x, z };
     lastKnownSource = source;
     memoryAge = 0;
