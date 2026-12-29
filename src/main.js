@@ -22,6 +22,8 @@ const flashlightButton = document.querySelector("#flashlight-button");
 const batteryHud = document.querySelector("#battery-hud");
 const batteryFill = document.querySelector("#battery-fill");
 const batteryValue = document.querySelector("#battery-value");
+const pickupPrompt = document.querySelector("#pickup-prompt");
+const pickupButton = document.querySelector("#pickup-button");
 const audioEngine = new ForestAudio();
 let audioMuted = false;
 const isTouchDevice = window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
@@ -546,6 +548,84 @@ function addFlashlightCharge(amount = 35) {
   return flashlightCharge;
 }
 
+const batteryPickups = [];
+
+function createBatteryPickup(x, z, index) {
+  const pickup = new THREE.Group();
+  pickup.position.set(x, 0.62, z);
+  const casing = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.19, 0.19, 0.62, 10),
+    new THREE.MeshStandardMaterial({
+      color: 0x879b72, roughness: 0.42, metalness: 0.48,
+      emissive: 0x263b1d, emissiveIntensity: 0.7,
+    }),
+  );
+  casing.rotation.z = Math.PI / 2;
+  pickup.add(casing);
+  const capMaterial = new THREE.MeshStandardMaterial({ color: 0xc3c9b0, metalness: 0.72, roughness: 0.28 });
+  const capGeometry = new THREE.CylinderGeometry(0.11, 0.11, 0.09, 10);
+  const leftCap = new THREE.Mesh(capGeometry, capMaterial);
+  leftCap.rotation.z = Math.PI / 2;
+  leftCap.position.x = -0.34;
+  pickup.add(leftCap);
+  const rightCap = leftCap.clone();
+  rightCap.position.x = 0.34;
+  pickup.add(rightCap);
+  const stripe = new THREE.Mesh(
+    new THREE.BoxGeometry(0.12, 0.42, 0.23),
+    new THREE.MeshBasicMaterial({ color: 0xe2d99a }),
+  );
+  stripe.position.y = 0.01;
+  pickup.add(stripe);
+  const glow = new THREE.PointLight(0xb9d68b, 1.8, 5, 2);
+  glow.position.y = 0.25;
+  pickup.add(glow);
+  pickup.userData.baseY = pickup.position.y;
+  pickup.userData.phase = index * 1.7;
+  scene.add(pickup);
+  batteryPickups.push({ group: pickup, x, z, collected: false });
+}
+
+[[-8, 5], [9, -15], [-10, -29]].forEach(([x, z], index) => createBatteryPickup(x, z, index));
+
+let nearbyBatteryPickup = null;
+
+function updateBatteryPickups(elapsed) {
+  const active = sceneStarted && (touchPlaying || controls.isLocked) && !document.hidden;
+  nearbyBatteryPickup = null;
+  let nearestDistance = 2.65;
+  for (const pickup of batteryPickups) {
+    if (pickup.collected) continue;
+    pickup.group.rotation.y = Math.sin(elapsed * 0.7 + pickup.group.userData.phase) * 0.16;
+    pickup.group.position.y = pickup.group.userData.baseY + Math.sin(elapsed * 1.8 + pickup.group.userData.phase) * 0.09;
+    const distance = Math.hypot(camera.position.x - pickup.x, camera.position.z - pickup.z);
+    if (distance < nearestDistance) {
+      nearestDistance = distance;
+      nearbyBatteryPickup = pickup;
+    }
+  }
+  pickupPrompt.hidden = !active || !nearbyBatteryPickup;
+  if (nearbyBatteryPickup) {
+    pickupButton.disabled = flashlightCharge >= 100;
+    pickupButton.textContent = flashlightCharge >= 100 ? "BATÉRIA PLNÁ" : "ZOBRAŤ BATÉRIU";
+    pickupPrompt.classList.toggle("is-full", flashlightCharge >= 100);
+  }
+  pickupButton.setAttribute("aria-label", flashlightCharge < 100
+    ? "Zobrať náhradnú batériu" : "Batéria baterky je plná");
+}
+
+function collectNearbyBattery() {
+  if (!nearbyBatteryPickup || flashlightCharge >= 100) return;
+  nearbyBatteryPickup.collected = true;
+  scene.remove(nearbyBatteryPickup.group);
+  addFlashlightCharge(35);
+  nearbyBatteryPickup = null;
+  pickupPrompt.hidden = true;
+  statusLabel.textContent = "NÁJDENÁ BATÉRIA / +35 %";
+}
+
+pickupButton.addEventListener("click", collectNearbyBattery);
+
 function updateFlashlightBattery(delta, elapsed) {
   const gameIsActive = sceneStarted && (touchPlaying || controls.isLocked) && !document.hidden;
   if (gameIsActive && flashlightOn) {
@@ -579,6 +659,9 @@ updateBatteryHud();
 function onKeyDown(event) {
   if (event.code === "KeyF" && !event.repeat) {
     toggleFlashlight();
+  }
+  if (event.code === "KeyE" && !event.repeat) {
+    collectNearbyBattery();
   }
   if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.code)) {
     event.preventDefault();
@@ -813,6 +896,7 @@ renderer.setAnimationLoop(() => {
   const elapsed = clock.elapsedTime;
   updateMovement(delta);
   updateFlashlightBattery(delta, elapsed);
+  updateBatteryPickups(elapsed);
 
   // Subtle environmental motion makes the static first block feel alive.
   stars.rotation.y = Math.sin(elapsed * 0.025) * 0.012;
@@ -821,4 +905,4 @@ renderer.setAnimationLoop(() => {
   renderer.render(scene, camera);
 });
 
-statusLabel.textContent = "BLOK 8 / BATÉRIA BATERKY";
+statusLabel.textContent = "BLOK 9 / NÁHRADNÉ BATÉRIE";
