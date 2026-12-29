@@ -1,5 +1,15 @@
 // Player-owned inventory data. UI and world pickup behavior live in the composition root.
 export const ITEM_DEFINITIONS = Object.freeze({
+  "first-aid-kit": Object.freeze({
+    id: "first-aid-kit",
+    name: "Lekárnička",
+    shortLabel: "LEKÁRNIČKA",
+    category: "medical",
+    description: "Po 3 sekundách ošetrovania obnoví 45 bodov zdravia. Počas ošetrovania sa nehýb.",
+    stackable: true,
+    maxStack: 2,
+    droppable: false,
+  }),
   "flashlight-battery": Object.freeze({
     id: "flashlight-battery",
     name: "Náhradná batéria",
