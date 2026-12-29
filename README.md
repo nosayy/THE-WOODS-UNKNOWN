@@ -4,6 +4,10 @@ Lokálny first-person survival horror prototyp pre jedného hráča, určený pr
 Cieľová verzia má podporovať online kooperáciu dvoch hráčov; sieťová vrstva
 zatiaľ nie je implementovaná.
 
+## Vývojový plán
+
+Schválený plán ďalšej výstavby obsahuje 40 blokov (21–60), vrátane online CO-OP pre dvoch hráčov, spoločného postupu sveta a individuálne ukladaných postáv. Podrobnosti sú v [ROADMAP.md](./ROADMAP.md).
+
 ## Aktuálny stav
 
 - [x] Blok 1 — technický základ a prvá 3D lesná scéna
