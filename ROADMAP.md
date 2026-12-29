@@ -316,7 +316,8 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - [x] Archív je dostupný z pauzy, takže nepridáva stále tlačidlo do mobilného HUD; podporuje bezpečné oblasti a rolovanie na nízkej výške.
 - [x] Opraviť zastaraný text lobby, ktorý nesprávne tvrdil, že sa svet a postavy nesynchronizujú.
 - [ ] Pridať ďalšie fyzické stopy/nahrávky a overiť čitateľnosť, ovládanie, odmenu v CO-OP a výkon na fyzickom Androide.
-- Stav: prvá fyzická nahrávka a archív dôkazov implementované; automatické testy nového UI a Android testy čakajú.
+- [x] GitHub Actions: syntaxe JavaScriptu a existujúca automatická testovacia sada úspešné (run 52628482665, #230).
+- Stav: prvá fyzická nahrávka a archív dôkazov implementované a automaticky otestované; ďalší obsah a Android testy čakajú.
 
 ### Blok 51 — progres kampane
 - Odomykanie lokalít, návraty do známych miest a dôsledky rozhodnutí.
