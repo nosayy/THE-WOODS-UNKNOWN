@@ -29,14 +29,14 @@ function listenOnce(target, eventName, timeoutMs, setTimeoutFn, clearTimeoutFn) 
 }
 
 export function createCoopController({
-  Peer, onStatus = () => {}, onError = () => {},
+  Peer, onStatus = () => {}, onError = () => {}, onMessage = () => {},
   now = () => Date.now(),
   setTimeoutFn = (callback, delay) => globalThis.setTimeout(callback, delay),
   clearTimeoutFn = (handle) => globalThis.clearTimeout(handle),
   setIntervalFn = (callback, delay) => globalThis.setInterval(callback, delay),
   clearIntervalFn = (handle) => globalThis.clearInterval(handle),
 } = {}) {
-  if (typeof Peer !== "function" || typeof onStatus !== "function" || typeof onError !== "function") {
+  if (typeof Peer !== "function" || typeof onStatus !== "function" || typeof onError !== "function" || typeof onMessage !== "function") {
     throw new TypeError("Neplatná konfigurácia CO-OP lobby.");
   }
   const transport = createPeerJsTransport({ Peer });
@@ -144,6 +144,7 @@ export function createCoopController({
         }
       },
       onError,
+      onMessage,
     });
     session.attach(connection);
     clearConnectionTimer();
@@ -295,5 +296,9 @@ export function createCoopController({
       invitation: invitation ? { sessionId: invitation.sessionId, code: activeRole === "host" ? invitation.code : null } : null,
       localPlayerSlot: activeRole === "host" ? "player-1" : activeRole === "guest" ? "player-2" : null });
   }
-  return Object.freeze({ host, join, cancel, resume, getSnapshot });
+  function send(type, payload) {
+    if (!session || session.getSnapshot().state !== "connected") return false;
+    return session.send(type, payload);
+  }
+  return Object.freeze({ host, join, cancel, resume, send, getSnapshot });
 }

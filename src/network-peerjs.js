@@ -1,5 +1,5 @@
 // PeerJS adapter kept separate from gameplay and from the session protocol.
-export const NETWORK_CONTROL_CHANNEL = "twu-control-v2";
+export const NETWORK_CONTROL_CHANNEL = "twu-control-v3";
 
 export function createPeerJsTransport({ Peer, peerOptions = {} } = {}) {
   if (typeof Peer !== "function" || peerOptions === null || typeof peerOptions !== "object") throw new TypeError("PeerJS musí byť dodaný ako konštruktor Peer.");

@@ -1,17 +1,20 @@
 // Versioned, size-limited message contract shared by both co-op clients.
-export const NETWORK_PROTOCOL_VERSION = 2;
+export const NETWORK_PROTOCOL_VERSION = 3;
 export const NETWORK_MESSAGE_TYPES = Object.freeze([
   "hello",
   "hello_ack",
   "heartbeat",
   "heartbeat_ack",
   "leave",
+  "player_snapshot",
 ]);
 export const NETWORK_LIMITS = Object.freeze({
   maxSessionIdLength: 64,
   maxPeerIdLength: 128,
   maxReasonLength: 120,
   maxMessageChars: 4096,
+  maxWorldCoordinate: 10_000,
+  maxPlayerSpeed: 20,
 });
 
 const IDENTIFIER = /^[A-Za-z0-9_-]{8,128}$/;
@@ -47,6 +50,21 @@ function validatePayload(type, payload) {
       return hasOnlyKeys(payload, ["reason"])
         && (payload.reason === undefined
           || (typeof payload.reason === "string" && payload.reason.length <= NETWORK_LIMITS.maxReasonLength));
+    case "player_snapshot":
+      return hasOnlyKeys(payload, ["tick", "position", "rotation", "velocity", "grounded", "moving", "sprinting"])
+        && Number.isSafeInteger(payload.tick) && payload.tick >= 0
+        && Array.isArray(payload.position) && payload.position.length === 3
+        && payload.position.every((value) => Number.isFinite(value)
+          && Math.abs(value) <= NETWORK_LIMITS.maxWorldCoordinate)
+        && Array.isArray(payload.rotation) && payload.rotation.length === 2
+        && Number.isFinite(payload.rotation[0]) && Math.abs(payload.rotation[0]) <= Math.PI
+        && Number.isFinite(payload.rotation[1]) && Math.abs(payload.rotation[1]) <= 1.6
+        && Array.isArray(payload.velocity) && payload.velocity.length === 3
+        && payload.velocity.every((value) => Number.isFinite(value)
+          && Math.abs(value) <= NETWORK_LIMITS.maxPlayerSpeed)
+        && typeof payload.grounded === "boolean"
+        && typeof payload.moving === "boolean"
+        && typeof payload.sprinting === "boolean";
     default:
       return false;
   }
