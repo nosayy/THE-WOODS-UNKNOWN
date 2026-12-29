@@ -7,6 +7,7 @@ import { createQuestManager, QUEST_DEFINITIONS } from "./quest-system.js";
 import { createInteractionSystem } from "./interaction-system.js";
 import { createInventory, ITEM_DEFINITIONS } from "./inventory-system.js";
 import { createSaveSystem } from "./save-system.js";
+import { createCabinState } from "./cabin-state.js";
 import { createHealthSystem } from "./health-system.js";
 import { createConsumableSystem } from "./consumable-system.js";
 import { createStaminaSystem } from "./stamina-system.js";
@@ -66,6 +67,10 @@ const objectiveText = document.querySelector("#objective-text");
 const sideObjectiveText = document.querySelector("#side-objective-text");
 const journalOverlay = document.querySelector("#journal-overlay");
 const journalCloseButton = document.querySelector("#journal-close-button");
+const journalEyebrow = journalOverlay.querySelector(".journal-page__eyebrow");
+const journalTitle = document.querySelector("#journal-title");
+const journalParagraphs = journalOverlay.querySelectorAll(".journal-page > p:not(.journal-page__eyebrow)");
+const journalSignature = journalOverlay.querySelector(".journal-page__signature");
 const inventoryOverlay = document.querySelector("#inventory-overlay");
 const inventoryButton = document.querySelector("#inventory-button");
 const inventoryCloseButton = document.querySelector("#inventory-close-button");
@@ -128,6 +133,8 @@ let entitySnapshotClock = 0;
 let remotePlayerRoot = null;
 let remoteBody = null;
 const saveSystem = createSaveSystem();
+const cabinState = createCabinState();
+let journalKind = "field-notebook";
 const audioEngine = new ForestAudio();
 const questManager = createQuestManager({
   definitions: QUEST_DEFINITIONS,
@@ -582,14 +589,40 @@ const windowMaterial = new THREE.MeshStandardMaterial({
   emissiveIntensity: 0.7,
 });
 
-const cabinBody = new THREE.Mesh(
-  new THREE.BoxGeometry(5.2, 3.2, 4.8),
-  wallMaterial,
-);
-cabinBody.position.y = 1.6;
-cabinBody.castShadow = true;
-cabinBody.receiveShadow = true;
-cabin.add(cabinBody);
+const cabinFloorMaterial = new THREE.MeshStandardMaterial({ color: 0x332a20, roughness: 0.96 });
+const cabinInteriorMaterial = new THREE.MeshStandardMaterial({ color: 0x514638, roughness: 0.98 });
+const cabinFloor = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.18, 4.8), cabinFloorMaterial);
+cabinFloor.position.y = -0.09;
+cabinFloor.receiveShadow = true;
+cabin.add(cabinFloor);
+
+// A walkable shell with a real entrance instead of a solid blocking box.
+const cabinWallParts = [
+  { size: [0.24, 3.2, 4.8], pos: [-2.58, 1.6, 0] },
+  { size: [0.24, 3.2, 4.8], pos: [2.58, 1.6, 0] },
+  { size: [5.2, 3.2, 0.24], pos: [0, 1.6, -2.38] },
+  { size: [1.95, 3.2, 0.24], pos: [-1.62, 1.6, 2.38] },
+  { size: [1.95, 3.2, 0.24], pos: [1.62, 1.6, 2.38] },
+  { size: [1.35, 0.48, 0.24], pos: [0, 2.96, 2.38] },
+];
+for (const part of cabinWallParts) {
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(...part.size), wallMaterial);
+  wall.position.set(...part.pos);
+  wall.castShadow = true;
+  wall.receiveShadow = true;
+  cabin.add(wall);
+}
+
+// A partition creates a small front room and a cramped rear storeroom.
+for (const part of [
+  { size: [2.0, 2.75, 0.18], pos: [-1.55, 1.38, -0.05] },
+  { size: [1.9, 2.75, 0.18], pos: [1.6, 1.38, -0.05] },
+]) {
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(...part.size), cabinInteriorMaterial);
+  wall.position.set(...part.pos);
+  wall.castShadow = true;
+  cabin.add(wall);
+}
 
 const roofLeft = new THREE.Mesh(
   new THREE.BoxGeometry(3.35, 0.24, 5.3),
@@ -609,12 +642,49 @@ roofRight.rotation.z = 0.48;
 roofRight.castShadow = true;
 cabin.add(roofRight);
 
-const cabinDoor = new THREE.Mesh(
-  new THREE.BoxGeometry(1.05, 2.15, 0.12),
-  doorMaterial,
-);
-cabinDoor.position.set(0, 1.08, 2.43);
-cabin.add(cabinDoor);
+const cabinEntryDoor = new THREE.Group();
+cabinEntryDoor.position.set(-0.58, 0, 2.28);
+const cabinDoor = new THREE.Mesh(new THREE.BoxGeometry(1.12, 2.15, 0.12), doorMaterial);
+cabinDoor.position.set(0.56, 1.08, 0);
+cabinEntryDoor.add(cabinDoor);
+cabin.add(cabinEntryDoor);
+
+const cabinStoreDoorPivot = new THREE.Group();
+cabinStoreDoorPivot.position.set(-0.58, 0, -0.05);
+const cabinStoreDoor = new THREE.Mesh(new THREE.BoxGeometry(1.12, 2.08, 0.1), doorMaterial);
+cabinStoreDoor.position.set(0.56, 1.04, 0);
+cabinStoreDoorPivot.add(cabinStoreDoor);
+cabin.add(cabinStoreDoorPivot);
+
+// Desk, chair, shelf and radio give the front room a readable purpose.
+const cabinDesk = new THREE.Group();
+const deskTop = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.12, 0.72), cabinInteriorMaterial);
+deskTop.position.y = 0.82;
+cabinDesk.add(deskTop);
+for (const x of [-0.68, 0.68]) for (const z of [-0.26, 0.26]) {
+  const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.78, 0.1), cabinInteriorMaterial);
+  leg.position.set(x, 0.39, z);
+  cabinDesk.add(leg);
+}
+cabinDesk.position.set(1.45, 0, 1.18);
+cabin.add(cabinDesk);
+const radio = new THREE.Group();
+const radioBody = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.28, 0.28), new THREE.MeshStandardMaterial({ color: 0x252a27, metalness: 0.42, roughness: 0.72 }));
+radioBody.position.y = 0.18;
+radio.add(radioBody);
+const radioDial = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), new THREE.MeshBasicMaterial({ color: 0xb18a54 }));
+radioDial.position.set(0.16, 0.2, 0.15);
+radio.add(radioDial);
+radio.position.set(1.42, 0.9, 1.12);
+cabin.add(radio);
+const storageShelf = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.85, 0.42), cabinInteriorMaterial);
+storageShelf.position.set(-1.65, 0.95, -1.82);
+cabin.add(storageShelf);
+for (const y of [0.45, 1.05, 1.62]) {
+  const shelf = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.08, 0.48), cabinFloorMaterial);
+  shelf.position.set(-1.65, y, -1.55);
+  cabin.add(shelf);
+}
 
 for (const x of [-1.65, 1.65]) {
   const window = new THREE.Mesh(
@@ -627,16 +697,57 @@ for (const x of [-1.65, 1.65]) {
 
 cabin.position.set(0, 0, -37);
 scene.add(cabin);
-colliders.push({
-  type: "box",
-  minX: -2.95 - PLAYER_RADIUS,
-  maxX: 2.95 + PLAYER_RADIUS,
-  minZ: -39.8 - PLAYER_RADIUS,
-  maxZ: -34.2 + PLAYER_RADIUS,
-});
+function addCabinCollider(minX, maxX, minZ, maxZ) {
+  colliders.push({
+    type: "box", minX: minX - PLAYER_RADIUS, maxX: maxX + PLAYER_RADIUS,
+    minZ: minZ - PLAYER_RADIUS, maxZ: maxZ + PLAYER_RADIUS,
+  });
+}
+addCabinCollider(-2.82, -2.48, -39.45, -34.55);
+addCabinCollider(2.48, 2.82, -39.45, -34.55);
+addCabinCollider(-2.6, 2.6, -39.58, -39.28);
+addCabinCollider(-2.6, -0.68, -34.74, -34.5);
+addCabinCollider(0.68, 2.6, -34.74, -34.5);
+addCabinCollider(-2.6, -0.65, -37.22, -37.02);
+addCabinCollider(0.65, 2.6, -37.22, -37.02);
+const cabinEntryDoorCollider = { type: "box", minX: -0.68 - PLAYER_RADIUS, maxX: 0.68 + PLAYER_RADIUS, minZ: -34.82 - PLAYER_RADIUS, maxZ: -34.55 + PLAYER_RADIUS };
+const cabinStoreDoorCollider = { type: "box", minX: -0.68 - PLAYER_RADIUS, maxX: 0.68 + PLAYER_RADIUS, minZ: -37.22 - PLAYER_RADIUS, maxZ: -37.02 + PLAYER_RADIUS };
+colliders.push(cabinEntryDoorCollider, cabinStoreDoorCollider);
 
-const cabinLight = new THREE.PointLight(0xd58d4e, 5, 13, 2);
-cabinLight.position.set(0, 2.1, -34.2);
+function setCabinDoorVisual(doorId, open) {
+  const entry = doorId === "entry";
+  const pivot = entry ? cabinEntryDoor : cabinStoreDoorPivot;
+  const collider = entry ? cabinEntryDoorCollider : cabinStoreDoorCollider;
+  pivot.rotation.y = open ? Math.PI / 2 : 0;
+  if (open && colliders.includes(collider)) colliders.splice(colliders.indexOf(collider), 1);
+  else if (!open && !colliders.includes(collider)) colliders.push(collider);
+}
+function cabinDoorTargetId(doorId) {
+  return doorId === "entry" ? "cabin-entry-door" : "cabin-storeroom-door";
+}
+function setCabinDoorOpen(doorId, open) {
+  const key = doorId === "entry" ? "entryDoorOpen" : "storeroomDoorOpen";
+  if (cabinState.getSnapshot()[key] === open) return false;
+  cabinState.setDoor(doorId, open);
+  setCabinDoorVisual(doorId, open);
+  if (coopConnected && coopWorldState) {
+    if (!commitSharedWorldChange("door_state_changed", cabinDoorTargetId(doorId), open)) return false;
+  } else {
+    const current = persistedCoopWorldSnapshot ?? {
+      revision: 0, collectedPickups: [], doors: {}, unlockedAreas: ["forest-trail"],
+      mainQuestStage: questManager.getSnapshot().main.stageId,
+      sideQuestProgress: questManager.getSnapshot().side.progress,
+      entityState: entityAI.getSnapshot().state,
+    };
+    current.doors[cabinDoorTargetId(doorId)] = open;
+    persistedCoopWorldSnapshot = current;
+  }
+  statusLabel.textContent = open ? "DREVENÉ DVERE OTVORENÉ" : "DREVENÉ DVERE ZATVORENÉ";
+  return true;
+}
+
+const cabinLight = new THREE.PointLight(0xd58d4e, 3.2, 8, 2);
+cabinLight.position.set(0, 2.35, -36.2);
 scene.add(cabinLight);
 
 // The red signal mast is visible through the gate before the deep-woods area is unlocked.
@@ -915,6 +1026,15 @@ function addFlashlightCharge(amount = FLASHLIGHT_BATTERY_RESTORE) {
 }
 
 let notebookCollected = false;
+let cabinRecordRead = false;
+const cabinRecord = new THREE.Group();
+cabinRecord.position.set(1.35, 0.94, -35.82);
+const cabinRecordPaper = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.025, 0.3), new THREE.MeshStandardMaterial({ color: 0xc8bea0, roughness: 1 }));
+cabinRecord.add(cabinRecordPaper);
+const cabinRecordInk = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.009, 0.025), new THREE.MeshBasicMaterial({ color: 0x40382e }));
+cabinRecordInk.position.set(-0.015, 0.018, -0.055);
+cabinRecord.add(cabinRecordInk);
+scene.add(cabinRecord);
 const notebook = new THREE.Group();
 notebook.position.set(2.35, 0.46, -26.5);
 const notebookCover = new THREE.Mesh(
@@ -952,6 +1072,43 @@ const unregisterNotebookInteraction = interactionSystem.register({
     ariaLabel: "Otvoriť starý poľný zápisník",
   }),
   action: openJournal,
+});
+
+const cabinEntryDoorPosition = new THREE.Vector3(0, 1, -34.55);
+const cabinStoreDoorPosition = new THREE.Vector3(0, 1, -37.12);
+interactionSystem.register({
+  id: "cabin-entry-door", priority: 4, radius: 2.7,
+  getPosition: () => cabinEntryDoorPosition,
+  getPrompt: () => ({
+    description: "VCHOD DO OPUSTENEJ CHATY",
+    actionLabel: cabinState.getSnapshot().entryDoorOpen ? "ZATVORIŤ DVERE" : "OTVORIŤ DVERE",
+    disabled: pendingWorldTargets.has("cabin-entry-door"),
+    ariaLabel: "Otvoriť alebo zatvoriť vstupné dvere chaty",
+  }),
+  action: () => setCabinDoorOpen("entry", !cabinState.getSnapshot().entryDoorOpen),
+});
+interactionSystem.register({
+  id: "cabin-storeroom-door", priority: 4, radius: 2.5,
+  getPosition: () => cabinStoreDoorPosition,
+  getPrompt: () => ({
+    description: "DVERE DO SKLADU",
+    actionLabel: cabinState.getSnapshot().storeroomDoorOpen ? "ZATVORIŤ DVERE" : "OTVORIŤ DVERE",
+    disabled: pendingWorldTargets.has("cabin-storeroom-door"),
+    ariaLabel: "Otvoriť alebo zatvoriť dvere do skladu",
+  }),
+  action: () => setCabinDoorOpen("storeroom", !cabinState.getSnapshot().storeroomDoorOpen),
+});
+interactionSystem.register({
+  id: "cabin-record", priority: 3, radius: 2.25,
+  getPosition: () => cabinRecord.position,
+  isVisible: () => !cabinRecordRead && !pendingWorldTargets.has("cabin-record"),
+  getPrompt: () => ({
+    description: "POZNÁMKA PRI RÁDIOVOM PRIJÍMAČI",
+    actionLabel: "PREČÍTAŤ ZÁZNAM",
+    disabled: false,
+    ariaLabel: "Prečítať starú poznámku v chate",
+  }),
+  action: openCabinRecord,
 });
 
 // Block 44: the paired mechanism controls a persistent physical forest gate.
@@ -1764,26 +1921,63 @@ function updateNearbyInteraction(elapsed) {
   interactionSystem.update(camera.position, active);
 }
 
-function openJournal() {
-  if (notebookCollected || journalOpen) return false;
+function showJournalPage(kind, { eyebrow, title, paragraphs, signature, status }) {
+  if (journalOpen) return false;
+  journalKind = kind;
+  journalEyebrow.textContent = eyebrow;
+  journalTitle.textContent = title;
+  journalParagraphs[0].textContent = paragraphs[0];
+  journalParagraphs[1].textContent = paragraphs[1];
+  journalSignature.textContent = signature;
   journalOpen = true;
   interactionPrompt.hidden = true;
   releaseAllTouchInputs();
   pressedKeys.clear();
   journalOverlay.hidden = false;
   journalCloseButton.focus();
-  statusLabel.textContent = "ČÍTANIE ZÁPISNÍKA / ZÁZNAM 04";
+  statusLabel.textContent = status;
   return true;
+}
+function openJournal() {
+  if (notebookCollected) return false;
+  return showJournalPage("field-notebook", {
+    eyebrow: "OSOBNÝ ZÁPISNÍK / ZÁZNAM 04", title: "NIEČO JE V LESE",
+    paragraphs: [
+      "Už tretiu noc počujem kroky okolo chaty. Vždy sa zastavia, keď vyjdem von.",
+      "Dnes som našiel stopy v blate. Viedli až k okraju stromov… a potom sa náhle skončili. Žiadne stopy späť. Ak toto niekto nájde: nechoď za hlasom, ktorý ťa volá z lesa.",
+    ],
+    signature: "— M. / posledný záznam", status: "ČÍTANIE ZÁPISNÍKA / ZÁZNAM 04",
+  });
+}
+function openCabinRecord() {
+  if (cabinRecordRead) return false;
+  return showJournalPage("cabin-record", {
+    eyebrow: "ZÁZNAM Z CHATY / 17. OKTÓBER", title: "NOČNÁ SLUŽBA",
+    paragraphs: [
+      "Signálna veža sa včera v noci sama rozsvietila. Z vysielačky sa ozýval môj hlas, hoci som vtedy spal.",
+      "Kľúč od zadnej miestnosti som nechal pri rádiu. Ak sa ozve klopanie, neotváraj. Najprv sa pozri cez škáru pod dverami.",
+    ],
+    signature: "— správca chaty", status: "NAŠIEL SI STARÝ ZÁZNAM / NOVÁ STOPA",
+  });
 }
 
 function closeJournal() {
   if (!journalOpen) return;
   journalOpen = false;
   journalOverlay.hidden = true;
-  if (coopConnected && coopWorldState) {
-    if (!commitSharedWorldChange("pickup_collected", "field-notebook")) {
-      statusLabel.textContent = "ZÁPISNÍK SA NEPODARILO ZDIEĽAŤ. SKÚS ZNOVA.";
+  if (journalKind === "cabin-record") {
+    if (coopConnected && coopWorldState) {
+      if (!commitSharedWorldChange("pickup_collected", "cabin-record")) statusLabel.textContent = "ZÁZNAM SA NEPODARILO ZDIEĽAŤ. SKÚS ZNOVA.";
+    } else {
+      cabinRecordRead = true;
+      cabinState.markRecordRead();
+      scene.remove(cabinRecord);
+      statusLabel.textContent = "ZÁZNAM ULOŽENÝ / SIGNÁLNA VEŽA";
     }
+    return;
+  }
+  if (coopConnected && coopWorldState) {
+    if (!commitSharedWorldChange("pickup_collected", "field-notebook")) statusLabel.textContent = "ZÁPISNÍK SA NEPODARILO ZDIEĽAŤ. SKÚS ZNOVA.";
   } else {
     notebookCollected = true;
     scene.remove(notebook);
@@ -1921,7 +2115,8 @@ function createFirstAidPickup(x, z, index) {
   });
 }
 
-[[-5, -38], [15, -28]].forEach(([x, z], index) => createFirstAidPickup(x, z, index));
+[[-5, -38], [15, -28], [-0.35, -38.15]].forEach(([x, z], index) => createFirstAidPickup(x, z, index));
+createBatteryPickup(1.45, -38.2, 3, { countsForQuest: false });
 
 function createWorldSaveSnapshot() {
   return {
@@ -1949,6 +2144,7 @@ function createWorldSaveSnapshot() {
       entityRotationY: entityGroup.rotation.y,
       entityVisible: entityGroup.visible,
       coopWorldSnapshot: coopWorldState?.getSnapshot() ?? persistedCoopWorldSnapshot,
+      cabin: cabinState.getSnapshot(),
     },
     pickups: batteryPickups.map((pickup) => ({
       x: pickup.group.position.x,
@@ -1995,6 +2191,8 @@ function validateCheckpoint(snapshot) {
   if (!["notebookCollected", "footprintsDiscovered", "tracksFollowed", "entitySeen", "entityGone", "stalkStarted", "stalkFinished", "stalkSpawned", "entityFeintUsed", "entityHiddenForReposition", "entityVisible"].every((key) => typeof story[key] === "boolean")) return false;
   if (!["stalkDelay", "entitySwayTime", "entityAwareness", "entityMoveSide", "entitySideClock", "entityReappearDelay", "entityRotationY"].every((key) => Number.isFinite(story[key]))) return false;
   if (story.entityAI !== undefined && !entityAI.validateSnapshot(story.entityAI)) return false;
+  if (world.cabin !== undefined && (!world.cabin || typeof world.cabin.entryDoorOpen !== "boolean"
+    || typeof world.cabin.storeroomDoorOpen !== "boolean" || typeof world.cabin.recordRead !== "boolean")) return false;
   if (story.coopWorldSnapshot !== undefined && story.coopWorldSnapshot !== null) {
     const shared = story.coopWorldSnapshot;
     const validId = (id) => typeof id === "string" && /^[a-z0-9][a-z0-9_-]{0,47}$/.test(id);
@@ -2054,6 +2252,13 @@ function applyCheckpoint(snapshot) {
   }
 
   const story = snapshot.world.story;
+  if (snapshot.world.cabin) {
+    cabinState.restore(snapshot.world.cabin);
+    cabinRecordRead = snapshot.world.cabin.recordRead;
+    setCabinDoorVisual("entry", snapshot.world.cabin.entryDoorOpen);
+    setCabinDoorVisual("storeroom", snapshot.world.cabin.storeroomDoorOpen);
+    if (cabinRecordRead) scene.remove(cabinRecord);
+  }
   persistedCoopWorldSnapshot = story.coopWorldSnapshot
     ? JSON.parse(JSON.stringify(story.coopWorldSnapshot)) : null;
   setCoopGateOpen(persistedCoopWorldSnapshot?.doors?.[COOP_PUZZLE_CONFIG.puzzleId] === true);
@@ -2502,13 +2707,17 @@ async function ensureCoopController() {
 function createCurrentCoopWorldSnapshot() {
   const quests = questManager.getSnapshot();
   const collectedPickups = [];
+  if (cabinRecordRead) collectedPickups.push("cabin-record");
   if (notebookCollected) collectedPickups.push("field-notebook");
   batteryPickups.forEach((pickup, index) => { if (pickup.collected) collectedPickups.push(`battery-${index}`); });
   firstAidPickups.forEach((pickup, index) => { if (pickup.collected) collectedPickups.push(`first-aid-${index}`); });
   return {
     revision: persistedCoopWorldSnapshot?.revision ?? 0,
     collectedPickups,
-    doors: { ...(persistedCoopWorldSnapshot?.doors ?? {}) },
+    doors: { ...(persistedCoopWorldSnapshot?.doors ?? {}),
+      "cabin-entry-door": cabinState.getSnapshot().entryDoorOpen,
+      "cabin-storeroom-door": cabinState.getSnapshot().storeroomDoorOpen,
+    },
     unlockedAreas: persistedCoopWorldSnapshot?.unlockedAreas?.length
       ? [...persistedCoopWorldSnapshot.unlockedAreas] : ["forest-trail"],
     mainQuestStage: quests.main.stageId,
@@ -2530,6 +2739,14 @@ function restoreSharedQuestState(snapshot) {
 function applySharedWorldEvent(event) {
   if (coopWorldState) persistedCoopWorldSnapshot = coopWorldState.getSnapshot();
   const localSlot = coopController?.getSnapshot().localPlayerSlot;
+  if (event.kind === "door_state_changed" && event.targetId === "cabin-entry-door") {
+    cabinState.setDoor("entry", event.value);
+    setCabinDoorVisual("entry", event.value);
+  }
+  if (event.kind === "door_state_changed" && event.targetId === "cabin-storeroom-door") {
+    cabinState.setDoor("storeroom", event.value);
+    setCabinDoorVisual("storeroom", event.value);
+  }
   if (event.kind === "door_state_changed" && event.targetId === COOP_PUZZLE_CONFIG.puzzleId) {
     setCoopGateOpen(event.value);
   }
@@ -2551,6 +2768,10 @@ function applySharedWorldEvent(event) {
         unregisterNotebookInteraction();
         footprintsGroup.visible = true;
       }
+    } else if (event.targetId === "cabin-record") {
+      cabinRecordRead = true;
+      cabinState.markRecordRead();
+      scene.remove(cabinRecord);
     } else {
       const batteryMatch = /^battery-(\d+)$/.exec(event.targetId);
       const medkitMatch = /^first-aid-(\d+)$/.exec(event.targetId);
@@ -2580,6 +2801,13 @@ function applySharedWorldEvent(event) {
 function applySharedWorldSnapshot(snapshot) {
   persistedCoopWorldSnapshot = JSON.parse(JSON.stringify(snapshot));
   pendingWorldTargets.clear();
+  if (snapshot.collectedPickups.includes("cabin-record")) {
+    cabinRecordRead = true;
+    cabinState.markRecordRead();
+    scene.remove(cabinRecord);
+  }
+  if (snapshot.doors["cabin-entry-door"] === true) { cabinState.setDoor("entry", true); setCabinDoorVisual("entry", true); }
+  if (snapshot.doors["cabin-storeroom-door"] === true) { cabinState.setDoor("storeroom", true); setCabinDoorVisual("storeroom", true); }
   if (snapshot.collectedPickups.includes("field-notebook") && !notebookCollected) {
     notebookCollected = true;
     scene.remove(notebook);
@@ -3450,4 +3678,4 @@ renderer.setAnimationLoop(() => {
 if (performanceDebug) {
   console.info("[THE WOODS performance baseline] Debug sampling enabled; open DevTools console.");
 }
-statusLabel.textContent = "BLOK 45 / LES A ODOMYKANIE OBLASTÍ";
+statusLabel.textContent = "BLOK 46 / OPUSTENÁ CHATA";
