@@ -8,6 +8,21 @@ const enterButton = document.querySelector("#enter-button");
 const pauseMenu = document.querySelector("#pause-menu");
 const resumeButton = document.querySelector("#resume-button");
 const errorMessage = document.querySelector("#error-message");
+const mobileControls = document.querySelector("#mobile-controls");
+const mobileLook = document.querySelector("#mobile-look");
+const joystick = document.querySelector("#joystick");
+const joystickThumb = document.querySelector("#joystick-thumb");
+const sprintButton = document.querySelector("#sprint-button");
+const jumpButton = document.querySelector("#jump-button");
+const pauseButton = document.querySelector("#pause-button");
+const isTouchDevice = window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
+let touchPlaying = false;
+let joystickPointerId = null;
+let lookPointerId = null;
+let lookLastX = 0;
+let lookLastY = 0;
+let joystickX = 0;
+let joystickY = 0;
 
 if (!gameRoot || !statusLabel || !intro || !enterButton || !pauseMenu || !resumeButton) {
   throw new Error("THE WOODS: UNKNOWN — chýba povinný HTML element.");
@@ -405,15 +420,19 @@ function isBlocked(x, z) {
 }
 
 function updateMovement(delta) {
-  if (!controls.isLocked) return;
+  if (!controls.isLocked && !touchPlaying) return;
 
-  const forward = Number(pressedKeys.has("KeyW")) - Number(pressedKeys.has("KeyS"));
-  const sideways = Number(pressedKeys.has("KeyD")) - Number(pressedKeys.has("KeyA"));
+  const forward = (Number(pressedKeys.has("KeyW")) - Number(pressedKeys.has("KeyS"))) - joystickY;
+  const sideways = (Number(pressedKeys.has("KeyD")) - Number(pressedKeys.has("KeyA"))) + joystickX;
 
   movementDirection.set(0, 0, 0);
 
   if (forward !== 0 || sideways !== 0) {
-    controls.getDirection(forwardDirection);
+    if (touchPlaying) {
+      camera.getWorldDirection(forwardDirection);
+    } else {
+      controls.getDirection(forwardDirection);
+    }
     forwardDirection.y = 0;
     forwardDirection.normalize();
 
@@ -488,14 +507,137 @@ controls.addEventListener("unlock", () => {
   }
 });
 
-enterButton.addEventListener("click", () => {
+function startGame() {
   sceneStarted = true;
-  controls.lock();
-});
+  intro.classList.add("is-hidden");
+  if (isTouchDevice) {
+    touchPlaying = true;
+    mobileControls.classList.add("is-visible");
+    pauseMenu.hidden = true;
+    document.body.classList.add("is-playing", "is-touch-playing");
+    statusLabel.textContent = "V LESE / DOTYKOVÉ OVLÁDANIE";
+  } else {
+    controls.lock();
+  }
+}
+
+enterButton.addEventListener("click", startGame);
 
 resumeButton.addEventListener("click", () => {
-  controls.lock();
+  if (isTouchDevice) {
+    touchPlaying = true;
+    pauseMenu.hidden = true;
+    mobileControls.classList.add("is-visible");
+    document.body.classList.add("is-playing", "is-touch-playing");
+    statusLabel.textContent = "V LESE / PRESKÚMAVANIE";
+  } else {
+    controls.lock();
+  }
 });
+
+function pauseGame() {
+  if (!sceneStarted) return;
+  if (isTouchDevice) {
+    touchPlaying = false;
+    joystickX = 0;
+    joystickY = 0;
+    pressedKeys.clear();
+    joystickThumb.style.transform = "translate(0, 0)";
+    mobileControls.classList.remove("is-visible");
+    document.body.classList.remove("is-playing", "is-touch-playing");
+    pauseMenu.hidden = false;
+    statusLabel.textContent = "PAUZA / LES ČAKÁ";
+  } else if (controls.isLocked) {
+    controls.unlock();
+  }
+}
+
+pauseButton.addEventListener("click", pauseGame);
+
+if (isTouchDevice) {
+  mobileControls.classList.add("is-touch-device");
+  mobileLook.addEventListener("pointerdown", (event) => {
+    if (!touchPlaying || lookPointerId !== null) return;
+    lookPointerId = event.pointerId;
+    lookLastX = event.clientX;
+    lookLastY = event.clientY;
+    mobileLook.setPointerCapture(event.pointerId);
+  });
+  mobileLook.addEventListener("pointermove", (event) => {
+    if (event.pointerId !== lookPointerId || !touchPlaying) return;
+    const dx = event.clientX - lookLastX;
+    const dy = event.clientY - lookLastY;
+    lookLastX = event.clientX;
+    lookLastY = event.clientY;
+    camera.rotation.order = "YXZ";
+    camera.rotation.y -= dx * 0.0042;
+    camera.rotation.x = THREE.MathUtils.clamp(camera.rotation.x - dy * 0.0035, -1.35, 1.35);
+  });
+  const releaseLook = (event) => {
+    if (event.pointerId === lookPointerId) lookPointerId = null;
+  };
+  mobileLook.addEventListener("pointerup", releaseLook);
+  mobileLook.addEventListener("pointercancel", releaseLook);
+
+  joystick.addEventListener("pointerdown", (event) => {
+    if (!touchPlaying || joystickPointerId !== null) return;
+    joystickPointerId = event.pointerId;
+    joystick.setPointerCapture(event.pointerId);
+    updateJoystick(event);
+  });
+  joystick.addEventListener("pointermove", (event) => {
+    if (event.pointerId === joystickPointerId) updateJoystick(event);
+  });
+  const releaseJoystick = (event) => {
+    if (event.pointerId !== joystickPointerId) return;
+    joystickPointerId = null;
+    joystickX = 0;
+    joystickY = 0;
+    joystickThumb.style.transform = "translate(0, 0)";
+  };
+  joystick.addEventListener("pointerup", releaseJoystick);
+  joystick.addEventListener("pointercancel", releaseJoystick);
+
+  function updateJoystick(event) {
+    const rect = joystick.getBoundingClientRect();
+    const radius = rect.width * 0.34;
+    const dx = event.clientX - (rect.left + rect.width / 2);
+    const dy = event.clientY - (rect.top + rect.height / 2);
+    const length = Math.hypot(dx, dy);
+    const scale = length > radius ? radius / length : 1;
+    const limitedX = dx * scale;
+    const limitedY = dy * scale;
+    joystickX = THREE.MathUtils.clamp(limitedX / radius, -1, 1);
+    joystickY = THREE.MathUtils.clamp(limitedY / radius, -1, 1);
+    joystickThumb.style.transform = `translate(${limitedX}px, ${limitedY}px)`;
+  }
+
+  sprintButton.addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+    pressedKeys.add("ShiftLeft");
+    sprintButton.classList.add("is-pressed");
+    sprintButton.setPointerCapture(event.pointerId);
+  });
+  const releaseSprint = () => {
+    pressedKeys.delete("ShiftLeft");
+    sprintButton.classList.remove("is-pressed");
+  };
+  sprintButton.addEventListener("pointerup", releaseSprint);
+  sprintButton.addEventListener("pointercancel", releaseSprint);
+
+  jumpButton.addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+    pressedKeys.add("Space");
+    jumpButton.classList.add("is-pressed");
+    jumpButton.setPointerCapture(event.pointerId);
+  });
+  const releaseJump = () => {
+    pressedKeys.delete("Space");
+    jumpButton.classList.remove("is-pressed");
+  };
+  jumpButton.addEventListener("pointerup", releaseJump);
+  jumpButton.addEventListener("pointercancel", releaseJump);
+}
 
 function onResize() {
   const width = window.innerWidth;
