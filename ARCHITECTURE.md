@@ -2,7 +2,7 @@
 
 ## Current prototype boundary
 
-The browser gameplay prototype remains local single-player. A standalone lobby invitation API now exists, but the lobby UI, live PeerJS connection and online gameplay synchronization are not wired into the browser runtime. The approved target model is one shared world/story progression with separately persisted player characters and their individual progression/inventory.
+The game world remains local single-player, but the intro lobby can now create/redeem invitations and establish a PeerJS data-channel handshake. The handshake assigns two logical player slots; remote character rendering and gameplay-state synchronization are not implemented. The approved target model is one shared world/story progression with separately persisted player characters and their individual progression/inventory.
 
 ## Runtime composition
 
@@ -14,10 +14,11 @@ The browser gameplay prototype remains local single-player. A standalone lobby i
 - `src/entity-perception.js` — throttled sight-cone, flashlight exposure, hearing events and last-known-position memory; receives line-of-sight queries and player stimuli without depending on Three.js or DOM.
 - `src/entity-attack.js` — deterministic windup, active contact and recovery timing; validates range, front arc and line of sight before emitting a one-time damage event, without depending on Three.js or DOM.
 - `src/entity-presentation.js` — entity animation and visibility presentation; contains no target selection, navigation or audio logic.
-- src/network-protocol.js — versioned, allow-listed co-op control messages with strict envelope, identifier, payload and size validation.
-- src/network-session.js — transport-neutral host/guest handshake, heartbeat, timeout, replay/order checks and connection lifecycle; accepts a PeerJS-like data connection without importing PeerJS.
-- src/network-peerjs.js — isolated PeerJS adapter for JSON/reliable control-channel connections; Peer constructor and ICE/STUN/TURN settings are injected by the future lobby composition.
-- `src/lobby-api.js` — browser-side HTTP client for creating, redeeming and revoking invitation codes; it does not persist owner tokens or codes.
+- `src/network-protocol.js` — version 2 allow-listed co-op messages; the hello handshake requires complementary `player-1`/`player-2` slots and validates message envelope, identifiers, payload and size.
+- `src/network-session.js` — transport-neutral host/guest handshake, slot assignment, heartbeat, timeout, replay/order checks and connection lifecycle; accepts a PeerJS-like data connection without importing PeerJS.
+- `src/network-peerjs.js` — isolated PeerJS adapter for reliable JSON control-channel connections; Peer constructor and ICE/STUN/TURN settings are injected by the lobby composition.
+- `src/lobby-api.js` — browser-side HTTP client for creating, redeeming, checking and revoking invitation codes; owner tokens are held in memory only.
+- `src/coop-controller.js` — coordinates host/guest invite lifecycle, bounded incoming-connection queue, PeerJS setup and network handshake; does not own game rendering or world state.
 - `server/invite-service.js` — Node.js invitation domain service; generates 60-bit one-time codes, hashes codes and owner tokens at rest, enforces expiry and one guest slot.
 - `server/server.js` — dependency-free Node HTTP endpoints with bounded JSON bodies, per-IP rate limits, no-store responses and optional exact-origin CORS; exposes claimed guest identity only through an owner-token-protected status endpoint.
 - `src/control-settings.js` — control preference persistence, validation and UI binding. It receives Three.js and DOM dependencies explicitly; it does not own the game loop.
@@ -43,7 +44,7 @@ The browser gameplay prototype remains local single-player. A standalone lobby i
 8. Navigation builds its static forest grid lazily, uses A* only when a direct route is obstructed, throttles failed retries, and leaves dynamic movement/collision handling to the locomotion module.
 9. Entity perception evaluates sight and hearing on a bounded interval, remembers only sensed positions, and forgets them after a configured lifetime. Footstep/jump/landing stimuli are emitted by actual player movement; flashlight exposure is a separate visual stimulus. Multiplayer sharing is deferred until networking exists.
 10. Entity attacks are explicit timed phases (windup, strike, recovery). The composition root supplies transforms and line-of-sight checks; only validated contact applies health damage. Visual and audio telegraphs are presentation, not damage authority.
-11. Networking stays outside gameplay modules. The versioned protocol validates every envelope; the session module owns heartbeat and connection lifecycle; the PeerJS adapter owns transport setup. PeerJS IDs are transport addresses, not authenticated player identities. Never treat P2P transport as authoritative anti-cheat or persistent session storage.
+11. Networking stays outside gameplay modules. Protocol v2 validates every envelope and complementary player slots; the session module owns heartbeat and connection lifecycle; the PeerJS adapter owns transport setup. PeerJS IDs are transport addresses, not authenticated player identities. Never treat P2P transport as authoritative anti-cheat or persistent session storage.
 12. Lobby invitations are issued and consumed by the server, not generated in the browser. The current invitation service uses single-process in-memory state and is for development/prototype use; production requires a shared atomic store and shared rate limiter. An invitation proves possession of a short-lived join code, not a player's account identity.
 
 ## Planned module boundaries
