@@ -678,3 +678,40 @@ body.is-playing .battery-hud {
     padding: 7px 8px;
   }
 }
+
+
+/* Block 9 — nearby battery pickup prompt, usable by touch or keyboard. */
+.pickup-prompt[hidden] { display: none; }
+.pickup-prompt {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  bottom: max(28px, env(safe-area-inset-bottom));
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid rgba(195, 211, 183, 0.42);
+  background: rgba(7, 13, 9, 0.86);
+  transform: translateX(-50%);
+  pointer-events: auto;
+}
+.pickup-prompt span {
+  color: #c4d2b7;
+  font-size: 8px;
+  letter-spacing: 0.16em;
+}
+.pickup-prompt button {
+  min-height: 38px;
+  padding: 0 18px;
+  border: 1px solid rgba(220, 232, 210, 0.58);
+  background: rgba(53, 73, 43, 0.92);
+  color: #f0f3eb;
+  font: inherit;
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.12em;
+  touch-action: manipulation;
+}
+.pickup-prompt button:disabled { opacity: 0.55; }
+.pickup-prompt.is-full button { background: rgba(45, 48, 37, 0.92); }
