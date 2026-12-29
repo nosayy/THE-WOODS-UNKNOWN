@@ -1410,3 +1410,68 @@ body.is-playing .stamina-hud.is-visible { opacity: 1; }
   height: 100%;
   background: #d7c58d;
 }
+
+
+/* Block 50 — evidence archive lives inside the pause flow, never on the gameplay HUD. */
+.evidence-archive-page {
+  width: min(100%, 620px);
+  max-height: min(88dvh, 760px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.evidence-archive-progress,
+.evidence-archive-objective {
+  margin: 0 0 8px;
+  color: #423b2d;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+.evidence-archive-objective {
+  margin-bottom: 18px;
+  color: #5b4b2f;
+}
+.evidence-archive-list {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 22px;
+}
+.evidence-archive-entry {
+  display: grid;
+  gap: 4px;
+  padding: 11px 12px;
+  border: 1px solid rgba(61, 52, 36, 0.25);
+  background: rgba(245, 237, 214, 0.34);
+}
+.evidence-archive-entry > span {
+  color: #675a42;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+}
+.evidence-archive-entry > strong {
+  color: #29251c;
+  font-family: Georgia, serif;
+  font-size: 15px;
+}
+.evidence-archive-entry > p {
+  margin: 0;
+  color: #423b2d;
+  font-family: Georgia, serif;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.evidence-archive-entry.is-undiscovered {
+  border-style: dashed;
+  background: rgba(65, 59, 47, 0.08);
+}
+.evidence-archive-entry.is-undiscovered > strong,
+.evidence-archive-entry.is-undiscovered > span {
+  color: #746b58;
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .evidence-archive-page { max-height: 88dvh; padding: 18px; }
+  .evidence-archive-list { gap: 6px; margin-bottom: 14px; }
+  .evidence-archive-entry { padding: 8px 10px; }
+}
