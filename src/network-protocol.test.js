@@ -86,3 +86,27 @@ test("protocol accepts bounded revive requests and authoritative revive snapshot
   assert.equal(validateNetworkMessage(state).ok, true);
   assert.equal(validateNetworkMessage({ ...request, payload: { action: "begin", targetSlot: "player-2" } }).ok, true);
 });
+
+
+test("protocol validates bounded cooperative puzzle commands and snapshots", () => {
+  const request = createNetworkMessage({
+    ...metadata, type: "puzzle_request",
+    payload: { action: "activate", puzzleId: "forest-gate-01", commandId: "player-2-1" },
+  });
+  assert.equal(validateNetworkMessage(request).ok, true);
+  const state = createNetworkMessage({
+    ...metadata, type: "puzzle_state",
+    payload: {
+      puzzleId: "forest-gate-01", revision: 2,
+      activeSlots: ["player-1", "player-2"],
+      chargingSince: 2000, solved: false, solvedAt: null,
+    },
+  });
+  assert.equal(validateNetworkMessage(state).ok, true);
+  assert.equal(validateNetworkMessage({
+    ...request, payload: { ...request.payload, puzzleId: "other-puzzle" },
+  }).ok, false);
+  assert.equal(validateNetworkMessage({
+    ...state, payload: { ...state.payload, activeSlots: ["player-1", "player-1"] },
+  }).ok, false);
+});
