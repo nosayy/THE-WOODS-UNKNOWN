@@ -10,6 +10,7 @@ import { createSaveSystem } from "./save-system.js";
 import { createHealthSystem } from "./health-system.js";
 import { createConsumableSystem } from "./consumable-system.js";
 import { createStaminaSystem } from "./stamina-system.js";
+import { createEntityAI } from "./entity-ai.js";
 
 const gameRoot = document.querySelector("#game");
 const statusLabel = document.querySelector("#scene-status");
@@ -862,9 +863,17 @@ let entityCaught = false;
 let entityAttackTimer = 0;
 let entityReappearDelay = 0;
 let entityHiddenForReposition = false;
+const entityAI = createEntityAI({
+  onTransition: ({ state }) => {
+    if (state === "investigating") statusLabel.textContent = "ENTITA POČULA POHYB / PREVERUJE OKOLIE";
+    if (state === "chasing") statusLabel.textContent = "ENTITA ŤA VYPÁTRALA / UTEKAJ";
+    if (state === "retreating") statusLabel.textContent = "ENTITA USTÚPILA / ZATIAĽ SI V BEZPEČÍ";
+  },
+});
 
 function updateEntity(delta, elapsed) {
   if (entityCaught) {
+    entityAI.update(delta, { enabled: true, playerDown: true });
     entityAttackTimer -= delta;
     if (entityAttackTimer <= 0 && deathOverlay.hidden) {
       deathOverlay.hidden = false;
@@ -883,6 +892,7 @@ function updateEntity(delta, elapsed) {
     audioEngine.updateEntityStalking(22, false, delta);
     return;
   }
+  entityAI.update(delta, { enabled: tracksFollowed });
 
   const toEntity = new THREE.Vector3(
     entityGroup.position.x - camera.position.x,
@@ -898,6 +908,7 @@ function updateEntity(delta, elapsed) {
     const directionToEntity = toEntity.clone().normalize();
     if (viewDirection.dot(directionToEntity) > 0.22) {
       entitySeen = true;
+      entityAI.update(0, { enabled: true, playerSeen: true });
       entityGroup.visible = true;
       entityGroup.lookAt(camera.position.x, 0, camera.position.z);
       statusLabel.textContent = "POHYB MEDZI STROMAMI / NIE SI SÁM";
@@ -936,6 +947,7 @@ function updateEntity(delta, elapsed) {
     entityGroup.visible = false;
     stalkStarted = true;
     stalkSpawned = true;
+    entityAI.update(0, { enabled: true, retreatComplete: true });
     questManager.setStage("main", "stalking");
     statusLabel.textContent = "POČUŤ KROKY V DIAĽKE / UTEKAJ";
   }
@@ -1021,7 +1033,7 @@ function updateEntity(delta, elapsed) {
 
   if (chaseDistance > 0.001) {
     chaseVector.normalize();
-    const step = Math.min(approachSpeed * delta, chaseDistance);
+    const step = Math.min(approachSpeed * stateSpeedMultiplier * delta, chaseDistance);
     const directX = entityGroup.position.x + chaseVector.x * step;
     const directZ = entityGroup.position.z + chaseVector.z * step;
 
@@ -1073,6 +1085,14 @@ function updateEntity(delta, elapsed) {
     const dz = collider.z - nearestZ;
     return dx * dx + dz * dz < (collider.radius - PLAYER_RADIUS * 0.35) ** 2;
   });
+  entityAI.update(delta, {
+    enabled: true,
+    heardNoise: playerMoving,
+    playerVisible: !hasCover && chaseDistance < 18,
+    attackRange: chaseDistance <= 1.65,
+  });
+  const aiState = entityAI.getSnapshot().state;
+  const stateSpeedMultiplier = aiState === "listening" ? 0.72 : aiState === "investigating" ? 0.9 : 1;
   entityGroup.visible = entityFacing > 0.32 && !hasCover;
   entityGroup.position.y = Math.sin(elapsed * 2.2) * 0.045;
 
@@ -1081,7 +1101,9 @@ function updateEntity(delta, elapsed) {
     entityGroup.position.z - camera.position.z,
   );
   if (remainingDistance < 1.65) {
+    entityAI.update(0, { enabled: true, attackRange: true });
     const damage = healthSystem.applyDamage(40, { type: "physical", source: "entity" });
+    entityAI.update(0, { enabled: true, playerDown: damage.incapacitated, attackResolved: !damage.incapacitated });
     entityGroup.visible = true;
     entityGroup.lookAt(camera.position.x, 0, camera.position.z);
     audioEngine.updateEntityStalking(chaseDistance, false, delta);
@@ -1305,6 +1327,7 @@ function createWorldSaveSnapshot() {
       entityFeintUsed,
       entityReappearDelay,
       entityHiddenForReposition,
+      entityAI: entityAI.getSnapshot(),
       entityPosition: entityGroup.position.toArray(),
       entityRotationY: entityGroup.rotation.y,
       entityVisible: entityGroup.visible,
@@ -1353,6 +1376,7 @@ function validateCheckpoint(snapshot) {
   if (world.worldId !== "forest-prototype" || !story || !world.quests) return false;
   if (!["notebookCollected", "footprintsDiscovered", "tracksFollowed", "entitySeen", "entityGone", "stalkStarted", "stalkFinished", "stalkSpawned", "entityFeintUsed", "entityHiddenForReposition", "entityVisible"].every((key) => typeof story[key] === "boolean")) return false;
   if (!["stalkDelay", "entitySwayTime", "entityAwareness", "entityMoveSide", "entitySideClock", "entityReappearDelay", "entityRotationY"].every((key) => Number.isFinite(story[key]))) return false;
+  if (story.entityAI !== undefined && !entityAI.validateSnapshot(story.entityAI)) return false;
   if (!isFiniteVector(story.entityPosition, 3) || !Array.isArray(world.pickups) || world.pickups.length < 3 || world.pickups.length > 50) return false;
   if (!world.pickups.every((pickup) => pickup && Number.isFinite(pickup.x) && Number.isFinite(pickup.z)
     && typeof pickup.collected === "boolean" && typeof pickup.countsForQuest === "boolean")) return false;
@@ -1420,6 +1444,12 @@ function applyCheckpoint(snapshot) {
   entityFeintUsed = story.entityFeintUsed;
   entityReappearDelay = story.entityReappearDelay;
   entityHiddenForReposition = story.entityHiddenForReposition;
+  const restoredAI = story.entityAI ?? {
+    state: story.stalkStarted ? "chasing" : story.entitySeen ? "listening" : story.tracksFollowed ? "roaming" : "dormant",
+    stateTime: 0,
+    lostTargetTime: 0,
+  };
+  if (!entityAI.restore(restoredAI)) return false;
   entityCaught = false;
   entityAttackTimer = 0;
   entityGroup.position.fromArray(story.entityPosition);
