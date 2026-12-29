@@ -1227,6 +1227,20 @@ function pauseGame() {
 
 pauseButton.addEventListener("click", pauseGame);
 
+// Block 21 — pause safely when the browser or app leaves the foreground.
+// The game never resumes automatically: the player must explicitly tap Resume.
+function pauseForAppInterruption() {
+  if (!sceneStarted || entityCaught) return;
+  if (!touchPlaying && !controls.isLocked) return;
+  pauseGame();
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) pauseForAppInterruption();
+});
+window.addEventListener("blur", pauseForAppInterruption);
+window.addEventListener("pagehide", pauseForAppInterruption);
+
 audioToggle.addEventListener("click", () => {
   audioMuted = !audioMuted;
   audioEngine.setMuted(audioMuted);
@@ -1367,4 +1381,4 @@ renderer.setAnimationLoop(() => {
   renderer.render(scene, camera);
 });
 
-statusLabel.textContent = "BLOK 20 / PROTOTYP PRIPRAVENÝ NA TEST";
+statusLabel.textContent = "BLOK 21 / BEZPEČNÁ PAUZA PRI PRERUŠENÍ";
