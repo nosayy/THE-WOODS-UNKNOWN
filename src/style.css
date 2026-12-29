@@ -564,3 +564,41 @@ body.is-touch-playing .crosshair {
 @media (pointer: coarse) and (orientation: portrait) {
   body { overflow: hidden; }
 }
+
+
+/* Block 5 — discreet, thumb-friendly sound toggle. */
+.audio-toggle {
+  position: absolute;
+  z-index: 4;
+  top: max(48px, env(safe-area-inset-top));
+  right: max(18px, env(safe-area-inset-right));
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid rgba(195, 211, 183, 0.42);
+  border-radius: 2px;
+  background: rgba(8, 18, 12, 0.72);
+  color: rgba(230, 238, 222, 0.86);
+  font: inherit;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease, background 180ms ease;
+}
+body.is-playing .audio-toggle {
+  opacity: 1;
+  pointer-events: auto;
+}
+.audio-toggle:focus-visible {
+  outline: 2px solid #d5e4c9;
+  outline-offset: 3px;
+}
+@media (pointer: coarse) {
+  .audio-toggle {
+    top: max(42px, env(safe-area-inset-top));
+    right: max(14px, env(safe-area-inset-right));
+    min-height: 38px;
+    padding: 0 14px;
+  }
+}
