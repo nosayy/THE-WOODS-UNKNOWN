@@ -1,8 +1,8 @@
 # THE WOODS: UNKNOWN
 
-Kooperatívny first-person survival horror pre dvoch hráčov.
-Hra je postavená na JavaScripte a Three.js; online spojenie dvoch hráčov
-bude doplnené cez PeerJS v ďalšej etape.
+Lokálny first-person survival horror prototyp pre jedného hráča, určený primárne pre Android.
+Cieľová verzia má podporovať online kooperáciu dvoch hráčov; sieťová vrstva
+zatiaľ nie je implementovaná.
 
 ## Aktuálny stav
 
@@ -25,7 +25,7 @@ bude doplnené cez PeerJS v ďalšej etape.
 - [x] Blok 17 — skrývanie entity za prekážkami a obchádzanie stromov (implementované, čaká na runtime test)
 - [x] Blok 18 — klamlivý ústup a skryté znovuzjavenie entity (implementované, čaká na runtime test)
 - [x] Blok 19 — dostihnutie hráča, strašidelná udalosť a obrazovka neúspechu (implementované, čaká na runtime test)
-- [ ] Blok 20 — záverečné doladenie a testovanie
+- [x] Blok 20 — príprava prototypu na audit a prvé testovanie (implementované; runtime test ešte čaká)
 
 ## Spustenie prototypu
 
