@@ -41,6 +41,7 @@ Schválený plán ďalšej výstavby obsahuje 40 blokov (21–60), vrátane onli
 - [x] Blok 29 — modulárne zdravie, typované poškodenie, zranený/kritický/neschopný stav a zdravotný HUD (implementované; čaká na runtime test)
 - [x] Blok 30 — lekárničky, časované ošetrovanie, prerušenie pri pohybe/zásahu/pauze a obnova zdravia (implementované; čaká na runtime test)
 - [x] Blok 31 — výdrž pri šprinte, oneskorená regenerácia, vyčerpanie a kompaktný kontextový HUD (implementované; čaká na runtime test)
+- [x] Blok 32 — jednotné pravidlá baterky, náhradných batérií, kontextové varovania a prehľadnejší survival HUD (implementované; čaká na runtime test)
 
 ## Spustenie prototypu
 
@@ -402,4 +403,17 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - HUD výdrže sa zobrazí iba počas šprintu alebo kým výdrž nie je plná; po doplnení sa skryje. Nepribudlo žiadne nové mobilné tlačidlo.
 - Výdrž je súčasťou osobného checkpointu hráča. Staršie checkpointy bez poľa výdrže sa obnovia so 100 bodmi.
 - Blok zatiaľ nepridáva cenu za skok ani iné činnosti; tie sa budú vyvažovať až podľa ďalších mechaník.
+- Runtime a fyzický Android test čakajú.
+
+
+## Blok 32 — správa zdrojov
+
+- Parametre baterky sú centralizované v `src/game-config.js`: kapacita 100 %, spotreba 100 % za 15 minút aktívneho svietenia, upozornenie pri 20 %, kritický stav pri 5 %.
+- Náhradná batéria doplní 35 % alebo iba chýbajúcu kapacitu do 100 %. Predmet sa nespotrebuje, ak je baterka plná.
+- Zásoba batérií používa rovnakú konfiguráciu: maximálne 3 kusy v jednom slote inventára.
+- HUD baterky sa zobrazí pri zapnutom svetle alebo pri nízkej/kritickej energii. Pri vypnutom svetle a dostatočnej energii sa skryje.
+- Pri nízkej energii sa v existujúcom HUD zobrazí textové upozornenie; kritický stav a vybitie majú odlíšený stav. Bez nových tlačidiel či ďalšieho trvalého panelu.
+- Mobilné rozloženie má oddelené bezpečné pozície: zdravie hore, batéria pod ním, výdrž sa zobrazuje kontextovo. Opravené prekrytie zdravotného a batériového HUD-u na úzkych displejoch.
+- Lekárničky a výdrž zostávajú v existujúcich systémoch; ich pravidlá sú zdokumentované v príslušných blokoch.
+- Zdieľanie zdrojov medzi hráčmi a sieťová synchronizácia ešte nie sú implementované.
 - Runtime a fyzický Android test čakajú.
