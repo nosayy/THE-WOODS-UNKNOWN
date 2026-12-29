@@ -960,7 +960,8 @@ function updateEntity(delta, elapsed) {
     camera.position.z - entityGroup.position.z,
   );
   const chaseDistance = chaseVector.length();
-  audioEngine.updateEntityStalking(chaseDistance, true, delta);
+  const threatPresentation = entityAI.getSnapshot();
+  audioEngine.updateEntityStalking(chaseDistance + (1 - threatPresentation.alertLevel) * 3, true, delta);
 
   // Block 16 — the entity listens for movement and reacts to being watched.
   const playerMoving = Math.abs(joystickX) + Math.abs(joystickY) > 0.2
