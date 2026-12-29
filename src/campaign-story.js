@@ -8,6 +8,7 @@ export const CAMPAIGN_MILESTONES = Object.freeze([
   Object.freeze({ id: "story-last-transmission", chapter: "LES / ODPOVEĎ", objective: "SIGNÁL PRIŠIEL ZO STRANY LESA. NIEKTO VIE, ŽE STE DVAJA." }),
   Object.freeze({ id: "story-mast-return", chapter: "SIGNÁL / NÁVRAT", objective: "VRÁŤ SA K SIGNÁLNEJ VEŽI A SKONTROLUJ JEJ PRIJÍMAČ." }),
   Object.freeze({ id: "story-cabin-response", chapter: "CHATKA / ODPOVEĎ", objective: "VRÁŤ SA K RÁDIU V CHATKE A NALAĎ NOVÚ FREKVENCIU." }),
+  Object.freeze({ id: "story-radio-decision", chapter: "CHATKA / ROZHODNUTIE", objective: "ROZHODNITE, ČI ODPOVIETE NA ZACHYTENÝ SIGNÁL." }),
 ]);
 
 export function hasCampaignMilestone(unlockedAreas, milestoneId) {
