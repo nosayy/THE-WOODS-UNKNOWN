@@ -536,3 +536,9 @@ In co-op, the entity's target choice now weighs visibility, distance, and player
 - Reálne GLB assety zatiaľ nie sú v repozitári; manifest zámerne neobsahuje vymyslené cesty k modelom.
 
 - Prepojené gameplay fázy entity s pomenovanými GLB animačnými klipmi cez `src/entity-animation-bridge.js`; pri chýbajúcom modeli alebo klipe zostáva aktívny procedurálny fallback.
+
+
+### Blok 54 — atmosféra a mobilné profily
+- Pridaný `src/atmosphere.js` s mobilným/desktopovým profilom, deterministickým rozmiestnením častíc hmly a ich aktualizáciou bez alokácií v hernej slučke.
+- `src/main.js` používa profil zariadenia na nastavenie hmly, ambientného a mesačného svetla, tieňov a počtu častíc.
+- Mobilný profil vypína tiene smerového svetla a používa 24 častíc; desktopový profil používa 72. Tieto hodnoty sú počiatočné, nie výsledok Android benchmarku.
