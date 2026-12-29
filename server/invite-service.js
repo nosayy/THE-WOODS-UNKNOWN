@@ -77,6 +77,25 @@ export function createInviteService({ now = () => Date.now(), defaultTtlSeconds 
     return { ok: true, sessionId: invite.sessionId, hostPeerId: invite.hostPeerId, role: "guest", expiresAt: invite.expiresAt };
   }
 
+  function getStatus({ sessionId, ownerToken } = {}) {
+    pruneExpired();
+    if (typeof sessionId !== "string" || typeof ownerToken !== "string") {
+      return { ok: false, error: "invalid_owner_credentials" };
+    }
+    const invitation = invitationsBySession.get(sessionId);
+    if (!invitation || !constantTimeDigestMatch(ownerToken, invitation.ownerTokenHash)) {
+      return { ok: false, error: "invalid_owner_credentials" };
+    }
+    return {
+      ok: true,
+      sessionId: invitation.sessionId,
+      hostPeerId: invitation.hostPeerId,
+      state: invitation.consumedAt === null ? "waiting" : "claimed",
+      guestPeerId: invitation.guestPeerId,
+      expiresAt: invitation.expiresAt,
+    };
+  }
+
   function revoke({ sessionId, ownerToken } = {}) {
     pruneExpired();
     if (typeof sessionId !== "string" || typeof ownerToken !== "string") return { ok: false, error: "invalid_owner_credentials" };
@@ -91,7 +110,7 @@ export function createInviteService({ now = () => Date.now(), defaultTtlSeconds 
     return { ok: true };
   }
 
-  return Object.freeze({ create, redeem, revoke, pruneExpired });
+  return Object.freeze({ create, redeem, getStatus, revoke, pruneExpired });
 }
 
 export const INVITE_LIMITS = Object.freeze({
