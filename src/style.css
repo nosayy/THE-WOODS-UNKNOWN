@@ -619,3 +619,57 @@ body.is-playing .audio-toggle {
   background: rgba(124, 101, 51, 0.88);
   box-shadow: 0 0 18px rgba(235, 198, 112, 0.2);
 }
+
+
+/* Block 8 — compact flashlight battery meter. */
+.battery-hud {
+  position: absolute;
+  z-index: 3;
+  top: 52px;
+  left: 24px;
+  width: 142px;
+  padding: 8px 10px;
+  border: 1px solid rgba(220, 210, 170, 0.28);
+  background: rgba(7, 13, 9, 0.68);
+  color: rgba(232, 235, 220, 0.82);
+  pointer-events: none;
+}
+.battery-hud__top {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 8px;
+  letter-spacing: 0.14em;
+}
+.battery-hud__top strong {
+  color: #e9dfb9;
+  font-variant-numeric: tabular-nums;
+}
+.battery-hud__track {
+  height: 4px;
+  overflow: hidden;
+  background: rgba(224, 230, 211, 0.16);
+}
+.battery-hud__fill {
+  width: 100%;
+  height: 100%;
+  background: #c6c18a;
+  transition: width 180ms linear, background 180ms ease;
+}
+.battery-hud.is-low .battery-hud__fill { background: #c28d50; }
+.battery-hud.is-critical .battery-hud__fill { background: #bd5548; }
+.battery-hud.is-low .battery-hud__top strong { color: #e0b36e; }
+.battery-hud.is-critical .battery-hud__top strong { color: #f08a7b; }
+.mobile-action--flashlight:disabled {
+  opacity: 0.58;
+  border-color: rgba(189, 85, 72, 0.7);
+  background: rgba(55, 24, 21, 0.82);
+}
+@media (max-width: 700px) {
+  .battery-hud {
+    top: max(54px, env(safe-area-inset-top));
+    left: max(14px, env(safe-area-inset-left));
+    width: 124px;
+    padding: 7px 8px;
+  }
+}
