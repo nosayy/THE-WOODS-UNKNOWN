@@ -286,6 +286,48 @@ export class ForestAudio {
     source.stop(now + 0.21);
   }
 
+  playRadioPlayback() {
+    if (!this.context || this.context.state !== "running" || this.muted || !this.noiseBuffer || !this.master) return false;
+    const now = this.context.currentTime;
+    const source = this.context.createBufferSource();
+    const filter = this.context.createBiquadFilter();
+    const envelope = this.context.createGain();
+    source.buffer = this.noiseBuffer;
+    source.playbackRate.value = 0.74;
+    filter.type = "bandpass";
+    filter.frequency.value = 1180;
+    filter.Q.value = 0.72;
+    envelope.gain.setValueAtTime(0.0001, now);
+    envelope.gain.exponentialRampToValueAtTime(0.055, now + 0.08);
+    envelope.gain.setValueAtTime(0.055, now + 1.45);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, now + 2.25);
+    source.connect(filter);
+    filter.connect(envelope);
+    envelope.connect(this.master);
+    source.start(now, 0.35, 2.3);
+    source.stop(now + 2.3);
+
+    const carrier = this.context.createOscillator();
+    const carrierGain = this.context.createGain();
+    carrier.type = "sine";
+    carrier.frequency.setValueAtTime(392, now + 0.42);
+    carrier.frequency.setValueAtTime(330, now + 0.86);
+    carrier.frequency.setValueAtTime(392, now + 1.32);
+    carrierGain.gain.setValueAtTime(0.0001, now);
+    carrierGain.gain.setValueAtTime(0.0001, now + 0.4);
+    carrierGain.gain.linearRampToValueAtTime(0.012, now + 0.48);
+    carrierGain.gain.setValueAtTime(0.012, now + 0.72);
+    carrierGain.gain.linearRampToValueAtTime(0.0001, now + 0.8);
+    carrierGain.gain.setValueAtTime(0.0001, now + 1.25);
+    carrierGain.gain.linearRampToValueAtTime(0.009, now + 1.38);
+    carrierGain.gain.linearRampToValueAtTime(0.0001, now + 1.62);
+    carrier.connect(carrierGain);
+    carrierGain.connect(this.master);
+    carrier.start(now);
+    carrier.stop(now + 1.7);
+    return true;
+  }
+
   playBodyMotion(landing = false) {
     if (!this.context || this.context.state !== "running" || this.muted) return;
     const now = this.context.currentTime;
