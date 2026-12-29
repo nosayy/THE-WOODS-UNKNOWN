@@ -19,6 +19,9 @@ const pauseButton = document.querySelector("#pause-button");
 const orientationOverlay = document.querySelector("#orientation-overlay");
 const audioToggle = document.querySelector("#audio-toggle");
 const flashlightButton = document.querySelector("#flashlight-button");
+const batteryHud = document.querySelector("#battery-hud");
+const batteryFill = document.querySelector("#battery-fill");
+const batteryValue = document.querySelector("#battery-value");
 const audioEngine = new ForestAudio();
 let audioMuted = false;
 const isTouchDevice = window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
@@ -107,6 +110,9 @@ let verticalVelocity = 0;
 let isGrounded = true;
 let sceneStarted = false;
 let flashlightOn = true;
+let flashlightCharge = 100;
+let batteryUiClock = 0;
+const FLASHLIGHT_DRAIN_PER_SECOND = 100 / 900; // približne 15 minút súvislého svietenia.
 
 const materials = {
   ground: new THREE.MeshStandardMaterial({ color: 0x182019, roughness: 1 }),
@@ -509,16 +515,66 @@ function updateMovement(delta) {
   if (!wasGrounded && isGrounded) audioEngine.playLanding();
 }
 
-function toggleFlashlight() {
-  flashlightOn = !flashlightOn;
+function setFlashlightEnabled(enabled) {
+  flashlightOn = Boolean(enabled) && flashlightCharge > 0;
   flashlight.visible = flashlightOn;
   flashlightFill.visible = flashlightOn;
   flashlightButton.classList.toggle("is-pressed", flashlightOn);
-  flashlightButton.textContent = flashlightOn ? "SVETLO" : "BATERKA";
+  flashlightButton.textContent = flashlightCharge <= 0 ? "VYBITÁ" : flashlightOn ? "SVETLO" : "BATERKA";
+  flashlightButton.disabled = flashlightCharge <= 0;
+  flashlightButton.setAttribute("aria-label", flashlightCharge <= 0
+    ? "Batéria baterky je vybitá"
+    : flashlightOn ? "Vypnúť baterku" : "Zapnúť baterku");
   flashlightButton.setAttribute("aria-pressed", String(flashlightOn));
 }
 
+function updateBatteryHud() {
+  const roundedCharge = Math.ceil(flashlightCharge);
+  batteryFill.style.width = `${flashlightCharge}%`;
+  batteryValue.textContent = `${roundedCharge}%`;
+  batteryHud.classList.toggle("is-low", flashlightCharge <= 20 && flashlightCharge > 5);
+  batteryHud.classList.toggle("is-critical", flashlightCharge <= 5);
+  batteryHud.setAttribute("aria-valuenow", String(roundedCharge));
+  batteryHud.setAttribute("aria-valuetext", `${roundedCharge} percent`);
+  setFlashlightEnabled(flashlightOn);
+}
+
+function addFlashlightCharge(amount = 35) {
+  const safeAmount = Number.isFinite(amount) ? Math.max(0, amount) : 0;
+  flashlightCharge = Math.min(100, flashlightCharge + safeAmount);
+  updateBatteryHud();
+  return flashlightCharge;
+}
+
+function updateFlashlightBattery(delta, elapsed) {
+  const gameIsActive = sceneStarted && (touchPlaying || controls.isLocked) && !document.hidden;
+  if (gameIsActive && flashlightOn) {
+    flashlightCharge = Math.max(0, flashlightCharge - FLASHLIGHT_DRAIN_PER_SECOND * delta);
+    if (flashlightCharge === 0) setFlashlightEnabled(false);
+  }
+
+  batteryUiClock += delta;
+  if (batteryUiClock >= 0.2 || flashlightCharge === 0) {
+    batteryUiClock = 0;
+    updateBatteryHud();
+  }
+
+  if (flashlightOn) {
+    const lowBattery = THREE.MathUtils.clamp((20 - flashlightCharge) / 20, 0, 1);
+    const normalFlicker = Math.sin(elapsed * 17.3) * 0.55 + Math.sin(elapsed * 6.1) * 0.3;
+    const weakFlicker = Math.sin(elapsed * 31) > 0.35 ? 0 : -48 * lowBattery;
+    flashlight.intensity = Math.max(8, 92 + normalFlicker + weakFlicker);
+    flashlightFill.intensity = Math.max(0.12, 1.35 - lowBattery * 0.85);
+  }
+}
+
+function toggleFlashlight() {
+  if (flashlightCharge <= 0) return;
+  setFlashlightEnabled(!flashlightOn);
+}
+
 flashlightButton.addEventListener("click", toggleFlashlight);
+updateBatteryHud();
 
 function onKeyDown(event) {
   if (event.code === "KeyF" && !event.repeat) {
@@ -756,15 +812,13 @@ renderer.setAnimationLoop(() => {
   const delta = Math.min(clock.getDelta(), 0.05);
   const elapsed = clock.elapsedTime;
   updateMovement(delta);
+  updateFlashlightBattery(delta, elapsed);
 
   // Subtle environmental motion makes the static first block feel alive.
   stars.rotation.y = Math.sin(elapsed * 0.025) * 0.012;
   cabinLight.intensity = 4.7 + Math.sin(elapsed * 1.7) * 0.25;
-  if (flashlightOn) {
-    flashlight.intensity = 92 + Math.sin(elapsed * 17.3) * 0.55 + Math.sin(elapsed * 6.1) * 0.3;
-  }
 
   renderer.render(scene, camera);
 });
 
-statusLabel.textContent = "BLOK 7 / BATERKA PRIPRAVENÁ";
+statusLabel.textContent = "BLOK 8 / BATÉRIA BATERKY";
