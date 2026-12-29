@@ -1,0 +1,63 @@
+// Obstacle-aware entity locomotion. Decision-making and world collision stay external.
+export function moveEntityTowardTarget({
+  x,
+  z,
+  targetX,
+  targetZ,
+  delta,
+  speed,
+  isBlocked,
+  moveSide = 1,
+  sideClock = 0,
+}) {
+  if (![x, z, targetX, targetZ, delta, speed, moveSide, sideClock].every(Number.isFinite)
+    || typeof isBlocked !== "function" || delta <= 0 || speed < 0) {
+    return { x, z, moveSide, sideClock, moved: false };
+  }
+
+  const dx = targetX - x;
+  const dz = targetZ - z;
+  const distance = Math.hypot(dx, dz);
+  if (distance <= 0.001 || speed === 0) return { x, z, moveSide, sideClock, moved: false };
+
+  const directionX = dx / distance;
+  const directionZ = dz / distance;
+  const step = Math.min(speed * delta, distance);
+  const directX = x + directionX * step;
+  const directZ = z + directionZ * step;
+
+  if (!isBlocked(directX, directZ)) {
+    return { x: directX, z: directZ, moveSide, sideClock, moved: true };
+  }
+
+  let nextSide = moveSide;
+  let nextSideClock = sideClock - delta;
+  if (nextSideClock <= 0) {
+    nextSide *= -1;
+    nextSideClock = 1.15;
+  }
+
+  const sideX = -directionZ * nextSide;
+  const sideZ = directionX * nextSide;
+  const options = [
+    { x: x + (directionX * 0.35 + sideX * 0.94) * step,
+      z: z + (directionZ * 0.35 + sideZ * 0.94) * step },
+    { x: x + (directionX * 0.35 - sideX * 0.94) * step,
+      z: z + (directionZ * 0.35 - sideZ * 0.94) * step },
+  ].filter((option) => !isBlocked(option.x, option.z));
+
+  if (!options.length) {
+    return { x, z, moveSide: nextSide, sideClock: nextSideClock, moved: false };
+  }
+
+  options.sort((left, right) =>
+    Math.hypot(left.x - targetX, left.z - targetZ)
+    - Math.hypot(right.x - targetX, right.z - targetZ));
+  return {
+    x: options[0].x,
+    z: options[0].z,
+    moveSide: nextSide,
+    sideClock: nextSideClock,
+    moved: true,
+  };
+}
