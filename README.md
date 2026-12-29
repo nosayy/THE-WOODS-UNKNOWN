@@ -53,6 +53,8 @@ Schválený plán ďalšej výstavby obsahuje bloky 21–60, vrátane online CO-
 - [x] Blok 43 — rozdielne reakcie entity na chôdzu, šprint, skok/dopad, zrak a svetlo baterky (implementované; automatické testy doplnené, runtime/Android test čaká)
 - [x] Doplnok AI — psychologické správanie entity: zastavenie pri dlhom pohľade a krátky presun po strate kontaktu (implementované; 5 modulových testov úspešne spustených lokálne, runtime/Android test čaká)
 
+- [x] Doplnok atmosféry — zriedkavé zvukové klamy lesa bez vplyvu na AI vnímanie (implementované; automatické testy čakajú na CI, audio/Android test čaká).
+
 ## Spustenie prototypu
 
 Projekt používa ES moduly a import mapu. Nespúšťaj `index.html`
