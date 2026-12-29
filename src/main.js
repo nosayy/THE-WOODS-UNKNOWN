@@ -914,14 +914,14 @@ const bunker = new THREE.Group();
 const bunkerConcrete = new THREE.MeshStandardMaterial({ color: 0x444944, roughness: 0.96, metalness: 0.08 });
 const bunkerFloorMaterial = new THREE.MeshStandardMaterial({ color: 0x303632, roughness: 0.92, metalness: 0.12 });
 const bunkerLabMaterial = new THREE.MeshStandardMaterial({ color: 0x3c4546, roughness: 0.86, metalness: 0.18 });
-const bunkerFloor = new THREE.Mesh(new THREE.BoxGeometry(33.6, 0.22, 8.7), bunkerFloorMaterial);
+const bunkerFloor = new THREE.Mesh(new THREE.BoxGeometry(34.0, 0.22, 8.7), bunkerFloorMaterial);
 bunkerFloor.position.set(-61.0, -0.11, -34.2);
 bunker.add(bunkerFloor);
-const bunkerRoof = new THREE.Mesh(new THREE.BoxGeometry(33.6, 0.46, 8.7), bunkerConcrete);
+const bunkerRoof = new THREE.Mesh(new THREE.BoxGeometry(34.0, 0.46, 8.7), bunkerConcrete);
 bunkerRoof.position.set(-61.0, 3.82, -34.2);
 bunker.add(bunkerRoof);
 for (const z of [-29.85, -38.55]) {
-  const wall = new THREE.Mesh(new THREE.BoxGeometry(33.6, 3.8, 0.58), bunkerConcrete);
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(34.0, 3.8, 0.58), bunkerConcrete);
   wall.position.set(-61.0, 1.9, z);
   bunker.add(wall);
 }
@@ -974,8 +974,11 @@ bunkerKeycardStripe.position.y = 0.022;
 bunkerKeycard.add(bunkerKeycardStripe);
 bunker.add(bunkerKeycard);
 
+const bunkerRecordCabinet = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.0, 0.72), bunkerCrateMaterial);
+bunkerRecordCabinet.position.set(-56.3, 0.5, -37.2);
+bunker.add(bunkerRecordCabinet);
 const bunkerRecord = new THREE.Group();
-bunkerRecord.position.set(-56.3, 1.08, -37.2);
+bunkerRecord.position.set(-56.3, 1.04, -37.2);
 const bunkerRecordPaper = new THREE.Mesh(
   new THREE.BoxGeometry(0.5, 0.025, 0.34),
   new THREE.MeshStandardMaterial({ color: 0xc0b89f, roughness: 1 }),
@@ -3419,10 +3422,12 @@ function applySharedWorldEvent(event) {
   if (event.kind === "door_state_changed" && event.targetId === "bunker-lab-door") {
     bunkerState.setLabDoorOpen(event.value);
     setBunkerLabDoorVisual(event.value);
+    if (event.actorSlot === localSlot) statusLabel.textContent = event.value ? "PRÍSTUP POVOLENÝ / LABORATÓRIUM" : "LABORATÓRIUM UZAMKNUTÉ";
   }
   if (event.kind === "door_state_changed" && event.targetId === "bunker-power") {
     bunkerState.setPowerRestored(event.value);
     setBunkerPowerVisual(event.value);
+    if (event.actorSlot === localSlot) statusLabel.textContent = "NÚDZOVÉ NAPÁJANIE OBNOVENÉ";
   }
   if (event.kind === "door_state_changed" && event.targetId === COOP_PUZZLE_CONFIG.puzzleId) {
     setCoopGateOpen(event.value);
