@@ -519,3 +519,6 @@ When the entity loses sight behind terrain, it can choose an occluded waypoint a
 
 
 The entity perception layer now exposes the loudness and type of the strongest sound it hears, allowing the existing response system to distinguish a quiet footstep from a sprint, landing, or impact.
+
+
+In co-op, the entity's target choice now weighs visibility, distance, and player activity (such as sprinting) with a hysteresis margin, reducing abrupt target swaps while still allowing a more conspicuous player to draw attention.
