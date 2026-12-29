@@ -143,3 +143,43 @@ test("host accepts the same admitted guest again after the original data channel
   assert.equal(impostor.closed, true);
   await controller.cancel();
 });
+
+test("guest retries with the same invitation after a data-channel drop", async () => {
+  FakePeer.instances = [];
+  const intervals = new Map();
+  let nextTimer = 1;
+  const hostInvite = createInvitation({ hostPeerId: "peer-host-123456" });
+  const events = [];
+  const controller = createCoopController({
+    Peer: FakePeer,
+    onStatus: (status) => events.push(status),
+    onError: (error) => events.push({ state: "error", ...error }),
+    setTimeoutFn: () => nextTimer++,
+    clearTimeoutFn: () => {},
+    setIntervalFn: (callback, delay) => {
+      const id = nextTimer++;
+      intervals.set(id, { callback, delay });
+      return id;
+    },
+    clearIntervalFn: (id) => intervals.delete(id),
+  });
+  const result = await controller.join({ code: hostInvite.code });
+  assert.equal(result.ok, true);
+  const peer = FakePeer.instances[0];
+  const first = peer.connections[0];
+  first.close();
+  assert.equal(controller.getSnapshot().session.state, "disconnected");
+  const retry = [...intervals.values()].find((timer) => timer.delay === 2000);
+  assert.ok(retry);
+  retry.callback();
+  assert.equal(peer.connections.length, 2);
+  const second = peer.connections[1];
+  assert.equal(second.peer, "peer-host-123456");
+  assert.equal(second.metadata.sessionId, hostInvite.sessionId);
+  assert.equal(second.metadata.token, hostInvite.token);
+  assert.equal(controller.getSnapshot().session.generation, 2);
+  second.close();
+  await controller.cancel();
+  assert.equal(peer.destroyed, true);
+  assert.equal(intervals.size, 0);
+});
