@@ -98,7 +98,7 @@ function validatePayload(type, payload) {
     case "revive_request":
       return hasOnlyKeys(payload, ["action", "targetSlot"])
         && ["begin", "cancel"].includes(payload.action)
-        && payload.targetSlot === "player-1";
+        && ["player-1", "player-2"].includes(payload.targetSlot);
     case "revive_state":
       return hasOnlyKeys(payload, ["players", "revive"])
         && Array.isArray(payload.players) && payload.players.length === 2
