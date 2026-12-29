@@ -45,7 +45,7 @@ Schválený plán ďalšej výstavby obsahuje bloky 21–60, vrátane online CO-
 - [x] Blok 34 — A* navigácia lesa, cache priechodnosti a obchádzanie prekážok (implementované; čaká na runtime test)
 - [x] Blok 35 — vnímanie entity: zrak, baterka, zvukové podnety a pamäť pozície (implementované; čaká na runtime test)
 - [x] Blok 36 — útoky entity: varovanie, únik, presný zásah a zotavenie (implementované; čaká na runtime test)
-- [x] Blok 37 — sieťový základ: protokol v4, handshake, heartbeat a PeerJS adaptér (automaticky otestované; fyzický test odložený do dokončenia hry)
+- [x] Blok 37 — sieťový základ: protokol v5, handshake, heartbeat a PeerJS adaptér (automaticky otestované; fyzický test odložený do dokončenia hry)
 - [x] Blok 38 — lokálne vytvárané pozvánky s náhodným 256-bitovým tokenom a expiráciou (serverless, automaticky otestované)
 - [x] Blok 39 — klientské lobby, priame PeerJS spojenie, overenie tokenu a pridelenie slotov 1/2 (automaticky otestované)
 - [x] Blok 40 — obnova spojenia po výpadku, 30-sekundové grace period a Android návrat aplikácie (automaticky otestované; fyzický test odložený do dokončenia hry)
@@ -479,7 +479,7 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 ## Blok 37 — sieťová vrstva
 
 - Výskum PeerJS/WebRTC: PeerJS rieši signalizáciu a identifikáciu transportného peeru; dátová komunikácia prebieha cez WebRTC DataChannel. Pri priamom spojení obmedzenom NAT alebo firewallom môže byť potrebný TURN relay.
-- src/network-protocol.js definuje protokol v2, povolené typy správ (hello, hello_ack, heartbeat, heartbeat_ack, leave), validáciu identifikátorov, sekvencií, časových značiek, payloadov a limit veľkosti správy.
+- src/network-protocol.js definuje protokol v5, validáciu identifikátorov, sekvencií, payloadov a limit veľkosti správ; spoľahlivý control kanál a samostatný realtime kanál prenášajú hráčske a entity snapshoty.
 - src/network-session.js implementuje host/guest handshake, životný cyklus spojenia, heartbeat každé 3 sekundy, timeout 10 sekúnd, handshake timeout 12 sekúnd, kontrolu poradia/duplicitných správ a ochranu pred preplnením odosielacej fronty.
 - src/network-peerjs.js izoluje PeerJS API. Riadiaci kanál používa JSON a spoľahlivý prenos; konštruktor PeerJS a ICE/STUN/TURN konfigurácia sa dodávajú zvonka, aby sieťová vrstva nebola previazaná s herným UI.
 - PeerJS ID slúži iba na smerovanie spojenia; samo osebe nepreukazuje identitu hráča. DTLS chráni WebRTC dátový kanál pri prenose, ale nenahrádza autentifikáciu, autoritu relácie ani serverové overovanie herných akcií.

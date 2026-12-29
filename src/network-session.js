@@ -214,7 +214,7 @@ export function createNetworkSession({
     getSnapshot: () => Object.freeze({
       state, sessionId, localPeerId, remotePeerId, role, lastReceivedAt, closeReason,
       remotePlayerSlot, localPlayerSlot: role === "host" ? "player-1" : "player-2",
-      protocolVersion: 4, generation,
+      protocolVersion: 5, generation,
     }),
   });
   return api;

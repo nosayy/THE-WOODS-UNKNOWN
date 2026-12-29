@@ -161,13 +161,13 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 
 ### Blok 37 — sieťová vrstva
 - [x] Technické vyhodnotenie PeerJS/WebRTC: PeerJS zabezpečuje signalizáciu, samotné dáta tečú cez WebRTC P2P; pri obmedzujúcom NAT/firewalle môže byť potrebný TURN relay.
-- [x] Pridaný src/network-protocol.js: protokol v4, povolené typy správ, kontrola session/peer ID, sekvencie, časovej značky, payload polí a limit 4 096 znakov.
+- [x] Pridaný src/network-protocol.js: protokol v5, povolené typy správ, kontrola session/peer ID, sekvencie, časovej značky, payload polí a limit 4 096 znakov.
 - [x] Pridaný src/network-session.js: handshake host/guest, stavy idle/connecting/connected/degraded/closed, heartbeat každé 3 s, timeout 10 s, handshake timeout 12 s, ochrana pred opakovanými/starými správami a limit odosielacej fronty.
 - [x] Pridaný src/network-peerjs.js: oddelený PeerJS adaptér s JSON a spoľahlivým riadiacim kanálom; PeerJS konštruktor a ICE/STUN/TURN konfigurácia sa dodávajú zvonka.
 - [x] Sieťové moduly nie sú previazané s DOM, Three.js ani lokálnymi hernými systémami. PeerJS peer ID je iba transportný identifikátor, nie overená identita hráča.
 - [ ] Reálne spojenie dvoch zariadení, NAT typy, Wi-Fi ↔ mobilné dáta, TURN relay a výpadky sa otestujú až po dokončení hry.
 - [ ] P2P hostiteľ je iba dočasná autorita pre ďalšie herné udalosti; anti-cheat a bezpečnostné hranice musia byť vyhodnotené pred vydaním.
-- Stav: protokol v4, transport, lobby, pozvánky, obnova spojenia, hráčske snapshoty a základná synchronizácia pickupov/úloh implementované; fyzické Android testy odložené až po dokončení hry.
+- Stav: protokol v5, transport, lobby, pozvánky, obnova spojenia, hráčske/entity snapshoty a základná synchronizácia pickupov/úloh implementované; fyzické Android testy odložené až po dokončení hry.
 
 ### Blok 38 — serverless pozývací kód
 - [x] Hostiteľ vytvára pozvánku lokálne; obsahuje PeerJS ID hostiteľa, ID relácie, náhodný 256-bitový bearer token a expiráciu.
