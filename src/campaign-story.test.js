@@ -23,3 +23,13 @@ test("out-of-order evidence does not skip the next chapter objective", () => {
   const unlocked = ["story-last-transmission", "story-lab-report", "story-cabin-record"];
   assert.equal(getCampaignObjective(unlocked), CAMPAIGN_MILESTONES[1].objective);
 });
+
+test("final transmission unlocks a return visit to the signal mast as the next campaign step", () => {
+  const ids = CAMPAIGN_MILESTONES.map((entry) => entry.id);
+  const completedTransmission = ids.slice(0, -1);
+  assert.equal(completedTransmission.includes("story-last-transmission"), true);
+  assert.equal(getCampaignObjective(completedTransmission), CAMPAIGN_MILESTONES.at(-1).objective);
+  assert.equal(hasCampaignMilestone(completedTransmission, "story-mast-return"), false);
+  assert.equal(getCampaignObjective(ids), "SIGNÁL SA ODMLČAL. JEHO ZDROJ VŠAK STÁLE LEŽÍ V HLBOKOM LESE.");
+  assert.equal(hasCampaignMilestone(ids, "story-mast-return"), true);
+});
