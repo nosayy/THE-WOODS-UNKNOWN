@@ -37,6 +37,7 @@ Schválený plán ďalšej výstavby obsahuje 40 blokov (21–60), vrátane onli
 - [x] Blok 25 — dátovo riadené hlavné a vedľajšie úlohy, stavové prechody a počítanie predmetov (implementované; čaká na runtime test)
 - [x] Blok 26 — jednotný kontextový systém interakcií a jedno zdieľané mobilné tlačidlo (implementované; čaká na runtime test)
 - [x] Blok 27 — osobný inventár s kapacitou, slotmi, stohovaním, použitím a odhodením batérií (implementované; čaká na runtime test)
+- [x] Blok 28 — lokálne checkpointy, oddelený stav sveta a hráča, IndexedDB, verzovanie a obnova zálohy (implementované; čaká na runtime test)
 
 ## Spustenie prototypu
 
@@ -351,3 +352,16 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - Hra je pri správe inventára pozastavená a pohybové vstupy sú blokované.
 - Ukladanie inventára zatiaľ nie je implementované; patrí do bloku 28.
 - Runtime test v prehliadači a na Androide zatiaľ nebol vykonaný.
+
+
+## Blok 28 — checkpointy a ukladanie
+
+- `src/save-system.js` ukladá údaje asynchrónne do IndexedDB; svetový a hráčsky záznam sa zapisujú v jednej transakcii.
+- Každý záznam obsahuje verziu schémy, identifikátor generácie, čas a kontrolný súčet. Predchádzajúci platný pár sa uchováva ako záloha.
+- Načítanie overuje integritu a konzistenciu dvojice svet/hráč; pri poškodení aktuálneho páru skúsi záložnú dvojicu.
+- Svetový save obsahuje postup úloh, príbehové príznaky entity a zápisníka a stav batérií v lese.
+- Hráčsky save obsahuje pozíciu a orientáciu kamery, stav baterky a osobný inventár.
+- Checkpoint sa ukladá ručne z pauzy; počas aktívneho prenasledovania entity je uloženie zablokované.
+- Úvodná obrazovka zobrazí možnosť pokračovať, ak je dostupný platný checkpoint.
+- Ide zatiaľ o lokálne uloženie jedného hráča. Serverová synchronizácia a skutočné CO-OP save konflikty nie sú implementované.
+- Prehliadač môže lokálne dáta odstrániť pri vymazaní dát webu alebo v súkromnom režime; runtime test a test obnovy po reštarte zatiaľ čakajú.
