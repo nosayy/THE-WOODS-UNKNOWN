@@ -85,3 +85,29 @@ test("revive update completes after five seconds while players remain still and 
   assert.equal(result.players[0].status, "active");
   assert.equal(result.players[0].health, 35);
 });
+
+
+test("authoritative revive request rejects moving or distant revivers", () => {
+  const system = createCoopReviveSystem({ now: () => 0 });
+  system.damage("player-1", 100, 1000);
+  assert.equal(system.requestRevive({
+    requesterSlot: "player-2", targetSlot: "player-1", distance: 3,
+  }, 2000).reason, "out_of_range");
+  assert.equal(system.requestRevive({
+    requesterSlot: "player-2", targetSlot: "player-1", distance: 1, requesterMoving: true,
+  }, 2000).reason, "reviver_moving");
+  assert.equal(system.requestRevive({
+    requesterSlot: "player-2", targetSlot: "player-1", distance: 1,
+  }, 2000).ok, true);
+});
+
+test("authoritative revive request cannot revive an active or dead target", () => {
+  const system = createCoopReviveSystem({ now: () => 0, bleedoutMs: 1000 });
+  assert.equal(system.requestRevive({
+    requesterSlot: "player-2", targetSlot: "player-1", distance: 1,
+  }, 100).reason, "target_not_downed");
+  system.damage("player-1", 100, 200);
+  assert.equal(system.requestRevive({
+    requesterSlot: "player-2", targetSlot: "player-1", distance: 1,
+  }, 1201).reason, "target_not_downed");
+});
