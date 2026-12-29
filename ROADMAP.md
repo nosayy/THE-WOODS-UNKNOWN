@@ -216,13 +216,16 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - [x] Hostiteľ aplikuje poškodenie vzdialenému hráčovi a odosiela validovanú, deduplikovanú `player_damage` udalosť cez spoľahlivý kanál; hosť aktualizuje vlastný health systém iba z hostiteľskej udalosti.
 - [x] Zmeny AI stavov sa zapisujú do spoločnej revízie sveta a posielajú ako potvrdené udalosti.
 - [ ] Doplniť synchronizáciu dverí a ďalších príbehových udalostí; rozšíriť zdravotný stav o bezpečnú obnovu pri reconnecte a nadväzujúce oživovanie v bloku 43.
-- [ ] Doplniť testy celej cesty od hernej interakcie cez hostiteľa až po aktualizáciu oboch scén a health resync po reconnecte; fyzické Android testy až po dokončení hry.
-- Stav: základný event/revision systém, pickupy/úlohy a hostiteľská synchronizácia entity implementované; 37 automatických testov prešlo; reálny Android test zostáva odložený až po dokončení hry. P2P hostiteľ je dôveryhodný klient, nie bezpečný server; proti podvádzaniu neposkytuje serverovú ochranu.
+- [ ] Doplniť synchronizáciu dverí a ďalších príbehových udalostí; rozšíriť zdravotný stav o bezpečnú obnovu pri reconnecte a nadväzujúce oživovanie v bloku 43.
+- [x] Integračné testy sieťovej cesty pre poškodenie oboch hráčov, vyradenie, požiadavku na oživenie, úspešné obnovenie a zrušenie oživovania; CI prechádza. Fyzické Android testy až po dokončení hry.
+- Stav: základný event/revision systém, pickupy/úlohy a hostiteľská synchronizácia entity implementované; automatické testy vrátane co-op revive flow prechádzajú. Reálny Android test zostáva odložený až po dokončení hry. P2P hostiteľ je dôveryhodný klient, nie bezpečný server; proti podvádzaniu neposkytuje serverovú ochranu.
 
 ### Blok 43 — pomoc a oživovanie
 - [x] Základný doménový model: stav downed/dead, čas na záchranu, časované oživenie, zrušenie a validované obnovenie stavu.
 - [x] Napojenie na autoritatívne poškodenie hostiteľa, validované sieťové správy, mobilnú interakciu a kontextové UI; pohyb a vzdialenosť prerušujú oživovanie.
-- [ ] Doplniť bezpečnú obnovu stavu pri reconnecte a otestovať celý tok na dvoch zariadeniach; fyzické Android testy zostávajú odložené až po dokončení hry.
+- [x] Bezpečná obnova autoritatívneho revive snapshotu pri reconnecte a zachovanie platného prebiehajúceho oživovania pri obnove stavu.
+- [x] Automatické integračné testy pre poškodenie, downed/dead, začatie, prerušenie a dokončenie oživovania; CI úspešné.
+- [ ] Otestovať celý tok na dvoch zariadeniach; fyzické Android testy zostávajú odložené až po dokončení hry.
 - [x] Automaticky spracovať súčasné vyradenie oboch hráčov a prechod do stavu dead po vypršaní času na záchranu.
 - Individuálny stav postáv pri zachovaní spoločného postupu sveta.
 
