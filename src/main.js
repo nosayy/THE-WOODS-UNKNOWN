@@ -13,7 +13,7 @@ import { createBunkerState } from "./bunker-state.js";
 import { createEvidenceArchive } from "./evidence-system.js";
 import { getCampaignChapter, getCampaignObjective, hasCampaignMilestone } from "./campaign-story.js";
 import {
-  canSubmitRadioChoice, getRadioChoiceOutcome, getRadioChoiceOutcomeId,
+  canAcceptRadioChoiceVote, canSubmitRadioChoice, getRadioChoiceOutcome, getRadioChoiceOutcomeId,
   getRadioChoiceVoteId, isRadioChoiceVoteId,
 } from "./campaign-decisions.js";
 import { createHealthSystem } from "./health-system.js";
@@ -4144,12 +4144,8 @@ function commitHostWorldCommand(command, actorSlot) {
   if (command?.kind === "area_unlocked" && command.targetId === "story-cabin-response"
     && !coopWorldState?.getSnapshot().unlockedAreas.includes("story-mast-return")) return false;
   const currentAreas = coopWorldState?.getSnapshot().unlockedAreas ?? [];
-  if (command?.kind === "area_unlocked" && isRadioChoiceVoteId(command.targetId)) {
-    const expectedSlot = command.targetId.includes("-player-1-") ? "player-1" : "player-2";
-    const choice = command.targetId.endsWith("-answer") ? "answer" : "silence";
-    if (actorSlot !== expectedSlot || !canSubmitRadioChoice(currentAreas, expectedSlot)
-      || command.targetId !== getRadioChoiceVoteId(expectedSlot, choice)) return false;
-  }
+  if (command?.kind === "area_unlocked" && isRadioChoiceVoteId(command.targetId)
+    && !canAcceptRadioChoiceVote(currentAreas, actorSlot, command.targetId)) return false;
   if (command?.kind === "area_unlocked" && command.targetId.startsWith("story-radio-outcome-")
     && command.targetId !== getRadioChoiceOutcomeId(getRadioChoiceOutcome(currentAreas))) return false;
   if (command?.kind === "area_unlocked" && command.targetId === "story-radio-decision"
