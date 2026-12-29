@@ -10,6 +10,7 @@ export class ForestAudio {
     this.branchTimer = null;
     this.windSource = null;
     this.windFilter = null;
+    this.footstepClock = 0;
   }
 
   async start() {
@@ -105,6 +106,89 @@ export class ForestAudio {
     envelope.connect(this.master);
     source.start(now, Math.random() * 1.8, 0.24);
     source.stop(now + 0.25);
+  }
+
+
+  updateFootsteps(moving, sprinting, grounded, delta, surface) {
+    if (!this.active || this.muted || !this.context || this.context.state !== "running" || !moving || !grounded) {
+      this.footstepClock = 0;
+      return;
+    }
+    this.footstepClock += delta;
+    const interval = sprinting ? 0.34 : 0.52;
+    if (this.footstepClock >= interval) {
+      this.footstepClock %= interval;
+      this.playFootstep(surface, sprinting);
+    }
+  }
+
+  playFootstep(surface = "forest", sprinting = false) {
+    if (!this.context || this.context.state !== "running" || this.muted) return;
+    const now = this.context.currentTime;
+    const source = this.context.createBufferSource();
+    const filter = this.context.createBiquadFilter();
+    const envelope = this.context.createGain();
+    const onTrail = surface === "trail";
+    source.buffer = this.noiseBuffer;
+    source.playbackRate.value = (sprinting ? 1.65 : 1.25) + Math.random() * 0.22;
+    filter.type = "bandpass";
+    filter.frequency.value = onTrail ? 190 + Math.random() * 90 : 420 + Math.random() * 240;
+    filter.Q.value = onTrail ? 0.7 : 0.48;
+    envelope.gain.setValueAtTime(0.0001, now);
+    envelope.gain.exponentialRampToValueAtTime(sprinting ? 0.105 : 0.072, now + 0.012);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+    source.connect(filter);
+    filter.connect(envelope);
+    envelope.connect(this.master);
+    source.start(now, Math.random() * 2.5, 0.18);
+    source.stop(now + 0.19);
+
+    if (!onTrail && Math.random() < 0.72) this.playFoliageRustle();
+  }
+
+  playFoliageRustle() {
+    if (!this.context || this.context.state !== "running" || this.muted) return;
+    const now = this.context.currentTime;
+    const source = this.context.createBufferSource();
+    const filter = this.context.createBiquadFilter();
+    const envelope = this.context.createGain();
+    source.buffer = this.noiseBuffer;
+    source.playbackRate.value = 0.72 + Math.random() * 0.38;
+    filter.type = "lowpass";
+    filter.frequency.value = 1250 + Math.random() * 650;
+    envelope.gain.setValueAtTime(0.0001, now);
+    envelope.gain.exponentialRampToValueAtTime(0.025, now + 0.045);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+    source.connect(filter);
+    filter.connect(envelope);
+    envelope.connect(this.master);
+    source.start(now, Math.random() * 2.4, 0.36);
+    source.stop(now + 0.37);
+  }
+
+  playBodyMotion(landing = false) {
+    if (!this.context || this.context.state !== "running" || this.muted) return;
+    const now = this.context.currentTime;
+    const oscillator = this.context.createOscillator();
+    const envelope = this.context.createGain();
+    oscillator.type = "sine";
+    oscillator.frequency.setValueAtTime(landing ? 92 : 145, now);
+    oscillator.frequency.exponentialRampToValueAtTime(landing ? 48 : 82, now + (landing ? 0.16 : 0.11));
+    envelope.gain.setValueAtTime(0.0001, now);
+    envelope.gain.exponentialRampToValueAtTime(landing ? 0.075 : 0.035, now + 0.012);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, now + (landing ? 0.18 : 0.13));
+    oscillator.connect(envelope);
+    envelope.connect(this.master);
+    oscillator.start(now);
+    oscillator.stop(now + (landing ? 0.19 : 0.14));
+  }
+
+  playJump() {
+    this.playBodyMotion(false);
+  }
+
+  playLanding() {
+    this.playBodyMotion(true);
   }
 
   setMuted(muted) {
