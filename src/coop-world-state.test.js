@@ -96,3 +96,32 @@ test("area unlock is authoritative, idempotent and survives guest snapshot recov
   assert.equal(reconnectingGuest.restoreSnapshot(unlocked.snapshot), true);
   assert.deepEqual(reconnectingGuest.getSnapshot().unlockedAreas, ["deep-woods"]);
 });
+
+test("radio choice votes, outcome and campaign milestone survive shared snapshot recovery", () => {
+  const authority = host();
+  const client = guest();
+  const ready = authority.createCommand("area_unlocked", "story-cabin-response");
+  const readyResult = authority.commit(ready);
+  assert.equal(readyResult.ok, true);
+  assert.equal(client.applyEvent(readyResult.event).ok, true);
+
+  const firstVote = authority.commit(authority.createCommand("area_unlocked", "story-radio-vote-player-1-answer"));
+  assert.equal(firstVote.ok, true);
+  assert.equal(client.applyEvent(firstVote.event).ok, true);
+  assert.equal(firstVote.snapshot.unlockedAreas.includes("story-radio-decision"), false);
+
+  const secondVote = authority.commit(authority.createCommand("area_unlocked", "story-radio-vote-player-2-answer"));
+  assert.equal(secondVote.ok, true);
+  assert.equal(client.applyEvent(secondVote.event).ok, true);
+  const outcome = authority.commit(authority.createCommand("area_unlocked", "story-radio-outcome-answer"));
+  assert.equal(outcome.ok, true);
+  assert.equal(client.applyEvent(outcome.event).ok, true);
+  const resolved = authority.commit(authority.createCommand("area_unlocked", "story-radio-decision"));
+  assert.equal(resolved.ok, true);
+  assert.equal(client.applyEvent(resolved.event).ok, true);
+
+  const reconnectingGuest = guest();
+  assert.equal(reconnectingGuest.restoreSnapshot(resolved.snapshot), true);
+  assert.deepEqual(reconnectingGuest.getSnapshot().unlockedAreas, resolved.snapshot.unlockedAreas);
+  assert.equal(reconnectingGuest.getSnapshot().unlockedAreas.includes("story-radio-outcome-answer"), true);
+});
