@@ -40,6 +40,7 @@ Schválený plán ďalšej výstavby obsahuje 40 blokov (21–60), vrátane onli
 - [x] Blok 28 — lokálne checkpointy, oddelený stav sveta a hráča, IndexedDB, verzovanie a obnova zálohy (implementované; čaká na runtime test)
 - [x] Blok 29 — modulárne zdravie, typované poškodenie, zranený/kritický/neschopný stav a zdravotný HUD (implementované; čaká na runtime test)
 - [x] Blok 30 — lekárničky, časované ošetrovanie, prerušenie pri pohybe/zásahu/pauze a obnova zdravia (implementované; čaká na runtime test)
+- [x] Blok 31 — výdrž pri šprinte, oneskorená regenerácia, vyčerpanie a kompaktný kontextový HUD (implementované; čaká na runtime test)
 
 ## Spustenie prototypu
 
@@ -391,3 +392,14 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - Stav zozbieraných lekárničiek sa ukladá do checkpointu sveta; počet lekárničiek v inventári je súčasťou osobného uloženia hráča.
 - Liečenie nemôže oživiť hráča s nulovým zdravím. Zdieľanie predmetov medzi hráčmi čaká na implementáciu CO-OP.
 - Runtime test dokončenia a prerušenia ošetrovania na Androide čaká.
+
+
+## Blok 31 — výdrž a únava
+
+- Výdrž má rozsah 0–100 a čerpá sa iba počas skutočného pohybu v šprinte.
+- Šprint spotrebúva 24 bodov za sekundu; pri vyčerpaní sa postava automaticky vráti k bežnej rýchlosti chôdze.
+- Po uvoľnení šprintu sa po 1 sekunde začne regenerácia rýchlosťou 18 bodov za sekundu. Držanie šprintu na mieste regeneráciu nespustí.
+- HUD výdrže sa zobrazí iba počas šprintu alebo kým výdrž nie je plná; po doplnení sa skryje. Nepribudlo žiadne nové mobilné tlačidlo.
+- Výdrž je súčasťou osobného checkpointu hráča. Staršie checkpointy bez poľa výdrže sa obnovia so 100 bodmi.
+- Blok zatiaľ nepridáva cenu za skok ani iné činnosti; tie sa budú vyvažovať až podľa ďalších mechaník.
+- Runtime a fyzický Android test čakajú.
