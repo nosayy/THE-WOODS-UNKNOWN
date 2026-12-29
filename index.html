@@ -73,7 +73,15 @@
           <p>Dnes som našiel stopy v blate. Viedli až k okraju stromov… a potom sa náhle skončili. Žiadne stopy späť.</p>
           <p>Ak toto niekto nájde: <strong>nechoď za hlasom, ktorý ťa volá z lesa.</strong> Nie vždy patrí človeku.</p>
           <div class="journal-page__signature">— M. / posledný záznam</div>
-          <button id="journal-close-button" class="enter-button" type="button">ZAVRIEŤ ZÁPISNÍK</button>
+          <div id="radio-choice-actions" class="radio-choice-actions" hidden>
+            <p class="radio-choice-hint">KAŽDÝ HRÁČ ROZHODUJE SAMOSTATNE. SPOLOČNÝ VÝSLEDOK SA UKÁŽE AŽ PO OBOCH VOĽBÁCH.</p>
+            <div class="radio-choice-buttons">
+              <button id="radio-choice-answer" class="enter-button" type="button">ODPOVEDAŤ</button>
+              <button id="radio-choice-silence" class="settings-button" type="button">ZOSTAŤ TICHO</button>
+            </div>
+            <p id="radio-choice-feedback" class="radio-choice-feedback" aria-live="polite"></p>
+          </div>
+          <button id="journal-close-button" class="enter-button" type="button">ZAVRIEŤ</button>
         </article>
       </section>
       <section id="inventory-overlay" class="inventory-overlay" role="dialog" aria-modal="true" aria-labelledby="inventory-title" hidden>
