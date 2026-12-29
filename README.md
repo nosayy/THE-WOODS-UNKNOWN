@@ -14,7 +14,8 @@ bude doplnené cez PeerJS v ďalšej etape.
 - [x] Blok 6 — kroky, šprint, skok, dopad a šuchot porastu (implementované, čaká na runtime test)
 - [x] Blok 7 — baterka s kužeľom svetla, dosvitom a dotykovým prepínačom (implementované, čaká na runtime test)
 - [x] Blok 8 — spotreba batérie, HUD, slabnutie a automatické vypnutie (implementované, čaká na runtime test)
-- [ ] Bloky 9–20 — podľa vývojového plánu
+- [x] Blok 9 — náhradné batérie v lese a zbieranie na blízko (implementované, čaká na runtime test)
+- [ ] Bloky 10–20 — podľa vývojového plánu
 
 ## Spustenie prototypu
 
@@ -139,3 +140,13 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - Funkcia `addFlashlightCharge(amount)` je pripravená pre budúce predmety na doplnenie energie.
 - Pauza a skrytá karta energiu nespotrebúvajú.
 - Vyváženie výdrže a blikania treba ešte otestovať priamo v Android prehliadači.
+
+
+## Blok 9 — náhradné batérie
+
+- V lese sú tri viditeľné náhradné batérie s jemným zelenkastým svetlom a pomalým vznášaním.
+- Keď sa hráč priblíži, zobrazí sa výzva **ZOBRAŤ BATÉRIU**; na mobile stačí ťuknúť, pri desktopovom testovaní možno použiť kláves E.
+- Každá náhradná batéria doplní 35 % energie, najviac do 100 %.
+- Predmet sa odstráni po zobratí; pri plnej batérii sa nedá vyzdvihnúť.
+- Pozície predmetov sú zatiaľ pevne určené pre prvú lesnú mapu.
+- Rozmiestnenie a čitateľnosť predmetov treba ešte otestovať v 3D scéne na Androide.
