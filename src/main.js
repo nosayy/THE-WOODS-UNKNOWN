@@ -135,7 +135,6 @@ let sceneStarted = false;
 let flashlightOn = true;
 let flashlightCharge = 100;
 let batteryUiClock = 0;
-const FLASHLIGHT_DRAIN_PER_SECOND = 100 / 900; // približne 15 minút súvislého svietenia.
 
 const materials = {
   ground: new THREE.MeshStandardMaterial({ color: 0x182019, roughness: 1 }),
