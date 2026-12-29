@@ -39,6 +39,7 @@ class FakePeer {
   emit(event, value) { for (const handler of this.handlers.get(event) ?? []) handler(value); }
   connect(remotePeerId, options) {
     const connection = new FakeConnection(remotePeerId, options.label, options.metadata);
+    connection.options = options;
     this.connections.push(connection);
     return connection;
   }
@@ -240,4 +241,33 @@ test("host authenticates the realtime channel and rejects another peer", async (
   assert.ok(events.some((event) => event.state === "realtime-message" && event.message.type === "entity_snapshot"));
   await controller.cancel();
   assert.equal(realtime.closed, true);
+});
+
+test("guest opens an unordered realtime channel after the reliable control handshake", async () => {
+  FakePeer.instances = [];
+  const hostInvite = createInvitation({ hostPeerId: "peer-host-123456" });
+  const { controller } = createHarness();
+  const result = await controller.join({ code: hostInvite.code });
+  assert.equal(result.ok, true);
+  const peer = FakePeer.instances[0];
+  const control = peer.connections[0];
+  control.openNow();
+  control.emit("data", createNetworkMessage({
+    type: "hello", sessionId: hostInvite.sessionId, senderId: "peer-host-123456", sequence: 0,
+    payload: { role: "host", playerSlot: "player-1", displayName: "Hostiteľ" },
+  }));
+  control.emit("data", createNetworkMessage({
+    type: "hello_ack", sessionId: hostInvite.sessionId, senderId: "peer-host-123456", sequence: 1,
+    payload: { accepted: true },
+  }));
+  const realtime = peer.connections.find((connection) => connection.label === NETWORK_REALTIME_CHANNEL);
+  assert.ok(realtime);
+  assert.equal(realtime.options.reliable, false);
+  realtime.openNow();
+  assert.equal(controller.sendRealtime("player_snapshot", {
+    tick: 1, position: [1, 1.68, 2], rotation: [0, 0], velocity: [0, 0, 0],
+    grounded: true, moving: false, sprinting: false,
+  }), true);
+  assert.equal(realtime.sent[0].type, "player_snapshot");
+  await controller.cancel();
 });

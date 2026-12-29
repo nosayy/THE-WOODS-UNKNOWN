@@ -173,9 +173,11 @@ export function createCoopController({
     }
   }
   function startRealtimeRetry() {
-    if (activeRole !== "guest" || realtimeRetryTimer !== null) return;
+    if (activeRole !== "guest") return;
+    if (realtimeRetryTimer === null) {
+      realtimeRetryTimer = setIntervalFn(attemptRealtimeConnection, RECONNECT_INTERVAL_MS);
+    }
     attemptRealtimeConnection();
-    realtimeRetryTimer = setIntervalFn(attemptRealtimeConnection, RECONNECT_INTERVAL_MS);
   }
   function attachConnection(connection, { role, sessionId, remotePeerId }) {
     if (!connection || connection.peer !== remotePeerId || connection.label !== NETWORK_CONTROL_CHANNEL) {
