@@ -84,5 +84,11 @@ export function createCoopPuzzleSystem({ role = "host", now = () => Date.now(), 
     onChange(snapshot());
     return true;
   }
-  return Object.freeze({ snapshot, activate, deactivate, update, disconnect, restore });
+  function applySnapshot(value) {
+    if (role !== "guest" || !validSnapshot(value) || value.revision < state.revision) return false;
+    state = { ...value, activeSlots: [...value.activeSlots] };
+    onChange(snapshot());
+    return true;
+  }
+  return Object.freeze({ snapshot, activate, deactivate, update, disconnect, restore, applySnapshot });
 }
