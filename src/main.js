@@ -27,7 +27,10 @@ const pickupButton = document.querySelector("#pickup-button");
 const interactionPrompt = document.querySelector("#interaction-prompt");
 const interactionButton = document.querySelector("#interaction-button");
 const objectiveText = document.querySelector("#objective-text");
+const journalOverlay = document.querySelector("#journal-overlay");
+const journalCloseButton = document.querySelector("#journal-close-button");
 const audioEngine = new ForestAudio();
+let journalOpen = false;
 let audioMuted = false;
 const isTouchDevice = window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
 let touchPlaying = false;
@@ -454,7 +457,7 @@ function isBlocked(x, z) {
 }
 
 function updateMovement(delta) {
-  if (!controls.isLocked && !touchPlaying) return;
+  if (journalOpen || (!controls.isLocked && !touchPlaying)) return;
   const startX = camera.position.x;
   const startZ = camera.position.z;
   const wasGrounded = isGrounded;
@@ -597,18 +600,31 @@ function updateNearbyInteraction(elapsed) {
 }
 
 function interactWithNearbyObject() {
-  if (!nearbyInteraction || notebookCollected) return;
+  if (!nearbyInteraction || notebookCollected || journalOpen) return;
   if (nearbyInteraction === "notebook") {
-    notebookCollected = true;
-    scene.remove(notebook);
-    nearbyInteraction = null;
+    journalOpen = true;
     interactionPrompt.hidden = true;
-    objectiveText.textContent = "ÚLOHA SPLNENÁ — ZÁPISNÍK NÁJDENÝ";
-    statusLabel.textContent = "ZÁPISNÍK / ZÁZNAM O CHATE";
+    releaseAllTouchInputs();
+    pressedKeys.clear();
+    journalOverlay.hidden = false;
+    journalCloseButton.focus();
+    statusLabel.textContent = "ČÍTANIE ZÁPISNÍKA / ZÁZNAM 04";
   }
 }
 
+function closeJournal() {
+  if (!journalOpen) return;
+  journalOpen = false;
+  notebookCollected = true;
+  scene.remove(notebook);
+  nearbyInteraction = null;
+  journalOverlay.hidden = true;
+  objectiveText.textContent = "PREVER OKOLIE OPUSTENEJ CHATY";
+  statusLabel.textContent = "NOVÁ STOPA / OKOLIE CHATY";
+}
+
 interactionButton.addEventListener("click", interactWithNearbyObject);
+journalCloseButton.addEventListener("click", closeJournal);
 
 const batteryPickups = [];
 
@@ -719,6 +735,13 @@ flashlightButton.addEventListener("click", toggleFlashlight);
 updateBatteryHud();
 
 function onKeyDown(event) {
+  if (journalOpen) {
+    if (event.code === "Enter" || event.code === "Space") {
+      event.preventDefault();
+      closeJournal();
+    }
+    return;
+  }
   if (event.code === "KeyF" && !event.repeat) {
     toggleFlashlight();
   }
@@ -817,6 +840,7 @@ function releaseAllTouchInputs() {
 
 function pauseGame() {
   if (!sceneStarted) return;
+  if (journalOpen) closeJournal();
   if (isTouchDevice) {
     audioEngine.setPaused(true);
     touchPlaying = false;
