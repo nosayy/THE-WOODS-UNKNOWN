@@ -220,7 +220,6 @@ export function createCoopController({
 
   async function join({ code } = {}) {
     await cancel();
-    disposed = false;
     activeRole = "guest";
     report("starting");
     try {
