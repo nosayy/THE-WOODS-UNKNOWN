@@ -5,6 +5,7 @@ import { createControlSettings } from "./control-settings.js";
 import { GAME_CONFIG } from "./game-config.js";
 import { createQuestManager, QUEST_DEFINITIONS } from "./quest-system.js";
 import { createInteractionSystem } from "./interaction-system.js";
+import { createInventory, ITEM_DEFINITIONS } from "./inventory-system.js";
 
 const gameRoot = document.querySelector("#game");
 const statusLabel = document.querySelector("#scene-status");
@@ -36,6 +37,15 @@ const objectiveText = document.querySelector("#objective-text");
 const sideObjectiveText = document.querySelector("#side-objective-text");
 const journalOverlay = document.querySelector("#journal-overlay");
 const journalCloseButton = document.querySelector("#journal-close-button");
+const inventoryOverlay = document.querySelector("#inventory-overlay");
+const inventoryButton = document.querySelector("#inventory-button");
+const inventoryCloseButton = document.querySelector("#inventory-close-button");
+const inventorySlotsElement = document.querySelector("#inventory-slots");
+const inventoryCapacityLabel = document.querySelector("#inventory-capacity");
+const inventorySelectedDescription = document.querySelector("#inventory-selected-description");
+const inventoryUseButton = document.querySelector("#inventory-use-button");
+const inventoryDropButton = document.querySelector("#inventory-drop-button");
+const inventoryFeedback = document.querySelector("#inventory-feedback");
 const audioEngine = new ForestAudio();
 const questManager = createQuestManager({
   definitions: QUEST_DEFINITIONS,
@@ -56,6 +66,16 @@ const interactionSystem = createInteractionSystem({
   },
 });
 let journalOpen = false;
+let inventoryUiReady = false;
+let selectedInventorySlot = 0;
+let inventoryOpen = false;
+const inventory = createInventory({
+  definitions: ITEM_DEFINITIONS,
+  capacity: 8,
+  onChange: () => {
+    if (inventoryUiReady) renderInventory();
+  },
+});
 let audioMuted = false;
 const isTouchDevice = window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
 let touchPlaying = false;
@@ -66,7 +86,7 @@ let lookLastY = 0;
 let joystickX = 0;
 let joystickY = 0;
 
-if (!gameRoot || !statusLabel || !intro || !enterButton || !pauseMenu || !resumeButton || !deathOverlay || !restartButton || !objectiveText || !sideObjectiveText) {
+if (!gameRoot || !statusLabel || !intro || !enterButton || !pauseMenu || !resumeButton || !deathOverlay || !restartButton || !objectiveText || !sideObjectiveText || !inventoryOverlay || !inventoryButton || !inventoryCloseButton || !inventorySlotsElement || !inventoryCapacityLabel || !inventorySelectedDescription || !inventoryUseButton || !inventoryDropButton || !inventoryFeedback) {
   throw new Error("THE WOODS: UNKNOWN — chýba povinný HTML element.");
 }
 
@@ -490,7 +510,7 @@ function isBlocked(x, z) {
 }
 
 function updateMovement(delta) {
-  if (journalOpen || (!controls.isLocked && !touchPlaying)) return;
+  if (journalOpen || inventoryOpen || (!controls.isLocked && !touchPlaying)) return;
   const startX = camera.position.x;
   const startZ = camera.position.z;
   const wasGrounded = isGrounded;
@@ -984,7 +1004,7 @@ function updateNearbyInteraction(elapsed) {
     notebook.rotation.y = Math.sin(elapsed * 0.8) * 0.035;
     notebook.position.y = notebook.userData.baseY + Math.sin(elapsed * 1.4) * 0.025;
   }
-  const active = sceneStarted && (touchPlaying || controls.isLocked) && !document.hidden && !journalOpen;
+  const active = sceneStarted && (touchPlaying || controls.isLocked) && !document.hidden && !journalOpen && !inventoryOpen;
   interactionSystem.update(camera.position, active);
 }
 
@@ -1018,7 +1038,7 @@ journalCloseButton.addEventListener("click", closeJournal);
 
 const batteryPickups = [];
 
-function createBatteryPickup(x, z, index) {
+function createBatteryPickup(x, z, index, { countsForQuest = true } = {}) {
   const pickup = new THREE.Group();
   pickup.position.set(x, 0.62, z);
   const casing = new THREE.Mesh(
@@ -1051,7 +1071,7 @@ function createBatteryPickup(x, z, index) {
   pickup.userData.baseY = pickup.position.y;
   pickup.userData.phase = index * 1.7;
   scene.add(pickup);
-  const pickupState = { group: pickup, x, z, collected: false };
+  const pickupState = { group: pickup, x, z, collected: false, countsForQuest };
   batteryPickups.push(pickupState);
   interactionSystem.register({
     id: `battery-${index}`,
@@ -1059,19 +1079,23 @@ function createBatteryPickup(x, z, index) {
     radius: 2.65,
     getPosition: () => pickup.position,
     isVisible: () => !pickupState.collected,
-    getPrompt: () => ({
-      description: "NÁHRADNÁ BATÉRIA",
-      actionLabel: flashlightCharge >= 100 ? "BATÉRIA PLNÁ" : "ZOBRAŤ BATÉRIU",
-      disabled: flashlightCharge >= 100,
-      ariaLabel: flashlightCharge >= 100 ? "Batéria baterky je plná" : "Zobrať náhradnú batériu",
-    }),
+    getPrompt: () => {
+      const canCarry = inventory.canAddItem("flashlight-battery", 1);
+      return {
+        description: "NÁHRADNÁ BATÉRIA",
+        actionLabel: canCarry ? "ZOBRAŤ BATÉRIU" : "BATOH PLNÝ",
+        disabled: !canCarry,
+        ariaLabel: canCarry ? "Vložiť náhradnú batériu do batoha" : "Batoh je plný",
+      };
+    },
     action: () => {
-      if (pickupState.collected || flashlightCharge >= 100) return false;
+      if (pickupState.collected) return false;
+      const result = inventory.addItem("flashlight-battery", 1);
+      if (result.added !== 1) return false;
       pickupState.collected = true;
       scene.remove(pickup);
-      addFlashlightCharge(35);
-      questManager.addProgress("side", 1);
-      statusLabel.textContent = "NÁJDENÁ BATÉRIA / +35 %";
+      if (pickupState.countsForQuest) questManager.addProgress("side", 1);
+      statusLabel.textContent = "BATÉRIA ULOŽENÁ V BATOHU";
       return true;
     },
   });
@@ -1086,6 +1110,100 @@ function updateBatteryPickups(elapsed) {
     pickup.group.position.y = pickup.group.userData.baseY + Math.sin(elapsed * 1.8 + pickup.group.userData.phase) * 0.09;
   }
 }
+
+function renderInventory() {
+  const snapshot = inventory.getSnapshot();
+  inventoryCapacityLabel.textContent = `OBSADENÉ SLOTY ${snapshot.usedSlots}/${snapshot.capacity}`;
+  if (selectedInventorySlot >= snapshot.capacity) selectedInventorySlot = 0;
+  inventorySlotsElement.replaceChildren();
+
+  snapshot.slots.forEach((slot, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "inventory-slot";
+    button.disabled = !slot;
+    button.classList.toggle("is-selected", index === selectedInventorySlot && Boolean(slot));
+    if (slot) {
+      const definition = inventory.getItemDefinition(slot.itemId);
+      button.textContent = `${definition?.shortLabel ?? definition?.name ?? slot.itemId} ×${slot.quantity}`;
+      button.setAttribute("aria-label", `${definition?.name ?? slot.itemId}, počet kusov ${slot.quantity}`);
+      button.setAttribute("aria-pressed", String(index === selectedInventorySlot));
+      button.addEventListener("click", () => {
+        selectedInventorySlot = index;
+        renderInventory();
+      });
+    } else {
+      button.textContent = "PRÁZDNY SLOT";
+      button.setAttribute("aria-label", `Prázdny slot ${index + 1}`);
+    }
+    inventorySlotsElement.append(button);
+  });
+
+  const selected = snapshot.slots[selectedInventorySlot];
+  const definition = selected ? inventory.getItemDefinition(selected.itemId) : null;
+  inventorySelectedDescription.textContent = selected
+    ? `${definition?.name ?? selected.itemId} · ${definition?.description ?? ""} · ${selected.quantity} ks`
+    : "Vyber predmet v batohu.";
+  const canUse = Boolean(selected && selected.itemId === "flashlight-battery" && flashlightCharge < 100);
+  inventoryUseButton.disabled = !canUse;
+  inventoryDropButton.disabled = !selected;
+  inventoryUseButton.textContent = flashlightCharge >= 100 ? "BATERKA JE PLNÁ" : "POUŽIŤ";
+  if (!inventoryUiReady) inventoryFeedback.textContent = "";
+}
+
+function openInventory() {
+  if (!sceneStarted || pauseMenu.hidden || entityCaught || journalOpen || inventoryOpen) return;
+  settingsPanel.hidden = true;
+  settingsButton.setAttribute("aria-expanded", "false");
+  inventoryOpen = true;
+  pauseMenu.hidden = true;
+  inventoryOverlay.hidden = false;
+  inventoryFeedback.textContent = "";
+  renderInventory();
+  inventoryCloseButton.focus();
+  statusLabel.textContent = "INVENTÁR / HRA POZASTAVENÁ";
+}
+
+function closeInventory() {
+  if (!inventoryOpen) return;
+  inventoryOpen = false;
+  inventoryOverlay.hidden = true;
+  pauseMenu.hidden = false;
+  inventoryButton.focus();
+  statusLabel.textContent = "PAUZA / LES ČAKÁ";
+}
+
+function useSelectedInventoryItem() {
+  const selected = inventory.getSnapshot().slots[selectedInventorySlot];
+  if (!selected || selected.itemId !== "flashlight-battery" || flashlightCharge >= 100) return;
+  if (inventory.removeFromSlot(selectedInventorySlot, 1) !== 1) return;
+  addFlashlightCharge(35);
+  inventoryFeedback.textContent = "BATÉRIA POUŽITÁ · +35 %";
+  statusLabel.textContent = "BATERKA DOBITÁ / +35 %";
+  renderInventory();
+}
+
+function dropSelectedInventoryItem() {
+  const selected = inventory.getSnapshot().slots[selectedInventorySlot];
+  if (!selected) return;
+  if (selected.itemId === "flashlight-battery") {
+    const direction = camera.getWorldDirection(new THREE.Vector3());
+    const dropX = camera.position.x + direction.x * 1.1;
+    const dropZ = camera.position.z + direction.z * 1.1;
+    if (inventory.removeFromSlot(selectedInventorySlot, 1) !== 1) return;
+    createBatteryPickup(dropX, dropZ, batteryPickups.length, { countsForQuest: false });
+    inventoryFeedback.textContent = "BATÉRIA ODLOŽENÁ NA ZEM";
+    statusLabel.textContent = "PREDMET ODLOŽENÝ";
+    renderInventory();
+  }
+}
+
+inventoryUiReady = true;
+renderInventory();
+inventoryButton.addEventListener("click", openInventory);
+inventoryCloseButton.addEventListener("click", closeInventory);
+inventoryUseButton.addEventListener("click", useSelectedInventoryItem);
+inventoryDropButton.addEventListener("click", dropSelectedInventoryItem);
 
 function updateFlashlightBattery(delta, elapsed) {
   const gameIsActive = sceneStarted && (touchPlaying || controls.isLocked) && !document.hidden;
@@ -1131,11 +1249,22 @@ if (isTouchDevice) {
 updateBatteryHud();
 
 function onKeyDown(event) {
+  if (inventoryOpen) {
+    if (event.code === "Escape" || event.code === "Backspace") {
+      event.preventDefault();
+      closeInventory();
+    }
+    return;
+  }
   if (journalOpen) {
     if (event.code === "Enter" || event.code === "Space") {
       event.preventDefault();
       closeJournal();
     }
+    return;
+  }
+  if (event.code === "KeyI" && !event.repeat && !pauseMenu.hidden) {
+    openInventory();
     return;
   }
   if (event.code === "KeyF" && !event.repeat) {
@@ -1470,4 +1599,4 @@ renderer.setAnimationLoop(() => {
 if (performanceDebug) {
   console.info("[THE WOODS performance baseline] Debug sampling enabled; open DevTools console.");
 }
-statusLabel.textContent = "BLOK 26 / JEDNOTNÉ INTERAKCIE";
+statusLabel.textContent = "BLOK 27 / INVENTÁR A PREDMETY";
