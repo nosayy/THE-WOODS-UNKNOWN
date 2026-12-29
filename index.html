@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="sk">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#070b09" />
+    <meta
+      name="description"
+      content="THE WOODS: UNKNOWN — dvojhráčový kooperatívny survival horror."
+    />
+    <title>THE WOODS: UNKNOWN</title>
+    <link rel="stylesheet" href="./src/style.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/"
+        }
+      }
+    </script>
+    <script type="module" src="./src/main.js"></script>
+  </head>
+  <body>
+    <main id="game" aria-label="Herná scéna THE WOODS: UNKNOWN">
+      <div id="scene-status" class="scene-status">NAČÍTAVAM LES…</div>
+
+      <section id="intro" class="intro" aria-labelledby="game-title">
+        <div class="intro__eyebrow">KOOPERATÍVNY SURVIVAL HORROR</div>
+        <h1 id="game-title">THE WOODS<span>: UNKNOWN</span></h1>
+        <p class="intro__tagline">LES SI PAMÄTÁ KAŽDÝ KROK.</p>
+        <p class="intro__description">
+          Dvaja vstúpia. Les rozhodne, či sa obaja vrátia.
+        </p>
+        <button id="enter-button" class="enter-button" type="button">
+          ZOBRAZIŤ PROTOTYP
+        </button>
+        <p class="intro__note">
+          BLOK 1 / TECHNICKÝ ZÁKLAD — FPS OVLÁDANIE PRÍDE V BLOKU 2
+        </p>
+      </section>
+
+      <div class="hud" aria-hidden="true">
+        <span class="hud__chapter">PROLÓG / LESNÁ HRANICA</span>
+        <span class="hud__players">CO-OP <b>2 HRÁČI</b></span>
+      </div>
+
+      <div id="error-message" class="error-message" role="alert" hidden>
+        Tvoj prehliadač nedokázal spustiť 3D grafiku. Skús aktualizovať
+        prehliadač alebo zapnúť hardvérovú akceleráciu.
+      </div>
+    </main>
+  </body>
+</html>
