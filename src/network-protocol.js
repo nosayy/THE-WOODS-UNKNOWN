@@ -1,5 +1,5 @@
 // Versioned, size-limited message contract shared by both co-op clients.
-export const NETWORK_PROTOCOL_VERSION = 6;
+export const NETWORK_PROTOCOL_VERSION = 7;
 export const NETWORK_MESSAGE_TYPES = Object.freeze([
   "hello",
   "hello_ack",
@@ -26,10 +26,11 @@ export const NETWORK_LIMITS = Object.freeze({
   maxPlayerSpeed: 20,
   maxWorldItems: 128,
   maxWorldDoors: 64,
+  maxUnlockedAreas: 32,
 });
 
 const IDENTIFIER = /^[A-Za-z0-9_-]{8,128}$/;
-const WORLD_EVENT_KINDS = ["pickup_collected", "door_state_changed", "quest_stage_changed", "quest_progress_changed", "entity_state_changed"];
+const WORLD_EVENT_KINDS = ["pickup_collected", "door_state_changed", "quest_stage_changed", "quest_progress_changed", "entity_state_changed", "area_unlocked"];
 const QUEST_STAGE_IDS = ["find_notebook", "follow_tracks", "tracks_end", "entity_encounter", "stalking", "caught"];
 const ENTITY_STATES = ["dormant", "roaming", "listening", "investigating", "chasing", "attacking", "retreating", "defeated"];
 const WORLD_ID = /^[a-z0-9][a-z0-9_-]{0,47}$/;
@@ -41,17 +42,21 @@ function validWorldChange(value, kind, targetId) {
     case "quest_stage_changed": return value === undefined && QUEST_STAGE_IDS.includes(targetId);
     case "quest_progress_changed": return targetId === "side" && Number.isInteger(value) && value >= 1 && value <= 3;
     case "entity_state_changed": return targetId === "forest-entity" && ENTITY_STATES.includes(value);
+    case "area_unlocked": return value === undefined;
     default: return false;
   }
 }
 function validWorldSnapshot(snapshot) {
-  if (!isRecord(snapshot) || !hasOnlyKeys(snapshot, ["revision", "collectedPickups", "doors", "mainQuestStage", "sideQuestProgress", "entityState"])) return false;
+  if (!isRecord(snapshot) || !hasOnlyKeys(snapshot, ["revision", "collectedPickups", "doors", "unlockedAreas", "mainQuestStage", "sideQuestProgress", "entityState"])) return false;
   if (!Number.isSafeInteger(snapshot.revision) || snapshot.revision < 0
     || !Array.isArray(snapshot.collectedPickups) || snapshot.collectedPickups.length > NETWORK_LIMITS.maxWorldItems
     || !snapshot.collectedPickups.every((id) => typeof id === "string" && WORLD_ID.test(id))
     || new Set(snapshot.collectedPickups).size !== snapshot.collectedPickups.length
     || !isRecord(snapshot.doors) || Object.keys(snapshot.doors).length > NETWORK_LIMITS.maxWorldDoors
     || !Object.entries(snapshot.doors).every(([id, open]) => WORLD_ID.test(id) && typeof open === "boolean")
+    || !Array.isArray(snapshot.unlockedAreas) || snapshot.unlockedAreas.length > NETWORK_LIMITS.maxUnlockedAreas
+    || !snapshot.unlockedAreas.every((id) => typeof id === "string" && WORLD_ID.test(id))
+    || new Set(snapshot.unlockedAreas).size !== snapshot.unlockedAreas.length
     || !QUEST_STAGE_IDS.includes(snapshot.mainQuestStage)
     || !Number.isInteger(snapshot.sideQuestProgress) || snapshot.sideQuestProgress < 0 || snapshot.sideQuestProgress > 3
     || !ENTITY_STATES.includes(snapshot.entityState)) return false;
