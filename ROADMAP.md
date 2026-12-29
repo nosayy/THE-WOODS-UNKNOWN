@@ -196,7 +196,7 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - Stav: implementované a automaticky otestované; manuálny Android test je zámerne odložený až po dokončení hry.
 
 ### Blok 41 — synchronizácia postáv
-- [x] Protokol v3 a validácia hráčskych snímok: pozícia, yaw/pitch, rýchlosť a stavy pohybu.
+- [x] Protokol v5 a validácia hráčskych snímok: pozícia, yaw/pitch, rýchlosť a stavy pohybu.
 - [x] Odosielanie lokálneho stavu v 10 Hz, nezávisle od renderovacej frekvencie.
 - [x] Buffer vzdialeného hráča, interpolácia, krátka obmedzená extrapolácia a vypršanie zastaraného stavu.
 - [x] Dočasná ľahká 3D silueta vzdialeného hráča; finálny rig a animácie sa doplnia v bloku 53.
@@ -205,14 +205,17 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 
 
 ### Blok 42 — spoločný svet a úlohy
-- [x] Protokol v4 pridáva validované world_command, world_event a world_snapshot správy.
+- [x] Protokol v5 pridáva validované world_command, world_event, world_snapshot a entity_snapshot správy.
 - [x] `src/coop-world-state.js` zavádza hostiteľskú autoritu, monotónne revízie, deduplikáciu príkazov, idempotentné udalosti a obnovu hosťa zo snapshotu.
 - [x] Model stavu pokrýva vyzdvihnuté predmety, stavy dverí, postup hlavnej/vedľajšej úlohy a stav entity.
 - [x] Lobby posiela po spojení úvodný snapshot; hostiteľ spracúva požiadavky hosťa a vysiela potvrdené udalosti.
 - [x] Zbieranie zápisníka, batérií a lekárničiek a postup úloh používajú spoločný hostiteľský stav; získané predmety zostávajú v osobnom inventári hráča, ktorý ich vyzdvihol.
-- [ ] Doplniť živé synchronizovanie dverí, polohy/stavu entity a ďalších príbehových udalostí.
+- [x] Samostatný PeerJS realtime kanál s neusporiadaným doručovaním oddeľuje snímky postáv/entity od spoľahlivých udalostí sveta.
+- [x] Hostiteľ ako jediný simuluje AI entity; hosť interpoluje jej transformáciu a prezentáciu z validovaných snapshotov.
+- [x] Zmeny AI stavov sa zapisujú do spoločnej revízie sveta a posielajú ako potvrdené udalosti.
+- [ ] Doplniť spoločné cielenie entity na oboch hráčov, synchronizáciu zásahov, dverí a ďalších príbehových udalostí.
 - [ ] Doplniť testy celej cesty od hernej interakcie cez hostiteľa až po aktualizáciu oboch scén; fyzické Android testy až po dokončení hry.
-- Stav: základný event/revision systém a integrácia pickupov/úloh implementované; 24 automatických testov prešlo. P2P hostiteľ je dôveryhodný klient, nie bezpečný server; proti podvádzaniu neposkytuje serverovú ochranu.
+- Stav: základný event/revision systém, pickupy/úlohy a hostiteľská synchronizácia entity implementované; automatické testy sa rozširujú. P2P hostiteľ je dôveryhodný klient, nie bezpečný server; proti podvádzaniu neposkytuje serverovú ochranu.
 
 ### Blok 43 — pomoc a oživovanie
 - Zranený/neschopný hráč, pomoc druhého hráča, oživovanie a následky zlyhania.

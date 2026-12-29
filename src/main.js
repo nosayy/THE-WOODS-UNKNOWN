@@ -2873,4 +2873,4 @@ renderer.setAnimationLoop(() => {
 if (performanceDebug) {
   console.info("[THE WOODS performance baseline] Debug sampling enabled; open DevTools console.");
 }
-statusLabel.textContent = "BLOK 43 / SYNCHRONIZÁCIA ENTITY";
+statusLabel.textContent = "BLOK 42 / SPOLOČNÝ SVET A ENTITY";

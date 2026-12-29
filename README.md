@@ -50,7 +50,7 @@ Schválený plán ďalšej výstavby obsahuje bloky 21–60, vrátane online CO-
 - [x] Blok 39 — klientské lobby, priame PeerJS spojenie, overenie tokenu a pridelenie slotov 1/2 (automaticky otestované)
 - [x] Blok 40 — obnova spojenia po výpadku, 30-sekundové grace period a Android návrat aplikácie (automaticky otestované; fyzický test odložený do dokončenia hry)
 - [x] Blok 41 — 10 Hz hráčske snapshoty, validácia, interpolácia a dočasná 3D silueta vzdialeného hráča (18 automatických testov úspešných; finálne animácie a interakcie zostávajú v ďalších blokoch)
-- [ ] Blok 42 — hostiteľská autorita zdieľaného sveta, revízie udalostí a synchronizácia pickupov/úloh (základ implementovaný, 24 automatických testov úspešných; dvere a AI udalosti ešte čakajú)
+- [ ] Blok 42 — hostiteľská autorita zdieľaného sveta, synchronizácia pickupov/úloh a lesnej entity cez samostatný realtime kanál (základ implementovaný; testy prebiehajú)
 
 ## Spustenie prototypu
 
