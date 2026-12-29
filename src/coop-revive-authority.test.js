@@ -74,3 +74,39 @@ test("both downed players expire to dead without allowing a revive", () => {
   assert.equal(state.players.every((player) => player.status === "dead"), true);
   assert.equal(state.revive, null);
 });
+
+
+test("restored revive waits for player positions after reconnect instead of cancelling", () => {
+  const { authority } = setup();
+  authority.updatePlayer("player-1", [0, 0]);
+  authority.updatePlayer("player-2", [1, 0]);
+  authority.applyDamage("player-1", 100, 1000);
+  authority.handleRequest("player-2", { action: "begin", targetSlot: "player-1" }, 2000);
+  const saved = authority.snapshot();
+
+  const reconnected = createCoopReviveAuthority();
+  assert.equal(reconnected.restore(saved), true);
+  assert.equal(reconnected.update(3000).revive?.reviverSlot, "player-2");
+
+  reconnected.updatePlayer("player-1", [0, 0]);
+  reconnected.updatePlayer("player-2", [1, 0]);
+  const completed = reconnected.update(7000);
+  assert.equal(completed.players[0].status, "active");
+  assert.equal(completed.players[0].health, 35);
+  assert.equal(completed.revive, null);
+});
+
+test("restored revive still cancels when known positions show players separated", () => {
+  const { authority } = setup();
+  authority.updatePlayer("player-1", [0, 0]);
+  authority.updatePlayer("player-2", [1, 0]);
+  authority.applyDamage("player-1", 100, 1000);
+  authority.handleRequest("player-2", { action: "begin", targetSlot: "player-1" }, 2000);
+
+  const reconnected = createCoopReviveAuthority();
+  assert.equal(reconnected.restore(authority.snapshot()), true);
+  reconnected.updatePlayer("player-1", [0, 0]);
+  reconnected.updatePlayer("player-2", [4, 0]);
+  assert.equal(reconnected.update(3000).reason, "revive_interrupted");
+  assert.equal(reconnected.snapshot().revive, null);
+});
