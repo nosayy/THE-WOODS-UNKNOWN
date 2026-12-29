@@ -784,3 +784,60 @@ body.is-playing .objective-hud { opacity: 1; }
     bottom: max(98px, calc(env(safe-area-inset-bottom) + 84px));
   }
 }
+
+
+/* Block 11 — readable journal page and first narrative clue. */
+.journal-overlay[hidden] { display: none; }
+.journal-overlay {
+  position: absolute;
+  z-index: 12;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  padding: max(18px, env(safe-area-inset-top)) 18px max(18px, env(safe-area-inset-bottom));
+  background: rgba(3, 6, 4, 0.88);
+  backdrop-filter: blur(8px);
+}
+.journal-page {
+  width: min(100%, 520px);
+  padding: clamp(22px, 5vw, 42px);
+  border: 1px solid rgba(185, 164, 119, 0.45);
+  background: linear-gradient(145deg, #d0c3a2, #a99a78);
+  color: #29251c;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.58);
+}
+.journal-page__eyebrow {
+  margin: 0 0 20px;
+  color: #61563e;
+  font-size: 9px;
+  letter-spacing: 0.18em;
+}
+.journal-page h2 {
+  margin: 0 0 22px;
+  color: #272319;
+  font-size: clamp(20px, 4vw, 28px);
+  letter-spacing: 0.08em;
+}
+.journal-page > p:not(.journal-page__eyebrow) {
+  color: #383124;
+  font-family: Georgia, serif;
+  font-size: clamp(14px, 2.2vw, 17px);
+  line-height: 1.75;
+}
+.journal-page strong { color: #4b251b; }
+.journal-page__signature {
+  margin: 20px 0 24px;
+  color: #514733;
+  font-family: Georgia, serif;
+  font-style: italic;
+  text-align: right;
+}
+.journal-page .enter-button {
+  border-color: #5a503b;
+  background: #353a2b;
+  color: #f0ead9;
+}
+@media (pointer: coarse) and (orientation: landscape) {
+  .journal-page { max-height: 90%; overflow-y: auto; }
+}
