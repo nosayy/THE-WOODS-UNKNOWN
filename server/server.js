@@ -87,8 +87,8 @@ const server = createServer(async (req, res) => {
   }
   if (req.method === "OPTIONS") {
     res.writeHead(204, {
-      "access-control-allow-methods": "POST, DELETE, OPTIONS",
-      "access-control-allow-headers": "content-type",
+      "access-control-allow-methods": "GET, POST, DELETE, OPTIONS",
+      "access-control-allow-headers": "content-type, authorization",
       "access-control-max-age": "600",
     });
     res.end();
@@ -109,6 +109,16 @@ const server = createServer(async (req, res) => {
       if (enforceLimit(res, redeemLimit(ip))) return;
       const body = await readJson(req);
       const result = invites.redeem({ code: body.code, guestPeerId: body.guestPeerId });
+      sendJson(res, result.ok ? 200 : statusFor(result.error), result);
+      return;
+    }
+    const statusMatch = path.match(/^\\/api\\/lobby\\/invitations\\/([a-f0-9]{32})$/);
+    if (req.method === "GET" && statusMatch) {
+      if (enforceLimit(res, revokeLimit(ip))) return;
+      const ownerToken = req.headers.authorization?.startsWith("Bearer ")
+        ? req.headers.authorization.slice(7)
+        : "";
+      const result = invites.getStatus({ sessionId: statusMatch[1], ownerToken });
       sendJson(res, result.ok ? 200 : statusFor(result.error), result);
       return;
     }
