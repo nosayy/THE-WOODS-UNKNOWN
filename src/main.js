@@ -12,6 +12,10 @@ import { createCaveState } from "./cave-state.js";
 import { createBunkerState } from "./bunker-state.js";
 import { createEvidenceArchive } from "./evidence-system.js";
 import { getCampaignChapter, getCampaignObjective, hasCampaignMilestone } from "./campaign-story.js";
+import {
+  canSubmitRadioChoice, getRadioChoiceOutcome, getRadioChoiceOutcomeId,
+  getRadioChoiceVoteId, isRadioChoiceVoteId,
+} from "./campaign-decisions.js";
 import { createHealthSystem } from "./health-system.js";
 import { createConsumableSystem } from "./consumable-system.js";
 import { createStaminaSystem } from "./stamina-system.js";
@@ -75,6 +79,10 @@ const journalEyebrow = journalOverlay.querySelector(".journal-page__eyebrow");
 const journalTitle = document.querySelector("#journal-title");
 const journalParagraphs = journalOverlay.querySelectorAll(".journal-page > p:not(.journal-page__eyebrow)");
 const journalSignature = journalOverlay.querySelector(".journal-page__signature");
+const radioChoiceActions = document.querySelector("#radio-choice-actions");
+const radioChoiceAnswerButton = document.querySelector("#radio-choice-answer");
+const radioChoiceSilenceButton = document.querySelector("#radio-choice-silence");
+const radioChoiceFeedback = document.querySelector("#radio-choice-feedback");
 const inventoryOverlay = document.querySelector("#inventory-overlay");
 const inventoryButton = document.querySelector("#inventory-button");
 const evidenceArchiveButton = document.querySelector("#evidence-archive-button");
@@ -1266,6 +1274,17 @@ function setCabinRadioResponseVisual(active) {
   radioSignalMaterial.color.setHex(active ? 0x8dd6a0 : 0xb18a54);
   radioSignalLampMaterial.color.setHex(active ? 0x63d88b : 0x39251a);
 }
+function setCabinRadioChoiceVisual(outcome) {
+  const palette = {
+    answer: [0xffc36a, 0xffa43d],
+    silence: [0x9caec2, 0x708eaa],
+    discord: [0xd28b9d, 0xb84f70],
+  };
+  const colors = palette[outcome];
+  if (!colors) return;
+  radioSignalMaterial.color.setHex(colors[0]);
+  radioSignalLampMaterial.color.setHex(colors[1]);
+}
 
 // The red signal mast is visible through the gate before the deep-woods area is unlocked.
 const signalMast = new THREE.Group();
@@ -1338,6 +1357,24 @@ interactionSystem.register({
     statusLabel.textContent = "RÁDIOVÝ SIGNÁL ZACHYTENÝ / ZÁZNAM ULOŽENÝ";
     return true;
   },
+});
+
+interactionSystem.register({
+  id: "cabin-radio-choice", priority: 3, radius: 2.5,
+  getPosition: () => cabinRadioWorldPosition,
+  isVisible: () => hasCampaignMilestone(getCampaignUnlockedAreas(), "story-cabin-response")
+    && !hasCampaignMilestone(getCampaignUnlockedAreas(), "story-radio-decision"),
+  getPrompt: () => {
+    const localSlot = coopController?.getSnapshot().localPlayerSlot ?? "player-1";
+    return {
+      description: "RÁDIO / ZACHYTENÁ ODPOVEĎ",
+      actionLabel: canSubmitRadioChoice(getCampaignUnlockedAreas(), localSlot)
+        ? "ROZHODNÚŤ SA" : "ČAKÁ SA NA DRUHÉHO HRÁČA",
+      disabled: !canSubmitRadioChoice(getCampaignUnlockedAreas(), localSlot),
+      ariaLabel: "Rozhodnúť, ako odpovedať na zachytený signál",
+    };
+  },
+  action: () => openRadioChoice(),
 });
 
 interactionSystem.register({
@@ -2769,6 +2806,11 @@ function updateNearbyInteraction(elapsed) {
 function showJournalPage(kind, { eyebrow, title, paragraphs, signature, status }) {
   if (journalOpen) return false;
   journalKind = kind;
+  radioChoiceActions.hidden = kind !== "radio-choice";
+  radioChoiceFeedback.textContent = "";
+  radioChoiceAnswerButton.disabled = false;
+  radioChoiceSilenceButton.disabled = false;
+  if (journalParagraphs[2]) journalParagraphs[2].hidden = kind === "radio-choice";
   journalEyebrow.textContent = eyebrow;
   journalTitle.textContent = title;
   journalParagraphs[0].textContent = paragraphs[0];
@@ -2808,6 +2850,60 @@ function openFieldRecording() {
     status: "NAHRÁVKA PREHRANÁ / NOVÝ DÔKAZ",
   });
 }
+function openRadioChoice() {
+  const areas = getCampaignUnlockedAreas();
+  const localSlot = coopController?.getSnapshot().localPlayerSlot ?? "player-1";
+  if (!hasCampaignMilestone(areas, "story-cabin-response")
+    || !canSubmitRadioChoice(areas, localSlot)) return false;
+  const opened = showJournalPage("radio-choice", {
+    eyebrow: "RÁDIO / SPOLOČNÉ ROZHODNUTIE",
+    title: "ODPOVEĎ ALEBO TICHO",
+    paragraphs: [
+      "Prijímač zachytil krátky signál. Je slabý, ale opakuje sa v pravidelných intervaloch.",
+      "Môžete odpovedať, alebo nechať vysielačku mlčať. V kooperácii sa výsledok uzavrie až po rozhodnutí oboch hráčov.",
+    ],
+    signature: "— otvorený kanál",
+    status: "ČAKÁ SA NA ROZHODNUTIE",
+  });
+  if (opened) radioChoiceAnswerButton.focus();
+  return opened;
+}
+
+function submitRadioChoice(choice) {
+  if (!["answer", "silence"].includes(choice)) return false;
+  const localSlot = coopController?.getSnapshot().localPlayerSlot ?? "player-1";
+  const areas = getCampaignUnlockedAreas();
+  if (!canSubmitRadioChoice(areas, localSlot)) return false;
+  const voteId = getRadioChoiceVoteId(localSlot, choice);
+  if (coopConnected && coopWorldState) {
+    if (!commitSharedWorldChange("area_unlocked", voteId)) {
+      radioChoiceFeedback.textContent = "VOĽBU SA NEPODARILO ODOSLAŤ. SKÚS ZNOVA.";
+      return false;
+    }
+    closeJournal();
+    statusLabel.textContent = "VOĽBA ZAZNAMENANÁ / ČAKÁ SA NA DRUHÉHO HRÁČA";
+    return true;
+  }
+  const current = persistedCoopWorldSnapshot ?? {
+    revision: 0, collectedPickups: [], doors: {}, unlockedAreas: ["forest-trail"],
+    mainQuestStage: questManager.getSnapshot().main.stageId,
+    sideQuestProgress: questManager.getSnapshot().side.progress,
+    entityState: entityAI.getSnapshot().state,
+  };
+  current.unlockedAreas.push(voteId, getRadioChoiceVoteId("player-2", choice));
+  const outcome = getRadioChoiceOutcome(current.unlockedAreas);
+  const outcomeId = getRadioChoiceOutcomeId(outcome);
+  if (!outcomeId) return false;
+  current.unlockedAreas.push(outcomeId, "story-radio-decision");
+  persistedCoopWorldSnapshot = current;
+  setCabinRadioChoiceVisual(outcome);
+  refreshCampaignObjective();
+  closeJournal();
+  statusLabel.textContent = outcome === "answer" ? "ODPOVEĎ VYSIELANÁ"
+    : outcome === "silence" ? "VYSIELAČKA ZOSTALA TICHÁ" : "SIGNÁL SA ROZDELIL";
+  return true;
+}
+
 function openCabinRecord() {
   if (cabinRecordRead) return false;
   return showJournalPage("cabin-record", {
@@ -2824,6 +2920,7 @@ function closeJournal() {
   if (!journalOpen) return;
   journalOpen = false;
   journalOverlay.hidden = true;
+  if (journalKind === "radio-choice") return;
   if (journalKind === "field-recording-01") {
     if (coopConnected && coopWorldState) {
       if (!commitSharedWorldChange("pickup_collected", "field-recording-01")) {
@@ -2910,6 +3007,8 @@ function closeJournal() {
 
 interactionButton.addEventListener("click", () => interactionSystem.interact());
 journalCloseButton.addEventListener("click", closeJournal);
+radioChoiceAnswerButton.addEventListener("click", () => submitRadioChoice("answer"));
+radioChoiceSilenceButton.addEventListener("click", () => submitRadioChoice("silence"));
 
 const batteryPickups = [];
 
@@ -3254,6 +3353,7 @@ function applyCheckpoint(snapshot) {
   setSignalMastResponseVisual(hasCampaignMilestone(persistedCoopWorldSnapshot.unlockedAreas, "story-mast-return"));
   setCabinRadioResponseVisual(hasCampaignMilestone(persistedCoopWorldSnapshot.unlockedAreas, "story-cabin-response"));
   refreshCampaignObjective();
+  setCabinRadioChoiceVisual(getRadioChoiceOutcome(persistedCoopWorldSnapshot.unlockedAreas));
   setCoopGateOpen(persistedCoopWorldSnapshot?.doors?.[COOP_PUZZLE_CONFIG.puzzleId] === true);
   if (persistedCoopWorldSnapshot?.unlockedAreas?.includes("deep-woods")
     && !hasCampaignMilestone(persistedCoopWorldSnapshot.unlockedAreas, "story-mast-return")) mastBeaconLight.intensity = 3.4;
@@ -3812,6 +3912,7 @@ function restoreSharedQuestState(snapshot) {
 
 function applySharedWorldEvent(event) {
   if (coopWorldState) persistedCoopWorldSnapshot = coopWorldState.getSnapshot();
+  pendingWorldTargets.delete(event.targetId);
   const localSlot = coopController?.getSnapshot().localPlayerSlot;
   if (event.kind === "door_state_changed" && event.targetId === "cabin-entry-door") {
     cabinState.setDoor("entry", event.value);
@@ -3849,6 +3950,9 @@ function applySharedWorldEvent(event) {
   }
   if (event.kind === "area_unlocked" && event.targetId === "story-cabin-response") {
     setCabinRadioResponseVisual(true);
+  }
+  if (event.kind === "area_unlocked" && event.targetId.startsWith("story-radio-outcome-")) {
+    setCabinRadioChoiceVisual(event.targetId.slice("story-radio-outcome-".length));
   }
   if (event.kind === "area_unlocked" && event.targetId.startsWith("story-")) {
     refreshCampaignObjective();
@@ -3938,6 +4042,7 @@ function applySharedWorldSnapshot(snapshot) {
   persistedCoopWorldSnapshot = JSON.parse(JSON.stringify(snapshot));
   setSignalMastResponseVisual(hasCampaignMilestone(snapshot.unlockedAreas, "story-mast-return"));
   setCabinRadioResponseVisual(hasCampaignMilestone(snapshot.unlockedAreas, "story-cabin-response"));
+  setCabinRadioChoiceVisual(getRadioChoiceOutcome(snapshot.unlockedAreas));
   for (const evidenceId of EVIDENCE_IDS) {
     if (snapshot.collectedPickups.includes(evidenceId)) recordArchiveEvidence(evidenceId);
   }
@@ -4034,6 +4139,17 @@ function commitHostWorldCommand(command, actorSlot) {
     && !coopWorldState?.getSnapshot().unlockedAreas.includes("story-last-transmission")) return false;
   if (command?.kind === "area_unlocked" && command.targetId === "story-cabin-response"
     && !coopWorldState?.getSnapshot().unlockedAreas.includes("story-mast-return")) return false;
+  const currentAreas = coopWorldState?.getSnapshot().unlockedAreas ?? [];
+  if (command?.kind === "area_unlocked" && isRadioChoiceVoteId(command.targetId)) {
+    const expectedSlot = command.targetId.includes("-player-1-") ? "player-1" : "player-2";
+    const choice = command.targetId.endsWith("-answer") ? "answer" : "silence";
+    if (actorSlot !== expectedSlot || !canSubmitRadioChoice(currentAreas, expectedSlot)
+      || command.targetId !== getRadioChoiceVoteId(expectedSlot, choice)) return false;
+  }
+  if (command?.kind === "area_unlocked" && command.targetId.startsWith("story-radio-outcome-")
+    && command.targetId !== getRadioChoiceOutcomeId(getRadioChoiceOutcome(currentAreas))) return false;
+  if (command?.kind === "area_unlocked" && command.targetId === "story-radio-decision"
+    && !currentAreas.some((id) => id.startsWith("story-radio-outcome-"))) return false;
   if (command?.kind === "pickup_collected" && command.targetId === "lumen-transmission"
     && !sharedDoors["bunker-power"]) return false;
   if (command?.kind === "door_state_changed" && command.targetId === "bunker-lab-door"
@@ -4063,6 +4179,14 @@ function commitHostWorldCommand(command, actorSlot) {
   }
   if (result.event.kind === "door_state_changed" && result.event.targetId === "bunker-power" && result.event.value === true) {
     commitHostWorldCommand(coopWorldState.createCommand("area_unlocked", "story-power-restored"), actorSlot);
+  }
+  if (result.event.kind === "area_unlocked" && isRadioChoiceVoteId(result.event.targetId)) {
+    const outcome = getRadioChoiceOutcome(coopWorldState.getSnapshot().unlockedAreas);
+    const outcomeId = getRadioChoiceOutcomeId(outcome);
+    if (outcomeId) {
+      commitHostWorldCommand(coopWorldState.createCommand("area_unlocked", outcomeId), actorSlot);
+      commitHostWorldCommand(coopWorldState.createCommand("area_unlocked", "story-radio-decision"), actorSlot);
+    }
   }
   if (result.event.kind === "pickup_collected") {
     const milestoneByPickup = {
@@ -4123,6 +4247,7 @@ function unlockCampaignMilestone(milestoneId) {
   const unlockedAreas = getCampaignUnlockedAreas();
   if (hasCampaignMilestone(unlockedAreas, milestoneId)) return false;
   if (milestoneId === "story-mast-return" && !hasCampaignMilestone(unlockedAreas, "story-last-transmission")) return false;
+  if (milestoneId === "story-radio-decision" && !unlockedAreas.some((id) => id.startsWith("story-radio-outcome-"))) return false;
   if (coopConnected && coopWorldState) return commitSharedWorldChange("area_unlocked", milestoneId);
   const current = persistedCoopWorldSnapshot ?? {
     revision: 0, collectedPickups: [], doors: {}, unlockedAreas: ["forest-trail"],
