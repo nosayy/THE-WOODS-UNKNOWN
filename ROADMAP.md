@@ -388,8 +388,12 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - Stav: procedurálna animačná vrstva, GLB/rig controller a gameplay-to-rig animačný bridge implementované a pokryté testami; finálne externé modely, ich integrácia, LOD a Android profilovanie zostávajú otvorené; repozitár zatiaľ neobsahuje produkčné GLB assety.
 
 ### Blok 54 — osvetlenie, počasie a efekty
-- Atmosférické svetlá, hmla, počasie, častice a efekty udalostí.
-- Kvalitatívne profily s kontrolovaným dopadom na výkon.
+- [x] Pridať samostatné mobilné a desktopové atmosférické profily s odlišnou hustotou hmly, intenzitou svetiel, počtom častíc a tieňmi.
+- [x] Pridať deterministické, riedke pohyblivé častice hmly bez alokácií v hernom frame loope.
+- [x] Na mobilnom profile vypnúť real-time tiene smerového mesačného svetla a znížiť počet častíc; baterka si ponecháva vlastné osvetlenie bez tieňov.
+- [x] Pridať automatické testy profilov, deterministického generovania, wrap pohybu a validácie vstupov.
+- [ ] Overiť vizuálnu čitateľnosť, frame pacing a spotrebu na fyzických Android zariadeniach; hodnoty upraviť až podľa meraní.
+- Stav: prvá optimalizovaná atmosférická vrstva implementovaná; reálne Android profilovanie čaká.
 
 ### Blok 55 — audio dizajn
 - Priestorové zvuky, mix, hudobné vrstvy, zvukové signály AI a nastavenia kanálov.
