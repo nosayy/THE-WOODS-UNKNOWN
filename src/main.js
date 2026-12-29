@@ -49,6 +49,7 @@ const inventoryDropButton = document.querySelector("#inventory-drop-button");
 const inventoryFeedback = document.querySelector("#inventory-feedback");
 const saveCheckpointButton = document.querySelector("#save-checkpoint-button");
 const checkpointStatus = document.querySelector("#checkpoint-status");
+const pauseCheckpointStatus = document.querySelector("#checkpoint-status-pause");
 const continueButton = document.querySelector("#continue-button");
 const saveSystem = createSaveSystem();
 const audioEngine = new ForestAudio();
@@ -91,7 +92,7 @@ let lookLastY = 0;
 let joystickX = 0;
 let joystickY = 0;
 
-if (!gameRoot || !statusLabel || !intro || !enterButton || !pauseMenu || !resumeButton || !deathOverlay || !restartButton || !objectiveText || !sideObjectiveText || !inventoryOverlay || !inventoryButton || !inventoryCloseButton || !inventorySlotsElement || !inventoryCapacityLabel || !inventorySelectedDescription || !inventoryUseButton || !inventoryDropButton || !inventoryFeedback || !saveCheckpointButton || !checkpointStatus || !continueButton) {
+if (!gameRoot || !statusLabel || !intro || !enterButton || !pauseMenu || !resumeButton || !deathOverlay || !restartButton || !objectiveText || !sideObjectiveText || !inventoryOverlay || !inventoryButton || !inventoryCloseButton || !inventorySlotsElement || !inventoryCapacityLabel || !inventorySelectedDescription || !inventoryUseButton || !inventoryDropButton || !inventoryFeedback || !saveCheckpointButton || !checkpointStatus || !pauseCheckpointStatus || !continueButton) {
   throw new Error("THE WOODS: UNKNOWN — chýba povinný HTML element.");
 }
 
@@ -1250,20 +1251,21 @@ function applyCheckpoint(snapshot) {
 async function saveCheckpoint() {
   if (!sceneStarted || pauseMenu.hidden || inventoryOpen || entityCaught) return;
   if (stalkStarted && !stalkFinished) {
-    checkpointStatus.textContent = "POČAS PRENASLEDOVANIA SA CHECKPOINT NEDÁ ULOŽIŤ.";
+    pauseCheckpointStatus.textContent = "POČAS PRENASLEDOVANIA SA CHECKPOINT NEDÁ ULOŽIŤ.";
     return;
   }
   saveCheckpointButton.disabled = true;
-  checkpointStatus.textContent = "UKLADÁM CHECKPOINT…";
+  pauseCheckpointStatus.textContent = "UKLADÁM CHECKPOINT…";
   try {
     const result = await saveSystem.save({
       world: createWorldSaveSnapshot(),
       player: createPlayerSaveSnapshot(),
     });
-    checkpointStatus.textContent = `CHECKPOINT ULOŽENÝ · ${new Date(result.savedAt).toLocaleTimeString()}`;
+    pauseCheckpointStatus.textContent = `CHECKPOINT ULOŽENÝ · ${new Date(result.savedAt).toLocaleTimeString()}`;
+    checkpointStatus.textContent = "CHECKPOINT JE PRIPRAVENÝ NA OBNOVENIE.";
     continueButton.hidden = false;
   } catch (error) {
-    checkpointStatus.textContent = error?.message || "CHECKPOINT SA NEPODARILO ULOŽIŤ.";
+    pauseCheckpointStatus.textContent = error?.message || "CHECKPOINT SA NEPODARILO ULOŽIŤ.";
   } finally {
     saveCheckpointButton.disabled = false;
   }
@@ -1537,7 +1539,7 @@ settingsButton.addEventListener("click", () => {
 });
 
 resumeButton.addEventListener("click", () => {
-  checkpointStatus.textContent = "";
+  pauseCheckpointStatus.textContent = "";
   settingsPanel.hidden = true;
   settingsButton.setAttribute("aria-expanded", "false");
   audioEngine.setPaused(false);
