@@ -849,3 +849,48 @@ body.is-playing .objective-hud { opacity: 1; }
 @media (pointer: coarse) and (orientation: landscape) {
   .journal-page { max-height: 90%; overflow-y: auto; }
 }
+
+
+/* Block 19 — entity catch / short defeat screen. */
+.death-overlay[hidden] { display: none; }
+.death-overlay {
+  position: absolute;
+  z-index: 30;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 22px;
+  background: radial-gradient(ellipse at center, rgba(42, 5, 5, 0.82), rgba(2, 4, 3, 0.97) 72%);
+  animation: entity-blackout 720ms ease-out both;
+}
+.death-overlay__panel {
+  width: min(100%, 460px);
+  padding: clamp(24px, 5vw, 42px);
+  border: 1px solid rgba(164, 76, 62, 0.52);
+  background: rgba(8, 8, 7, 0.88);
+  text-align: center;
+  box-shadow: 0 24px 90px rgba(0, 0, 0, 0.65);
+}
+.death-overlay__eyebrow {
+  margin: 0 0 18px;
+  color: #a77b70;
+  font-size: 9px;
+  letter-spacing: 0.2em;
+}
+.death-overlay__panel h2 {
+  margin: 0 0 14px;
+  color: #d7c8bb;
+  font-size: clamp(30px, 8vw, 52px);
+  letter-spacing: 0.16em;
+}
+.death-overlay__panel > p:not(.death-overlay__eyebrow) {
+  margin: 0 0 26px;
+  color: #b7aaa0;
+  font-family: Georgia, serif;
+  font-size: 15px;
+  line-height: 1.6;
+}
+@keyframes entity-blackout {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
