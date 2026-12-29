@@ -2413,7 +2413,9 @@ function applyCoopReviveSnapshot(snapshot) {
   const localSlot = coopController?.getSnapshot().localPlayerSlot;
   const local = snapshot.players.find((player) => player.slot === localSlot);
   const remote = snapshot.players.find((player) => player.slot !== localSlot);
-  if (local) healthSystem.restore({ current: local.health, max: 100 });
+  if (local && healthSystem.getSnapshot().current !== local.health) {
+    healthSystem.restore({ current: local.health, max: 100 });
+  }
   if (remote) remotePlayerHealth = remote.health;
   const revive = snapshot.revive;
   const now = Date.now();
