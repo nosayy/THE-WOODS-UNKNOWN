@@ -92,8 +92,14 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - Stav: implementované; runtime test a test Android zariadenia čakajú.
 
 ### Blok 30 — liečenie a spotrebné predmety
-- Liečivá, použitie predmetu, animácie, čas použitia a prerušenie.
-- Zdieľanie alebo odovzdávanie predmetov medzi hráčmi podľa pravidiel inventára.
+- [x] Stohovateľná lekárnička v inventári a dve fyzické lekárničky v lese cez existujúci kontextový interakčný systém.
+- [x] Časované ošetrovanie: 3 sekundy, obnova 45 bodov zdravia, horný limit 100.
+- [x] Ošetrenie blokuje pohyb; preruší sa pri pohybe, zásahu entity, pauze alebo odchode aplikácie.
+- [x] Lekárnička sa spotrebuje až po úspešnom dokončení; pri prerušení zostáva v inventári.
+- [x] Neinteraktívny indikátor priebehu, bez ďalších trvalých mobilných tlačidiel.
+- [x] Zozbierané lekárničky sa ukladajú v stave sveta a zásoba v osobnom inventári.
+- [ ] Zdieľanie/odovzdávanie predmetov medzi hráčmi čaká na CO-OP.
+- Stav: implementované; runtime test a test Android zariadenia čakajú.
 
 ### Blok 31 — výdrž a únava
 - Výdrž pri šprinte a vybraných činnostiach, regenerácia a vyčerpanie.
