@@ -632,6 +632,87 @@ let footprintsDiscovered = false;
 let tracksFollowed = false;
 const tracksEnd = new THREE.Vector2(14, -47.2);
 
+// Block 13 — a distant entity appears only after the player follows the tracks.
+const entityGroup = new THREE.Group();
+const entityMaterial = new THREE.MeshStandardMaterial({
+  color: 0x080b09,
+  roughness: 1,
+  metalness: 0,
+});
+const entityHeadMaterial = new THREE.MeshStandardMaterial({
+  color: 0x030504,
+  roughness: 1,
+});
+const entityEyeMaterial = new THREE.MeshBasicMaterial({
+  color: 0x9bafa0,
+  transparent: true,
+  opacity: 0.72,
+});
+const entityTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.38, 1.65, 7), entityMaterial);
+entityTorso.position.y = 1.45;
+entityGroup.add(entityTorso);
+const entityHead = new THREE.Mesh(new THREE.SphereGeometry(0.31, 10, 8), entityHeadMaterial);
+entityHead.scale.set(0.82, 1.18, 0.86);
+entityHead.position.set(0, 2.48, 0);
+entityGroup.add(entityHead);
+for (const side of [-1, 1]) {
+  const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 1.45, 6), entityMaterial);
+  arm.position.set(side * 0.43, 1.48, 0);
+  arm.rotation.z = side * -0.13;
+  entityGroup.add(arm);
+  const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.09, 1.35, 6), entityMaterial);
+  leg.position.set(side * 0.17, 0.52, 0.02);
+  entityGroup.add(leg);
+  const eye = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 5), entityEyeMaterial);
+  eye.position.set(side * 0.105, 2.5, -0.255);
+  entityGroup.add(eye);
+}
+entityGroup.visible = false;
+entityGroup.userData.baseY = 0;
+const entityCandidates = [[10, -59], [7, -62], [14, -62], [4, -59]];
+const entityPosition = entityCandidates.find(([x, z]) => !isBlocked(x, z)) ?? [10, -59];
+entityGroup.position.set(entityPosition[0], 0, entityPosition[1]);
+scene.add(entityGroup);
+let entitySeen = false;
+let entityGone = false;
+let entitySwayTime = 0;
+
+function updateEntity(delta, elapsed) {
+  if (!tracksFollowed || entityGone) return;
+
+  const toEntity = new THREE.Vector3(
+    entityGroup.position.x - camera.position.x,
+    0,
+    entityGroup.position.z - camera.position.z,
+  );
+  const distance = toEntity.length();
+
+  if (!entitySeen && distance < 29) {
+    const viewDirection = camera.getWorldDirection(new THREE.Vector3());
+    viewDirection.y = 0;
+    viewDirection.normalize();
+    toEntity.normalize();
+    if (viewDirection.dot(toEntity) > 0.22) {
+      entitySeen = true;
+      entityGroup.visible = true;
+      entityGroup.lookAt(camera.position.x, 0, camera.position.z);
+      statusLabel.textContent = "POHYB MEDZI STROMAMI / NIE SI SÁM";
+    }
+  }
+
+  if (!entitySeen) return;
+  entitySwayTime += delta;
+  entityGroup.position.y = Math.sin(elapsed * 1.15) * 0.035;
+  entityGroup.rotation.y += Math.sin(entitySwayTime * 0.8) * 0.0008;
+
+  if (distance < 7.5) {
+    entityGone = true;
+    entityGroup.visible = false;
+    objectiveText.textContent = "NIEČO ŤA SLEDOVALO. ZMIZLO TO MEDZI STROMAMI.";
+    statusLabel.textContent = "SILUETA ZMIZLA / LES JE OPÄŤ TICHÝ";
+  }
+}
+
 function updateFootprints(elapsed) {
   if (!footprintsDiscovered || tracksFollowed) return;
   const pulse = 0.16 + (Math.sin(elapsed * 2.1) + 1) * 0.035;
@@ -1067,6 +1148,7 @@ renderer.setAnimationLoop(() => {
   updateBatteryPickups(elapsed);
   updateNearbyInteraction(elapsed);
   updateFootprints(elapsed);
+  updateEntity(delta, elapsed);
 
   // Subtle environmental motion makes the static first block feel alive.
   stars.rotation.y = Math.sin(elapsed * 0.025) * 0.012;
@@ -1075,4 +1157,4 @@ renderer.setAnimationLoop(() => {
   renderer.render(scene, camera);
 });
 
-statusLabel.textContent = "BLOK 9 / NÁHRADNÉ BATÉRIE";
+statusLabel.textContent = "BLOK 13 / PRVÉ STRETNUTIE";
