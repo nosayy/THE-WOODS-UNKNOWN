@@ -7,6 +7,8 @@ const statusLabel = document.querySelector("#scene-status");
 const intro = document.querySelector("#intro");
 const enterButton = document.querySelector("#enter-button");
 const pauseMenu = document.querySelector("#pause-menu");
+const deathOverlay = document.querySelector("#death-overlay");
+const restartButton = document.querySelector("#restart-button");
 const resumeButton = document.querySelector("#resume-button");
 const errorMessage = document.querySelector("#error-message");
 const mobileControls = document.querySelector("#mobile-controls");
@@ -684,10 +686,24 @@ let entityAwareness = 0;
 let entityMoveSide = 1;
 let entitySideClock = 0;
 let entityFeintUsed = false;
+let entityCaught = false;
+let entityAttackTimer = 0;
 let entityReappearDelay = 0;
 let entityHiddenForReposition = false;
 
 function updateEntity(delta, elapsed) {
+  if (entityCaught) {
+    entityAttackTimer -= delta;
+    if (entityAttackTimer <= 0 && deathOverlay.hidden) {
+      deathOverlay.hidden = false;
+      mobileControls.classList.remove("is-visible");
+      document.body.classList.remove("is-playing", "is-touch-playing");
+      audioEngine.setPaused(true);
+      if (controls.isLocked) controls.unlock();
+      statusLabel.textContent = "KONIEC / ENTITA ŤA DOSTIHLA";
+    }
+    return;
+  }
   if (!tracksFollowed || stalkFinished) return;
   const gameActive = sceneStarted && (touchPlaying || controls.isLocked) && !document.hidden;
   if (!gameActive) {
@@ -891,12 +907,17 @@ function updateEntity(delta, elapsed) {
     entityGroup.position.x - camera.position.x,
     entityGroup.position.z - camera.position.z,
   );
-  if (remainingDistance < 4.2) {
-    stalkFinished = true;
+  if (remainingDistance < 1.65) {
+    entityCaught = true;
+    entityAttackTimer = 0.72;
+    entityGroup.visible = true;
+    entityGroup.lookAt(camera.position.x, 0, camera.position.z);
     audioEngine.updateEntityStalking(chaseDistance, false, delta);
-    entityGroup.visible = false;
-    objectiveText.textContent = "STRIASOL SI SA. KROKY ZA TEBOU STÍCHLI.";
-    statusLabel.textContent = "TICHO / ZATIAĽ SI V BEZPEČÍ";
+    audioEngine.playLanding();
+    releaseAllTouchInputs();
+    touchPlaying = false;
+    objectiveText.textContent = "ENTITA ŤA DOHNALA.";
+    statusLabel.textContent = "NEBEZPEČENSTVO / UŽ JE PRÍLIŠ BLÍZKO";
   }
 }
 
@@ -1122,7 +1143,7 @@ controls.addEventListener("unlock", () => {
   document.body.classList.remove("is-playing");
   pressedKeys.clear();
 
-  if (sceneStarted) {
+  if (sceneStarted && !entityCaught) {
     pauseMenu.hidden = false;
     statusLabel.textContent = "PAUZA / LES ČAKÁ";
   }
@@ -1159,6 +1180,7 @@ async function startGame() {
 }
 
 enterButton.addEventListener("click", startGame);
+restartButton.addEventListener("click", () => window.location.reload());
 
 resumeButton.addEventListener("click", () => {
   audioEngine.setPaused(false);
