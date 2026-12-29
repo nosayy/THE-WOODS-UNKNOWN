@@ -20,6 +20,7 @@ import { createHealthSystem } from "./health-system.js";
 import { createConsumableSystem } from "./consumable-system.js";
 import { createStaminaSystem } from "./stamina-system.js";
 import { createEntityAI } from "./entity-ai.js";
+import { createEntityDirector } from "./entity-director.js";
 import { moveEntityTowardTarget } from "./entity-movement.js";
 import { updateEntityAnimation, updateEntityVisibility } from "./entity-presentation.js";
 import { createGridNavigator } from "./entity-navigation.js";
@@ -2292,6 +2293,7 @@ const entityAttackSequence = createEntityAttack({
   hitHalfAngle: GAME_CONFIG.ENTITY_ATTACK_HALF_ANGLE,
   damage: GAME_CONFIG.ENTITY_ATTACK_DAMAGE,
 });
+const entityDirector = createEntityDirector();
 const entityAI = createEntityAI({
   onTransition: ({ state }) => {
     if (coopConnected && coopController?.getSnapshot().role === "host" && coopWorldState) {
@@ -2463,6 +2465,10 @@ function updateEntity(delta, elapsed) {
     targetZ - entityGroup.position.z,
   );
   const chaseDistance = chaseVector.length();
+  const directorPresentation = entityDirector.update(delta, {
+    active: stalkStarted && !stalkFinished,
+    entityDistance: chaseDistance,
+  });
   const threatPresentation = entityAI.getSnapshot();
   audioEngine.updateEntityStalking(chaseDistance + (1 - threatPresentation.alertLevel) * 3, true, delta);
 
@@ -2562,7 +2568,7 @@ function updateEntity(delta, elapsed) {
   const choicePressure = getRadioChoiceEntityPressure(radioOutcome);
   const approachSpeed = watched
     ? 0.18
-    : (0.82 + entityAwareness * 1.05) * choicePressure;
+    : (0.82 + entityAwareness * 1.05) * choicePressure * directorPresentation.speedMultiplier;
   const aiState = entityAI.getSnapshot().state;
   const stateSpeedMultiplier = aiState === "listening" ? 0.72 : aiState === "investigating" ? 0.9 : 1;
 
@@ -2755,6 +2761,7 @@ function updateEntity(delta, elapsed) {
       stalkSpawned = false;
       stalkDelay = 4.5;
       entityPerception.reset();
+      entityDirector.reset();
       playerNoiseClock = 0;
       entityPath = [];
       entityPathIndex = 0;
@@ -3389,6 +3396,7 @@ function applyCheckpoint(snapshot) {
   entityPathRetry = 0;
   entityPathBlocked = false;
   entityPerception.reset();
+  entityDirector.reset();
   entityAttackSequence.cancel();
   entityAttackCue.visible = false;
   entityEyeMaterial.color.setHex(0x9bafa0);
