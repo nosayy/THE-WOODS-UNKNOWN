@@ -187,7 +187,8 @@ const EVIDENCE_IDS = Object.freeze([
 const evidenceArchive = createEvidenceArchive({
   evidenceDefinitions: Object.fromEntries(EVIDENCE_IDS.map((id) => [id, { id }])),
   objectiveDefinitions: {
-    "field-archivist": { target: EVIDENCE_IDS.length, rewardId: "flashlight-battery" },
+    // Keep the original six-item target so existing completed checkpoints remain valid.
+    "field-archivist": { target: 6, rewardId: "flashlight-battery" },
   },
 });
 
