@@ -476,11 +476,11 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 ## Blok 37 — sieťová vrstva
 
 - Výskum PeerJS/WebRTC: PeerJS rieši signalizáciu a identifikáciu transportného peeru; dátová komunikácia prebieha cez WebRTC DataChannel. Pri priamom spojení obmedzenom NAT alebo firewallom môže byť potrebný TURN relay.
-- src/network-protocol.js definuje protokol v1, povolené typy správ (hello, hello_ack, heartbeat, heartbeat_ack, leave), validáciu identifikátorov, sekvencií, časových značiek, payloadov a limit veľkosti správy.
+- src/network-protocol.js definuje protokol v2, povolené typy správ (hello, hello_ack, heartbeat, heartbeat_ack, leave), validáciu identifikátorov, sekvencií, časových značiek, payloadov a limit veľkosti správy.
 - src/network-session.js implementuje host/guest handshake, životný cyklus spojenia, heartbeat každé 3 sekundy, timeout 10 sekúnd, handshake timeout 12 sekúnd, kontrolu poradia/duplicitných správ a ochranu pred preplnením odosielacej fronty.
 - src/network-peerjs.js izoluje PeerJS API. Riadiaci kanál používa JSON a spoľahlivý prenos; konštruktor PeerJS a ICE/STUN/TURN konfigurácia sa dodávajú zvonka, aby sieťová vrstva nebola previazaná s herným UI.
 - PeerJS ID slúži iba na smerovanie spojenia; samo osebe nepreukazuje identitu hráča. DTLS chráni WebRTC dátový kanál pri prenose, ale nenahrádza autentifikáciu, autoritu relácie ani serverové overovanie herných akcií.
-- Zatiaľ sa nevytvára PeerJS spojenie pri štarte hry. Lobby, pozývací kód, pripojenie druhého hráča a synchronizácia hry patria do ďalších blokov.
+- PeerJS 1.5.5 sa načítava až po otvorení lobby; spojenie sa vytvára až pri vytvorení alebo uplatnení pozvánky. Sloty hráčov 1/2 sa potvrdzujú v protokole v2. Synchronizácia herného sveta a postáv je odložená do ďalších blokov.
 - Živý NAT/TURN test, Android ↔ Android test a test pri prepnutí Wi-Fi/mobilných dát neboli vykonané.
 
 
