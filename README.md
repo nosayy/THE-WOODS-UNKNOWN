@@ -43,12 +43,23 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - Three.js a jeho prípadné addony musia používať rovnakú verziu a CDN.
 - Renderer používa `setAnimationLoop()`.
 - Blok 2 používa oficiálny addon `PointerLockControls` z rovnakej verzie Three.js.
-- Ovládanie: WASD pohyb, myš rozhliadanie, Shift beh, Space skok, Escape pauza.
+- Mobilné ovládanie: virtuálny joystick, potiahnutie pravej strany na rozhliadanie, podržanie BEH, SKOK a PAUZA. Desktopové WASD/myš ostáva len na vývojové testovanie.
 - Kolízie sú v tejto fáze jednoduché kruhové prekážky pre stromy/kamene a oblasť chaty.
 - Multiplayer sa pridáva v samostatnej etape; zatiaľ ide o lokálny single-player prototyp.
 
 
-## Ovládanie (Blok 2 — runtime test čaká)
+## Ovládanie
+
+### Android / mobil
+
+- Klikni na **ZOBRAZIŤ PROTOTYP**.
+- Ľavý virtuálny joystick — pohyb.
+- Potiahni prstom po pravej strane obrazovky — rozhliadanie.
+- Podrž **BEH** — šprint.
+- **SKOK** — skok.
+- **Ⅱ** — pauza.
+
+### Desktop (pomocné testovanie; nie cieľová platforma)
 
 
 
@@ -67,3 +78,11 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - 520 inštancií trávy/podrastu a 9 popadaných kmeňov; inštancovanie znižuje počet draw callov.
 - Zachovaná cesta k opustenej chate a pôvodné kolízie hráča.
 - Blok 3 je implementovaný; vizuálny a výkonový test v prehliadači ešte čaká.
+
+
+## Mobilná podpora
+
+- Dotykové vstupy používajú Pointer Events a pointer capture, aby joystick a rozhliadanie mohli fungovať súčasne.
+- Oblasti dotyku majú `touch-action: none`, aby prehliadač nepreberal gestá na posúvanie stránky alebo zoom.
+- Android je cieľová platforma; desktopové ovládanie zostáva len na vývojové testovanie.
+- Reálne testovanie na fyzickom Androide ešte čaká.
