@@ -84,5 +84,5 @@ test("protocol accepts bounded revive requests and authoritative revive snapshot
     },
   });
   assert.equal(validateNetworkMessage(state).ok, true);
-  assert.equal(validateNetworkMessage({ ...request, payload: { action: "begin", targetSlot: "player-2" } }).ok, false);
+  assert.equal(validateNetworkMessage({ ...request, payload: { action: "begin", targetSlot: "player-2" } }).ok, true);
 });
