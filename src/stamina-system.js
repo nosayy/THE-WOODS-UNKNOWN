@@ -21,6 +21,7 @@ export function createStaminaSystem({
   let current = Number.isFinite(initialStamina) ? Math.min(safeMax, Math.max(0, initialStamina)) : safeMax;
   let delayRemaining = 0;
   let wasDraining = false;
+  let isRecovering = false;
 
   function getSnapshot() {
     return Object.freeze({
@@ -29,7 +30,7 @@ export function createStaminaSystem({
       ratio: current / safeMax,
       exhausted: current <= 0,
       sprintAvailable: current > 0,
-      regenerating: !wasDraining && current < safeMax && delayRemaining <= 0,
+      regenerating: isRecovering,
     });
   }
 
@@ -47,6 +48,7 @@ export function createStaminaSystem({
       }
     }
     wasDraining = shouldDrain;
+    isRecovering = Boolean(active && recovering && !shouldDrain && delayRemaining <= 0 && current < safeMax);
     if (Math.abs(current - previous) > 0.0001) onChange(getSnapshot());
     return getSnapshot();
   }
@@ -57,6 +59,7 @@ export function createStaminaSystem({
     current = snapshot.current;
     delayRemaining = 0;
     wasDraining = false;
+    isRecovering = false;
     onChange(getSnapshot());
     return true;
   }
