@@ -8,6 +8,9 @@ The browser prototype is a local single-player experience. Online CO-OP is a fut
 
 - `src/main.js` — application composition root. Creates the Three.js renderer, scene, camera and world; connects gameplay systems; owns the animation loop and top-level lifecycle.
 - `src/audio.js` — procedural audio engine. Owns Web Audio graph, ambient sound, footsteps and entity-stalking sound cues.
+- `src/entity-ai.js` — finite-state decision model for the forest entity; owns state transitions, timers, alert levels and validated checkpoint snapshots, but receives perception as input.
+- `src/entity-movement.js` — obstacle-aware locomotion toward a target; receives world collision queries and returns a movement result without owning AI decisions or Three.js scene state.
+- `src/entity-presentation.js` — entity animation and visibility presentation; contains no target selection, navigation or audio logic.
 - `src/control-settings.js` — control preference persistence, validation and UI binding. It receives Three.js and DOM dependencies explicitly; it does not own the game loop.
 - `src/game-config.js` — shared gameplay tuning values and control preference defaults/ranges.
 - `src/quest-system.js` — data-driven main/side quest definitions and in-memory progress transitions; it reports snapshots to the UI through a callback.
@@ -27,6 +30,7 @@ The browser prototype is a local single-player experience. Online CO-OP is a fut
 4. Audio and input modules must expose lifecycle methods so pause, resume, page interruption and restart can release resources safely.
 5. World progression and player-character progression must remain separate data domains in preparation for CO-OP persistence.
 6. Networking must not be added as a side effect of local gameplay modules; future network transport and authoritative state will be separate modules.
+7. Entity AI consumes perception signals; it does not raycast or inspect DOM. Movement receives collision callbacks, visual presentation receives entity transforms, and threat audio stays in the audio module.
 
 ## Planned module boundaries
 
