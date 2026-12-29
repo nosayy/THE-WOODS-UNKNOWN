@@ -24,6 +24,7 @@ import { createEntityDirector } from "./entity-director.js";
 import { moveEntityTowardTarget } from "./entity-movement.js";
 import { updateEntityAnimation, updateEntityVisibility } from "./entity-presentation.js";
 import { createEntityAnimationBridge } from "./entity-animation-bridge.js";
+import { getAtmosphereProfile, seedMistPositions, updateMistPositions } from "./atmosphere.js";
 import { createGridNavigator } from "./entity-navigation.js";
 import { getEntitySearchTarget } from "./entity-search.js";
 import { getEntityStimulusResponse } from "./entity-response.js";
@@ -323,13 +324,14 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = atmosphereProfile.shadows;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 gameRoot.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x080e0b);
-scene.fog = new THREE.FogExp2(0x111b15, 0.027);
+const atmosphereProfile = getAtmosphereProfile(isTouchDevice ? "mobile" : "desktop");
+scene.fog = new THREE.FogExp2(0x111b15, atmosphereProfile.fogDensity);
 
 const camera = new THREE.PerspectiveCamera(
   72,
@@ -466,12 +468,12 @@ deepWoodsTrail.position.set(0, 0.01, -76);
 scene.add(deepWoodsTrail);
 
 // Moonlight and a restrained ambient fill keep silhouettes readable.
-const ambientLight = new THREE.HemisphereLight(0x9aabc0, 0x172017, 0.48);
+const ambientLight = new THREE.HemisphereLight(0x9aabc0, 0x172017, atmosphereProfile.ambientIntensity);
 scene.add(ambientLight);
 
-const moonLight = new THREE.DirectionalLight(0xb9c9d6, 1.15);
+const moonLight = new THREE.DirectionalLight(0xb9c9d6, atmosphereProfile.moonIntensity);
 moonLight.position.set(-24, 34, -18);
-moonLight.castShadow = true;
+moonLight.castShadow = atmosphereProfile.shadows;
 moonLight.shadow.mapSize.set(1024, 1024);
 moonLight.shadow.camera.left = -38;
 moonLight.shadow.camera.right = 38;
@@ -491,6 +493,24 @@ scene.add(moon);
 const moonGlow = new THREE.PointLight(0x9aafbd, 18, 75, 2);
 moonGlow.position.copy(moon.position);
 scene.add(moonGlow);
+
+// Block 54 — sparse, deterministic drifting mist; particle count follows device profile.
+const mistPositions = seedMistPositions(atmosphereProfile.mistCount);
+const mistGeometry = new THREE.BufferGeometry();
+const mistPositionAttribute = new THREE.BufferAttribute(mistPositions, 3);
+mistPositionAttribute.setUsage(THREE.DynamicDrawUsage);
+mistGeometry.setAttribute("position", mistPositionAttribute);
+const mistMaterial = new THREE.PointsMaterial({
+  color: 0xb9c8bd,
+  size: isTouchDevice ? 0.055 : 0.075,
+  transparent: true,
+  opacity: atmosphereProfile.mistOpacity,
+  depthWrite: false,
+  sizeAttenuation: true,
+});
+const mistField = new THREE.Points(mistGeometry, mistMaterial);
+mistField.frustumCulled = false;
+scene.add(mistField);
 
 // A deterministic random generator keeps the forest layout stable on reload.
 let seed = 91357;
@@ -5106,6 +5126,8 @@ renderer.setAnimationLoop(() => {
   updateNearbyInteraction(elapsed);
   updateFootprints(elapsed);
   updateEntity(delta, elapsed);
+  mistField.position.set(camera.position.x, camera.position.y - 0.7, camera.position.z);
+  if (updateMistPositions(mistPositions, delta, isTouchDevice ? 0.08 : 0.12)) mistPositionAttribute.needsUpdate = true;
   if (sceneStarted && coopConnected && coopController?.getSnapshot().role === "host" && !document.hidden) {
     entitySnapshotClock += delta;
     if (entitySnapshotClock >= 0.1) {
