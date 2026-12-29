@@ -7,7 +7,7 @@ bude doplnené cez PeerJS v ďalšej etape.
 ## Aktuálny stav
 
 - [x] Blok 1 — technický základ a prvá 3D lesná scéna
-- [ ] Blok 2 — FPS pohyb, kamera a kolízie
+- [x] Blok 2 — FPS pohyb, kamera a základné kolízie
 - [ ] Bloky 3–20 — podľa vývojového plánu
 
 ## Spustenie prototypu
@@ -41,4 +41,17 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 
 - Three.js a jeho prípadné addony musia používať rovnakú verziu a CDN.
 - Renderer používa `setAnimationLoop()`.
-- FPS ovládanie, kolízie a multiplayer sa pridávajú v samostatných blokoch.
+- Blok 2 používa oficiálny addon `PointerLockControls` z rovnakej verzie Three.js.
+- Ovládanie: WASD pohyb, myš rozhliadanie, Shift beh, Space skok, Escape pauza.
+- Kolízie sú v tejto fáze jednoduché kruhové prekážky pre stromy/kamene a oblasť chaty.
+- Multiplayer sa pridáva v samostatnej etape; zatiaľ ide o lokálny single-player prototyp.
+
+
+## Ovládanie (Blok 2)
+
+- Klikni na **ZOBRAZIŤ PROTOTYP** a povoľ zachytenie kurzora.
+- `W A S D` — pohyb
+- Myš — rozhliadanie
+- `Shift` — beh
+- `Space` — skok
+- `Escape` — pauza / uvoľnenie kurzora
