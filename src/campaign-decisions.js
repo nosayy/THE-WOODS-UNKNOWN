@@ -36,3 +36,11 @@ export function canAcceptRadioChoiceVote(unlockedAreas, actorSlot, targetId) {
     && canSubmitRadioChoice(unlockedAreas, expectedSlot)
     && targetId === getRadioChoiceVoteId(expectedSlot, choice);
 }
+
+
+export function getRadioChoiceEntityPressure(outcome) {
+  if (outcome === "answer") return 1.2;
+  if (outcome === "silence") return 0.82;
+  if (outcome === "discord") return 1.08;
+  return 1;
+}
