@@ -374,9 +374,9 @@ sideTrail.position.set(-4.6, 0.009, -24.8);
 scene.add(sideTrail);
 
 // The trail continues beyond the paired gate toward a distant signal mast.
-const deepWoodsTrail = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 42), materials.path);
+const deepWoodsTrail = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 32), materials.path);
 deepWoodsTrail.rotation.x = -Math.PI / 2;
-deepWoodsTrail.position.set(0, 0.01, -81);
+deepWoodsTrail.position.set(0, 0.01, -76);
 scene.add(deepWoodsTrail);
 
 // Moonlight and a restrained ambient fill keep silhouettes readable.
@@ -553,6 +553,7 @@ for (const [x, z, height, tilt] of [[-1.05, 0, 2.4, -0.08], [0.95, -0.15, 1.8, 0
   stone.rotation.z = tilt;
   stone.castShadow = true;
   markerGroup.add(stone);
+  colliders.push({ type: "circle", x: -10 + x, z: -34 + z, radius: 0.52 + PLAYER_RADIUS });
 }
 markerGroup.position.set(-10, 0, -34);
 scene.add(markerGroup);
@@ -650,12 +651,12 @@ signalMast.add(mastCrossbar);
 const mastBeacon = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), new THREE.MeshBasicMaterial({ color: 0xc13b32 }));
 mastBeacon.position.y = 8.55;
 signalMast.add(mastBeacon);
-signalMast.position.set(0, 0, -91);
+signalMast.position.set(0, 0, -85);
 scene.add(signalMast);
 const mastBeaconLight = new THREE.PointLight(0xb83a32, 2.1, 20, 2);
-mastBeaconLight.position.set(0, 8.55, -91);
+mastBeaconLight.position.set(0, 8.55, -85);
 scene.add(mastBeaconLight);
-for (const [x, z, scale] of [[-6, -78, 1.2], [6, -76, 1.35], [-7, -91, 1.1], [7, -92, 1.25]]) {
+for (const [x, z, scale] of [[-6, -72, 1.2], [6, -72, 1.35], [-7, -86, 1.1], [7, -86, 1.25]]) {
   createPine(x, z, scale, Math.floor(random() * materials.foliage.length));
 }
 
@@ -3425,4 +3426,4 @@ renderer.setAnimationLoop(() => {
 if (performanceDebug) {
   console.info("[THE WOODS performance baseline] Debug sampling enabled; open DevTools console.");
 }
-statusLabel.textContent = "BLOK 45 / LES A OD­OMYKANIE OBLASTÍ";
+statusLabel.textContent = "BLOK 45 / LES A ODOMYKANIE OBLASTÍ";
