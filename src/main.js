@@ -2113,6 +2113,10 @@ function renderCoopStatus(snapshot) {
     return;
   }
   if (snapshot.state === "starting") {
+    coopActive = true;
+    coopHostButton.hidden = true;
+    coopJoinPanel.hidden = true;
+    coopCancelButton.hidden = false;
     coopStatus.textContent = "PRIPÁJAM SA K SIGNALIZAČNÉMU SERVERU…";
   } else if (snapshot.state === "waiting") {
     coopStatus.textContent = snapshot.warning === "invalid_owner_credentials"
@@ -2142,11 +2146,14 @@ function renderCoopStatus(snapshot) {
     coopJoinPanel.hidden = true;
     coopCancelButton.hidden = false;
     coopActive = true;
-  } else if (snapshot.state === "disconnected") {
-    coopStatus.textContent = "SPOJENIE UKONČENÉ · " + (snapshot.reason || "ODPOJENIE") + ".";
+  } else if (snapshot.state === "disconnected" || snapshot.state === "expired") {
+    coopStatus.textContent = snapshot.state === "expired"
+      ? "POZVÁNKA VYPRŠALA. VYTVOR NOVÚ RELÁCIU."
+      : "SPOJENIE UKONČENÉ · " + (snapshot.reason || "ODPOJENIE") + ".";
     coopHostButton.hidden = false;
     coopHostButton.disabled = false;
     coopJoinPanel.hidden = false;
+    coopCodePanel.hidden = true;
     coopCancelButton.hidden = true;
     coopActive = false;
   }
@@ -2165,6 +2172,8 @@ function formatLobbyError(error) {
 }
 
 async function startCoopHost() {
+  coopActive = true;
+  coopCancelButton.hidden = false;
   coopHostButton.disabled = true;
   coopJoinButton.disabled = true;
   coopStatus.textContent = "VYTVÁRAM RELÁCIU…";
@@ -2190,6 +2199,8 @@ async function joinCoopSession() {
     coopCodeInput.focus();
     return;
   }
+  coopActive = true;
+  coopCancelButton.hidden = false;
   coopHostButton.disabled = true;
   coopJoinButton.disabled = true;
   coopStatus.textContent = "OVERUJEM POZÝVACÍ KÓD…";
@@ -2217,7 +2228,8 @@ async function cancelCoopLobby() {
   coopCancelButton.disabled = true;
   coopStatus.textContent = "UKONČUJEM RELÁCIU…";
   try {
-    await coopController?.cancel();
+    const controller = coopController ?? (coopControllerPromise ? await coopControllerPromise : null);
+    await controller?.cancel();
   } finally {
     coopCancelButton.disabled = false;
     coopCodeInput.value = "";
