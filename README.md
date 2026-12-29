@@ -31,6 +31,7 @@ Schválený plán ďalšej výstavby obsahuje 40 blokov (21–60), vrátane onli
 - [x] Blok 19 — dostihnutie hráča, strašidelná udalosť a obrazovka neúspechu (implementované, čaká na runtime test)
 - [x] Blok 20 — príprava prototypu na audit a prvé testovanie (implementované; runtime test ešte čaká)
 - [x] Blok 21 — bezpečná pauza pri prerušení aplikácie (implementované, staticky skontrolované; čaká na Android runtime test)
+- [x] Blok 22 — diagnostika výkonového baseline (implementovaná; merania vyžadujú reálny prehliadač/zariadenie)
 
 ## Spustenie prototypu
 
@@ -279,3 +280,13 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - Zvuk sa pozastaví a hráč sa po návrate musí vedome vrátiť tlačidlom **POKRAČOVAŤ**; hra sa sama nerozbehne.
 - Udalosti sa ignorujú pred štartom hry, počas už pozastavenej hry a po obrazovke prehry.
 - Zmena je staticky skontrolovaná; správanie pri notifikáciách, prepnutí aplikácie a uzamknutí displeja ešte treba overiť na fyzickom Androide.
+
+
+## Blok 22 — výkonový baseline
+
+- Diagnostika je zámerne vypnutá v bežnom hraní; zapína sa parametrom `?debug=perf` v URL.
+- Každých 5 sekúnd vypíše do konzoly FPS, priemerný a maximálny čas vykresľovacieho frame, draw calls, trojuholníky, počet geometrií a textúr.
+- Ak prehliadač sprístupní `performance.memory`, vypíše aj približnú veľkosť JS heapu; inak uvedie, že údaj nie je dostupný.
+- Výstup obsahuje pixel ratio, rozlíšenie viewportu a informáciu o dotykovom zariadení.
+- Tieto údaje sú diagnostický baseline, nie automatické meranie GPU teploty ani celkovej spotreby pamäte. Skutočné referenčné hodnoty sa musia zaznamenať na fyzických Android zariadeniach a v cieľových prehliadačoch.
+- Zatiaľ nebol vykonaný runtime ani fyzický Android test.
