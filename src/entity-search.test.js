@@ -26,4 +26,7 @@ test("search expires with perception memory and rejects invalid input", () => {
   assert.equal(getEntitySearchTarget({ ...memory, memoryAge: 7 }), null);
   assert.equal(getEntitySearchTarget({ ...memory, memoryAge: -1 }), null);
   assert.equal(getEntitySearchTarget({ ...memory, memoryAge: 1, source: "unknown" }), null);
+  for (const source of ["footstep", "sprint", "jump", "landing"]) {
+    assert.ok(getEntitySearchTarget({ ...memory, memoryAge: 2, source }));
+  }
 });
