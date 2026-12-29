@@ -77,6 +77,12 @@ const journalParagraphs = journalOverlay.querySelectorAll(".journal-page > p:not
 const journalSignature = journalOverlay.querySelector(".journal-page__signature");
 const inventoryOverlay = document.querySelector("#inventory-overlay");
 const inventoryButton = document.querySelector("#inventory-button");
+const evidenceArchiveButton = document.querySelector("#evidence-archive-button");
+const evidenceArchiveOverlay = document.querySelector("#evidence-archive-overlay");
+const evidenceArchiveCloseButton = document.querySelector("#evidence-archive-close");
+const evidenceArchiveProgress = document.querySelector("#evidence-archive-progress");
+const evidenceArchiveObjective = document.querySelector("#evidence-archive-objective");
+const evidenceArchiveList = document.querySelector("#evidence-archive-list");
 const inventoryCloseButton = document.querySelector("#inventory-close-button");
 const inventorySlotsElement = document.querySelector("#inventory-slots");
 const inventoryCapacityLabel = document.querySelector("#inventory-capacity");
@@ -162,6 +168,7 @@ const interactionSystem = createInteractionSystem({
   },
 });
 let journalOpen = false;
+let evidenceArchiveOpen = false;
 let inventoryUiReady = false;
 let selectedInventorySlot = 0;
 let inventoryOpen = false;
@@ -217,6 +224,7 @@ function recordArchiveEvidence(evidenceId) {
   } else if (!isRestoringCheckpoint) {
     statusLabel.textContent = `DÔKAZ ZAZNAMENANÝ / ARCHÍV ${objective.progress}/${objective.target}`;
   }
+  if (evidenceArchiveOpen) renderEvidenceArchive();
   return true;
 }
 let audioMuted = false;
@@ -229,7 +237,7 @@ let lookLastY = 0;
 let joystickX = 0;
 let joystickY = 0;
 
-if (!gameRoot || !statusLabel || !intro || !enterButton || !pauseMenu || !resumeButton || !deathOverlay || !restartButton || !objectiveText || !sideObjectiveText || !inventoryOverlay || !inventoryButton || !inventoryCloseButton || !inventorySlotsElement || !inventoryCapacityLabel || !inventorySelectedDescription || !inventoryUseButton || !inventoryDropButton || !inventoryFeedback || !saveCheckpointButton || !checkpointStatus || !pauseCheckpointStatus || !continueButton || !coopOpenButton || !coopOverlay || !coopCloseButton || !coopHostButton || !coopJoinPanel || !coopCodeInput || !coopJoinButton || !coopCodePanel || !coopCodeValue || !coopCopyButton || !coopStatus || !coopCancelButton || !revivePrompt || !reviveHint || !reviveButton || !reviveProgress || !reviveProgressFill || !batteryWarning || !batteryTrack || !healthHud || !healthFill || !healthValue || !staminaHud || !staminaFill || !staminaValue || !damageFlash || !healingOverlay || !healingFill || !healingTrack || !healingStatus) {
+if (!gameRoot || !statusLabel || !intro || !enterButton || !pauseMenu || !resumeButton || !deathOverlay || !restartButton || !objectiveText || !sideObjectiveText || !inventoryOverlay || !inventoryButton || !evidenceArchiveButton || !evidenceArchiveOverlay || !evidenceArchiveCloseButton || !evidenceArchiveProgress || !evidenceArchiveObjective || !evidenceArchiveList || !inventoryCloseButton || !inventorySlotsElement || !inventoryCapacityLabel || !inventorySelectedDescription || !inventoryUseButton || !inventoryDropButton || !inventoryFeedback || !saveCheckpointButton || !checkpointStatus || !pauseCheckpointStatus || !continueButton || !coopOpenButton || !coopOverlay || !coopCloseButton || !coopHostButton || !coopJoinPanel || !coopCodeInput || !coopJoinButton || !coopCodePanel || !coopCodeValue || !coopCopyButton || !coopStatus || !coopCancelButton || !revivePrompt || !reviveHint || !reviveButton || !reviveProgress || !reviveProgressFill || !batteryWarning || !batteryTrack || !healthHud || !healthFill || !healthValue || !staminaHud || !staminaFill || !staminaValue || !damageFlash || !healingOverlay || !healingFill || !healingTrack || !healingStatus) {
   throw new Error("THE WOODS: UNKNOWN — chýba povinný HTML element.");
 }
 
@@ -2671,7 +2679,7 @@ function updateNearbyInteraction(elapsed) {
     notebook.rotation.y = Math.sin(elapsed * 0.8) * 0.035;
     notebook.position.y = notebook.userData.baseY + Math.sin(elapsed * 1.4) * 0.025;
   }
-  const active = sceneStarted && (touchPlaying || controls.isLocked) && !document.hidden && !journalOpen && !inventoryOpen && !consumableSystem.isActive();
+  const active = sceneStarted && (touchPlaying || controls.isLocked) && !document.hidden && !journalOpen && !inventoryOpen && !evidenceArchiveOpen && !consumableSystem.isActive();
   interactionSystem.update(camera.position, active);
 }
 
@@ -3291,6 +3299,66 @@ function updateFirstAidPickups(elapsed) {
   }
 }
 
+const EVIDENCE_ARCHIVE_ENTRIES = Object.freeze([
+  { id: "field-notebook", title: "Poľný zápisník", location: "LESNÁ HRANICA", summary: "Osobné poznámky nájdené pri starej chate." },
+  { id: "field-recording-01", title: "Kazeta: Lesný okruh 03", location: "SEVERNÝ CHODNÍK", summary: "Poškodená nahrávka zachytáva kroky a hlas, ktorý nemal byť na druhej strane lesa." },
+  { id: "cabin-record", title: "Nočná služba", location: "OPUSTENÁ CHATA", summary: "Záznam správcu o signálnej veži a zvláštnom hlase z vysielačky." },
+  { id: "cave-record", title: "Zelený prach", location: "ZATOPENÉ KATAKOMBY", summary: "Ťažobný denník opisuje minerálne žily a ich vplyv na baterku." },
+  { id: "bunker-record", title: "Evakuácia sektora", location: "BUNKER", summary: "Interné oznámenie o evakuácii a opakujúcom sa rádiovom signáli." },
+  { id: "lab-report", title: "Výskumná správa", location: "LABORATÓRIUM", summary: "Technický dokument z výskumného komplexu." },
+  { id: "lumen-transmission", title: "LUMEN / posledný prenos", location: "LABORATÓRIUM", summary: "Zachovaný prenos z terminálu LUMEN." },
+]);
+
+function renderEvidenceArchive() {
+  const snapshot = evidenceArchive.getSnapshot();
+  const discovered = new Set(snapshot.discoveredEvidence);
+  const objective = snapshot.objectives["field-archivist"];
+  evidenceArchiveProgress.textContent = `ZAZNAMENANÉ DÔKAZY ${discovered.size}/${EVIDENCE_ARCHIVE_ENTRIES.length}`;
+  evidenceArchiveObjective.textContent = objective.status === "completed"
+    ? objective.rewardClaimed ? "ARCHIVÁR · SPLNENÉ / ODMENA V BATOHU"
+      : "ARCHIVÁR · SPLNENÉ / ODMENA ČAKÁ NA VOĽNÝ SLOT"
+    : `ARCHIVÁR · ${objective.progress}/${objective.target} · NÁHRADNÁ BATÉRIA`;
+  evidenceArchiveList.replaceChildren();
+  for (const entry of EVIDENCE_ARCHIVE_ENTRIES) {
+    const item = document.createElement("article");
+    item.className = "evidence-archive-entry";
+    item.classList.toggle("is-undiscovered", !discovered.has(entry.id));
+    const heading = document.createElement("strong");
+    const location = document.createElement("span");
+    const summary = document.createElement("p");
+    if (discovered.has(entry.id)) {
+      heading.textContent = entry.title;
+      location.textContent = entry.location;
+      summary.textContent = entry.summary;
+    } else {
+      heading.textContent = "NEZAZNAMENANÝ DÔKAZ";
+      location.textContent = "LOKALITA NEZNÁMA";
+      summary.textContent = "Tento záznam sa ešte nepodarilo nájsť.";
+    }
+    item.append(location, heading, summary);
+    evidenceArchiveList.append(item);
+  }
+}
+
+function openEvidenceArchive() {
+  if (!sceneStarted || pauseMenu.hidden || entityCaught || journalOpen || inventoryOpen || evidenceArchiveOpen) return;
+  evidenceArchiveOpen = true;
+  pauseMenu.hidden = true;
+  evidenceArchiveOverlay.hidden = false;
+  renderEvidenceArchive();
+  evidenceArchiveCloseButton.focus();
+  statusLabel.textContent = "ARCHÍV DÔKAZOV / HRA POZASTAVENÁ";
+}
+
+function closeEvidenceArchive() {
+  if (!evidenceArchiveOpen) return;
+  evidenceArchiveOpen = false;
+  evidenceArchiveOverlay.hidden = true;
+  pauseMenu.hidden = false;
+  evidenceArchiveButton.focus();
+  statusLabel.textContent = "PAUZA / LES ČAKÁ";
+}
+
 function renderInventory() {
   const snapshot = inventory.getSnapshot();
   inventoryCapacityLabel.textContent = `OBSADENÉ SLOTY ${snapshot.usedSlots}/${snapshot.capacity}`;
@@ -3414,6 +3482,8 @@ function dropSelectedInventoryItem() {
 inventoryUiReady = true;
 renderInventory();
 inventoryButton.addEventListener("click", openInventory);
+evidenceArchiveButton.addEventListener("click", openEvidenceArchive);
+evidenceArchiveCloseButton.addEventListener("click", closeEvidenceArchive);
 inventoryCloseButton.addEventListener("click", closeInventory);
 inventoryUseButton.addEventListener("click", useSelectedInventoryItem);
 inventoryDropButton.addEventListener("click", dropSelectedInventoryItem);
