@@ -4,8 +4,8 @@ import { createCoopWorldState } from "./coop-world-state.js";
 import { createNetworkMessage, validateNetworkMessage, NETWORK_PROTOCOL_VERSION } from "./network-protocol.js";
 const host = () => createCoopWorldState({ role: "host", localPlayerSlot: "player-1" });
 const guest = () => createCoopWorldState({ role: "guest", localPlayerSlot: "player-2" });
-test("protocol v5 validates bounded world commands, events and snapshots", () => {
-  assert.equal(NETWORK_PROTOCOL_VERSION, 5);
+test("protocol v6 validates bounded world commands, events and snapshots", () => {
+  assert.equal(NETWORK_PROTOCOL_VERSION, 6);
   const base = { sessionId: "0123456789abcdef0123456789abcdef", senderId: "peer-host-123456", sequence: 0 };
   const command = createNetworkMessage({ ...base, type: "world_command",
     payload: { commandId: "player-2-1", kind: "pickup_collected", targetId: "battery-1" } });
