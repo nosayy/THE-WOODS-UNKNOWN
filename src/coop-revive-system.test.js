@@ -111,3 +111,14 @@ test("authoritative revive request cannot revive an active or dead target", () =
     requesterSlot: "player-2", targetSlot: "player-1", distance: 1,
   }, 1201).reason, "target_not_downed");
 });
+
+test("expired bleedout produces a network-valid dead player state", () => {
+  const system = createCoopReviveSystem({ bleedoutMs: 1000 });
+  system.damage("player-1", 100, 100);
+  system.expire(1100);
+  const player = system.snapshot().players.find((entry) => entry.slot === "player-1");
+  assert.deepEqual(
+    { status: player.status, health: player.health, downedAt: player.downedAt, bleedoutAt: player.bleedoutAt },
+    { status: "dead", health: 0, downedAt: null, bleedoutAt: null },
+  );
+});
