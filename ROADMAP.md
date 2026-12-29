@@ -375,8 +375,13 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - Stav: implementované; CI a runtime/Android test čakajú.
 
 ### Blok 53 — finálne modely a animácie
-- Produkčné modely postáv, ruky, predmety, entita a prostredia.
-- Optimalizované LOD, materiály, rigy a animácie vhodné pre mobil.
+- [x] Začať produkčnú animačnú vrstvu entity: oddeliť hlavu, ramená a nohy do artikulovaných pivotov namiesto jedného statického primitívneho modelu.
+- [x] Pridať procedurálny cyklus pomalého pohybu, jemné mikropohyby pri pozorovaní a čitateľnú prípravu útoku; animácia nemení AI rozhodnutia ani sieťovú autoritu.
+- [x] Zjednotiť deterministickú prezentáciu entity pre hostiteľa aj hosťa a odstrániť kumulatívne otáčanie pri pozorovaní.
+- [x] Pridať automatické testy pre pózy, symetriu pohybu, stabilitu pozorovania a viditeľnosť.
+- [ ] Nahradiť dočasnú procedurálnu siluetu finálnymi rigovanými modelmi postáv, rúk, predmetov, entity a prostredia.
+- [ ] Doplniť LOD, optimalizované materiály, UV/textúry, finálne rigy a animácie; overiť pamäť a výkon na Android zariadeniach.
+- Stav: prvá artikulovaná animácia entity implementovaná a pokrytá testami; finálne externé modely, LOD a Android profilovanie zostávajú otvorené.
 
 ### Blok 54 — osvetlenie, počasie a efekty
 - Atmosférické svetlá, hmla, počasie, častice a efekty udalostí.
