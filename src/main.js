@@ -367,6 +367,18 @@ path.rotation.x = -Math.PI / 2;
 path.position.set(0, 0.005, -27);
 scene.add(path);
 
+// A narrow side trail leads to a small stone marker clearing; the route stays optional.
+const sideTrail = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 19), materials.path);
+sideTrail.rotation.set(-Math.PI / 2, -0.64, 0);
+sideTrail.position.set(-4.6, 0.009, -24.8);
+scene.add(sideTrail);
+
+// The trail continues beyond the paired gate toward a distant signal mast.
+const deepWoodsTrail = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 42), materials.path);
+deepWoodsTrail.rotation.x = -Math.PI / 2;
+deepWoodsTrail.position.set(0, 0.01, -81);
+scene.add(deepWoodsTrail);
+
 // Moonlight and a restrained ambient fill keep silhouettes readable.
 const ambientLight = new THREE.HemisphereLight(0x9aabc0, 0x172017, 0.48);
 scene.add(ambientLight);
@@ -443,6 +455,7 @@ for (let index = 0; index < 118; index += 1) {
   const side = index % 2 === 0 ? -1 : 1;
   const x = side * (5.2 + random() * 25);
   const z = 17 - random() * 76;
+  if (Math.abs(x + 9) < 4.2 && z < -24 && z > -43) { index -= 1; continue; }
   const scale = 0.78 + random() * 0.8;
   createPine(x, z, scale, Math.floor(random() * materials.foliage.length));
 }
@@ -450,10 +463,13 @@ for (let index = 0; index < 118; index += 1) {
 for (let index = 0; index < 36; index += 1) {
   const side = index % 2 === 0 ? -1 : 1;
   const rock = new THREE.Mesh(rockGeometry, materials.rock);
+  const rockX = side * (3.2 + random() * 12);
+  const rockZ = 12 - random() * 65;
+  if (Math.abs(rockX + 9) < 4.5 && rockZ < -24 && rockZ > -43) { index -= 1; continue; }
   rock.position.set(
-    side * (3.2 + random() * 12),
+    rockX,
     0.35,
-    12 - random() * 65,
+    rockZ,
   );
   rock.scale.set(0.7 + random(), 0.45 + random() * 0.4, 0.7 + random());
   rock.rotation.set(random(), random() * Math.PI, random() * 0.2);
@@ -485,7 +501,8 @@ while (placedGrass < grassCount) {
   const x = (random() - 0.5) * 112;
   const z = 18 - random() * 92;
   // Keep the trail and cabin approach readable and walkable.
-  if (Math.abs(x) < 3.1 || (Math.abs(x) < 4.8 && z < -32 && z > -43)) continue;
+  if (Math.abs(x) < 3.1 || (Math.abs(x) < 4.8 && z < -32 && z > -43)
+    || (Math.abs(x + 9) < 4.5 && z < -24 && z > -43)) continue;
   const scale = 0.45 + random() * 1.15;
   grassDummy.position.set(x, 0, z);
   grassDummy.rotation.set((random() - 0.5) * 0.16, random() * Math.PI, 0);
@@ -511,6 +528,7 @@ const logDummy = new THREE.Object3D();
 for (let index = 0; index < logCount; index += 1) {
   const x = (random() - 0.5) * 46;
   const z = 10 - random() * 76;
+  if (Math.abs(x + 9) < 4.5 && z < -24 && z > -43) { index -= 1; continue; }
   if (Math.abs(x) < 4.2) {
     logDummy.position.set(x + (x < 0 ? -4 : 4), 0.22, z);
   } else {
@@ -525,6 +543,22 @@ logs.instanceMatrix.needsUpdate = true;
 logs.castShadow = true;
 logs.receiveShadow = true;
 scene.add(logs);
+
+// A three-stone marker gives the optional side route a recognizable silhouette.
+const markerGroup = new THREE.Group();
+const markerStoneMaterial = new THREE.MeshStandardMaterial({ color: 0x41483e, roughness: 1 });
+for (const [x, z, height, tilt] of [[-1.05, 0, 2.4, -0.08], [0.95, -0.15, 1.8, 0.1], [0, 1.05, 1.35, -0.12]]) {
+  const stone = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.42, height, 6), markerStoneMaterial);
+  stone.position.set(x, height / 2, z);
+  stone.rotation.z = tilt;
+  stone.castShadow = true;
+  markerGroup.add(stone);
+}
+markerGroup.position.set(-10, 0, -34);
+scene.add(markerGroup);
+const markerLight = new THREE.PointLight(0x9aaf83, 1.2, 8, 2);
+markerLight.position.set(-10, 1.4, -34);
+scene.add(markerLight);
 
 // A small abandoned cabin gives the player a distant point of interest.
 const cabin = new THREE.Group();
@@ -602,6 +636,28 @@ colliders.push({
 const cabinLight = new THREE.PointLight(0xd58d4e, 5, 13, 2);
 cabinLight.position.set(0, 2.1, -34.2);
 scene.add(cabinLight);
+
+// The red signal mast is visible through the gate before the deep-woods area is unlocked.
+const signalMast = new THREE.Group();
+const mastMaterial = new THREE.MeshStandardMaterial({ color: 0x252a27, metalness: 0.48, roughness: 0.82 });
+const mastPole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.2, 8.5, 7), mastMaterial);
+mastPole.position.y = 4.25;
+mastPole.castShadow = true;
+signalMast.add(mastPole);
+const mastCrossbar = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.12, 0.12), mastMaterial);
+mastCrossbar.position.set(0, 6.7, 0);
+signalMast.add(mastCrossbar);
+const mastBeacon = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), new THREE.MeshBasicMaterial({ color: 0xc13b32 }));
+mastBeacon.position.y = 8.55;
+signalMast.add(mastBeacon);
+signalMast.position.set(0, 0, -91);
+scene.add(signalMast);
+const mastBeaconLight = new THREE.PointLight(0xb83a32, 2.1, 20, 2);
+mastBeaconLight.position.set(0, 8.55, -91);
+scene.add(mastBeaconLight);
+for (const [x, z, scale] of [[-6, -78, 1.2], [6, -76, 1.35], [-7, -91, 1.1], [7, -92, 1.25]]) {
+  createPine(x, z, scale, Math.floor(random() * materials.foliage.length));
+}
 
 // Sparse stars are rendered as points so they stay inexpensive.
 const starPositions = [];
@@ -2431,6 +2487,7 @@ function createCurrentCoopWorldSnapshot() {
     revision: 0,
     collectedPickups,
     doors: {},
+    unlockedAreas: ["forest-trail"],
     mainQuestStage: quests.main.stageId,
     sideQuestProgress: quests.side.progress,
     entityState: entityAI.getSnapshot().state,
@@ -2451,6 +2508,10 @@ function applySharedWorldEvent(event) {
   const localSlot = coopController?.getSnapshot().localPlayerSlot;
   if (event.kind === "door_state_changed" && event.targetId === COOP_PUZZLE_CONFIG.puzzleId) {
     setCoopGateOpen(event.value);
+  }
+  if (event.kind === "area_unlocked" && event.targetId === "deep-woods") {
+    statusLabel.textContent = "NOVÁ OBLASŤ ODOMKNUTÁ / HLBOKÝ LES";
+    mastBeaconLight.intensity = 3.4;
   }
   if (event.kind === "entity_state_changed" && coopController?.getSnapshot().role === "guest") {
     const current = entityAI.getSnapshot();
@@ -2513,6 +2574,9 @@ function applySharedWorldSnapshot(snapshot) {
   });
   restoreSharedQuestState(snapshot);
   setCoopGateOpen(snapshot.doors[COOP_PUZZLE_CONFIG.puzzleId] === true);
+  if (snapshot.unlockedAreas.includes("deep-woods")) {
+    mastBeaconLight.intensity = 3.4;
+  }
   const currentEntity = entityAI.getSnapshot();
   entityAI.restore({ ...currentEntity, state: snapshot.entityState, stateTime: 0, lostTargetTime: 0 });
 }
@@ -2526,6 +2590,10 @@ function commitHostWorldCommand(command, actorSlot) {
   applySharedWorldEvent(result.event);
   coopController?.send("world_event", result.event);
 
+  if (result.event.kind === "door_state_changed" && result.event.targetId === COOP_PUZZLE_CONFIG.puzzleId && result.event.value === true
+    && !coopWorldState.getSnapshot().unlockedAreas.includes("deep-woods")) {
+    commitHostWorldCommand(coopWorldState.createCommand("area_unlocked", "deep-woods"), actorSlot);
+  }
   if (result.event.kind === "pickup_collected") {
     if (result.event.targetId === "field-notebook"
       && coopWorldState.getSnapshot().mainQuestStage === "find_notebook") {
@@ -3357,4 +3425,4 @@ renderer.setAnimationLoop(() => {
 if (performanceDebug) {
   console.info("[THE WOODS performance baseline] Debug sampling enabled; open DevTools console.");
 }
-statusLabel.textContent = "BLOK 44 / KOOPERATÍVNE HÁDANKY";
+statusLabel.textContent = "BLOK 45 / LES A OD­OMYKANIE OBLASTÍ";
