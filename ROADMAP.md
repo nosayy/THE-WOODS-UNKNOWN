@@ -307,7 +307,8 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - [ ] Zdieľať objavy a stav voliteľných cieľov cez autoritatívny CO-OP snapshot a checkpointy.
 - [ ] Pripojiť odmeny k inventáru/progresu hráča a otestovať ich v dvoch klientoch.
 - [ ] Overiť čitateľnosť archívu, ovládanie a výkon na fyzickom Androide.
-- Stav: základný modul implementovaný; automatické testy čakajú na CI; herné napojenie a Android testy čakajú.
+- [x] GitHub Actions: kontrola syntaxe a automatické testy úspešné (run 52626679809).
+- Stav: základný modul implementovaný a automaticky otestovaný; herné napojenie a Android testy čakajú.
 
 ### Blok 51 — progres kampane
 - Odomykanie lokalít, návraty do známych miest a dôsledky rozhodnutí.
