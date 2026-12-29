@@ -265,3 +265,12 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - Meta popis stránky teraz jasne rozlišuje hotový lokálny prototyp od plánovanej online kooperácie.
 - Opravený stavový zoznam: blok 2 je označený ako implementovaný, no stále čaká na runtime test.
 - **Dôležité:** bloky 1–20 sú implementované ako prototypové etapy, ale hra ešte nebola potvrdená runtime testom v prehliadači ani na fyzickom Androide. Online multiplayer pre dvoch hráčov zatiaľ nie je implementovaný.
+
+
+## Blok 21 — bezpečná pauza pri prerušení aplikácie
+
+- Pri prepnutí aplikácie na pozadie, skrytí karty alebo strate fokusu sa aktívna hra automaticky pozastaví.
+- Dotykové vstupy sa uvoľnia cez existujúcu pauzovaciu procedúru, aby nezostal zaseknutý joystick, beh ani skok.
+- Zvuk sa pozastaví a hráč sa po návrate musí vedome vrátiť tlačidlom **POKRAČOVAŤ**; hra sa sama nerozbehne.
+- Udalosti sa ignorujú pred štartom hry, počas už pozastavenej hry a po obrazovke prehry.
+- Zmena je staticky skontrolovaná; správanie pri notifikáciách, prepnutí aplikácie a uzamknutí displeja ešte treba overiť na fyzickom Androide.
