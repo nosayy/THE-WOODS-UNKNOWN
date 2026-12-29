@@ -161,7 +161,8 @@ export function createCoopController({
       if (result.state === "claimed" && typeof result.guestPeerId === "string") {
         expectedGuestPeerId = result.guestPeerId;
         report("guest-found", { code: invitation.code });
-        const candidate = pendingIncoming.get(expectedGuestPeerId);
+        const candidate = pendingIncoming.get(expectedGuestPeerId) ?? null;
+        pendingIncoming.delete(expectedGuestPeerId);
         closePending();
         if (candidate && !attachConnection(candidate, {
           role: "host",
