@@ -876,6 +876,8 @@ let entityPath = [];
 let entityPathIndex = 0;
 let entityPathTargetX = Number.NaN;
 let entityPathTargetZ = Number.NaN;
+let entityPathRetry = 0;
+let entityPathBlocked = false;
 const entityAI = createEntityAI({
   onTransition: ({ state }) => {
     if (state === "investigating") statusLabel.textContent = "ENTITA POČULA POHYB / PREVERUJE OKOLIE";
@@ -1047,23 +1049,29 @@ function updateEntity(delta, elapsed) {
   const stateSpeedMultiplier = aiState === "listening" ? 0.72 : aiState === "investigating" ? 0.9 : 1;
 
   if (chaseDistance > 0.001) {
+    entityPathRetry = Math.max(0, entityPathRetry - delta);
     const targetMoved = !Number.isFinite(entityPathTargetX)
-      || Math.hypot(camera.position.x - entityPathTargetX, camera.position.z - entityPathTargetZ) > 2.5;
-    if (targetMoved || entityPathIndex >= entityPath.length) {
+      || Math.hypot(camera.position.x - entityPathTargetX, camera.position.z - entityPathTargetZ) > GAME_CONFIG.ENTITY_NAV_TARGET_REPATH_DISTANCE;
+    const pathFinished = entityPath.length > 0 && entityPathIndex >= entityPath.length;
+    if (targetMoved || pathFinished || (entityPathBlocked && entityPathRetry <= 0)) {
       entityPathTargetX = camera.position.x;
       entityPathTargetZ = camera.position.z;
-      if (entityNavigator.hasClearPath(
+      const directPathClear = entityNavigator.hasClearPath(
         entityGroup.position.x, entityGroup.position.z,
         camera.position.x, camera.position.z,
-      )) {
+      );
+      if (directPathClear) {
         entityPath = [];
         entityPathIndex = 0;
+        entityPathBlocked = false;
       } else {
         entityPath = entityNavigator.findPath(
           entityGroup.position.x, entityGroup.position.z,
           camera.position.x, camera.position.z,
         );
         entityPathIndex = 0;
+        entityPathBlocked = entityPath.length === 0;
+        entityPathRetry = GAME_CONFIG.ENTITY_NAV_RETRY_DELAY;
       }
     }
 
@@ -1156,6 +1164,8 @@ function updateEntity(delta, elapsed) {
       entityPathIndex = 0;
       entityPathTargetX = Number.NaN;
       entityPathTargetZ = Number.NaN;
+      entityPathRetry = 0;
+      entityPathBlocked = false;
       entityAwareness = 0;
       entityReappearDelay = 0;
       entityHiddenForReposition = false;
@@ -1480,6 +1490,8 @@ function applyCheckpoint(snapshot) {
   entityPathIndex = 0;
   entityPathTargetX = Number.NaN;
   entityPathTargetZ = Number.NaN;
+  entityPathRetry = 0;
+  entityPathBlocked = false;
   const restoredAI = story.entityAI ?? {
     state: story.stalkStarted ? "chasing" : story.entitySeen ? "listening" : story.tracksFollowed ? "roaming" : "dormant",
     stateTime: 0,
