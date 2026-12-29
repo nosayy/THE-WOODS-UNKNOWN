@@ -1,7 +1,6 @@
 # THE WOODS: UNKNOWN
 
-Lokálny first-person survival horror prototyp pre jedného hráča, určený primárne pre Android.
-Cieľová verzia má podporovať online kooperáciu dvoch hráčov. Intro už obsahuje klientské P2P lobby: hostiteľ vytvorí časovo obmedzenú pozvánku lokálne, hosť sa pripája priamo cez PeerJS a hostiteľ overí pozývací token pred pridelením druhého slotu. PeerJS Cloud slúži iba na signalizáciu; živé spojenie dvoch zariadení ešte čaká na manuálny test. Základná synchronizácia pozície a orientácie vzdialeného hráča je implementovaná pomocou 10 Hz stavových snímok, interpolácie a dočasnej 3D siluety. Zdieľané vyzdvihnutie predmetov a postup úloh sa synchronizujú cez hostiteľskú autoritu. Inventár zostáva individuálny; synchronizácia dverí, pohybu entity a finálnych animácií ešte nie je dokončená. Reálny test dvoch Android zariadení je odložený až po dokončení hry.
+THE WOODS: UNKNOWN je first-person survival horror pre Android v horizontálnej orientácii. Cieľová hra podporuje online CO-OP pre dvoch hráčov. P2P lobby používa časovo obmedzené pozvánky; PeerJS Cloud slúži iba na signalizáciu a herné dáta sa prenášajú priamo cez WebRTC. Základná synchronizácia hráčov (10 Hz snapshoty, interpolácia) a hostiteľská synchronizácia spoločného sveta, pickupov, úloh a transformácie lesnej entity sú implementované. Hosť zobrazuje hostiteľom simulovanú entitu; spoločné cielenie entity na oboch hráčov, synchronizácia zásahov/zdravia a živé dvere/príbehové udalosti ešte zostávajú v bloku 42. Inventár je individuálny. Reálne testovanie na dvoch Android zariadeniach je zámerne odložené až po dokončení celej hry.
 
 ## Vývojový plán
 
@@ -87,7 +86,7 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - Blok 2 používa oficiálny addon `PointerLockControls` z rovnakej verzie Three.js.
 - Mobilné ovládanie: virtuálny joystick, potiahnutie pravej strany na rozhliadanie, podržanie BEH, SKOK a PAUZA. Desktopové WASD/myš ostáva len na vývojové testovanie.
 - Kolízie sú v tejto fáze jednoduché kruhové prekážky pre stromy/kamene a oblasť chaty.
-- Multiplayer sa pridáva v samostatnej etape; zatiaľ ide o lokálny single-player prototyp.
+- CO-OP technický základ je implementovaný; spoločný boj, zdravie/oživovanie a ďalšie kooperatívne mechaniky sa dokončujú v blokoch 42–44.
 
 
 ## Ovládanie
