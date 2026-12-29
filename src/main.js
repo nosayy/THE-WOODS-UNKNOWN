@@ -4,6 +4,7 @@ import { ForestAudio } from "./audio.js";
 import { createControlSettings } from "./control-settings.js";
 import { GAME_CONFIG } from "./game-config.js";
 import { createQuestManager, QUEST_DEFINITIONS } from "./quest-system.js";
+import { createInteractionSystem } from "./interaction-system.js";
 
 const gameRoot = document.querySelector("#game");
 const statusLabel = document.querySelector("#scene-status");
@@ -29,8 +30,6 @@ const flashlightButton = document.querySelector("#flashlight-button");
 const batteryHud = document.querySelector("#battery-hud");
 const batteryFill = document.querySelector("#battery-fill");
 const batteryValue = document.querySelector("#battery-value");
-const pickupPrompt = document.querySelector("#pickup-prompt");
-const pickupButton = document.querySelector("#pickup-button");
 const interactionPrompt = document.querySelector("#interaction-prompt");
 const interactionButton = document.querySelector("#interaction-button");
 const objectiveText = document.querySelector("#objective-text");
@@ -43,6 +42,17 @@ const questManager = createQuestManager({
   onChange: (snapshot) => {
     objectiveText.textContent = snapshot.main.objective;
     sideObjectiveText.textContent = snapshot.side.objective;
+  },
+});
+const interactionSystem = createInteractionSystem({
+  onTargetChange: (target) => {
+    interactionPrompt.hidden = !target;
+    if (!target) return;
+    const prompt = target.getPrompt();
+    interactionPrompt.querySelector("span").textContent = prompt.description;
+    interactionButton.textContent = prompt.actionLabel;
+    interactionButton.disabled = prompt.disabled;
+    interactionButton.setAttribute("aria-label", prompt.ariaLabel);
   },
 });
 let journalOpen = false;
@@ -602,6 +612,20 @@ notebookGlow.position.y = 0.42;
 notebook.add(notebookGlow);
 notebook.userData.baseY = notebook.position.y;
 scene.add(notebook);
+const unregisterNotebookInteraction = interactionSystem.register({
+  id: "field-notebook",
+  priority: 2,
+  radius: 2.7,
+  getPosition: () => notebook.position,
+  isVisible: () => !notebookCollected,
+  getPrompt: () => ({
+    description: "STARÝ POĽNÝ ZÁPISNÍK",
+    actionLabel: "OTVORIŤ ZÁPISNÍK",
+    disabled: false,
+    ariaLabel: "Otvoriť starý poľný zápisník",
+  }),
+  action: openJournal,
+});
 
 const footprintsGroup = new THREE.Group();
 footprintsGroup.visible = false;
@@ -955,36 +979,25 @@ function updateFootprints(elapsed) {
   }
 }
 
-let nearbyInteraction = null;
-
 function updateNearbyInteraction(elapsed) {
-  const active = sceneStarted && (touchPlaying || controls.isLocked) && !document.hidden;
-  nearbyInteraction = null;
   if (!notebookCollected) {
     notebook.rotation.y = Math.sin(elapsed * 0.8) * 0.035;
     notebook.position.y = notebook.userData.baseY + Math.sin(elapsed * 1.4) * 0.025;
-    const distance = Math.hypot(camera.position.x - notebook.position.x, camera.position.z - notebook.position.z);
-    if (distance < 2.7) nearbyInteraction = "notebook";
   }
-  interactionPrompt.hidden = !active || !nearbyInteraction;
-  interactionButton.disabled = !nearbyInteraction;
-  if (nearbyInteraction === "notebook") {
-    interactionButton.textContent = "OTVORIŤ ZÁPISNÍK";
-    interactionPrompt.querySelector("span").textContent = "STARÝ POĽNÝ ZÁPISNÍK";
-  }
+  const active = sceneStarted && (touchPlaying || controls.isLocked) && !document.hidden && !journalOpen;
+  interactionSystem.update(camera.position, active);
 }
 
-function interactWithNearbyObject() {
-  if (!nearbyInteraction || notebookCollected || journalOpen) return;
-  if (nearbyInteraction === "notebook") {
-    journalOpen = true;
-    interactionPrompt.hidden = true;
-    releaseAllTouchInputs();
-    pressedKeys.clear();
-    journalOverlay.hidden = false;
-    journalCloseButton.focus();
-    statusLabel.textContent = "ČÍTANIE ZÁPISNÍKA / ZÁZNAM 04";
-  }
+function openJournal() {
+  if (notebookCollected || journalOpen) return false;
+  journalOpen = true;
+  interactionPrompt.hidden = true;
+  releaseAllTouchInputs();
+  pressedKeys.clear();
+  journalOverlay.hidden = false;
+  journalCloseButton.focus();
+  statusLabel.textContent = "ČÍTANIE ZÁPISNÍKA / ZÁZNAM 04";
+  return true;
 }
 
 function closeJournal() {
@@ -992,7 +1005,7 @@ function closeJournal() {
   journalOpen = false;
   notebookCollected = true;
   scene.remove(notebook);
-  nearbyInteraction = null;
+  unregisterNotebookInteraction();
   journalOverlay.hidden = true;
   footprintsDiscovered = true;
   footprintsGroup.visible = true;
@@ -1000,7 +1013,7 @@ function closeJournal() {
   statusLabel.textContent = "NOVÁ STOPA / ODTLAČKY V BLATE";
 }
 
-interactionButton.addEventListener("click", interactWithNearbyObject);
+interactionButton.addEventListener("click", () => interactionSystem.interact());
 journalCloseButton.addEventListener("click", closeJournal);
 
 const batteryPickups = [];
@@ -1038,49 +1051,41 @@ function createBatteryPickup(x, z, index) {
   pickup.userData.baseY = pickup.position.y;
   pickup.userData.phase = index * 1.7;
   scene.add(pickup);
-  batteryPickups.push({ group: pickup, x, z, collected: false });
+  const pickupState = { group: pickup, x, z, collected: false };
+  batteryPickups.push(pickupState);
+  interactionSystem.register({
+    id: `battery-${index}`,
+    priority: 1,
+    radius: 2.65,
+    getPosition: () => pickup.position,
+    isVisible: () => !pickupState.collected,
+    getPrompt: () => ({
+      description: "NÁHRADNÁ BATÉRIA",
+      actionLabel: flashlightCharge >= 100 ? "BATÉRIA PLNÁ" : "ZOBRAŤ BATÉRIU",
+      disabled: flashlightCharge >= 100,
+      ariaLabel: flashlightCharge >= 100 ? "Batéria baterky je plná" : "Zobrať náhradnú batériu",
+    }),
+    action: () => {
+      if (pickupState.collected || flashlightCharge >= 100) return false;
+      pickupState.collected = true;
+      scene.remove(pickup);
+      addFlashlightCharge(35);
+      questManager.addProgress("side", 1);
+      statusLabel.textContent = "NÁJDENÁ BATÉRIA / +35 %";
+      return true;
+    },
+  });
 }
 
 [[-8, 5], [9, -15], [-10, -29]].forEach(([x, z], index) => createBatteryPickup(x, z, index));
 
-let nearbyBatteryPickup = null;
-
 function updateBatteryPickups(elapsed) {
-  const active = sceneStarted && (touchPlaying || controls.isLocked) && !document.hidden;
-  nearbyBatteryPickup = null;
-  let nearestDistance = 2.65;
   for (const pickup of batteryPickups) {
     if (pickup.collected) continue;
     pickup.group.rotation.y = Math.sin(elapsed * 0.7 + pickup.group.userData.phase) * 0.16;
     pickup.group.position.y = pickup.group.userData.baseY + Math.sin(elapsed * 1.8 + pickup.group.userData.phase) * 0.09;
-    const distance = Math.hypot(camera.position.x - pickup.x, camera.position.z - pickup.z);
-    if (distance < nearestDistance) {
-      nearestDistance = distance;
-      nearbyBatteryPickup = pickup;
-    }
   }
-  pickupPrompt.hidden = !active || !nearbyBatteryPickup;
-  if (nearbyBatteryPickup) {
-    pickupButton.disabled = flashlightCharge >= 100;
-    pickupButton.textContent = flashlightCharge >= 100 ? "BATÉRIA PLNÁ" : "ZOBRAŤ BATÉRIU";
-    pickupPrompt.classList.toggle("is-full", flashlightCharge >= 100);
-  }
-  pickupButton.setAttribute("aria-label", flashlightCharge < 100
-    ? "Zobrať náhradnú batériu" : "Batéria baterky je plná");
 }
-
-function collectNearbyBattery() {
-  if (!nearbyBatteryPickup || flashlightCharge >= 100) return;
-  nearbyBatteryPickup.collected = true;
-  scene.remove(nearbyBatteryPickup.group);
-  addFlashlightCharge(35);
-  questManager.addProgress("side", 1);
-  nearbyBatteryPickup = null;
-  pickupPrompt.hidden = true;
-  statusLabel.textContent = "NÁJDENÁ BATÉRIA / +35 %";
-}
-
-pickupButton.addEventListener("click", collectNearbyBattery);
 
 function updateFlashlightBattery(delta, elapsed) {
   const gameIsActive = sceneStarted && (touchPlaying || controls.isLocked) && !document.hidden;
@@ -1137,8 +1142,7 @@ function onKeyDown(event) {
     toggleFlashlight();
   }
   if (event.code === "KeyE" && !event.repeat) {
-    if (nearbyInteraction) interactWithNearbyObject();
-    else collectNearbyBattery();
+    interactionSystem.interact();
   }
   if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.code)) {
     event.preventDefault();
@@ -1466,4 +1470,4 @@ renderer.setAnimationLoop(() => {
 if (performanceDebug) {
   console.info("[THE WOODS performance baseline] Debug sampling enabled; open DevTools console.");
 }
-statusLabel.textContent = "BLOK 24 / MODULÁRNA ARCHITEKTÚRA";
+statusLabel.textContent = "BLOK 26 / JEDNOTNÉ INTERAKCIE";
