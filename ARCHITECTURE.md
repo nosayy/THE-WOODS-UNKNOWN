@@ -12,6 +12,7 @@ The browser prototype is a local single-player experience. Online CO-OP is a fut
 - `src/entity-movement.js` — obstacle-aware locomotion toward a target; receives world collision queries and returns a movement result without owning AI decisions or Three.js scene state.
 - `src/entity-navigation.js` — lazy cached walkability grid and bounded A* path search for the procedural forest; smooths waypoints using the supplied collision query and has no Three.js or DOM dependency.
 - `src/entity-perception.js` — throttled sight-cone, flashlight exposure, hearing events and last-known-position memory; receives line-of-sight queries and player stimuli without depending on Three.js or DOM.
+- `src/entity-attack.js` — deterministic windup, active contact and recovery timing; validates range, front arc and line of sight before emitting a one-time damage event, without depending on Three.js or DOM.
 - `src/entity-presentation.js` — entity animation and visibility presentation; contains no target selection, navigation or audio logic.
 - `src/control-settings.js` — control preference persistence, validation and UI binding. It receives Three.js and DOM dependencies explicitly; it does not own the game loop.
 - `src/game-config.js` — shared gameplay tuning values and control preference defaults/ranges.
@@ -35,6 +36,7 @@ The browser prototype is a local single-player experience. Online CO-OP is a fut
 7. Entity AI consumes perception signals; it does not raycast or inspect DOM. Movement receives collision callbacks, visual presentation receives entity transforms, and threat audio stays in the audio module.
 8. Navigation builds its static forest grid lazily, uses A* only when a direct route is obstructed, throttles failed retries, and leaves dynamic movement/collision handling to the locomotion module.
 9. Entity perception evaluates sight and hearing on a bounded interval, remembers only sensed positions, and forgets them after a configured lifetime. Footstep/jump/landing stimuli are emitted by actual player movement; flashlight exposure is a separate visual stimulus. Multiplayer sharing is deferred until networking exists.
+10. Entity attacks are explicit timed phases (windup, strike, recovery). The composition root supplies transforms and line-of-sight checks; only validated contact applies health damage. Visual and audio telegraphs are presentation, not damage authority.
 
 ## Planned module boundaries
 
