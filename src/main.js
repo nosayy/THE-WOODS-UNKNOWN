@@ -101,6 +101,7 @@ let coopControllerPromise = null;
 let coopActive = false;
 let coopConnected = false;
 let coopWorldState = null;
+let persistedCoopWorldSnapshot = null;
 let coopReviveAuthority = null;
 let coopPuzzleSystem = null;
 let latestCoopPuzzleSnapshot = null;
@@ -2485,10 +2486,11 @@ function createCurrentCoopWorldSnapshot() {
   batteryPickups.forEach((pickup, index) => { if (pickup.collected) collectedPickups.push(`battery-${index}`); });
   firstAidPickups.forEach((pickup, index) => { if (pickup.collected) collectedPickups.push(`first-aid-${index}`); });
   return {
-    revision: 0,
+    revision: persistedCoopWorldSnapshot?.revision ?? 0,
     collectedPickups,
-    doors: {},
-    unlockedAreas: ["forest-trail"],
+    doors: { ...(persistedCoopWorldSnapshot?.doors ?? {}) },
+    unlockedAreas: persistedCoopWorldSnapshot?.unlockedAreas?.length
+      ? [...persistedCoopWorldSnapshot.unlockedAreas] : ["forest-trail"],
     mainQuestStage: quests.main.stageId,
     sideQuestProgress: quests.side.progress,
     entityState: entityAI.getSnapshot().state,
@@ -2506,6 +2508,7 @@ function restoreSharedQuestState(snapshot) {
 }
 
 function applySharedWorldEvent(event) {
+  if (coopWorldState) persistedCoopWorldSnapshot = coopWorldState.getSnapshot();
   const localSlot = coopController?.getSnapshot().localPlayerSlot;
   if (event.kind === "door_state_changed" && event.targetId === COOP_PUZZLE_CONFIG.puzzleId) {
     setCoopGateOpen(event.value);
@@ -2555,6 +2558,7 @@ function applySharedWorldEvent(event) {
 }
 
 function applySharedWorldSnapshot(snapshot) {
+  persistedCoopWorldSnapshot = JSON.parse(JSON.stringify(snapshot));
   pendingWorldTargets.clear();
   if (snapshot.collectedPickups.includes("field-notebook") && !notebookCollected) {
     notebookCollected = true;
