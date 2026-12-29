@@ -12,6 +12,8 @@ ALLOWED_ORIGIN=http://localhost:8000 npm start
 
 The service listens on port 8787 by default; override with PORT. Set ALLOWED_ORIGIN to the exact game origin when hosted separately. Same-origin hosting does not require CORS configuration. Deploy behind HTTPS.
 
+The game reads its API base URL from `<meta name="lobby-api-url" content="...">` in `index.html`. Keep the value empty when the API is reverse-proxied on the same origin. For local development with the game on `http://localhost:8000` and this API on `http://localhost:8787`, set the meta content to `http://localhost:8787` and run the service with `ALLOWED_ORIGIN=http://localhost:8000`. For production, use HTTPS and a real deployed API URL; do not point players' browsers at localhost.
+
 ## Endpoints
 
 - POST /api/lobby/invitations — JSON body: { "hostPeerId": "...", "ttlSeconds": 600 }. Creates a ten-minute invitation by default and returns a formatted code, session ID and owner token. TTL is limited to 60–3600 seconds.
