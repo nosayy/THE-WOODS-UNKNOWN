@@ -59,3 +59,15 @@ test("restore rejects unknown evidence, impossible objective states and forged r
     objectives: { "field-archivist": { progress: 0, status: "active", rewardId: "archivist-mark", rewardClaimed: true } },
   }), false);
 });
+
+test("snapshot validation is read-only and rejects malformed archive state", () => {
+  const archive = createEvidenceArchive({ evidenceDefinitions, objectiveDefinitions });
+  const valid = archive.getSnapshot();
+  assert.equal(archive.validateSnapshot(valid), true);
+  assert.equal(archive.validateSnapshot({ ...valid, discoveredEvidence: ["unknown"] }), false);
+  assert.equal(archive.validateSnapshot({
+    ...valid,
+    objectives: { "field-archivist": { progress: 2, status: "active", rewardId: "archivist-mark", rewardClaimed: false } },
+  }), false);
+  assert.deepEqual(archive.getSnapshot(), valid);
+});
