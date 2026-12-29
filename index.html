@@ -30,6 +30,10 @@
         </div>
       </div>
       <div id="scene-status" class="scene-status">NAČÍTAVAM LES…</div>
+      <div id="battery-hud" class="battery-hud" role="progressbar" aria-label="Batéria baterky" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+        <div class="battery-hud__top"><span>BATÉRIA</span><strong id="battery-value">100%</strong></div>
+        <div class="battery-hud__track"><div id="battery-fill" class="battery-hud__fill"></div></div>
+      </div>
       <button id="audio-toggle" class="audio-toggle" type="button" aria-label="Vypnúť zvuk">ZVUK: ZAPNUTÝ</button>
 
       <section id="intro" class="intro" aria-labelledby="game-title">
@@ -43,7 +47,7 @@
           ZOBRAZIŤ PROTOTYP
         </button>
         <p class="intro__note">
-          BLOK 7 / BATERKA A LESNÁ TMA — HRA NA ŠÍRKU
+          BLOK 8 / BATÉRIA BATERKY — HRA NA ŠÍRKU
         </p>
       </section>
 
