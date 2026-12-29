@@ -590,7 +590,29 @@ function hasLineOfSightXZ(fromX, fromZ, toX, toZ) {
   const segmentZ = toZ - fromZ;
   const segmentLengthSquared = segmentX * segmentX + segmentZ * segmentZ;
   if (segmentLengthSquared < 0.001) return true;
-  return !colliders.some((collider) => {
+  return colliders.some((collider) => {
+    if (collider.type === "box") {
+      let near = 0;
+      let far = 1;
+      for (const [origin, direction, minimum, maximum] of [
+        [fromX, segmentX, collider.minX, collider.maxX],
+        [fromZ, segmentZ, collider.minZ, collider.maxZ],
+      ]) {
+        if (Math.abs(direction) < 0.000001) {
+          if (origin < minimum || origin > maximum) {
+            near = 2;
+            break;
+          }
+          continue;
+        }
+        let first = (minimum - origin) / direction;
+        let second = (maximum - origin) / direction;
+        if (first > second) [first, second] = [second, first];
+        near = Math.max(near, first);
+        far = Math.min(far, second);
+      }
+      return near <= far && far >= 0 && near <= 1;
+    }
     if (collider.type !== "circle") return false;
     const projection = THREE.MathUtils.clamp(
       ((collider.x - fromX) * segmentX + (collider.z - fromZ) * segmentZ) / segmentLengthSquared,
