@@ -182,6 +182,7 @@ const EVIDENCE_IDS = Object.freeze([
   "bunker-record",
   "lab-report",
   "lumen-transmission",
+  "field-recording-01",
 ]);
 const evidenceArchive = createEvidenceArchive({
   evidenceDefinitions: Object.fromEntries(EVIDENCE_IDS.map((id) => [id, { id }])),
@@ -1574,6 +1575,40 @@ notebookGlow.position.y = 0.42;
 notebook.add(notebookGlow);
 notebook.userData.baseY = notebook.position.y;
 scene.add(notebook);
+
+// A battered microcassette recorder left beside the first trail marks.
+const fieldRecording = new THREE.Group();
+fieldRecording.position.set(4.65, 0.22, -31.4);
+fieldRecording.rotation.y = -0.42;
+const recorderBodyMaterial = new THREE.MeshStandardMaterial({ color: 0x343b35, roughness: 0.82, metalness: 0.22 });
+const recorderFaceMaterial = new THREE.MeshStandardMaterial({ color: 0x777362, roughness: 0.74, metalness: 0.28 });
+const recorderBody = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.17, 0.34), recorderBodyMaterial);
+fieldRecording.add(recorderBody);
+const recorderFace = new THREE.Mesh(new THREE.BoxGeometry(0.39, 0.018, 0.22), recorderFaceMaterial);
+recorderFace.position.y = 0.095;
+fieldRecording.add(recorderFace);
+const recorderWindow = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.012, 0.105), new THREE.MeshStandardMaterial({ color: 0x171b18, roughness: 0.42, metalness: 0.18 }));
+recorderWindow.position.set(0, 0.108, -0.025);
+fieldRecording.add(recorderWindow);
+const reelMaterial = new THREE.MeshStandardMaterial({ color: 0xb9b19a, metalness: 0.55, roughness: 0.42 });
+for (const x of [-0.055, 0.055]) {
+  const reel = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.014, 10), reelMaterial);
+  reel.rotation.x = Math.PI / 2;
+  reel.position.set(x, 0.12, -0.025);
+  fieldRecording.add(reel);
+}
+const recorderButton = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.025, 0.045), new THREE.MeshStandardMaterial({ color: 0x8d3c31, roughness: 0.55 }));
+recorderButton.position.set(-0.15, 0.113, 0.09);
+fieldRecording.add(recorderButton);
+const recorderAntenna = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.012, 0.28, 6), reelMaterial);
+recorderAntenna.position.set(0.19, 0.19, -0.12);
+recorderAntenna.rotation.z = -0.58;
+fieldRecording.add(recorderAntenna);
+const recorderSignal = new THREE.PointLight(0xb7a77b, 0.18, 1.8, 2);
+recorderSignal.position.set(0, 0.2, 0);
+fieldRecording.add(recorderSignal);
+scene.add(fieldRecording);
+
 const unregisterNotebookInteraction = interactionSystem.register({
   id: "field-notebook",
   priority: 2,
@@ -1614,6 +1649,21 @@ interactionSystem.register({
   }),
   action: () => cabinState.getSnapshot().storeroomKeyFound
     && setCabinDoorOpen("storeroom", !cabinState.getSnapshot().storeroomDoorOpen),
+});
+interactionSystem.register({
+  id: "field-recording-01",
+  priority: 3,
+  radius: 2.35,
+  getPosition: () => fieldRecording.position,
+  isVisible: () => !evidenceArchive.getSnapshot().discoveredEvidence.includes("field-recording-01")
+    && !pendingWorldTargets.has("field-recording-01"),
+  getPrompt: () => ({
+    description: "POŠKODENÝ KAZETOVÝ ZÁZNAMNÍK",
+    actionLabel: "PREHRAŤ NAHRÁVKU",
+    disabled: false,
+    ariaLabel: "Prehrať nájdenú kazetovú nahrávku",
+  }),
+  action: openFieldRecording,
 });
 interactionSystem.register({
   id: "cabin-record", priority: 3, radius: 2.25,
@@ -2652,6 +2702,20 @@ function openJournal() {
     signature: "— M. / posledný záznam", status: "ČÍTANIE ZÁPISNÍKA / ZÁZNAM 04",
   });
 }
+function openFieldRecording() {
+  if (evidenceArchive.getSnapshot().discoveredEvidence.includes("field-recording-01")) return false;
+  audioEngine.playRadioPlayback?.();
+  return showJournalPage("field-recording-01", {
+    eyebrow: "KAZETOVÁ NAHRÁVKA / LESNÝ OKRUH 03",
+    title: "NEZASTAVUJ PREHRÁVANIE",
+    paragraphs: [
+      " [ŠUM PÁSKY] ... Kontrola, počuje ma niekto? Som pri severnom chodníku. Vysielačka zachytáva kroky, ale v okolí nikto nie je.",
+      " [HLAS SA STRÁCA] ... Ak sa ozve moje meno z druhej strany stromov, neodpovedajte. Práve som počul vlastný hlas z miesta, kde stojím.",
+    ],
+    signature: "— poškodená páska / časový údaj chýba",
+    status: "NAHRÁVKA PREHRANÁ / NOVÝ DÔKAZ",
+  });
+}
 function openCabinRecord() {
   if (cabinRecordRead) return false;
   return showJournalPage("cabin-record", {
@@ -2668,6 +2732,17 @@ function closeJournal() {
   if (!journalOpen) return;
   journalOpen = false;
   journalOverlay.hidden = true;
+  if (journalKind === "field-recording-01") {
+    if (coopConnected && coopWorldState) {
+      if (!commitSharedWorldChange("pickup_collected", "field-recording-01")) {
+        statusLabel.textContent = "NAHRÁVKU SA NEPODARILO ZDIEĽAŤ. SKÚS ZNOVA.";
+      }
+    } else {
+      scene.remove(fieldRecording);
+      recordArchiveEvidence("field-recording-01");
+    }
+    return;
+  }
   if (journalKind === "lumen-transmission") {
     if (coopConnected && coopWorldState) {
       if (!commitSharedWorldChange("pickup_collected", "lumen-transmission")) statusLabel.textContent = "ZÁZNAM SA NEPODARILO ZDIEĽAŤ. SKÚS ZNOVA.";
@@ -3042,6 +3117,8 @@ function applyCheckpoint(snapshot) {
   }
   isRestoringCheckpoint = false;
   tryClaimEvidenceReward();
+  if (evidenceArchive.getSnapshot().discoveredEvidence.includes("field-recording-01")) scene.remove(fieldRecording);
+  else scene.add(fieldRecording);
   cabinState.restore(story.cabin ?? {
     entryDoorOpen: false, storeroomDoorOpen: false, recordRead: false, storeroomKeyFound: false,
   });
@@ -3543,6 +3620,9 @@ function createCurrentCoopWorldSnapshot() {
   if (cabinState.getSnapshot().storeroomKeyFound) collectedPickups.push("cabin-key");
   if (notebookCollected) collectedPickups.push("field-notebook");
   if (hasCampaignMilestone("story-last-transmission")) collectedPickups.push("lumen-transmission");
+  evidenceArchive.getSnapshot().discoveredEvidence.forEach((id) => {
+    if (!collectedPickups.includes(id)) collectedPickups.push(id);
+  });
   batteryPickups.forEach((pickup, index) => { if (pickup.collected) collectedPickups.push(`battery-${index}`); });
   firstAidPickups.forEach((pickup, index) => { if (pickup.collected) collectedPickups.push(`first-aid-${index}`); });
   return {
@@ -3646,6 +3726,8 @@ function applySharedWorldEvent(event) {
     } else if (event.targetId === "lab-report") {
       bunkerState.markReportRead();
       scene.remove(labReport);
+    } else if (event.targetId === "field-recording-01") {
+      scene.remove(fieldRecording);
     } else {
       const batteryMatch = /^battery-(\d+)$/.exec(event.targetId);
       const medkitMatch = /^first-aid-(\d+)$/.exec(event.targetId);
@@ -3735,6 +3817,8 @@ function applySharedWorldSnapshot(snapshot) {
   setCabinDoorVisual("storeroom", cabinState.getSnapshot().storeroomDoorOpen);
   if (cabinRecordRead) scene.remove(cabinRecord);
   else if (currentCabin.recordRead) scene.add(cabinRecord);
+  if (snapshot.collectedPickups.includes("field-recording-01")) scene.remove(fieldRecording);
+  else if (!evidenceArchive.getSnapshot().discoveredEvidence.includes("field-recording-01")) scene.add(fieldRecording);
   if (snapshot.collectedPickups.includes("field-notebook") && !notebookCollected) {
     notebookCollected = true;
     scene.remove(notebook);
