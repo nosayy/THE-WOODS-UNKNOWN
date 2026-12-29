@@ -23,7 +23,8 @@ bude doplnené cez PeerJS v ďalšej etape.
 - [x] Blok 15 — zvukové prenasledovanie entity a stupňovanie napätia (implementované, čaká na runtime test)
 - [x] Blok 16 — reakcie entity na pohyb hráča a priamy pohľad (implementované, čaká na runtime test)
 - [x] Blok 17 — skrývanie entity za prekážkami a obchádzanie stromov (implementované, čaká na runtime test)
-- [ ] Bloky 18–20 — podľa vývojového plánu
+- [x] Blok 18 — klamlivý ústup a skryté znovuzjavenie entity (implementované, čaká na runtime test)
+- [ ] Bloky 19–20 — podľa vývojového plánu
 
 ## Spustenie prototypu
 
@@ -233,3 +234,13 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - Bočná strana obchádzania sa pri neúspešnom pokuse mení, aby sa entita nezasekla pri jednej hrane.
 - Ide o ľahký lokálny steering, nie plnohodnotný navigačný mesh; zložité situácie a úzke priestory vyžadujú ďalšie testovanie.
 - Kolízie a viditeľnosť treba overiť v bežiacej 3D scéne aj na fyzickom Androide.
+
+
+## Blok 18 — klamlivý ústup a znovuzjavenie
+
+- Počas prenasledovania môže entita pri priamom pohľade hráča raz predstierať ústup.
+- Na krátky čas zmizne a následne si vyberie inú bezpečnú pozíciu za hráčom alebo mimo jeho priameho zorného poľa.
+- Pri výbere miesta kontroluje kolízie s existujúcimi stromami a kameňmi.
+- Po znovuzjavení pokračuje v prenasledovaní; udalosť sa v jednej sekvencii nespúšťa opakovane.
+- Ak nie je dostupné vhodné bočné miesto, použije záložnú pozíciu za hráčom.
+- Časovanie, férovosť presunu a výber pozície treba ešte otestovať v bežiacej hre a na Androide.
