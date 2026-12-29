@@ -681,6 +681,8 @@ let stalkFinished = false;
 let stalkDelay = 0;
 let stalkSpawned = false;
 let entityAwareness = 0;
+let entityMoveSide = 1;
+let entitySideClock = 0;
 
 function updateEntity(delta, elapsed) {
   if (!tracksFollowed || stalkFinished) return;
@@ -778,14 +780,66 @@ function updateEntity(delta, elapsed) {
 
   if (chaseDistance > 0.001) {
     chaseVector.normalize();
-    entityGroup.position.addScaledVector(chaseVector, Math.min(approachSpeed * delta, chaseDistance));
+    const step = Math.min(approachSpeed * delta, chaseDistance);
+    const directX = entityGroup.position.x + chaseVector.x * step;
+    const directZ = entityGroup.position.z + chaseVector.z * step;
+
+    // Try the direct route first, then test two side steps around a blocker.
+    if (!isBlocked(directX, directZ)) {
+      entityGroup.position.x = directX;
+      entityGroup.position.z = directZ;
+    } else {
+      entitySideClock -= delta;
+      if (entitySideClock <= 0) {
+        entityMoveSide *= -1;
+        entitySideClock = 1.15;
+      }
+      const sideX = -chaseVector.z * entityMoveSide;
+      const sideZ = chaseVector.x * entityMoveSide;
+      const options = [
+        { x: entityGroup.position.x + (chaseVector.x * 0.35 + sideX * 0.94) * step,
+          z: entityGroup.position.z + (chaseVector.z * 0.35 + sideZ * 0.94) * step },
+        { x: entityGroup.position.x + (chaseVector.x * 0.35 - sideX * 0.94) * step,
+          z: entityGroup.position.z + (chaseVector.z * 0.35 - sideZ * 0.94) * step },
+      ];
+      const clearOptions = options.filter((option) => !isBlocked(option.x, option.z));
+      if (clearOptions.length) {
+        clearOptions.sort((left, right) =>
+          Math.hypot(left.x - camera.position.x, left.z - camera.position.z)
+          - Math.hypot(right.x - camera.position.x, right.z - camera.position.z));
+        entityGroup.position.x = clearOptions[0].x;
+        entityGroup.position.z = clearOptions[0].z;
+      }
+    }
     entityGroup.lookAt(camera.position.x, 0, camera.position.z);
   }
 
-  entityGroup.visible = viewDirection.dot(towardEntity) > 0.32;
+  const entityFacing = viewDirection.dot(towardEntity);
+  const segmentX = entityGroup.position.x - camera.position.x;
+  const segmentZ = entityGroup.position.z - camera.position.z;
+  const segmentLengthSquared = segmentX * segmentX + segmentZ * segmentZ;
+  const hasCover = colliders.some((collider) => {
+    if (collider.type !== "circle" || segmentLengthSquared < 0.001) return false;
+    const projection = THREE.MathUtils.clamp(
+      ((collider.x - camera.position.x) * segmentX
+        + (collider.z - camera.position.z) * segmentZ) / segmentLengthSquared,
+      0.08,
+      0.92,
+    );
+    const nearestX = camera.position.x + segmentX * projection;
+    const nearestZ = camera.position.z + segmentZ * projection;
+    const dx = collider.x - nearestX;
+    const dz = collider.z - nearestZ;
+    return dx * dx + dz * dz < (collider.radius - PLAYER_RADIUS * 0.35) ** 2;
+  });
+  entityGroup.visible = entityFacing > 0.32 && !hasCover;
   entityGroup.position.y = Math.sin(elapsed * 2.2) * 0.045;
 
-  if (chaseDistance < 4.2) {
+  const remainingDistance = Math.hypot(
+    entityGroup.position.x - camera.position.x,
+    entityGroup.position.z - camera.position.z,
+  );
+  if (remainingDistance < 4.2) {
     stalkFinished = true;
     audioEngine.updateEntityStalking(chaseDistance, false, delta);
     entityGroup.visible = false;
