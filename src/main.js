@@ -1379,8 +1379,10 @@ function updateMovement(delta) {
   updateStaminaHud();
   const inCave = camera.position.x <= -14 && camera.position.x >= -45
     && camera.position.z >= -39 && camera.position.z <= -29;
-  const surface = inCave ? "cave" : Math.abs(camera.position.x) < 2.1 ? "trail" : "forest";
-  audioEngine.setEnvironment(inCave ? "cave" : "forest");
+  const inFacility = camera.position.x < -44 && camera.position.x >= -78
+    && camera.position.z >= -40.5 && camera.position.z <= -28;
+  const surface = inFacility ? "metal" : inCave ? "cave" : Math.abs(camera.position.x) < 2.1 ? "trail" : "forest";
+  audioEngine.setEnvironment(inFacility ? "facility" : inCave ? "cave" : "forest");
   audioEngine.updateFootsteps(moving, sprinting, isGrounded, delta, surface);
   if (!wasGrounded && isGrounded) {
     audioEngine.playLanding();
