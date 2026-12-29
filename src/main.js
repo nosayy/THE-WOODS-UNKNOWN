@@ -1494,11 +1494,13 @@ async function startGame({ loadSaved = false } = {}) {
       }
     }
   }
+  let restoredFromBackup = false;
   if (loadSaved) {
     checkpointStatus.textContent = "OBNOVUJEM CHECKPOINT…";
     try {
       const saved = await saveSystem.load();
       if (!saved || !applyCheckpoint(saved)) throw new Error("Checkpoint sa nenašiel alebo obsahuje neplatné údaje.");
+      restoredFromBackup = saved.recovered;
       checkpointStatus.textContent = saved.recovered ? "OBNOVENÁ ZÁLOŽNÁ KÓPIA CHECKPOINTU." : "CHECKPOINT OBNOVENÝ.";
     } catch (error) {
       sceneStarted = false;
@@ -1517,6 +1519,7 @@ async function startGame({ loadSaved = false } = {}) {
   } else {
     controls.lock();
   }
+  if (loadSaved) statusLabel.textContent = restoredFromBackup ? "ZÁLOHA OBNOVENÁ / V LESE" : "CHECKPOINT OBNOVENÝ / V LESE";
 }
 
 enterButton.addEventListener("click", () => startGame());
