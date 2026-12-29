@@ -32,6 +32,7 @@ Schválený plán ďalšej výstavby obsahuje 40 blokov (21–60), vrátane onli
 - [x] Blok 20 — príprava prototypu na audit a prvé testovanie (implementované; runtime test ešte čaká)
 - [x] Blok 21 — bezpečná pauza pri prerušení aplikácie (implementované, staticky skontrolované; čaká na Android runtime test)
 - [x] Blok 22 — diagnostika výkonového baseline (implementovaná; merania vyžadujú reálny prehliadač/zariadenie)
+- [x] Blok 23 — nastavenia citlivosti kamery, invertovania a dead zone joysticku (implementované; čaká na Android runtime test)
 
 ## Spustenie prototypu
 
@@ -290,3 +291,14 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - Výstup obsahuje pixel ratio, rozlíšenie viewportu a informáciu o dotykovom zariadení.
 - Tieto údaje sú diagnostický baseline, nie automatické meranie GPU teploty ani celkovej spotreby pamäte. Skutočné referenčné hodnoty sa musia zaznamenať na fyzických Android zariadeniach a v cieľových prehliadačoch.
 - Zatiaľ nebol vykonaný runtime ani fyzický Android test.
+
+
+## Blok 23 — mobilné ovládanie a kamera
+
+- Nastavenia sú dostupné z menu pauzy a platia pre mobilnú aj desktopovú vývojovú kameru.
+- Citlivosť kamery je nastaviteľná v rozsahu 0,5× až 2,0×.
+- Vertikálnu os kamery možno invertovať.
+- Mŕtva zóna joysticku je nastaviteľná od 0 % do 25 %; vstup sa po prekročení zóny plynulo premapuje na celý rozsah.
+- Nastavenia sa ukladajú lokálne v prehliadači; pri nedostupnom úložisku hra bezpečne použije predvolené hodnoty.
+- Dotykové oblasti používajú Pointer Events, pointer capture a spracovanie zrušenia/straty pointer capture, aby sa vstupy uvoľnili korektne.
+- Súčasný joystick, rozhliadanie a akčné tlačidlá ostávajú oddelené dotykové oblasti. Reálne testovanie súbežných gest na fyzickom Androide ešte čaká.
