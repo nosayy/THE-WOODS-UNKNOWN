@@ -101,7 +101,7 @@ test("current target hysteresis uses threat-adjusted score to prevent rapid swit
     switchMargin: 1.5,
     threatWeight: 2,
     players: [
-      { slot: "player-1", position: [3, 0], threat: 0.2 },
+      { slot: "player-1", position: [2.5, 0], threat: 0.2 },
       { slot: "player-2", position: [4, 0], threat: 0.8 },
     ],
   });
