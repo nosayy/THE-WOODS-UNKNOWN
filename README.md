@@ -528,3 +528,9 @@ In co-op, the entity's target choice now weighs visibility, distance, and player
 ### Blok 53 — príprava finálnych rigovaných assetov
 - Pridaný `src/rigged-model.js`: bezpečné načítanie GLB cez injektovaný Three.js loader a správa pomenovaných animačných klipov s cross-fade, one-shot režimom a uvoľnením mixer root.
 - Produkčné modely sa nesimulujú kockami ani procedurálnou geometriou: dočasná entita zostáva výslovne fallbackom, kým nebudú dostupné reálne Blender exporty.
+
+
+### Asset pipeline
+- Pridaný `ASSET_PIPELINE.md` s exportným kontraktom Blender → GLB, konvenciami rigov a animačných klipov a Android akceptačnými kritériami.
+- Pridaný `src/rigged-asset-contract.js` na kontrolu povinných animačných klipov pre hráčske postavy a lesnú entitu.
+- Reálne GLB assety zatiaľ nie sú v repozitári; manifest zámerne neobsahuje vymyslené cesty k modelom.
