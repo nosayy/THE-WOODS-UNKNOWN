@@ -27,6 +27,9 @@ test("accepts exactly one guest", () => {
   assert.equal(accepted.ok, true);
   assert.equal(accepted.hostPeerId, HOST);
   assert.equal(accepted.sessionId, invite.sessionId);
+  const status = service.getStatus({ sessionId: invite.sessionId, ownerToken: invite.ownerToken });
+  assert.equal(status.state, "claimed");
+  assert.equal(status.guestPeerId, GUEST);
   assert.equal(service.redeem({ code: invite.code, guestPeerId: "other-peer_123456" }).error, "session_full");
 });
 
@@ -44,6 +47,7 @@ test("only the host owner token can revoke an invitation", () => {
   const { service } = setup();
   const invite = service.create({ hostPeerId: HOST });
   assert.equal(service.revoke({ sessionId: invite.sessionId, ownerToken: "wrong" }).ok, false);
+  assert.equal(service.getStatus({ sessionId: invite.sessionId, ownerToken: "wrong-token" }).ok, false);
   assert.equal(service.getStatus({ sessionId: invite.sessionId, ownerToken: "wrong-token" }).ok, false);
   assert.equal(service.revoke({ sessionId: invite.sessionId, ownerToken: invite.ownerToken }).ok, true);
   assert.equal(service.redeem({ code: invite.code, guestPeerId: GUEST }).error, "invalid_or_expired_invite");
