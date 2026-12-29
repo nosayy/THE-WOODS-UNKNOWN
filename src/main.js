@@ -14,6 +14,7 @@ import { createEntityAI } from "./entity-ai.js";
 import { moveEntityTowardTarget } from "./entity-movement.js";
 import { updateEntityAnimation, updateEntityVisibility } from "./entity-presentation.js";
 import { createGridNavigator } from "./entity-navigation.js";
+import { createEntityPerception } from "./entity-perception.js";
 
 const gameRoot = document.querySelector("#game");
 const statusLabel = document.querySelector("#scene-status");
@@ -240,6 +241,8 @@ const worldUp = new THREE.Vector3(0, 1, 0);
 const forwardDirection = new THREE.Vector3();
 const rightDirection = new THREE.Vector3();
 const movementDirection = new THREE.Vector3();
+const entityForwardDirection = new THREE.Vector3(0, 0, 1);
+let playerNoiseClock = 0;
 let verticalVelocity = 0;
 let isGrounded = true;
 let sceneStarted = false;
@@ -581,6 +584,26 @@ function isBlocked(x, z) {
   });
 }
 
+function hasLineOfSightXZ(fromX, fromZ, toX, toZ) {
+  const segmentX = toX - fromX;
+  const segmentZ = toZ - fromZ;
+  const segmentLengthSquared = segmentX * segmentX + segmentZ * segmentZ;
+  if (segmentLengthSquared < 0.001) return true;
+  return !colliders.some((collider) => {
+    if (collider.type !== "circle") return false;
+    const projection = THREE.MathUtils.clamp(
+      ((collider.x - fromX) * segmentX + (collider.z - fromZ) * segmentZ) / segmentLengthSquared,
+      0.08,
+      0.92,
+    );
+    const nearestX = fromX + segmentX * projection;
+    const nearestZ = fromZ + segmentZ * projection;
+    const dx = collider.x - nearestX;
+    const dz = collider.z - nearestZ;
+    return dx * dx + dz * dz < (collider.radius - PLAYER_RADIUS * 0.35) ** 2;
+  });
+}
+
 function updateMovement(delta) {
   if (consumableSystem.isActive()) {
     const movementRequested = Math.abs(joystickX) > 0.12 || Math.abs(joystickY) > 0.12
@@ -632,6 +655,7 @@ function updateMovement(delta) {
 
   if (pressedKeys.has("Space") && isGrounded) {
     audioEngine.playJump();
+    entityPerception.emitNoise({ x: camera.position.x, z: camera.position.z, loudness: 0.9, kind: "jump" });
     verticalVelocity = 5.1;
     isGrounded = false;
   }
@@ -650,11 +674,29 @@ function updateMovement(delta) {
   const actualDistance = Math.hypot(camera.position.x - startX, camera.position.z - startZ);
   const moving = actualDistance > 0.0008;
   const sprinting = sprintRequested && staminaSystem.canSprint() && moving;
+  if (moving) {
+    playerNoiseClock += delta;
+    const noiseInterval = sprinting ? 0.34 : 0.52;
+    if (playerNoiseClock >= noiseInterval) {
+      playerNoiseClock %= noiseInterval;
+      entityPerception.emitNoise({
+        x: camera.position.x,
+        z: camera.position.z,
+        loudness: sprinting ? 1 : 0.42,
+        kind: sprinting ? "sprint" : "footstep",
+      });
+    }
+  } else {
+    playerNoiseClock = 0;
+  }
   staminaSystem.update(delta, { draining: sprinting, recovering: !sprintRequested, active: true });
   updateStaminaHud();
   const surface = Math.abs(camera.position.x) < 2.1 ? "trail" : "forest";
   audioEngine.updateFootsteps(moving, sprinting, isGrounded, delta, surface);
-  if (!wasGrounded && isGrounded) audioEngine.playLanding();
+  if (!wasGrounded && isGrounded) {
+    audioEngine.playLanding();
+    entityPerception.emitNoise({ x: camera.position.x, z: camera.position.z, loudness: 1.15, kind: "landing" });
+  }
 }
 
 function setFlashlightEnabled(enabled) {
@@ -878,6 +920,20 @@ let entityPathTargetX = Number.NaN;
 let entityPathTargetZ = Number.NaN;
 let entityPathRetry = 0;
 let entityPathBlocked = false;
+const entityPerception = createEntityPerception({
+  updateInterval: GAME_CONFIG.ENTITY_PERCEPTION_INTERVAL,
+  sightRange: GAME_CONFIG.ENTITY_SIGHT_RANGE,
+  sightHalfAngle: GAME_CONFIG.ENTITY_SIGHT_HALF_ANGLE,
+  flashlightSightRange: GAME_CONFIG.ENTITY_FLASHLIGHT_SIGHT_RANGE,
+  flashlightSightHalfAngle: GAME_CONFIG.ENTITY_FLASHLIGHT_SIGHT_HALF_ANGLE,
+  hearingBaseRange: GAME_CONFIG.ENTITY_HEARING_BASE_RANGE,
+  hearingLoudnessRange: GAME_CONFIG.ENTITY_HEARING_LOUDNESS_RANGE,
+  hearingOcclusionMultiplier: GAME_CONFIG.ENTITY_HEARING_OCCLUSION,
+  soundLifetime: GAME_CONFIG.ENTITY_SOUND_LIFETIME,
+  soundMemory: GAME_CONFIG.ENTITY_SOUND_MEMORY,
+  sightMemory: GAME_CONFIG.ENTITY_SIGHT_MEMORY,
+  forgetAfter: GAME_CONFIG.ENTITY_MEMORY_FORGET,
+});
 const entityAI = createEntityAI({
   onTransition: ({ state }) => {
     if (state === "investigating") statusLabel.textContent = "ENTITA POČULA POHYB / PREVERUJE OKOLIE";
@@ -976,11 +1032,7 @@ function updateEntity(delta, elapsed) {
   const threatPresentation = entityAI.getSnapshot();
   audioEngine.updateEntityStalking(chaseDistance + (1 - threatPresentation.alertLevel) * 3, true, delta);
 
-  // Block 16 — the entity listens for movement and reacts to being watched.
-  const playerMoving = Math.abs(joystickX) + Math.abs(joystickY) > 0.2
-    || ["KeyW", "KeyA", "KeyS", "KeyD"].some((key) => pressedKeys.has(key));
-  const playerSprinting = playerMoving
-    && (pressedKeys.has("ShiftLeft") || pressedKeys.has("ShiftRight"));
+  // Block 35 — throttled sight, flashlight exposure, footsteps and last-known-position memory.
   const viewDirection = camera.getWorldDirection(new THREE.Vector3());
   viewDirection.y = 0;
   viewDirection.normalize();
@@ -990,6 +1042,33 @@ function updateEntity(delta, elapsed) {
     entityGroup.position.z - camera.position.z,
   ).normalize();
   const watched = viewDirection.dot(towardEntity) > 0.68;
+  const lineOfSight = (fromX, fromZ, toX, toZ) => hasLineOfSightXZ(fromX, fromZ, toX, toZ);
+  const flashlightIlluminatesEntity = flashlightOn
+    && chaseDistance <= flashlight.distance
+    && viewDirection.dot(towardEntity) > Math.cos(flashlight.angle)
+    && lineOfSight(camera.position.x, camera.position.z, entityGroup.position.x, entityGroup.position.z);
+  entityForwardDirection.set(0, 0, 1).applyQuaternion(entityGroup.quaternion);
+  const perception = entityPerception.update(delta, {
+    entity: {
+      x: entityGroup.position.x,
+      z: entityGroup.position.z,
+      facingX: entityForwardDirection.x,
+      facingZ: entityForwardDirection.z,
+    },
+    player: { x: camera.position.x, z: camera.position.z },
+    lineOfSight,
+    flashlightOnTarget: flashlightIlluminatesEntity,
+  });
+  const hasCover = !lineOfSight(
+    camera.position.x, camera.position.z,
+    entityGroup.position.x, entityGroup.position.z,
+  );
+  entityAI.update(delta, {
+    enabled: true,
+    heardNoise: perception.heardNoise,
+    playerVisible: perception.canSeePlayer,
+    attackRange: chaseDistance <= 1.65,
+  });
 
   // Block 18 — a one-time feint, followed by a hidden reposition in the forest.
   if (!entityFeintUsed && watched && chaseDistance > 8.5 && chaseDistance < 14) {
@@ -1046,7 +1125,7 @@ function updateEntity(delta, elapsed) {
     return;
   }
 
-  const noiseLevel = playerSprinting ? 1 : playerMoving ? 0.45 : 0;
+  const noiseLevel = perception.heardNoise ? 1 : 0;
   entityAwareness += (noiseLevel - entityAwareness) * Math.min(1, delta * 2.8);
   const approachSpeed = watched
     ? 0.18
@@ -1054,17 +1133,21 @@ function updateEntity(delta, elapsed) {
   const aiState = entityAI.getSnapshot().state;
   const stateSpeedMultiplier = aiState === "listening" ? 0.72 : aiState === "investigating" ? 0.9 : 1;
 
-  if (chaseDistance > 0.001) {
+  const knownTarget = perception.canSeePlayer ? null : perception.lastKnownPosition;
+  const navigationTargetX = knownTarget?.x ?? camera.position.x;
+  const navigationTargetZ = knownTarget?.z ?? camera.position.z;
+  const hasPerceptionTarget = perception.canSeePlayer || Boolean(knownTarget);
+  if (chaseDistance > 0.001 && hasPerceptionTarget) {
     entityPathRetry = Math.max(0, entityPathRetry - delta);
     const targetMoved = !Number.isFinite(entityPathTargetX)
-      || Math.hypot(camera.position.x - entityPathTargetX, camera.position.z - entityPathTargetZ) > GAME_CONFIG.ENTITY_NAV_TARGET_REPATH_DISTANCE;
+      || Math.hypot(navigationTargetX - entityPathTargetX, navigationTargetZ - entityPathTargetZ) > GAME_CONFIG.ENTITY_NAV_TARGET_REPATH_DISTANCE;
     const pathFinished = entityPath.length > 0 && entityPathIndex >= entityPath.length;
     if (targetMoved || pathFinished || (entityPathBlocked && entityPathRetry <= 0)) {
-      entityPathTargetX = camera.position.x;
-      entityPathTargetZ = camera.position.z;
+      entityPathTargetX = navigationTargetX;
+      entityPathTargetZ = navigationTargetZ;
       const directPathClear = entityNavigator.hasClearPath(
         entityGroup.position.x, entityGroup.position.z,
-        camera.position.x, camera.position.z,
+        navigationTargetX, navigationTargetZ,
       );
       if (directPathClear) {
         entityPath = [];
@@ -1073,7 +1156,7 @@ function updateEntity(delta, elapsed) {
       } else {
         entityPath = entityNavigator.findPath(
           entityGroup.position.x, entityGroup.position.z,
-          camera.position.x, camera.position.z,
+          navigationTargetX, navigationTargetZ,
         );
         entityPathIndex = 0;
         entityPathBlocked = entityPath.length === 0;
@@ -1081,7 +1164,7 @@ function updateEntity(delta, elapsed) {
       }
     }
 
-    let movementTarget = { x: camera.position.x, z: camera.position.z };
+    let movementTarget = { x: navigationTargetX, z: navigationTargetZ };
     if (entityPathIndex < entityPath.length) {
       movementTarget = entityPath[entityPathIndex];
       if (Math.hypot(
@@ -1089,10 +1172,12 @@ function updateEntity(delta, elapsed) {
         movementTarget.z - entityGroup.position.z,
       ) < 0.85) {
         entityPathIndex += 1;
-        movementTarget = entityPath[entityPathIndex] ?? { x: camera.position.x, z: camera.position.z };
+        movementTarget = entityPath[entityPathIndex] ?? { x: navigationTargetX, z: navigationTargetZ };
       }
     }
 
+    const previousEntityX = entityGroup.position.x;
+    const previousEntityZ = entityGroup.position.z;
     const movement = moveEntityTowardTarget({
       x: entityGroup.position.x,
       z: entityGroup.position.z,
@@ -1108,33 +1193,14 @@ function updateEntity(delta, elapsed) {
     entityGroup.position.z = movement.z;
     entityMoveSide = movement.moveSide;
     entitySideClock = movement.sideClock;
-    entityGroup.lookAt(camera.position.x, 0, camera.position.z);
+    const movedX = movement.x - previousEntityX;
+    const movedZ = movement.z - previousEntityZ;
+    if (movement.moved && Math.hypot(movedX, movedZ) > 0.0001) {
+      entityGroup.rotation.y = Math.atan2(movedX, movedZ);
+    }
   }
 
   const entityFacing = viewDirection.dot(towardEntity);
-  const segmentX = entityGroup.position.x - camera.position.x;
-  const segmentZ = entityGroup.position.z - camera.position.z;
-  const segmentLengthSquared = segmentX * segmentX + segmentZ * segmentZ;
-  const hasCover = colliders.some((collider) => {
-    if (collider.type !== "circle" || segmentLengthSquared < 0.001) return false;
-    const projection = THREE.MathUtils.clamp(
-      ((collider.x - camera.position.x) * segmentX
-        + (collider.z - camera.position.z) * segmentZ) / segmentLengthSquared,
-      0.08,
-      0.92,
-    );
-    const nearestX = camera.position.x + segmentX * projection;
-    const nearestZ = camera.position.z + segmentZ * projection;
-    const dx = collider.x - nearestX;
-    const dz = collider.z - nearestZ;
-    return dx * dx + dz * dz < (collider.radius - PLAYER_RADIUS * 0.35) ** 2;
-  });
-  entityAI.update(delta, {
-    enabled: true,
-    heardNoise: playerMoving,
-    playerVisible: !hasCover && chaseDistance < 18,
-    attackRange: chaseDistance <= 1.65,
-  });
   updateEntityVisibility(entityGroup, { facing: entityFacing, hasCover });
   updateEntityAnimation(entityGroup, { elapsed, phase: "stalking" });
 
@@ -1498,6 +1564,8 @@ function applyCheckpoint(snapshot) {
   entityPathTargetZ = Number.NaN;
   entityPathRetry = 0;
   entityPathBlocked = false;
+  entityPerception.reset();
+  playerNoiseClock = 0;
   const restoredAI = story.entityAI ?? {
     state: story.stalkStarted ? "chasing" : story.entitySeen ? "listening" : story.tracksFollowed ? "roaming" : "dormant",
     stateTime: 0,
