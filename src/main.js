@@ -2617,7 +2617,7 @@ function updateEntity(delta, elapsed) {
     if (targetMoved || pathFinished || (entityPathBlocked && entityPathRetry <= 0)) {
       // Block 49 — when sight is lost behind terrain, circle the last seen position
       // using an occluded waypoint. Never use the player's current coordinates here.
-      if (!perception.canSeePlayer && knownTarget?.source === "sight"
+      if (!perception.canSeePlayer && knownTarget && perception.lastKnownSource === "sight"
         && perception.memoryAge !== null && perception.memoryAge <= 3.2) {
         const coverWaypoint = getEntityCoverWaypoint({
           entityX: entityGroup.position.x,
