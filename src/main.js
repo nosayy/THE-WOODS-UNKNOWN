@@ -1091,7 +1091,7 @@ function updateNearbyInteraction(elapsed) {
     notebook.rotation.y = Math.sin(elapsed * 0.8) * 0.035;
     notebook.position.y = notebook.userData.baseY + Math.sin(elapsed * 1.4) * 0.025;
   }
-  const active = sceneStarted && (touchPlaying || controls.isLocked) && !document.hidden && !journalOpen && !inventoryOpen;
+  const active = sceneStarted && (touchPlaying || controls.isLocked) && !document.hidden && !journalOpen && !inventoryOpen && !consumableSystem.isActive();
   interactionSystem.update(camera.position, active);
 }
 
@@ -1672,6 +1672,7 @@ controls.addEventListener("lock", () => {
 });
 
 controls.addEventListener("unlock", () => {
+  consumableSystem.cancel("paused");
   audioEngine.setPaused(true);
   document.body.classList.remove("is-playing");
   pressedKeys.clear();
