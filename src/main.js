@@ -35,6 +35,7 @@ const flashlightButton = document.querySelector("#flashlight-button");
 const batteryHud = document.querySelector("#battery-hud");
 const batteryFill = document.querySelector("#battery-fill");
 const batteryValue = document.querySelector("#battery-value");
+const batteryWarning = document.querySelector("#battery-warning");
 const healthHud = document.querySelector("#health-hud");
 const healthFill = document.querySelector("#health-fill");
 const healthValue = document.querySelector("#health-value");
@@ -106,7 +107,7 @@ let lookLastY = 0;
 let joystickX = 0;
 let joystickY = 0;
 
-if (!gameRoot || !statusLabel || !intro || !enterButton || !pauseMenu || !resumeButton || !deathOverlay || !restartButton || !objectiveText || !sideObjectiveText || !inventoryOverlay || !inventoryButton || !inventoryCloseButton || !inventorySlotsElement || !inventoryCapacityLabel || !inventorySelectedDescription || !inventoryUseButton || !inventoryDropButton || !inventoryFeedback || !saveCheckpointButton || !checkpointStatus || !pauseCheckpointStatus || !continueButton || !healthHud || !healthFill || !healthValue || !staminaHud || !staminaFill || !staminaValue || !damageFlash || !healingOverlay || !healingFill || !healingTrack || !healingStatus) {
+if (!gameRoot || !statusLabel || !intro || !enterButton || !pauseMenu || !resumeButton || !deathOverlay || !restartButton || !objectiveText || !sideObjectiveText || !inventoryOverlay || !inventoryButton || !inventoryCloseButton || !inventorySlotsElement || !inventoryCapacityLabel || !inventorySelectedDescription || !inventoryUseButton || !inventoryDropButton || !inventoryFeedback || !saveCheckpointButton || !checkpointStatus || !pauseCheckpointStatus || !continueButton || !batteryWarning || !healthHud || !healthFill || !healthValue || !staminaHud || !staminaFill || !staminaValue || !damageFlash || !healingOverlay || !healingFill || !healingTrack || !healingStatus) {
   throw new Error("THE WOODS: UNKNOWN — chýba povinný HTML element.");
 }
 
@@ -673,6 +674,8 @@ function updateBatteryHud() {
   batteryHud.classList.toggle("is-low", isLow);
   batteryHud.classList.toggle("is-critical", isCritical);
   batteryHud.classList.toggle("is-visible", flashlightOn || isLow || isCritical);
+  batteryWarning.hidden = !isLow && !isCritical;
+  batteryWarning.textContent = isCritical ? (flashlightCharge <= 0 ? "BATÉRIA VYBITÁ" : "BATÉRIA KRITICKÁ") : "BATÉRIA SLABNE";
   batteryHud.setAttribute("aria-valuenow", String(roundedCharge));
   batteryHud.setAttribute("aria-valuetext", isCritical
     ? `${roundedCharge} percent, batéria kriticky nízka`
@@ -1536,7 +1539,7 @@ function renderInventory() {
   inventorySelectedDescription.textContent = selected
     ? `${definition?.name ?? selected.itemId} · ${definition?.description ?? ""} · ${selected.quantity} ks`
     : "Vyber predmet v batohu.";
-  const canUseBattery = Boolean(selected && selected.itemId === "flashlight-battery" && flashlightCharge < 100);
+  const canUseBattery = Boolean(selected && selected.itemId === "flashlight-battery" && flashlightCharge < FLASHLIGHT_MAX_CHARGE);
   const canUseMedkit = Boolean(selected && selected.itemId === "first-aid-kit"
     && healthSystem.getSnapshot().current < healthSystem.getSnapshot().max && !consumableSystem.isActive());
   inventoryUseButton.disabled = !(canUseBattery || canUseMedkit);
