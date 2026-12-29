@@ -119,3 +119,27 @@ test("invalid invitation is rejected before creating a PeerJS peer", async () =>
   assert.equal(result.error, "invalid_invite_format");
   assert.equal(FakePeer.instances.length, 0);
 });
+
+test("host accepts the same admitted guest again after the original data channel drops", async () => {
+  FakePeer.instances = [];
+  const { controller } = createHarness();
+  const result = await controller.host();
+  const parsed = parseInvitation(result.code);
+  const peer = FakePeer.instances[0];
+  const metadata = { version: 1, sessionId: parsed.sessionId, token: parsed.token };
+  const first = new FakeConnection("peer-guest-123456", NETWORK_CONTROL_CHANNEL, metadata);
+  peer.emit("connection", first);
+  first.close();
+  assert.equal(controller.getSnapshot().session.state, "disconnected");
+
+  const replacement = new FakeConnection("peer-guest-123456", NETWORK_CONTROL_CHANNEL, metadata);
+  peer.emit("connection", replacement);
+  assert.equal(replacement.closed, false);
+  assert.equal(controller.getSnapshot().session.state, "connecting");
+  assert.equal(controller.getSnapshot().session.generation, 2);
+
+  const impostor = new FakeConnection("peer-impostor-123456", NETWORK_CONTROL_CHANNEL, metadata);
+  peer.emit("connection", impostor);
+  assert.equal(impostor.closed, true);
+  await controller.cancel();
+});
