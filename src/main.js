@@ -2332,4 +2332,4 @@ renderer.setAnimationLoop(() => {
 if (performanceDebug) {
   console.info("[THE WOODS performance baseline] Debug sampling enabled; open DevTools console.");
 }
-statusLabel.textContent = "BLOK 37 / SIEŤOVÝ ZÁKLAD";
+statusLabel.textContent = "BLOK 38 / LOBBY A POZVÁNKY";
