@@ -94,6 +94,41 @@ export function createQuestManager({ definitions = QUEST_DEFINITIONS, onChange =
     return true;
   }
 
+  function restore(savedState) {
+    if (!savedState || typeof savedState !== "object") return false;
+    const main = savedState.main;
+    const side = savedState.side;
+    const mainDefinition = definitions.main;
+    const sideDefinition = definitions.side;
+    if (!main || !side || !mainDefinition || !sideDefinition) return false;
+    const stage = mainDefinition.stages.find((entry) => entry.id === main.stageId);
+    if (!stage || !["active", "completed", "failed"].includes(main.status)) return false;
+    if (!Number.isInteger(side.progress) || side.progress < 0 || side.progress > sideDefinition.target) return false;
+
+    states.main = {
+      id: "main",
+      type: "main",
+      title: mainDefinition.title,
+      stageId: stage.id,
+      objective: stage.objective,
+      status: main.status,
+    };
+    const sideCompleted = side.progress >= sideDefinition.target;
+    states.side = {
+      id: "side",
+      type: "side",
+      title: sideDefinition.title,
+      progress: side.progress,
+      target: sideDefinition.target,
+      objective: sideCompleted
+        ? sideDefinition.completedObjective
+        : `${sideDefinition.objective} ${side.progress}/${sideDefinition.target}`,
+      status: sideCompleted ? "completed" : "active",
+    };
+    notify();
+    return true;
+  }
+
   notify();
-  return Object.freeze({ setStage, addProgress, getSnapshot: snapshot });
+  return Object.freeze({ setStage, addProgress, getSnapshot: snapshot, restore });
 }
