@@ -1,13 +1,71 @@
 // Visual presentation for the forest entity. No AI decisions or audio ownership.
 export function updateEntityAnimation(entity, { elapsed, swayTime = 0, phase = "stalking" } = {}) {
   if (!entity || !Number.isFinite(elapsed) || !Number.isFinite(swayTime)) return;
+  const rig = entity.userData?.animationRig;
+  const breath = Math.sin(elapsed * 1.35);
+  const gait = Math.sin(elapsed * 3.1);
+  const secondaryGait = Math.sin(elapsed * 3.1 + Math.PI);
+
   if (phase === "watching") {
     entity.position.y = Math.sin(elapsed * 1.15) * 0.035;
-    entity.rotation.y += Math.sin(swayTime * 0.8) * 0.0008;
+    entity.rotation.y = Math.sin(swayTime * 0.8) * 0.012;
+    if (rig) {
+      rig.head.rotation.y = Math.sin(swayTime * 0.55) * 0.045;
+      rig.head.rotation.x = Math.sin(swayTime * 0.7) * 0.018;
+      rig.arms.forEach(({ pivot, side }) => {
+        pivot.rotation.x = Math.sin(swayTime * 0.9 + side) * 0.018;
+        pivot.rotation.z = side * -0.13;
+      });
+      rig.legs.forEach(({ pivot }) => {
+        pivot.rotation.x = 0;
+        pivot.rotation.z = 0;
+      });
+    }
     return;
   }
+
+  if (phase === "attacking") {
+    const strike = Math.sin(elapsed * 8.5);
+    entity.position.y = Math.max(0, strike) * 0.035;
+    if (rig) {
+      rig.head.rotation.x = -0.08 - Math.max(0, strike) * 0.12;
+      rig.head.rotation.y = 0;
+      rig.arms.forEach(({ pivot, side }) => {
+        pivot.rotation.x = -0.48 - Math.max(0, strike) * 0.34;
+        pivot.rotation.z = side * (-0.13 + Math.max(0, strike) * 0.08);
+      });
+      rig.legs.forEach(({ pivot, side }) => {
+        pivot.rotation.x = 0;
+        pivot.rotation.z = side * -0.025;
+      });
+    }
+    return;
+  }
+
   if (phase === "stalking") {
-    entity.position.y = Math.sin(elapsed * 2.2) * 0.045;
+    entity.position.y = Math.sin(elapsed * 2.2) * 0.025;
+    if (rig) {
+      rig.head.rotation.x = Math.sin(elapsed * 1.1) * 0.018;
+      rig.head.rotation.y = Math.sin(elapsed * 0.72) * 0.025;
+      rig.arms.forEach(({ pivot, side }) => {
+        pivot.rotation.x = (side === -1 ? gait : secondaryGait) * 0.105;
+        pivot.rotation.z = side * -0.13;
+      });
+      rig.legs.forEach(({ pivot, side }) => {
+        pivot.rotation.x = (side === -1 ? secondaryGait : gait) * 0.075;
+        pivot.rotation.z = 0;
+      });
+    }
+    return;
+  }
+
+  entity.position.y = breath * 0.012;
+  if (rig) {
+    rig.head.rotation.x = breath * 0.01;
+    rig.arms.forEach(({ pivot, side }) => {
+      pivot.rotation.x = breath * 0.012;
+      pivot.rotation.z = side * -0.13;
+    });
   }
 }
 
