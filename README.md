@@ -43,6 +43,7 @@ Schválený plán ďalšej výstavby obsahuje 40 blokov (21–60), vrátane onli
 - [x] Blok 31 — výdrž pri šprinte, oneskorená regenerácia, vyčerpanie a kompaktný kontextový HUD (implementované; čaká na runtime test)
 - [x] Blok 32 — jednotné pravidlá baterky, náhradných batérií, kontextové varovania a prehľadnejší survival HUD (implementované; čaká na runtime test)
 - [x] Blok 33 — stavový automat entity, samostatný pohyb, animácia a prezentácia hrozby (implementované; čaká na runtime test)
+- [x] Blok 34 — A* navigácia lesa, cache priechodnosti a obchádzanie prekážok (implementované; čaká na runtime test)
 
 ## Spustenie prototypu
 
@@ -429,4 +430,16 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - Stav FSM a časovače sa ukladajú do world checkpointu. Staršie uložené pozície bez AI snapshotu zostávajú kompatibilné.
 - Percepcia je zatiaľ napájaná existujúcimi signálmi prototypu; presné zorné pole, plnohodnotné sluchové senzory a navigácia sú samostatné ďalšie bloky.
 - CO-OP cieľovanie viacerých hráčov ešte nie je implementované.
+- Statická kontrola a runtime/Android test sú evidované samostatne.
+
+
+## Blok 34 — navigácia entity
+
+- `src/entity-navigation.js` vytvára pri prvej potrebe statickú mriežku priechodnosti lesa a hľadá trasu algoritmom A*.
+- Mriežka používa bunky s veľkosťou 2 herné jednotky a limit 2 400 rozvinutých uzlov na jedno hľadanie; hodnoty sú v `src/game-config.js`.
+- Osem smerov pohybu povoľuje diagonálu iba vtedy, keď sú voľné aj susedné ortogonálne bunky. Výsledná cesta sa vyhladzuje kontrolou priamej priechodnosti.
+- Pri voľnej priamej trase sa A* nepúšťa. Cesta sa prepočíta po posune hráča o 2,5 jednotky alebo po dokončení aktuálnej trasy. Neúspešné hľadanie sa opakuje najskôr po 1,25 sekundy.
+- Existujúci lokálny pohyb a obchádzanie prekážok zostávajú záložným riešením.
+- Zatiaľ je pokrytý procedurálny exteriér; interiéry, dvere, schody a fyzické testy zostávajú otvorené.
+- CO-OP cieľovanie viacerých hráčov nie je súčasťou tohto bloku.
 - Statická kontrola a runtime/Android test sú evidované samostatne.
