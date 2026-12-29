@@ -10,6 +10,7 @@ The browser prototype is a local single-player experience. Online CO-OP is a fut
 - `src/audio.js` — procedural audio engine. Owns Web Audio graph, ambient sound, footsteps and entity-stalking sound cues.
 - `src/entity-ai.js` — finite-state decision model for the forest entity; owns state transitions, timers, alert levels and validated checkpoint snapshots, but receives perception as input.
 - `src/entity-movement.js` — obstacle-aware locomotion toward a target; receives world collision queries and returns a movement result without owning AI decisions or Three.js scene state.
+- `src/entity-navigation.js` — lazy cached walkability grid and bounded A* path search for the procedural forest; smooths waypoints using the supplied collision query and has no Three.js or DOM dependency.
 - `src/entity-presentation.js` — entity animation and visibility presentation; contains no target selection, navigation or audio logic.
 - `src/control-settings.js` — control preference persistence, validation and UI binding. It receives Three.js and DOM dependencies explicitly; it does not own the game loop.
 - `src/game-config.js` — shared gameplay tuning values and control preference defaults/ranges.
@@ -31,6 +32,7 @@ The browser prototype is a local single-player experience. Online CO-OP is a fut
 5. World progression and player-character progression must remain separate data domains in preparation for CO-OP persistence.
 6. Networking must not be added as a side effect of local gameplay modules; future network transport and authoritative state will be separate modules.
 7. Entity AI consumes perception signals; it does not raycast or inspect DOM. Movement receives collision callbacks, visual presentation receives entity transforms, and threat audio stays in the audio module.
+8. Navigation builds its static forest grid lazily, uses A* only when a direct route is obstructed, throttles failed retries, and leaves dynamic movement/collision handling to the locomotion module.
 
 ## Planned module boundaries
 
