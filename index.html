@@ -55,6 +55,26 @@
           <button id="journal-close-button" class="enter-button" type="button">ZAVRIEŤ ZÁPISNÍK</button>
         </article>
       </section>
+      <section id="inventory-overlay" class="inventory-overlay" role="dialog" aria-modal="true" aria-labelledby="inventory-title" hidden>
+        <div class="inventory-panel">
+          <header class="inventory-header">
+            <div>
+              <p class="inventory-eyebrow">OSOBNÉ VYBAVENIE</p>
+              <h2 id="inventory-title">BATOH</h2>
+              <p id="inventory-capacity" class="inventory-capacity">OBSADENÉ SLOTY 0/8</p>
+            </div>
+            <button id="inventory-close-button" class="inventory-close-button" type="button" aria-label="Zavrieť inventár">ZAVRIEŤ</button>
+          </header>
+          <div id="inventory-slots" class="inventory-slots" aria-label="Obsah batoha"></div>
+          <p id="inventory-selected-description" class="inventory-selected-description">Vyber predmet v batohu.</p>
+          <div class="inventory-actions">
+            <button id="inventory-use-button" class="enter-button" type="button" disabled>POUŽIŤ</button>
+            <button id="inventory-drop-button" class="settings-button" type="button" disabled>ODHODIŤ 1</button>
+          </div>
+          <p id="inventory-feedback" class="inventory-feedback" aria-live="polite"></p>
+          <p class="inventory-hint">HRA JE POČAS SPRÁVY BATOHA POZASTAVENÁ</p>
+        </div>
+      </section>
       <button id="audio-toggle" class="audio-toggle" type="button" aria-label="Vypnúť zvuk">ZVUK: ZAPNUTÝ</button>
 
       <section id="intro" class="intro" aria-labelledby="game-title">
@@ -80,6 +100,7 @@
           <button id="resume-button" class="enter-button" type="button">
             POKRAČOVAŤ
           </button>
+          <button id="inventory-button" class="settings-button" type="button">OTVORIŤ BATOH</button>
           <button id="settings-button" class="settings-button" type="button" aria-controls="control-settings" aria-expanded="false">NASTAVENIA OVLÁDANIA</button>
           <div id="control-settings" class="control-settings" hidden>
             <label for="look-sensitivity">CITLIVOSŤ KAMERY <output id="look-sensitivity-value">1.0×</output></label>
