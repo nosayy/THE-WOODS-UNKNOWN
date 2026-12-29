@@ -11,6 +11,8 @@ import { createHealthSystem } from "./health-system.js";
 import { createConsumableSystem } from "./consumable-system.js";
 import { createStaminaSystem } from "./stamina-system.js";
 import { createEntityAI } from "./entity-ai.js";
+import { moveEntityTowardTarget } from "./entity-movement.js";
+import { updateEntityAnimation, updateEntityVisibility } from "./entity-presentation.js";
 
 const gameRoot = document.querySelector("#game");
 const statusLabel = document.querySelector("#scene-status");
@@ -917,8 +919,7 @@ function updateEntity(delta, elapsed) {
 
   if (entitySeen && !entityGone) {
     entitySwayTime += delta;
-    entityGroup.position.y = Math.sin(elapsed * 1.15) * 0.035;
-    entityGroup.rotation.y += Math.sin(entitySwayTime * 0.8) * 0.0008;
+    updateEntityAnimation(entityGroup, { elapsed, swayTime: entitySwayTime, phase: "watching" });
 
     if (distance < 7.5) {
       entityGone = true;
@@ -1032,38 +1033,21 @@ function updateEntity(delta, elapsed) {
     : 0.82 + entityAwareness * 1.05;
 
   if (chaseDistance > 0.001) {
-    chaseVector.normalize();
-    const step = Math.min(approachSpeed * stateSpeedMultiplier * delta, chaseDistance);
-    const directX = entityGroup.position.x + chaseVector.x * step;
-    const directZ = entityGroup.position.z + chaseVector.z * step;
-
-    // Try the direct route first, then test two side steps around a blocker.
-    if (!isBlocked(directX, directZ)) {
-      entityGroup.position.x = directX;
-      entityGroup.position.z = directZ;
-    } else {
-      entitySideClock -= delta;
-      if (entitySideClock <= 0) {
-        entityMoveSide *= -1;
-        entitySideClock = 1.15;
-      }
-      const sideX = -chaseVector.z * entityMoveSide;
-      const sideZ = chaseVector.x * entityMoveSide;
-      const options = [
-        { x: entityGroup.position.x + (chaseVector.x * 0.35 + sideX * 0.94) * step,
-          z: entityGroup.position.z + (chaseVector.z * 0.35 + sideZ * 0.94) * step },
-        { x: entityGroup.position.x + (chaseVector.x * 0.35 - sideX * 0.94) * step,
-          z: entityGroup.position.z + (chaseVector.z * 0.35 - sideZ * 0.94) * step },
-      ];
-      const clearOptions = options.filter((option) => !isBlocked(option.x, option.z));
-      if (clearOptions.length) {
-        clearOptions.sort((left, right) =>
-          Math.hypot(left.x - camera.position.x, left.z - camera.position.z)
-          - Math.hypot(right.x - camera.position.x, right.z - camera.position.z));
-        entityGroup.position.x = clearOptions[0].x;
-        entityGroup.position.z = clearOptions[0].z;
-      }
-    }
+    const movement = moveEntityTowardTarget({
+      x: entityGroup.position.x,
+      z: entityGroup.position.z,
+      targetX: camera.position.x,
+      targetZ: camera.position.z,
+      delta,
+      speed: approachSpeed * stateSpeedMultiplier,
+      isBlocked,
+      moveSide: entityMoveSide,
+      sideClock: entitySideClock,
+    });
+    entityGroup.position.x = movement.x;
+    entityGroup.position.z = movement.z;
+    entityMoveSide = movement.moveSide;
+    entitySideClock = movement.sideClock;
     entityGroup.lookAt(camera.position.x, 0, camera.position.z);
   }
 
@@ -1093,8 +1077,8 @@ function updateEntity(delta, elapsed) {
   });
   const aiState = entityAI.getSnapshot().state;
   const stateSpeedMultiplier = aiState === "listening" ? 0.72 : aiState === "investigating" ? 0.9 : 1;
-  entityGroup.visible = entityFacing > 0.32 && !hasCover;
-  entityGroup.position.y = Math.sin(elapsed * 2.2) * 0.045;
+  updateEntityVisibility(entityGroup, { facing: entityFacing, hasCover });
+  updateEntityAnimation(entityGroup, { elapsed, phase: "stalking" });
 
   const remainingDistance = Math.hypot(
     entityGroup.position.x - camera.position.x,
