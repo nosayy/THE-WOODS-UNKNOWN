@@ -320,8 +320,14 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - Stav: prvá fyzická nahrávka a archív dôkazov implementované a automaticky otestované; ďalší obsah a Android testy čakajú.
 
 ### Blok 51 — progres kampane
-- Odomykanie lokalít, návraty do známych miest a dôsledky rozhodnutí.
-- Spoločný stav kampane a bezpečné pokračovanie po opätovnom pripojení.
+- [x] Pridať návratovú udalosť pri signálnej veži po obnove a prečítaní posledného LUMEN prenosu.
+- [x] Odomknutie návratovej udalosti je hostiteľom overené v CO-OP a uložené v spoločnom stave kampane.
+- [x] Po aktivácii sa fyzicky zmení farba majáka aj prijímača; ďalší cieľ kampane sa aktualizuje.
+- [x] Obnova checkpointu a prijatie hostiteľského snapshotu obnovujú rovnaký vizuálny stav prijímača.
+- [x] Opraviť tvorbu CO-OP snapshotu tak, aby LUMEN prenos kontroloval skutočný zoznam odomknutých míľnikov.
+- [x] Testovať poradie nového míľnika a návratového cieľa.
+- [ ] Doplniť ďalšie návratové udalosti, dôsledky rozhodnutí a otestovať reálne opätovné pripojenie dvoch Android zariadení.
+- Stav: prvá trvalá návratová udalosť je implementovaná; fyzické sieťové testy a ďalšie dôsledky čakajú.
 
 ### Blok 52 — udalosti a konce
 - Dynamické udalosti, variácie stretnutí, konce a dôvody na opakované hranie.
