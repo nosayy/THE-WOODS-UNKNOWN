@@ -16,7 +16,8 @@ bude doplnené cez PeerJS v ďalšej etape.
 - [x] Blok 8 — spotreba batérie, HUD, slabnutie a automatické vypnutie (implementované, čaká na runtime test)
 - [x] Blok 9 — náhradné batérie v lese a zbieranie na blízko (implementované, čaká na runtime test)
 - [x] Blok 10 — prvá úloha a interakcia so zápisníkom (implementované, čaká na runtime test)
-- [ ] Bloky 11–20 — podľa vývojového plánu
+- [x] Blok 11 — obsah zápisníka a prvá stopa po entite (implementované, čaká na runtime test)
+- [ ] Bloky 12–20 — podľa vývojového plánu
 
 ## Spustenie prototypu
 
@@ -160,3 +161,12 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - Pri priblížení sa zobrazí tlačidlo **OTVORIŤ ZÁPISNÍK**; na mobile stačí ťuknúť, pri desktopovom testovaní sa používa kláves E.
 - Po interakcii sa zápisník odstráni a HUD označí prvú úlohu ako splnenú.
 - Zatiaľ ide o prvú jednoduchú úlohu bez dialógov a bez ukladania postupu; tie prídu v ďalších blokoch.
+
+
+## Blok 11 — zápisník a prvá stopa
+
+- Interakcia so zápisníkom otvorí čitateľnú stránku s prvým príbehovým záznamom.
+- Záznam opisuje kroky pri chate, stopy končiace na okraji lesa a varovanie pred hlasom, ktorý napodobňuje človeka.
+- Po zatvorení zápisníka sa predmet odstráni a úloha sa zmení na preskúmanie okolia opustenej chaty.
+- Počas čítania je pohyb zablokovaný; stránka sa dá zavrieť tlačidlom alebo klávesom Enter/medzerníkom.
+- Príbehový text je zatiaľ pevne vložený v prototype; neskôr ho presunieme do dátového systému úloh a dialógov.
