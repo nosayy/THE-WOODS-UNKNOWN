@@ -3,10 +3,9 @@ export const SAVE_SCHEMA_VERSION = 1;
 const DATABASE_NAME = "the-woods-unknown-saves";
 const DATABASE_VERSION = 1;
 const STORE_NAME = "saveRecords";
-const SAVE_KINDS = ["world", "player"];
 
-function checksumFor(kind, schemaVersion, generationId, data) {
-  const source = JSON.stringify({ kind, schemaVersion, generationId, data });
+function checksumFor(kind, schemaVersion, generationId, updatedAt, data) {
+  const source = JSON.stringify({ kind, schemaVersion, generationId, updatedAt, data });
   let hash = 0x811c9dc5;
   for (let index = 0; index < source.length; index += 1) {
     hash ^= source.charCodeAt(index);
@@ -23,7 +22,7 @@ function makeRecord(kind, key, generationId, updatedAt, data) {
     schemaVersion: SAVE_SCHEMA_VERSION,
     generationId,
     updatedAt,
-    checksum: checksumFor(kind, SAVE_SCHEMA_VERSION, generationId, safeData),
+    checksum: checksumFor(kind, SAVE_SCHEMA_VERSION, generationId, updatedAt, safeData),
     data: safeData,
   };
 }
@@ -32,8 +31,9 @@ function isValidRecord(record, kind, key) {
   if (!record || record.key !== key || record.kind !== kind
     || record.schemaVersion !== SAVE_SCHEMA_VERSION
     || typeof record.generationId !== "string"
+    || !Number.isFinite(record.updatedAt)
     || !record.data || typeof record.data !== "object") return false;
-  return record.checksum === checksumFor(record.kind, record.schemaVersion, record.generationId, record.data);
+  return record.checksum === checksumFor(record.kind, record.schemaVersion, record.generationId, record.updatedAt, record.data);
 }
 
 function isValidPair(records, suffix) {
@@ -55,7 +55,10 @@ function openDatabase() {
         database.createObjectStore(STORE_NAME, { keyPath: "key" });
       }
     };
-    request.onsuccess = () => resolve(request.result);
+    request.onsuccess = () => {
+      request.result.onversionchange = () => request.result.close();
+      resolve(request.result);
+    }
     request.onerror = () => reject(request.error ?? new Error("Databázu sa nepodarilo otvoriť."));
     request.onblocked = () => reject(new Error("Databázu blokuje iná otvorená karta hry."));
   });
