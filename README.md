@@ -189,3 +189,12 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - Silueta sa objaví iba po splnení predchádzajúcej stopy a pri pohľade smerom k nej.
 - Keď sa hráč priblíži, entita zmizne a úloha sa aktualizuje. Je to prvé krátke stretnutie, nie súboj.
 - Pozícia sa vyberá z viacerých miest mimo kolíznych oblastí. Vizuálnu čitateľnosť a načasovanie treba ešte otestovať v prehliadači aj na fyzickom Androide.
+
+
+## Blok 14 — prvé prenasledovanie
+
+- Po prvom zmiznutí entity nastane krátke ticho; následne sa entita objaví za hráčom.
+- Entita sa pomaly približuje zozadu. Zostáva skrytá, keď sa hráč pozerá iným smerom, a ukáže sa pri otočení späť.
+- Ak sa dostane príliš blízko, opäť zmizne a úloha potvrdí, že hráč unikol.
+- Prenasledovanie je zatiaľ krátka atmosférická sekvencia bez útoku alebo poškodenia hráča.
+- Rýchlosť, vzdialenosti a čitateľnosť sekvencie treba otestovať v prehliadači aj na fyzickom Androide.
