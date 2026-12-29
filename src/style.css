@@ -1072,3 +1072,76 @@ body.is-playing .objective-hud { opacity: 1; }
 .checkpoint-status--pause { margin: 12px 0 0; }
 #continue-button { margin-top: 10px; }
 #save-checkpoint-button { margin-top: 8px; }
+
+
+/* Block 29 — compact health readout and non-interactive damage feedback. */
+.health-hud {
+  position: absolute;
+  z-index: 3;
+  top: 52px;
+  left: 24px;
+  width: 142px;
+  padding: 8px 10px;
+  border: 1px solid rgba(151, 190, 148, 0.28);
+  background: rgba(7, 13, 9, 0.68);
+  color: rgba(232, 235, 220, 0.82);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+body.is-playing .health-hud { opacity: 1; }
+.health-hud__top {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 8px;
+  letter-spacing: 0.14em;
+}
+.health-hud__top strong {
+  color: #d7e8d0;
+  font-variant-numeric: tabular-nums;
+}
+.health-hud__track {
+  height: 4px;
+  overflow: hidden;
+  background: rgba(224, 230, 211, 0.16);
+}
+.health-hud__fill {
+  width: 100%;
+  height: 100%;
+  background: #8fae80;
+  transition: width 180ms linear, background 180ms ease;
+}
+.health-hud.is-injured .health-hud__fill { background: #c28d50; }
+.health-hud.is-critical .health-hud__fill { background: #bd5548; }
+.health-hud.is-injured .health-hud__top strong { color: #e0b36e; }
+.health-hud.is-critical .health-hud__top strong,
+.health-hud.is-incapacitated .health-hud__top strong { color: #f08a7b; }
+
+.damage-flash {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse at center, transparent 38%, rgba(116, 18, 18, 0.48) 100%);
+}
+.damage-flash.is-visible { animation: damage-flash-pulse 480ms ease-out both; }
+@keyframes damage-flash-pulse {
+  0% { opacity: 0.92; }
+  100% { opacity: 0; }
+}
+@media (max-width: 700px) {
+  .health-hud {
+    top: max(54px, env(safe-area-inset-top));
+    left: max(14px, env(safe-area-inset-left));
+    width: 124px;
+    padding: 7px 8px;
+  }
+  .battery-hud {
+    top: max(96px, calc(env(safe-area-inset-top) + 42px));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .damage-flash.is-visible { animation-duration: 1ms; }
+}
