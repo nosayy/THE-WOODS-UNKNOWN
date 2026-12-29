@@ -82,6 +82,28 @@ const materials = {
   rock: new THREE.MeshStandardMaterial({ color: 0x30372f, roughness: 1 }),
 };
 
+// Procedural forest-floor texture: deterministic noise avoids external assets.
+const floorCanvas = document.createElement("canvas");
+floorCanvas.width = 256;
+floorCanvas.height = 256;
+const floorContext = floorCanvas.getContext("2d");
+const floorPixels = floorContext.createImageData(256, 256);
+for (let pixel = 0; pixel < floorPixels.data.length; pixel += 4) {
+  const grain = 24 + Math.floor(random() * 28);
+  floorPixels.data[pixel] = grain * 0.72;
+  floorPixels.data[pixel + 1] = grain;
+  floorPixels.data[pixel + 2] = grain * 0.68;
+  floorPixels.data[pixel + 3] = 255;
+}
+floorContext.putImageData(floorPixels, 0, 0);
+const floorTexture = new THREE.CanvasTexture(floorCanvas);
+floorTexture.wrapS = THREE.RepeatWrapping;
+floorTexture.wrapT = THREE.RepeatWrapping;
+floorTexture.repeat.set(13, 13);
+floorTexture.colorSpace = THREE.SRGBColorSpace;
+materials.ground.map = floorTexture;
+materials.ground.color.set(0xb9c6b8);
+
 const ground = new THREE.Mesh(
   new THREE.PlaneGeometry(180, 180),
   materials.ground,
@@ -171,7 +193,7 @@ function createPine(x, z, scale, colorIndex) {
   scene.add(tree);
 }
 
-for (let index = 0; index < 94; index += 1) {
+for (let index = 0; index < 118; index += 1) {
   const side = index % 2 === 0 ? -1 : 1;
   const x = side * (5.2 + random() * 25);
   const z = 17 - random() * 76;
@@ -179,7 +201,7 @@ for (let index = 0; index < 94; index += 1) {
   createPine(x, z, scale, Math.floor(random() * materials.foliage.length));
 }
 
-for (let index = 0; index < 28; index += 1) {
+for (let index = 0; index < 36; index += 1) {
   const side = index % 2 === 0 ? -1 : 1;
   const rock = new THREE.Mesh(rockGeometry, materials.rock);
   rock.position.set(
@@ -199,6 +221,64 @@ for (let index = 0; index < 28; index += 1) {
     radius: Math.max(rock.scale.x, rock.scale.z) * 0.72 + PLAYER_RADIUS,
   });
 }
+
+// Instanced undergrowth adds depth while keeping draw calls low.
+const grassGeometry = new THREE.ConeGeometry(0.13, 0.72, 5);
+grassGeometry.translate(0, 0.36, 0);
+const grassMaterial = new THREE.MeshStandardMaterial({
+  color: 0x71815b,
+  roughness: 1,
+  vertexColors: true,
+});
+const grassCount = 520;
+const grass = new THREE.InstancedMesh(grassGeometry, grassMaterial, grassCount);
+const grassDummy = new THREE.Object3D();
+const grassColor = new THREE.Color();
+let placedGrass = 0;
+while (placedGrass < grassCount) {
+  const x = (random() - 0.5) * 112;
+  const z = 18 - random() * 92;
+  // Keep the trail and cabin approach readable and walkable.
+  if (Math.abs(x) < 3.1 || (Math.abs(x) < 4.8 && z < -32 && z > -43)) continue;
+  const scale = 0.45 + random() * 1.15;
+  grassDummy.position.set(x, 0, z);
+  grassDummy.rotation.set((random() - 0.5) * 0.16, random() * Math.PI, 0);
+  grassDummy.scale.set(scale, scale, scale);
+  grassDummy.updateMatrix();
+  grass.setMatrixAt(placedGrass, grassDummy.matrix);
+  grassColor.setHSL(0.23 + random() * 0.07, 0.22 + random() * 0.22, 0.2 + random() * 0.12);
+  grass.setColorAt(placedGrass, grassColor);
+  placedGrass += 1;
+}
+grass.instanceMatrix.needsUpdate = true;
+if (grass.instanceColor) grass.instanceColor.needsUpdate = true;
+grass.castShadow = false;
+grass.receiveShadow = true;
+scene.add(grass);
+
+// A few fallen logs break up the forest floor silhouette.
+const logGeometry = new THREE.CylinderGeometry(0.18, 0.24, 3.8, 7);
+const logMaterial = new THREE.MeshStandardMaterial({ color: 0x29231b, roughness: 1 });
+const logCount = 9;
+const logs = new THREE.InstancedMesh(logGeometry, logMaterial, logCount);
+const logDummy = new THREE.Object3D();
+for (let index = 0; index < logCount; index += 1) {
+  const x = (random() - 0.5) * 46;
+  const z = 10 - random() * 76;
+  if (Math.abs(x) < 4.2) {
+    logDummy.position.set(x + (x < 0 ? -4 : 4), 0.22, z);
+  } else {
+    logDummy.position.set(x, 0.22, z);
+  }
+  logDummy.rotation.set(0, random() * Math.PI, Math.PI / 2 + (random() - 0.5) * 0.16);
+  logDummy.scale.setScalar(0.72 + random() * 0.55);
+  logDummy.updateMatrix();
+  logs.setMatrixAt(index, logDummy.matrix);
+}
+logs.instanceMatrix.needsUpdate = true;
+logs.castShadow = true;
+logs.receiveShadow = true;
+scene.add(logs);
 
 // A small abandoned cabin gives the player a distant point of interest.
 const cabin = new THREE.Group();
@@ -442,4 +522,4 @@ renderer.setAnimationLoop(() => {
   renderer.render(scene, camera);
 });
 
-statusLabel.textContent = "BLOK 2 / FPS OVLÁDANIE PRIPRAVENÉ";
+statusLabel.textContent = "BLOK 3 / LESNÉ PROSTREDIE PRIPRAVENÉ";
