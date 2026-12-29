@@ -252,8 +252,8 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 
 ### Blok 46 — opustená chata
 - [x] Nahradiť nepriechodnú krabicovú kolíziu priechodnou konštrukciou s podlahou, obvodovými stenami a funkčným vstupom.
-- [x] Vytvoriť prednú miestnosť a samostatný zadný sklad s vnútornými dverami.
-- [x] Pridať interaktívne vstupné a skladové dvere; stav sa synchronizuje cez autoritatívne `door_state_changed` udalosti a ukladá do checkpointu.
+- [x] Vytvoriť prednú miestnosť a samostatný zadný sklad; skladové dvere vyžadujú fyzický mosadzný kľúč nájdený pri rádiu.
+- [x] Pridať interaktívne vstupné a skladové dvere; stav sa synchronizuje cez autoritatívne `door_state_changed` udalosti a ukladá do checkpointu. Hostiteľ odmieta otvorenie skladu bez zdieľaného stavu získaného kľúča.
 - [x] Doplniť stôl, rádio, police, svetelný zdroj a príbehovú poznámku s vlastným čítacím záznamom.
 - [x] Pridať voliteľnú batériu a lekárničku do skladu cez existujúci inventár, interakcie, spoločné pickupy a ukladanie.
 - [x] Pridať `src/cabin-state.js` s validáciou, snapshotom a obnovou stavu dverí a prečítanej poznámky.
