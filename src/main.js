@@ -40,6 +40,7 @@ const healthValue = document.querySelector("#health-value");
 const damageFlash = document.querySelector("#damage-flash");
 const healingOverlay = document.querySelector("#healing-overlay");
 const healingFill = document.querySelector("#healing-fill");
+const healingTrack = document.querySelector("#healing-track");
 const healingStatus = document.querySelector("#healing-status");
 const interactionPrompt = document.querySelector("#interaction-prompt");
 const interactionButton = document.querySelector("#interaction-button");
@@ -101,7 +102,7 @@ let lookLastY = 0;
 let joystickX = 0;
 let joystickY = 0;
 
-if (!gameRoot || !statusLabel || !intro || !enterButton || !pauseMenu || !resumeButton || !deathOverlay || !restartButton || !objectiveText || !sideObjectiveText || !inventoryOverlay || !inventoryButton || !inventoryCloseButton || !inventorySlotsElement || !inventoryCapacityLabel || !inventorySelectedDescription || !inventoryUseButton || !inventoryDropButton || !inventoryFeedback || !saveCheckpointButton || !checkpointStatus || !pauseCheckpointStatus || !continueButton || !healthHud || !healthFill || !healthValue || !damageFlash || !healingOverlay || !healingFill || !healingStatus) {
+if (!gameRoot || !statusLabel || !intro || !enterButton || !pauseMenu || !resumeButton || !deathOverlay || !restartButton || !objectiveText || !sideObjectiveText || !inventoryOverlay || !inventoryButton || !inventoryCloseButton || !inventorySlotsElement || !inventoryCapacityLabel || !inventorySelectedDescription || !inventoryUseButton || !inventoryDropButton || !inventoryFeedback || !saveCheckpointButton || !checkpointStatus || !pauseCheckpointStatus || !continueButton || !healthHud || !healthFill || !healthValue || !damageFlash || !healingOverlay || !healingFill || !healingTrack || !healingStatus) {
   throw new Error("THE WOODS: UNKNOWN — chýba povinný HTML element.");
 }
 
@@ -128,7 +129,8 @@ consumableSystem = createConsumableSystem({
   onChange: (snapshot, event) => {
     healingOverlay.hidden = !snapshot.active;
     healingFill.style.width = `${snapshot.progress * 100}%`;
-    if (snapshot.active) healingStatus.textContent = `OŠETRUJEŠ SA · ${snapshot.remaining.toFixed(1)} s`;
+    healingTrack.setAttribute("aria-valuenow", String(Math.round(snapshot.progress * 100)));
+    if (event?.kind === "started") healingStatus.textContent = "OŠETRUJEŠ SA · ZOSTAŇ NA MIESTE";
     if (event?.kind === "completed") statusLabel.textContent = `OŠETRENIE DOKONČENÉ / +${Math.round(event.healing)} ZDRAVIA`;
     if (event?.kind === "cancelled") {
       const messages = {
