@@ -68,6 +68,7 @@ const camera = new THREE.PerspectiveCamera(
   0.1,
   180,
 );
+scene.add(camera);
 
 camera.position.set(0, 1.68, 11);
 camera.lookAt(0, 1.5, -18);
@@ -759,6 +760,9 @@ renderer.setAnimationLoop(() => {
   // Subtle environmental motion makes the static first block feel alive.
   stars.rotation.y = Math.sin(elapsed * 0.025) * 0.012;
   cabinLight.intensity = 4.7 + Math.sin(elapsed * 1.7) * 0.25;
+  if (flashlightOn) {
+    flashlight.intensity = 92 + Math.sin(elapsed * 17.3) * 0.55 + Math.sin(elapsed * 6.1) * 0.3;
+  }
 
   renderer.render(scene, camera);
 });
