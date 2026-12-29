@@ -29,6 +29,7 @@ import { getEntityStimulusResponse } from "./entity-response.js";
 import { createEntityWatchBehavior } from "./entity-watch.js";
 import { createForestMisdirection } from "./forest-misdirection.js";
 import { createEntityGlimpse } from "./entity-glimpse.js";
+import { getEntityCoverWaypoint } from "./entity-cover-behavior.js";
 import { createEntityPerception } from "./entity-perception.js";
 import { createEntityAttack } from "./entity-attack.js";
 import { createRemotePlayerBuffer } from "./remote-player-buffer.js";
@@ -2601,10 +2602,10 @@ function updateEntity(delta, elapsed) {
       source: perception.lastKnownSource,
     })
     : null;
-  const navigationTargetX = perception.canSeePlayer
+  let navigationTargetX = perception.canSeePlayer
     ? targetX
     : searchTarget?.x ?? knownTarget?.x ?? targetX;
-  const navigationTargetZ = perception.canSeePlayer
+  let navigationTargetZ = perception.canSeePlayer
     ? targetZ
     : searchTarget?.z ?? knownTarget?.z ?? targetZ;
   const hasPerceptionTarget = perception.canSeePlayer || Boolean(searchTarget ?? knownTarget);
@@ -2614,6 +2615,23 @@ function updateEntity(delta, elapsed) {
       || Math.hypot(navigationTargetX - entityPathTargetX, navigationTargetZ - entityPathTargetZ) > GAME_CONFIG.ENTITY_NAV_TARGET_REPATH_DISTANCE;
     const pathFinished = entityPath.length > 0 && entityPathIndex >= entityPath.length;
     if (targetMoved || pathFinished || (entityPathBlocked && entityPathRetry <= 0)) {
+      // Block 49 — when sight is lost behind terrain, circle the last seen position
+      // using an occluded waypoint. Never use the player's current coordinates here.
+      if (!perception.canSeePlayer && knownTarget?.source === "sight"
+        && perception.memoryAge !== null && perception.memoryAge <= 3.2) {
+        const coverWaypoint = getEntityCoverWaypoint({
+          entityX: entityGroup.position.x,
+          entityZ: entityGroup.position.z,
+          memoryX: knownTarget.x,
+          memoryZ: knownTarget.z,
+          isBlocked,
+          lineOfSight,
+        });
+        if (coverWaypoint) {
+          navigationTargetX = coverWaypoint.x;
+          navigationTargetZ = coverWaypoint.z;
+        }
+      }
       entityPathTargetX = navigationTargetX;
       entityPathTargetZ = navigationTargetZ;
       const directPathClear = entityNavigator.hasClearPath(
