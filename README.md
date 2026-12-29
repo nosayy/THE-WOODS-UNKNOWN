@@ -180,3 +180,12 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - Trasa vedie od chaty hlbšie medzi stromy; po priblížení ku koncu sa úloha zmení na zistenie, že stopy sa náhle končia.
 - Stopy sa zobrazia až po prečítaní zápisníka, aby nadväzovali na príbeh.
 - Rozmiestnenie a čitateľnosť stôp treba ešte otestovať v 3D scéne a na fyzickom Androide.
+
+
+## Blok 13 — prvé zjavenie entity
+
+- Po sledovaní odtlačkov sa v hlbšom lese môže v zornom poli hráča objaviť vzdialená ľudská silueta.
+- Entita je zostavená z jednoduchých nízkopolygónových častí, bez náročných animácií a dynamických tieňov; jemné svetlé oči sú viditeľné len zblízka.
+- Silueta sa objaví iba po splnení predchádzajúcej stopy a pri pohľade smerom k nej.
+- Keď sa hráč priblíži, entita zmizne a úloha sa aktualizuje. Je to prvé krátke stretnutie, nie súboj.
+- Pozícia sa vyberá z viacerých miest mimo kolíznych oblastí. Vizuálnu čitateľnosť a načasovanie treba ešte otestovať v prehliadači aj na fyzickom Androide.
