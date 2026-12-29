@@ -21,6 +21,7 @@ import { createEntitySnapshotBuffer } from "./entity-snapshot-buffer.js";
 import { createCoopWorldState } from "./coop-world-state.js";
 import { selectEntityTarget } from "./coop-target-selection.js";
 import { createCoopReviveAuthority } from "./coop-revive-authority.js";
+import { createCoopPuzzleSystem, COOP_PUZZLE_CONFIG } from "./coop-puzzle-system.js";
 
 const gameRoot = document.querySelector("#game");
 const statusLabel = document.querySelector("#scene-status");
@@ -101,6 +102,11 @@ let coopActive = false;
 let coopConnected = false;
 let coopWorldState = null;
 let coopReviveAuthority = null;
+let coopPuzzleSystem = null;
+let latestCoopPuzzleSnapshot = null;
+let pendingCoopPuzzleSnapshot = null;
+let puzzleCommandCounter = 0;
+let lastPuzzleStateJson = "";
 let latestCoopReviveSnapshot = null;
 let lastReviveStateJson = "";
 let remotePlayerHealth = 100;
@@ -889,6 +895,92 @@ const unregisterNotebookInteraction = interactionSystem.register({
   }),
   action: openJournal,
 });
+
+// Block 44: two pressure plates placed on the clear forest trail.
+// Each connected player can activate only their assigned plate.
+const coopPuzzlePlates = new Map();
+for (const [slot, x] of [["player-1", -1.35], ["player-2", 1.35]]) {
+  const plate = new THREE.Group();
+  plate.position.set(x, 0, -55);
+  const baseMaterial = new THREE.MeshStandardMaterial({
+    color: 0x273128, metalness: 0.72, roughness: 0.42,
+    emissive: 0x142017, emissiveIntensity: 0.22,
+  });
+  const activeMaterial = new THREE.MeshStandardMaterial({
+    color: 0x829b68, metalness: 0.58, roughness: 0.34,
+    emissive: 0x587b3d, emissiveIntensity: 1.25,
+  });
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.84, 0.14, 12), baseMaterial);
+  base.position.y = 0.07;
+  const center = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.52, 0.035, 12), baseMaterial);
+  center.position.y = 0.155;
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.045, 5, 16), baseMaterial);
+  rim.rotation.x = Math.PI / 2;
+  rim.position.y = 0.18;
+  plate.add(base, center, rim);
+  scene.add(plate);
+  coopPuzzlePlates.set(slot, { group: plate, baseMaterial, activeMaterial, base, center, rim });
+}
+function renderCoopPuzzleSnapshot(snapshot) {
+  latestCoopPuzzleSnapshot = snapshot;
+  for (const [slot, plate] of coopPuzzlePlates) {
+    const active = snapshot.activeSlots.includes(slot);
+    const solved = snapshot.solved;
+    const material = active || solved ? plate.activeMaterial : plate.baseMaterial;
+    plate.base.material = material;
+    plate.center.material = material;
+    plate.rim.material = material;
+    plate.group.scale.y = active || solved ? 1.035 : 1;
+  }
+  if (snapshot.solved) statusLabel.textContent = "MECHANIZM ODOMKNUTÝ / CESTA JE VOĽNÁ";
+  else if (snapshot.activeSlots.length === 2) statusLabel.textContent = "MECHANIZM SA NABÍJA / ZOSTAŇ NA DOSKE";
+  else if (snapshot.activeSlots.length === 1) statusLabel.textContent = "JEDNA DOSKA AKTÍVNA / ČAKÁ NA DRUHÉHO HRÁČA";
+}
+function coopPuzzleDistance(slot) {
+  const position = slot === "player-1"
+    ? camera.position
+    : remotePlayerRoot?.visible ? remotePlayerRoot.position : null;
+  const plate = coopPuzzlePlates.get(slot)?.group.position;
+  if (!position || !plate) return Infinity;
+  return Math.hypot(position.x - plate.x, position.z - plate.z);
+}
+function requestCoopPuzzleActivation(slot) {
+  if (!coopConnected || !coopController || !latestCoopPuzzleSnapshot || latestCoopPuzzleSnapshot.solved) return false;
+  if (latestCoopPuzzleSnapshot.activeSlots.includes(slot)) return false;
+  const role = coopController.getSnapshot().role;
+  puzzleCommandCounter += 1;
+  const commandId = `${coopController.getSnapshot().localPlayerSlot}-puzzle-${puzzleCommandCounter}`;
+  if (role === "host") {
+    const result = coopPuzzleSystem?.activate(slot, {
+      commandId,
+      inRange: coopPuzzleDistance(slot) <= COOP_PUZZLE_CONFIG.maxInteractionDistance,
+      nowMs: Date.now(),
+    });
+    if (!result?.ok) statusLabel.textContent = "DOSKA JE MIMO DOSAHU / PRÍĎ BLIŽŠIE";
+    return Boolean(result?.ok);
+  }
+  return coopController.send("puzzle_request", {
+    action: "activate", puzzleId: COOP_PUZZLE_CONFIG.puzzleId, commandId,
+  });
+}
+for (const slot of ["player-1", "player-2"]) {
+  interactionSystem.register({
+    id: `coop-pressure-plate-${slot}`,
+    priority: 1,
+    radius: COOP_PUZZLE_CONFIG.maxInteractionDistance,
+    getPosition: () => coopPuzzlePlates.get(slot).group.position,
+    isVisible: () => coopConnected && coopController?.getSnapshot().localPlayerSlot === slot
+      && !latestCoopPuzzleSnapshot?.solved
+      && !latestCoopPuzzleSnapshot?.activeSlots.includes(slot),
+    getPrompt: () => ({
+      description: "STARÝ TLAKOVÝ MECHANIZMUS",
+      actionLabel: "AKTIVOVAŤ DOSKU",
+      disabled: false,
+      ariaLabel: "Aktivovať svoju tlakovú dosku",
+    }),
+    action: () => requestCoopPuzzleActivation(slot),
+  });
+}
 
 const footprintsGroup = new THREE.Group();
 footprintsGroup.visible = false;
@@ -2531,6 +2623,23 @@ function handleCoopMessage(message) {
   } else if (message.type === "world_snapshot" && role === "guest") {
     if (!coopWorldState) pendingWorldSnapshot = message.payload;
     else if (coopWorldState.restoreSnapshot(message.payload)) applySharedWorldSnapshot(message.payload);
+  } else if (message.type === "puzzle_request" && role === "host" && coopPuzzleSystem) {
+    const { action, commandId } = message.payload;
+    if (action === "activate") {
+      const result = coopPuzzleSystem.activate("player-2", {
+        commandId,
+        inRange: coopPuzzleDistance("player-2") <= COOP_PUZZLE_CONFIG.maxInteractionDistance,
+        nowMs: Date.now(),
+      });
+      if (!result.ok && result.reason === "out_of_range") {
+        coopController?.send("puzzle_state", coopPuzzleSystem.snapshot());
+      }
+    } else if (action === "deactivate") {
+      coopPuzzleSystem.deactivate("player-2");
+    }
+  } else if (message.type === "puzzle_state" && role === "guest") {
+    if (!coopPuzzleSystem) pendingCoopPuzzleSnapshot = message.payload;
+    else if (coopPuzzleSystem.applySnapshot(message.payload)) renderCoopPuzzleSnapshot(message.payload);
   }
 }
 
@@ -2552,6 +2661,15 @@ function renderCoopStatus(snapshot) {
       coopReviveAuthority = null;
       latestCoopReviveSnapshot = null;
       lastReviveStateJson = "";
+      if (coopPuzzleSystem && coopController?.getSnapshot().role === "host") coopPuzzleSystem.disconnect("player-2");
+      coopPuzzleSystem = null;
+      latestCoopPuzzleSnapshot = null;
+      pendingCoopPuzzleSnapshot = null;
+      lastPuzzleStateJson = "";
+      renderCoopPuzzleSnapshot({
+        puzzleId: COOP_PUZZLE_CONFIG.puzzleId, revision: 0, activeSlots: [],
+        chargingSince: null, solved: false, solvedAt: null,
+      });
       revivePrompt.hidden = true;
     }
   } else if (!coopWorldState) {
@@ -2561,6 +2679,31 @@ function renderCoopStatus(snapshot) {
       localPlayerSlot: snapshot.localPlayerSlot,
       ...(role === "host" ? { initialSnapshot: createCurrentCoopWorldSnapshot() } : {}),
     });
+  }
+  if (coopConnected && !coopPuzzleSystem) {
+    const role = snapshot.role;
+    coopPuzzleSystem = createCoopPuzzleSystem({
+      role,
+      onChange: (state) => {
+        renderCoopPuzzleSnapshot(state);
+        if (role === "host" && coopConnected) {
+          const serialized = JSON.stringify(state);
+          if (serialized !== lastPuzzleStateJson) {
+            lastPuzzleStateJson = serialized;
+            coopController?.send("puzzle_state", state);
+          }
+        }
+      },
+    });
+    if (role === "guest" && pendingCoopPuzzleSnapshot) {
+      coopPuzzleSystem.applySnapshot(pendingCoopPuzzleSnapshot);
+      pendingCoopPuzzleSnapshot = null;
+    }
+  }
+  if (coopConnected && snapshot.role === "host" && coopPuzzleSystem) {
+    const puzzleSnapshot = coopPuzzleSystem.snapshot();
+    lastPuzzleStateJson = JSON.stringify(puzzleSnapshot);
+    coopController?.send("puzzle_state", puzzleSnapshot);
   }
   if (coopConnected && snapshot.role === "host" && !coopReviveAuthority) {
     coopReviveAuthority = createCoopReviveAuthority({ onState: broadcastCoopReviveState });
@@ -3064,6 +3207,15 @@ renderer.setAnimationLoop(() => {
     remoteBody.scale.y = remoteState.moving ? (remoteState.sprinting ? 1.04 : 1.015) : 1;
   } else {
     remotePlayerRoot.visible = false;
+  }
+  if (coopConnected && coopPuzzleSystem && coopController?.getSnapshot().role === "host") {
+    const puzzle = coopPuzzleSystem.snapshot();
+    for (const slot of puzzle.activeSlots) {
+      if (coopPuzzleDistance(slot) > COOP_PUZZLE_CONFIG.maxInteractionDistance) {
+        coopPuzzleSystem.deactivate(slot);
+      }
+    }
+    coopPuzzleSystem.update(Date.now());
   }
   updateFlashlightBattery(delta, elapsed);
   updateBatteryPickups(elapsed);
