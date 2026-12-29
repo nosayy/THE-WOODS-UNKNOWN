@@ -345,6 +345,7 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - [x] Stav Directoru je prechodný a resetuje sa pri obnove checkpointu; CO-OP pohyb zostáva autoritatívny na hostiteľovi.
 - [x] Po strate priameho kontaktu entita najprv preverí poslednú známu pozíciu a potom vykoná krátke bočné prehľadanie okolia.
 - [x] Vyhľadávanie používa iba uloženú vizuálnu alebo zvukovú stopu, postupne sa ukončí a nikdy nečíta aktuálnu polohu skrytého hráča.
+- [x] Rozlíšiť reakciu entity na bežné kroky, šprint, skok/dopad, priamy vizuálny kontakt a zásah kužeľom baterky; reakcia mení mieru ostražitosti a rýchlosť priblíženia.
 - [ ] Rozšíriť dôsledky rozhodnutia do ďalších stretnutí, udalostí a koncov.
 - Stav: prvé rozhodnutie ovplyvňuje tlak entity a Director riadi tempo prenasledovania bez obchádzania AI vnímania; reálne testovanie na dvoch Android zariadeniach zostáva otvorené.
 
