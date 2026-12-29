@@ -221,6 +221,47 @@ export class ForestAudio {
     source.stop(now + 0.27);
   }
 
+  playEntityAttackTell() {
+    if (!this.context || this.context.state !== "running" || this.muted) return;
+    const now = this.context.currentTime;
+    const oscillator = this.context.createOscillator();
+    const filter = this.context.createBiquadFilter();
+    const envelope = this.context.createGain();
+    oscillator.type = "triangle";
+    oscillator.frequency.setValueAtTime(118, now);
+    oscillator.frequency.exponentialRampToValueAtTime(72, now + 0.62);
+    filter.type = "lowpass";
+    filter.frequency.value = 380;
+    envelope.gain.setValueAtTime(0.0001, now);
+    envelope.gain.exponentialRampToValueAtTime(0.065, now + 0.055);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, now + 0.72);
+    oscillator.connect(filter);
+    filter.connect(envelope);
+    envelope.connect(this.master);
+    oscillator.start(now);
+    oscillator.stop(now + 0.74);
+  }
+
+  playEntityAttackImpact() {
+    if (!this.context || this.context.state !== "running" || this.muted || !this.noiseBuffer) return;
+    const now = this.context.currentTime;
+    const source = this.context.createBufferSource();
+    const filter = this.context.createBiquadFilter();
+    const envelope = this.context.createGain();
+    source.buffer = this.noiseBuffer;
+    source.playbackRate.value = 1.55;
+    filter.type = "lowpass";
+    filter.frequency.value = 520;
+    envelope.gain.setValueAtTime(0.0001, now);
+    envelope.gain.exponentialRampToValueAtTime(0.11, now + 0.012);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
+    source.connect(filter);
+    filter.connect(envelope);
+    envelope.connect(this.master);
+    source.start(now, Math.random() * 1.5, 0.2);
+    source.stop(now + 0.21);
+  }
+
   playBodyMotion(landing = false) {
     if (!this.context || this.context.state !== "running" || this.muted) return;
     const now = this.context.currentTime;
