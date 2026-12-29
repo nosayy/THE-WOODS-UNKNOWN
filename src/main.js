@@ -2075,4 +2075,4 @@ renderer.setAnimationLoop(() => {
 if (performanceDebug) {
   console.info("[THE WOODS performance baseline] Debug sampling enabled; open DevTools console.");
 }
-statusLabel.textContent = "BLOK 32 / SPRÁVA ZDROJOV";
+statusLabel.textContent = "BLOK 33 / AI ARCHITEKTÚRA";
