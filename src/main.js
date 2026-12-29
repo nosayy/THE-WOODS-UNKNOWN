@@ -17,6 +17,7 @@ import { createGridNavigator } from "./entity-navigation.js";
 import { createEntityPerception } from "./entity-perception.js";
 import { createEntityAttack } from "./entity-attack.js";
 import { createRemotePlayerBuffer } from "./remote-player-buffer.js";
+import { createEntitySnapshotBuffer } from "./entity-snapshot-buffer.js";
 import { createCoopWorldState } from "./coop-world-state.js";
 
 const gameRoot = document.querySelector("#game");
@@ -100,6 +101,9 @@ const localSnapshotVelocity = new THREE.Vector3();
 const previousSnapshotPosition = new THREE.Vector3();
 let hasPreviousSnapshotPosition = false;
 const remoteSnapshotBuffer = createRemotePlayerBuffer();
+const remoteEntityBuffer = createEntitySnapshotBuffer();
+let entitySnapshotTick = 0;
+let entitySnapshotClock = 0;
 let remotePlayerRoot = null;
 let remoteBody = null;
 const saveSystem = createSaveSystem();
@@ -1022,6 +1026,10 @@ const entityAttackSequence = createEntityAttack({
 });
 const entityAI = createEntityAI({
   onTransition: ({ state }) => {
+    if (coopConnected && coopController?.getSnapshot().role === "host" && coopWorldState) {
+      const command = coopWorldState.createCommand("entity_state_changed", "forest-entity", state);
+      if (command) commitHostWorldCommand(command, "player-1");
+    }
     if (state === "investigating") statusLabel.textContent = "ENTITA POČULA POHYB / PREVERUJE OKOLIE";
     if (state === "chasing") statusLabel.textContent = "ENTITA ŤA VYPÁTRALA / UTEKAJ";
     if (state === "retreating") statusLabel.textContent = "ENTITA USTÚPILA / ZATIAĽ SI V BEZPEČÍ";
@@ -1029,6 +1037,22 @@ const entityAI = createEntityAI({
 });
 
 function updateEntity(delta, elapsed) {
+  if (coopConnected && coopController?.getSnapshot().role === "guest") {
+    const remoteEntity = remoteEntityBuffer.sample();
+    if (!remoteEntity) {
+      entityGroup.visible = false;
+      audioEngine.updateEntityStalking(22, false, delta);
+      return;
+    }
+    entityGroup.position.set(remoteEntity.position[0], remoteEntity.position[1], remoteEntity.position[2]);
+    entityGroup.rotation.y = remoteEntity.rotation[0];
+    entityGroup.visible = remoteEntity.visible;
+    entityEyeMaterial.color.setHex(remoteEntity.phase === "attacking" ? 0xffb36b : 0x9bafa0);
+    entityEyeMaterial.opacity = remoteEntity.phase === "attacking" ? 1 : 0.72;
+    updateEntityAnimation(entityGroup, { elapsed, swayTime: elapsed, phase: remoteEntity.phase });
+    audioEngine.updateEntityStalking(22 + (1 - remoteEntity.alertLevel) * 3, remoteEntity.visible, delta);
+    return;
+  }
   if (entityCaught) {
     entityAI.update(delta, { enabled: true, playerDown: true });
     entityAttackTimer -= delta;
@@ -2122,6 +2146,7 @@ async function ensureCoopController() {
       Peer,
       onStatus: renderCoopStatus,
       onMessage: handleCoopMessage,
+      onRealtimeMessage: handleRealtimeMessage,
       onError: (event) => console.warn("CO-OP lobby:", event.code, event.error ?? ""),
     });
     return coopController;
@@ -2158,6 +2183,10 @@ function restoreSharedQuestState(snapshot) {
 
 function applySharedWorldEvent(event) {
   const localSlot = coopController?.getSnapshot().localPlayerSlot;
+  if (event.kind === "entity_state_changed" && coopController?.getSnapshot().role === "guest") {
+    const current = entityAI.getSnapshot();
+    entityAI.restore({ ...current, state: event.value, stateTime: 0, lostTargetTime: 0 });
+  }
   if (event.kind === "pickup_collected") {
     pendingWorldTargets.delete(event.targetId);
     if (event.targetId === "field-notebook") {
@@ -2214,6 +2243,8 @@ function applySharedWorldSnapshot(snapshot) {
     scene.remove(pickup.group);
   });
   restoreSharedQuestState(snapshot);
+  const currentEntity = entityAI.getSnapshot();
+  entityAI.restore({ ...currentEntity, state: snapshot.entityState, stateTime: 0, lostTargetTime: 0 });
 }
 
 function commitHostWorldCommand(command, actorSlot) {
@@ -2266,11 +2297,14 @@ function advanceMainQuest(stageId) {
   return questManager.setStage("main", stageId);
 }
 
+function handleRealtimeMessage(message) {
+  if (message.type === "player_snapshot") remoteSnapshotBuffer.push(message.payload);
+  else if (message.type === "entity_snapshot") remoteEntityBuffer.push(message.payload);
+}
+
 function handleCoopMessage(message) {
   const role = coopController?.getSnapshot().role;
-  if (message.type === "player_snapshot") {
-    remoteSnapshotBuffer.push(message.payload);
-  } else if (message.type === "world_command" && role === "host" && coopWorldState) {
+  if (message.type === "world_command" && role === "host" && coopWorldState) {
     commitHostWorldCommand(message.payload, "player-2");
   } else if (message.type === "world_event" && role === "guest" && coopWorldState) {
     const result = coopWorldState.applyEvent(message.payload);
@@ -2285,6 +2319,7 @@ function renderCoopStatus(snapshot) {
   coopConnected = snapshot.state === "connected";
   if (!coopConnected) {
     remoteSnapshotBuffer.reset();
+    remoteEntityBuffer.reset();
     remotePlayerRoot.visible = false;
     hasPreviousSnapshotPosition = false;
     snapshotSendClock = 0;
@@ -2744,7 +2779,7 @@ renderer.setAnimationLoop(() => {
     snapshotSendClock += delta;
     if (snapshotSendClock >= 0.1) {
       snapshotSendClock %= 0.1;
-      coopController.send("player_snapshot", {
+      coopController.sendRealtime("player_snapshot", {
         tick: localSnapshotTick++,
         position: [camera.position.x, camera.position.y, camera.position.z],
         rotation: [camera.rotation.y, camera.rotation.x],
@@ -2778,6 +2813,27 @@ renderer.setAnimationLoop(() => {
   updateNearbyInteraction(elapsed);
   updateFootprints(elapsed);
   updateEntity(delta, elapsed);
+  if (sceneStarted && coopConnected && coopController?.getSnapshot().role === "host" && !document.hidden) {
+    entitySnapshotClock += delta;
+    if (entitySnapshotClock >= 0.1) {
+      entitySnapshotClock %= 0.1;
+      const ai = entityAI.getSnapshot();
+      const attackPhase = entityAttackSequence.getSnapshot().phase;
+      const phase = attackPhase === "windup" || attackPhase === "strike" ? "attacking"
+        : entitySeen && !entityGone ? "watching" : stalkStarted ? "stalking" : "hidden";
+      coopController.sendRealtime("entity_snapshot", {
+        tick: entitySnapshotTick++,
+        position: [entityGroup.position.x, entityGroup.position.y, entityGroup.position.z],
+        rotation: [entityGroup.rotation.y],
+        visible: entityGroup.visible,
+        state: ai.state,
+        alertLevel: ai.alertLevel,
+        phase,
+      });
+    }
+  } else {
+    entitySnapshotClock = 0;
+  }
 
   // Subtle environmental motion makes the static first block feel alive.
   stars.rotation.y = Math.sin(elapsed * 0.025) * 0.012;
@@ -2817,4 +2873,4 @@ renderer.setAnimationLoop(() => {
 if (performanceDebug) {
   console.info("[THE WOODS performance baseline] Debug sampling enabled; open DevTools console.");
 }
-statusLabel.textContent = "BLOK 41 / SYNCHRONIZÁCIA POSTÁV";
+statusLabel.textContent = "BLOK 43 / SYNCHRONIZÁCIA ENTITY";
