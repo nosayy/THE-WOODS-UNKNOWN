@@ -175,6 +175,7 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - [x] Predvolená expirácia 10 minút, nastaviteľná v rozsahu 1–60 minút; expirované pozvánky sa odstraňujú.
 - [x] Server uchováva iba SHA-256 odtlačok kódu a odtlačok samostatného 256-bitového tokenu zakladateľa; kód možno uplatniť iba raz.
 - [x] Druhý pokus v už obsadenej relácii vracia session_full; neplatný/expirujúci kód, rovnaký peer, plná služba a neplatné oprávnenie majú samostatné chybové stavy.
+- [x] Zakladateľ môže cez bearer owner token získať stav waiting/claimed a PeerJS ID pripojeného hosťa; citlivý token sa neposiela v URL.
 - [x] Per-IP limity pre vytváranie, uplatnenie a zrušenie pozvánok; malé JSON body, no-store hlavičky a voliteľné obmedzenie CORS na presný origin.
 - [x] Pridaný klientsky src/lobby-api.js a testy služby aj klienta.
 - [ ] Lobby UI a napojenie na skutočný PeerJS peer patria do bloku 39; služba zatiaľ nie je nasadená.
