@@ -231,10 +231,12 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 ### Blok 44 — kooperatívne hádanky
 - [x] Návrh prvého mechanizmu: dve samostatné tlakové dosky, ktoré musia hráči aktivovať súčasne a podržať 1,5 sekundy.
 - [x] Hostiteľský stavový model s kontrolou vzdialenosti, ochranou proti duplicitným príkazom, resetom pri opustení dosky a odpojení hráča.
-- [x] Validované sieťové správy pre požiadavky a autoritatívny stav hádanky; automatické testy doménového modelu a protokolu.
+- [x] Validované sieťové správy pre požiadavky a autoritatívny stav hádanky; doménové a protokolové testy.
 - [x] Napojenie dvoch viditeľných tlakových dosiek na kontextovú interakciu; každý hráč aktivuje svoju dosku a hostiteľ kontroluje vzdialenosť aj opustenie dosky.
-- [x] Synchronizácia požiadaviek a autoritatívneho stavu cez validovaný protokol; integračné testy hostiteľ/hosť, odmietnutie mimo dosahu a reset pri odpojení.
-- [ ] Fyzické Android testy na dvoch zariadeniach po dokončení hry.
+- [x] Vyriešenie hádanky otvorí fyzickú bránu a odstráni jej kolíznu prekážku.
+- [x] Odomknutie brány sa zapíše ako door_state_changed do spoločného world state; hostiteľ aj hosť ho aplikujú z udalosti a obnoveného snapshotu.
+- [x] Automatický test overuje otvorenie brány, prijatie udalosti hosťom a obnovenie stavu po reconnect snapshot-e.
+- [ ] Spustiť kompletnú CI sadu a fyzické Android testy na dvoch zariadeniach po dokončení hry.
 
 ## Etapa 7 — rozšírenie sveta
 
