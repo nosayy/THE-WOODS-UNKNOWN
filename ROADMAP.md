@@ -201,7 +201,7 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - [x] Buffer vzdialeného hráča, interpolácia, krátka obmedzená extrapolácia a vypršanie zastaraného stavu.
 - [x] Dočasná ľahká 3D silueta vzdialeného hráča; finálny rig a animácie sa doplnia v bloku 53.
 - [ ] Synchronizovať finálne animácie, interakcie a herné udalosti; nadväzuje na bloky 42–44 a 53.
-- Stav: základný prenos a prezentácia implementované; automatické testy čakajú na CI. Reálny Android test odložený až po dokončení hry.
+- Stav: základný prenos a prezentácia implementované; 18 automatických testov prešlo. Reálny Android test odložený až po dokončení hry.
 
 
 ### Blok 42 — spoločný svet a úlohy

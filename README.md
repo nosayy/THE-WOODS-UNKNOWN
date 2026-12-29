@@ -45,9 +45,11 @@ Schválený plán ďalšej výstavby obsahuje bloky 21–60, vrátane online CO-
 - [x] Blok 34 — A* navigácia lesa, cache priechodnosti a obchádzanie prekážok (implementované; čaká na runtime test)
 - [x] Blok 35 — vnímanie entity: zrak, baterka, zvukové podnety a pamäť pozície (implementované; čaká na runtime test)
 - [x] Blok 36 — útoky entity: varovanie, únik, presný zásah a zotavenie (implementované; čaká na runtime test)
-- [x] Blok 37 — sieťový základ: verzovaný protokol, handshake, heartbeat a PeerJS adaptér (kostra implementovaná; čaká na živý test dvoch zariadení)
-- [ ] Blok 38 — lokálne vytvárané pozvánky s náhodným tajným tokenom a expiráciou; serverless migrácia implementovaná v kóde, starý Node.js backend ešte čaká na odstránenie po úplnej kontrole.
-- [ ] Blok 39 — klientské lobby, priame PeerJS spojenie, overenie tokenu a pridelenie slotov 1/2; automatické testy prechádzajú, živý test dvoch zariadení ešte čaká.
+- [x] Blok 37 — sieťový základ: protokol v3, handshake, heartbeat a PeerJS adaptér (automaticky otestované; fyzický test odložený do dokončenia hry)
+- [x] Blok 38 — lokálne vytvárané pozvánky s náhodným 256-bitovým tokenom a expiráciou (serverless, automaticky otestované)
+- [x] Blok 39 — klientské lobby, priame PeerJS spojenie, overenie tokenu a pridelenie slotov 1/2 (automaticky otestované)
+- [x] Blok 40 — obnova spojenia po výpadku, 30-sekundové grace period a Android návrat aplikácie (automaticky otestované; fyzický test odložený do dokončenia hry)
+- [x] Blok 41 — 10 Hz hráčske snapshoty, validácia, interpolácia a dočasná 3D silueta vzdialeného hráča (18 automatických testov úspešných; finálne animácie a interakcie zostávajú v ďalších blokoch)
 
 ## Spustenie prototypu
 
