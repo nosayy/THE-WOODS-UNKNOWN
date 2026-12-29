@@ -9,12 +9,14 @@ export function selectEntityTarget({
   entityPosition,
   players,
   lineOfSight = () => true,
+  isPreferredTarget = null,
   currentTargetSlot = null,
   switchMargin = 1.25,
   maxDistance = Infinity,
 } = {}) {
   if (!validPosition(entityPosition) || !Array.isArray(players)
     || typeof lineOfSight !== "function"
+    || (isPreferredTarget !== null && typeof isPreferredTarget !== "function")
     || !(switchMargin >= 0) || !(maxDistance > 0)) return null;
 
   const candidates = [];
@@ -26,7 +28,8 @@ export function selectEntityTarget({
     const [x, z] = player.position;
     const distance = Math.hypot(x - entityPosition[0], z - entityPosition[1]);
     if (distance > maxDistance) continue;
-    const visible = Boolean(lineOfSight(entityPosition[0], entityPosition[1], x, z));
+    const visible = Boolean(lineOfSight(entityPosition[0], entityPosition[1], x, z))
+      && (isPreferredTarget === null || Boolean(isPreferredTarget(player.slot, [x, z])));
     candidates.push({ slot: player.slot, position: [x, z], distance, visible });
   }
 
