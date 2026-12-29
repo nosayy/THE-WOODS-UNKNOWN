@@ -74,3 +74,50 @@ test("rejects a peer that claims an occupied player slot", () => {
   assert.equal(session.getSnapshot().state, "closed");
   assert.ok(connection.sent.some((message) => message.type === "hello_ack" && message.payload.accepted === false));
 });
+
+test("a dropped data channel can attach a fresh channel with a reset sequence generation", () => {
+  const { connection, session, states } = createPair("host");
+  connection.receive(createNetworkMessage({
+    type: "hello_ack",
+    sessionId: "0123456789abcdef0123456789abcdef",
+    senderId: "peer-guest-123456",
+    sequence: 1,
+    payload: { accepted: true },
+  }));
+  assert.equal(session.getSnapshot().state, "connected");
+  connection.close();
+  assert.equal(session.getSnapshot().state, "disconnected");
+
+  const replacement = new FakeConnection();
+  session.attach(replacement);
+  assert.equal(session.getSnapshot().generation, 2);
+  assert.equal(replacement.sent[0].type, "hello");
+  assert.equal(replacement.sent[0].sequence, 0);
+
+  connection.receive(createNetworkMessage({
+    type: "leave",
+    sessionId: "0123456789abcdef0123456789abcdef",
+    senderId: "peer-guest-123456",
+    sequence: 2,
+    payload: { reason: "stale_channel" },
+  }));
+  assert.equal(session.getSnapshot().state, "connecting");
+
+  replacement.receive(createNetworkMessage({
+    type: "hello",
+    sessionId: "0123456789abcdef0123456789abcdef",
+    senderId: "peer-guest-123456",
+    sequence: 0,
+    payload: { role: "guest", playerSlot: "player-2" },
+  }));
+  replacement.receive(createNetworkMessage({
+    type: "hello_ack",
+    sessionId: "0123456789abcdef0123456789abcdef",
+    senderId: "peer-guest-123456",
+    sequence: 1,
+    payload: { accepted: true },
+  }));
+  assert.equal(session.getSnapshot().state, "connected");
+  assert.equal(session.getSnapshot().generation, 2);
+  assert.ok(states.some((state) => state.state === "disconnected"));
+});

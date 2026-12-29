@@ -158,7 +158,7 @@ export function createCoopController({
     }, RECONNECT_INTERVAL_MS);
   }
   function handleIncoming(connection) {
-    if (!invitation || invitation.expiresAt <= now()
+    if (!invitation || (!expectedGuestPeerId && invitation.expiresAt <= now())
       || connection?.label !== NETWORK_CONTROL_CHANNEL || !connection?.peer
       || connection.metadata?.version !== 1
       || connection.metadata?.sessionId !== invitation.sessionId
