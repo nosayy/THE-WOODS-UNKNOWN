@@ -1,9 +1,7 @@
 # THE WOODS: UNKNOWN
 
 Lokálny first-person survival horror prototyp pre jedného hráča, určený primárne pre Android.
-Cieľová verzia má podporovať online kooperáciu dvoch hráčov. Základný sieťový protokol a transportná kostra aj samostatné lobby API pre pozvánky
-sú pripravené. Lobby UI, živé P2P spojenie a synchronizácia herného stavu ešte nie sú
-pripojené do herného runtime.
+Cieľová verzia má podporovať online kooperáciu dvoch hráčov. Intro už obsahuje lobby pre vytvorenie relácie a zadanie kódu; PeerJS handshake prideľuje sloty hráč 1/2. Viditeľná synchronizácia postáv, sveta a inventára ešte nie je implementovaná.
 
 ## Vývojový plán
 
@@ -48,7 +46,8 @@ Schválený plán ďalšej výstavby obsahuje 40 blokov (21–60), vrátane onli
 - [x] Blok 35 — vnímanie entity: zrak, baterka, zvukové podnety a pamäť pozície (implementované; čaká na runtime test)
 - [x] Blok 36 — útoky entity: varovanie, únik, presný zásah a zotavenie (implementované; čaká na runtime test)
 - [x] Blok 37 — sieťový základ: verzovaný protokol, handshake, heartbeat a PeerJS adaptér (kostra implementovaná; čaká na živý test dvoch zariadení)
-- [x] Blok 38 — lobby API: jednorazové pozvánky, expirácia, ochrana pred opakovaným použitím a rate limit (backend kostra otestovaná; čaká na nasadenie a UI)
+- [x] Blok 38 — lobby API: jednorazové pozvánky, expirácia, ochrana pred opakovaným použitím a rate limit (backend kostra; čaká na nasadenie)
+- [x] Blok 39 — lobby UI a PeerJS handshake; priradenie slotov hráč 1/2 (čaká na živý test dvoch zariadení)
 
 ## Spustenie prototypu
 
@@ -494,3 +493,14 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - Klientsky modul src/lobby-api.js komunikuje so serverom bez ukladania citlivých údajov do URL alebo localStorage.
 - Aktuálne úložisko pozvánok a rate limit sú v pamäti jedného procesu. Reštart servera zruší aktívne pozvánky; viac inštancií zatiaľ nezdieľa stav. Pred verejným nasadením treba atomické zdieľané úložisko a zdieľaný rate limiter.
 - UI lobby, PeerJS pripojenie a synchronizácia hry nie sú v tomto bloku integrované; nadväzujú v bloku 39.
+
+
+## Blok 39 — lobby a pripojenie druhého hráča
+
+- V úvodnej obrazovke pribudlo jedno tlačidlo ONLINE CO-OP. Lobby sa zobrazuje v samostatnom modálnom paneli; počas hry sa nepridávajú ďalšie stále tlačidlá ani HUD.
+- PeerJS 1.5.5 sa načítava dynamicky až po otvorení lobby. API server sa nastavuje cez meta tag `lobby-api-url`; prázdna hodnota používa rovnaký origin a produkcia môže použiť reverse proxy.
+- Hostiteľ vytvorí reláciu, dostane pozývací kód a čaká na serverom potvrdeného hosťa. Hosť zadá kód, server ho spotrebuje a vráti host PeerJS ID. Host prijme iba PeerJS spojenie, ktorého ID sa zhoduje s hosťom potvrdeným serverom.
+- Sieťový handshake v2 prideľuje hostiteľovi `player-1` a hosťovi `player-2`. Nesúlad roly alebo slotu odmietne spojenie. Spojenie používa spoľahlivý JSON DataChannel.
+- Lobby má časové limity a možnosť zrušiť reláciu. Hostiteľ pri zrušení odvolá aj pozvánku.
+- Po úspešnom spojení sa zatiaľ zobrazuje len stav spojenia a pridelené sloty. Žiadny vzdialený 3D model, pohyb, inventár ani spoločný world save sa ešte nesynchronizuje; to je ďalšia fáza.
+- Automatické testy sa spúšťajú cez GitHub Actions workflow `.github/workflows/tests.yml`. Reálny Android ↔ Android, NAT/TURN a prepínanie Wi-Fi/mobilných dát zatiaľ neboli otestované.
