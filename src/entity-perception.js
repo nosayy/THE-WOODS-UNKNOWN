@@ -39,6 +39,8 @@ export function createEntityPerception(options = {}) {
   let lastKnownSource = null;
   let canSeePlayer = false;
   let heardNoise = false;
+  let heardNoiseLoudness = 0;
+  let heardNoiseKind = null;
   let flashlightDetected = false;
   const noises = [];
 
@@ -76,6 +78,8 @@ export function createEntityPerception(options = {}) {
     memoryAge += safeDelta;
     updateClock += safeDelta;
     heardNoise = false;
+    heardNoiseLoudness = 0;
+    heardNoiseKind = null;
     flashlightDetected = Boolean(flashlightOnTarget);
 
     if (!entity || !player
@@ -126,6 +130,8 @@ export function createEntityPerception(options = {}) {
     if (bestNoise && !canSeePlayer) {
       bestNoise.heard = true;
       heardNoise = true;
+      heardNoiseLoudness = bestNoise.loudness;
+      heardNoiseKind = bestNoise.kind;
       remember(bestNoise.x, bestNoise.z, bestNoise.kind, config.soundMemory);
     }
 
@@ -144,6 +150,8 @@ export function createEntityPerception(options = {}) {
     return Object.freeze({
       canSeePlayer,
       heardNoise,
+      heardNoiseLoudness,
+      heardNoiseKind,
       flashlightDetected,
       lastKnownPosition: lastKnownPosition ? Object.freeze({ ...lastKnownPosition }) : null,
       lastKnownSource,
@@ -160,6 +168,8 @@ export function createEntityPerception(options = {}) {
     lastKnownSource = null;
     canSeePlayer = false;
     heardNoise = false;
+    heardNoiseLoudness = 0;
+    heardNoiseKind = null;
     flashlightDetected = false;
     noises.length = 0;
   }
