@@ -2,55 +2,29 @@
 export const NETWORK_CONTROL_CHANNEL = "twu-control-v2";
 
 export function createPeerJsTransport({ Peer, peerOptions = {} } = {}) {
-  if (typeof Peer !== "function" || peerOptions === null || typeof peerOptions !== "object") {
-    throw new TypeError("PeerJS musí byť dodaný ako konštruktor Peer.");
-  }
-
+  if (typeof Peer !== "function" || peerOptions === null || typeof peerOptions !== "object") throw new TypeError("PeerJS musí byť dodaný ako konštruktor Peer.");
   function createPeer(overrides = {}) {
-    if (overrides === null || typeof overrides !== "object") {
-      throw new TypeError("Neplatné nastavenia PeerJS.");
-    }
-    const hasIceConfig = Object.prototype.hasOwnProperty.call(peerOptions, "config")
-      || Object.prototype.hasOwnProperty.call(overrides, "config");
+    if (overrides === null || typeof overrides !== "object") throw new TypeError("Neplatné nastavenia PeerJS.");
+    const hasIceConfig = Object.prototype.hasOwnProperty.call(peerOptions, "config") || Object.prototype.hasOwnProperty.call(overrides, "config");
     const options = { ...peerOptions, ...overrides };
-    if (hasIceConfig) {
-      options.config = {
-        ...(peerOptions.config ?? {}),
-        ...(overrides.config ?? {}),
-      };
-    } else {
-      delete options.config;
-    }
+    if (hasIceConfig) options.config = { ...(peerOptions.config ?? {}), ...(overrides.config ?? {}) };
+    else delete options.config;
     return new Peer(undefined, options);
   }
-
-  function connect(peer, remotePeerId) {
-    if (!peer || typeof peer.connect !== "function"
-      || typeof remotePeerId !== "string"
-      || !/^[A-Za-z0-9_-]{8,128}$/.test(remotePeerId)) {
-      throw new TypeError("Neplatný PeerJS cieľ.");
-    }
-    return peer.connect(remotePeerId, {
-      label: NETWORK_CONTROL_CHANNEL,
-      serialization: "json",
-      reliable: true,
-    });
+  function connect(peer, remotePeerId, metadata) {
+    if (!peer || typeof peer.connect !== "function" || typeof remotePeerId !== "string"
+      || !/^[A-Za-z0-9_-]{8,128}$/.test(remotePeerId)
+      || (metadata !== undefined && (!metadata || typeof metadata !== "object" || Array.isArray(metadata)))) throw new TypeError("Neplatný PeerJS cieľ.");
+    return peer.connect(remotePeerId, { label: NETWORK_CONTROL_CHANNEL, serialization: "json", reliable: true, ...(metadata === undefined ? {} : { metadata }) });
   }
-
   function onIncoming(peer, handler) {
-    if (!peer || typeof peer.on !== "function" || typeof handler !== "function") {
-      throw new TypeError("Neplatný PeerJS listener.");
-    }
+    if (!peer || typeof peer.on !== "function" || typeof handler !== "function") throw new TypeError("Neplatný PeerJS listener.");
     peer.on("connection", handler);
     return () => {
       if (typeof peer.off === "function") peer.off("connection", handler);
       else if (typeof peer.removeListener === "function") peer.removeListener("connection", handler);
     };
   }
-
-  function destroy(peer) {
-    if (peer && typeof peer.destroy === "function") peer.destroy();
-  }
-
+  function destroy(peer) { if (peer && typeof peer.destroy === "function") peer.destroy(); }
   return Object.freeze({ createPeer, connect, onIncoming, destroy });
 }

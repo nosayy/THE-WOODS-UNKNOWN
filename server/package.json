@@ -2,9 +2,11 @@
   "name": "the-woods-unknown-lobby",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node server.js",
-    "test": "node --test invite-service.test.js ../src/lobby-api.test.js ../src/coop-controller.test.js ../src/network-session.test.js"
+    "test": "node --test invite-service.test.js ../src/lobby-api.test.js ../src/coop-controller.test.js ../src/network-session.test.js ../src/invite-code.test.js"
   }
 }
