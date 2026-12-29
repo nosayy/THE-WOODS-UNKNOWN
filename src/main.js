@@ -1948,6 +1948,7 @@ function createWorldSaveSnapshot() {
       entityPosition: entityGroup.position.toArray(),
       entityRotationY: entityGroup.rotation.y,
       entityVisible: entityGroup.visible,
+      coopWorldSnapshot: coopWorldState?.getSnapshot() ?? persistedCoopWorldSnapshot,
     },
     pickups: batteryPickups.map((pickup) => ({
       x: pickup.group.position.x,
