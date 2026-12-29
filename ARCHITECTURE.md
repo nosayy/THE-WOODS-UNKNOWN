@@ -1,0 +1,33 @@
+# THE WOODS: UNKNOWN — Architecture
+
+## Current prototype boundary
+
+The browser prototype is a local single-player experience. Online CO-OP is a future target and is not implemented. The approved target model is one shared world/story progression with separately persisted player characters and their individual progression/inventory.
+
+## Runtime composition
+
+- `src/main.js` — application composition root. Creates the Three.js renderer, scene, camera and world; connects gameplay systems; owns the animation loop and top-level lifecycle.
+- `src/audio.js` — procedural audio engine. Owns Web Audio graph, ambient sound, footsteps and entity-stalking sound cues.
+- `src/control-settings.js` — control preference persistence, validation and UI binding. It receives Three.js and DOM dependencies explicitly; it does not own the game loop.
+- `src/game-config.js` — shared gameplay tuning values and control preference defaults/ranges.
+
+## Dependency rules
+
+1. Feature modules export explicit factories or functions; avoid hidden global DOM lookups in new modules.
+2. The composition root passes dependencies (renderer, camera, scene, DOM elements, callbacks) into modules.
+3. Shared tuning values belong in `game-config.js`; avoid duplicate magic values for the same setting.
+4. Audio and input modules must expose lifecycle methods so pause, resume, page interruption and restart can release resources safely.
+5. World progression and player-character progression must remain separate data domains in preparation for CO-OP persistence.
+6. Networking must not be added as a side effect of local gameplay modules; future network transport and authoritative state will be separate modules.
+
+## Planned module boundaries
+
+- `world/`: world generation, regions, collision queries and world objects.
+- `player/`: movement, camera/input mapping and player-character state.
+- `gameplay/`: quests, interactions, inventory and survival systems.
+- `entity/`: enemy perception, navigation, behavior and encounter state.
+- `persistence/`: shared world save and per-player character saves.
+- `network/`: session lifecycle, transport, authority and synchronization.
+- `ui/`: HUD, menus, prompts and accessibility.
+
+These directories are planned boundaries, not claims that those systems already exist.
