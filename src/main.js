@@ -15,6 +15,7 @@ const joystickThumb = document.querySelector("#joystick-thumb");
 const sprintButton = document.querySelector("#sprint-button");
 const jumpButton = document.querySelector("#jump-button");
 const pauseButton = document.querySelector("#pause-button");
+const orientationOverlay = document.querySelector("#orientation-overlay");
 const isTouchDevice = window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
 let touchPlaying = false;
 let joystickPointerId = null;
@@ -511,6 +512,21 @@ function startGame() {
   sceneStarted = true;
   intro.classList.add("is-hidden");
   if (isTouchDevice) {
+    // Best-effort landscape/fullscreen request from the user's start tap.
+    if (gameRoot.requestFullscreen && !document.fullscreenElement) {
+      try {
+        await gameRoot.requestFullscreen();
+      } catch (error) {
+        console.info("Fullscreen nie je dostupný; pokračujem v režime prehliadača.", error);
+      }
+    }
+    if (screen.orientation?.lock) {
+      try {
+        await screen.orientation.lock("landscape");
+      } catch (error) {
+        console.info("Uzamknutie orientácie nie je podporované; zobrazí sa upozornenie.", error);
+      }
+    }
     touchPlaying = true;
     mobileControls.classList.add("is-visible");
     pauseMenu.hidden = true;
@@ -535,14 +551,24 @@ resumeButton.addEventListener("click", () => {
   }
 });
 
+function releaseAllTouchInputs() {
+  joystickPointerId = null;
+  lookPointerId = null;
+  joystickX = 0;
+  joystickY = 0;
+  pressedKeys.delete("ShiftLeft");
+  pressedKeys.delete("Space");
+  sprintButton.classList.remove("is-pressed");
+  jumpButton.classList.remove("is-pressed");
+  joystickThumb.style.transform = "translate(0, 0)";
+}
+
 function pauseGame() {
   if (!sceneStarted) return;
   if (isTouchDevice) {
     touchPlaying = false;
-    joystickX = 0;
-    joystickY = 0;
+    releaseAllTouchInputs();
     pressedKeys.clear();
-    joystickThumb.style.transform = "translate(0, 0)";
     mobileControls.classList.remove("is-visible");
     document.body.classList.remove("is-playing", "is-touch-playing");
     pauseMenu.hidden = false;
@@ -637,7 +663,23 @@ if (isTouchDevice) {
   };
   jumpButton.addEventListener("pointerup", releaseJump);
   jumpButton.addEventListener("pointercancel", releaseJump);
+
+  // Do not leave a virtual button stuck when Android interrupts the page.
+  window.addEventListener("blur", releaseAllTouchInputs);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) releaseAllTouchInputs();
+  });
 }
+
+function updateOrientationHint() {
+  if (!orientationOverlay) return;
+  const portrait = window.matchMedia("(orientation: portrait)").matches;
+  orientationOverlay.hidden = !(isTouchDevice && portrait);
+}
+
+updateOrientationHint();
+window.addEventListener("resize", updateOrientationHint);
+window.addEventListener("orientationchange", updateOrientationHint);
 
 function onResize() {
   const width = window.innerWidth;
@@ -664,4 +706,4 @@ renderer.setAnimationLoop(() => {
   renderer.render(scene, camera);
 });
 
-statusLabel.textContent = "BLOK 3 / LESNÉ PROSTREDIE PRIPRAVENÉ";
+statusLabel.textContent = "BLOK 4 / MOBILNÝ REŽIM PRIPRAVENÝ";
