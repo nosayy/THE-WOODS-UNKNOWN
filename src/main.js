@@ -1146,7 +1146,7 @@ function renderInventory() {
     : "Vyber predmet v batohu.";
   const canUse = Boolean(selected && selected.itemId === "flashlight-battery" && flashlightCharge < 100);
   inventoryUseButton.disabled = !canUse;
-  inventoryDropButton.disabled = !selected;
+  inventoryDropButton.disabled = !selected || !definition?.droppable;
   inventoryUseButton.textContent = flashlightCharge >= 100 ? "BATERKA JE PLNÁ" : "POUŽIŤ";
   if (!inventoryUiReady) inventoryFeedback.textContent = "";
 }
