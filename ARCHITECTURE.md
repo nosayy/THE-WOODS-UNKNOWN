@@ -10,6 +10,7 @@ The browser prototype is a local single-player experience. Online CO-OP is a fut
 - `src/audio.js` — procedural audio engine. Owns Web Audio graph, ambient sound, footsteps and entity-stalking sound cues.
 - `src/control-settings.js` — control preference persistence, validation and UI binding. It receives Three.js and DOM dependencies explicitly; it does not own the game loop.
 - `src/game-config.js` — shared gameplay tuning values and control preference defaults/ranges.
+- `src/quest-system.js` — data-driven main/side quest definitions and in-memory progress transitions; it reports snapshots to the UI through a callback.
 
 ## Dependency rules
 
@@ -24,7 +25,7 @@ The browser prototype is a local single-player experience. Online CO-OP is a fut
 
 - `world/`: world generation, regions, collision queries and world objects.
 - `player/`: movement, camera/input mapping and player-character state.
-- `gameplay/`: quests, interactions, inventory and survival systems.
+- `gameplay/`: interactions, inventory and survival systems; the first quest manager currently lives in `src/quest-system.js` and can move into this boundary as the folder structure grows.
 - `entity/`: enemy perception, navigation, behavior and encounter state.
 - `persistence/`: shared world save and per-player character saves.
 - `network/`: session lifecycle, transport, authority and synchronization.
