@@ -1,0 +1,72 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createCoopReviveAuthority } from "./coop-revive-authority.js";
+import { createHealthSystem } from "./health-system.js";
+import { createNetworkMessage, validateNetworkMessage } from "./network-protocol.js";
+
+const metadata = {
+  sessionId: "0123456789abcdef0123456789abcdef",
+  senderId: "peer-host-123456",
+};
+let sequence = 0;
+
+function deliver(type, payload, receiver) {
+  const message = createNetworkMessage({
+    ...metadata, sequence: sequence++, sentAt: 1000, type, payload,
+  });
+  const validated = validateNetworkMessage(message);
+  assert.equal(validated.ok, true, validated.error);
+  receiver(validated.message);
+}
+
+test("end-to-end co-op damage, downed state, revive request and recovery", () => {
+  let now = 1000;
+  const hostHealth = createHealthSystem();
+  const guestHealth = createHealthSystem();
+  const guestState = { latest: null };
+  const hostAuthority = createCoopReviveAuthority({ now: () => now });
+
+  const sendSnapshotToGuest = (snapshot) => {
+    deliver("revive_state", snapshot, (message) => {
+      guestState.latest = message.payload;
+      const guest = message.payload.players.find((player) => player.slot === "player-2");
+      guestHealth.restore({ current: guest.health, max: 100 });
+    });
+  };
+
+  hostAuthority.updatePlayer("player-1", [0, 0]);
+  hostAuthority.updatePlayer("player-2", [1, 0]);
+
+  const damage = hostAuthority.applyDamage("player-1", 100, now);
+  assert.equal(damage.ok, true);
+  sendSnapshotToGuest(damage);
+  assert.equal(guestState.latest.players[0].status, "downed");
+  assert.equal(hostHealth.getSnapshot().current, 100);
+
+  deliver("revive_request", { action: "begin", targetSlot: "player-1" }, (message) => {
+    assert.equal(hostAuthority.handleRequest("player-2", message.payload, now).ok, true);
+  });
+  sendSnapshotToGuest(hostAuthority.snapshot());
+  assert.equal(guestState.latest.revive.reviverSlot, "player-2");
+
+  now += 5000;
+  const completed = hostAuthority.update(now);
+  assert.equal(completed.players[0].status, "active");
+  assert.equal(completed.players[0].health, 35);
+  hostHealth.restore({ current: completed.players[0].health, max: 100 });
+  sendSnapshotToGuest(completed);
+  assert.equal(hostHealth.getSnapshot().current, 35);
+  assert.equal(guestState.latest.players[0].status, "active");
+});
+
+test("host damage to guest is reflected in the guest local health model", () => {
+  const guestHealth = createHealthSystem();
+  const authority = createCoopReviveAuthority();
+  const result = authority.applyDamage("player-2", 40, 1000);
+  deliver("revive_state", result, (message) => {
+    const guest = message.payload.players.find((player) => player.slot === "player-2");
+    guestHealth.restore({ current: guest.health, max: 100 });
+  });
+  assert.equal(guestHealth.getSnapshot().current, 60);
+  assert.equal(guestHealth.getSnapshot().condition, "injured");
+});
