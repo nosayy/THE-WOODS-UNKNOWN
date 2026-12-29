@@ -534,3 +534,5 @@ In co-op, the entity's target choice now weighs visibility, distance, and player
 - Pridaný `ASSET_PIPELINE.md` s exportným kontraktom Blender → GLB, konvenciami rigov a animačných klipov a Android akceptačnými kritériami.
 - Pridaný `src/rigged-asset-contract.js` na kontrolu povinných animačných klipov pre hráčske postavy a lesnú entitu.
 - Reálne GLB assety zatiaľ nie sú v repozitári; manifest zámerne neobsahuje vymyslené cesty k modelom.
+
+- Prepojené gameplay fázy entity s pomenovanými GLB animačnými klipmi cez `src/entity-animation-bridge.js`; pri chýbajúcom modeli alebo klipe zostáva aktívny procedurálny fallback.
