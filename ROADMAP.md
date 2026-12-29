@@ -272,8 +272,16 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - [ ] Overiť navigáciu, zvuk, kolízie, plynovú zónu a výkon na fyzických Android zariadeniach.
 
 ### Blok 48 — bunker a laboratórium
-- Dve nadväzujúce podzemné oblasti s prístupovými podmienkami, dokumentmi a príbehovými udalosťami.
-- CO-OP interakcie a spoločné odomykanie.
+- [x] Prepojiť východ z jaskynnej komory s priechodným podzemným bunkrom bez načítavacej obrazovky.
+- [x] Vytvoriť bunker, kancelársku časť a samostatné laboratórium s priestorovým blokoutom, stropom, stenami a fyzickými kolíziami.
+- [x] Pridať prístupovú kartu a bezpečnostnú bránu laboratória; brána sa nedá otvoriť bez karty.
+- [x] Pridať záznam o evakuácii bunkra a výskumnú správu projektu LUMEN.
+- [x] Pridať prázdne výskumné komory a núdzový rozvádzač; napájanie sa obnoví až po prečítaní správy.
+- [x] Obnovenie energie mení stav signalizácie a pridáva hlbší elektrický tón zariadenia.
+- [x] Zdieľať prístupovú kartu, dokumenty, laboratórnu bránu a stav napájania v CO-OP; hostiteľ overuje podmienky odomknutia.
+- [x] Ukladať a obnovovať celý postup bunkra a laboratória v checkpointoch.
+- [x] Pridať testy podmienok prístupovej karty, čítania správy, napájania a obnovy stavu.
+- [ ] Overiť priechodnosť, kolízie, čitateľnosť interakcií a výkon na fyzických Android zariadeniach.
 
 ## Etapa 8 — príbeh a obsah
 
