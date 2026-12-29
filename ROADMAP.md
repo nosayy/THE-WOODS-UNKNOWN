@@ -170,8 +170,16 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - Stav: protokol a transportná kostra implementované; živé spojenie, lobby, pozývacie kódy a synchronizácia hry ešte nie sú implementované.
 
 ### Blok 38 — lobby a pozývací kód
-- Zakladateľ vytvorí reláciu a jednorazový alebo časovo obmedzený kód.
-- Druhý hráč zadá kód; validácia, expirácia, plná relácia a chybové stavy.
+- [x] Samostatný Node.js 20+ lobby API server bez externých runtime závislostí; endpointy na vytvorenie, uplatnenie a zrušenie pozvánky.
+- [x] Jednorazový 12-znakový kód s 60 bitmi entropie, formátovaný 6–6; povolené znaky neobsahujú ľahko zameniteľné znaky.
+- [x] Predvolená expirácia 10 minút, nastaviteľná v rozsahu 1–60 minút; expirované pozvánky sa odstraňujú.
+- [x] Server uchováva iba SHA-256 odtlačok kódu a odtlačok samostatného 256-bitového tokenu zakladateľa; kód možno uplatniť iba raz.
+- [x] Druhý pokus v už obsadenej relácii vracia session_full; neplatný/expirujúci kód, rovnaký peer, plná služba a neplatné oprávnenie majú samostatné chybové stavy.
+- [x] Per-IP limity pre vytváranie, uplatnenie a zrušenie pozvánok; malé JSON body, no-store hlavičky a voliteľné obmedzenie CORS na presný origin.
+- [x] Pridaný klientsky src/lobby-api.js a testy služby aj klienta.
+- [ ] Lobby UI a napojenie na skutočný PeerJS peer patria do bloku 39; služba zatiaľ nie je nasadená.
+- [ ] Úložisko a rate limit sú zatiaľ iba v pamäti jedného procesu. Pred verejným nasadením treba zdieľané atomické úložisko, zdieľaný limiter, HTTPS a dôveryhodné spracovanie proxy IP.
+- Stav: pozvánkový backend a klientské API implementované a lokálne otestované; produkčné nasadenie, UI a spojenie dvoch Android zariadení čakajú.
 
 ### Blok 39 — pripojenie druhého hráča
 - Priradenie voľnej postavy a synchronizácia počiatočného stavu.
