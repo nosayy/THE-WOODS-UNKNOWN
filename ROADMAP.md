@@ -340,8 +340,11 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - [x] Obnoviť vizuálny stav rádia z checkpointu aj CO-OP snapshotu.
 - [x] Odpoveď pri rádiu zvyšuje neskorší tlak entity počas prenasledovania; ticho ho znižuje a nezhoda vytvára mierny medzistupeň.
 - [x] Dôsledok sa odvodzuje z jedného uloženého výsledku, takže po načítaní checkpointu alebo CO-OP snapshotu nevznikajú odlišné lokálne verzie.
+- [x] Pridať ľahký AI Director pre tempo prenasledovania: napätie rastie pri blízkej hrozbe a klesá po vzdialení entity.
+- [x] Director mení iba rýchlostný multiplikátor v bezpečných hraniciach; entite neposkytuje polohu hráča, nemení zmyslové vnímanie a nepoužíva teleport.
+- [x] Stav Directoru je prechodný a resetuje sa pri obnove checkpointu; CO-OP pohyb zostáva autoritatívny na hostiteľovi.
 - [ ] Rozšíriť dôsledky rozhodnutia do ďalších stretnutí, udalostí a koncov.
-- Stav: prvé rozhodnutie už mení neskoršie prenasledovanie; reálne testovanie na dvoch Android zariadeniach zostáva otvorené.
+- Stav: prvé rozhodnutie ovplyvňuje tlak entity a Director riadi tempo prenasledovania bez obchádzania AI vnímania; reálne testovanie na dvoch Android zariadeniach zostáva otvorené.
 
 ## Etapa 9 — grafika, zvuk a UX
 
