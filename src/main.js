@@ -1364,7 +1364,15 @@ function onResize() {
 
 window.addEventListener("resize", onResize);
 
+// Block 22 — opt-in performance baseline. Enable with ?debug=perf.
+const performanceDebug = new URLSearchParams(window.location.search).get("debug") === "perf";
+let performanceSampleStarted = performance.now();
+let performanceFrameCount = 0;
+let performanceFrameTimeTotal = 0;
+let performanceFrameTimeMax = 0;
+
 renderer.setAnimationLoop(() => {
+  const frameStarted = performanceDebug ? performance.now() : 0;
   const delta = Math.min(clock.getDelta(), 0.05);
   const elapsed = clock.elapsedTime;
   updateMovement(delta);
@@ -1379,6 +1387,37 @@ renderer.setAnimationLoop(() => {
   cabinLight.intensity = 4.7 + Math.sin(elapsed * 1.7) * 0.25;
 
   renderer.render(scene, camera);
+
+  if (performanceDebug) {
+    const frameTime = performance.now() - frameStarted;
+    performanceFrameCount += 1;
+    performanceFrameTimeTotal += frameTime;
+    performanceFrameTimeMax = Math.max(performanceFrameTimeMax, frameTime);
+    const sampleDuration = performance.now() - performanceSampleStarted;
+    if (sampleDuration >= 5000) {
+      const report = {
+        fps: Number((performanceFrameCount * 1000 / sampleDuration).toFixed(1)),
+        averageFrameMs: Number((performanceFrameTimeTotal / performanceFrameCount).toFixed(2)),
+        maxFrameMs: Number(performanceFrameTimeMax.toFixed(2)),
+        drawCalls: renderer.info.render.calls,
+        triangles: renderer.info.render.triangles,
+        geometries: renderer.info.memory.geometries,
+        textures: renderer.info.memory.textures,
+        jsHeapMB: performance.memory ? Number((performance.memory.usedJSHeapSize / 1048576).toFixed(1)) : "unavailable",
+        pixelRatio: renderer.getPixelRatio(),
+        viewport: `${window.innerWidth}x${window.innerHeight}`,
+        touchDevice: isTouchDevice,
+      };
+      console.info("[THE WOODS performance baseline]", report);
+      performanceSampleStarted = performance.now();
+      performanceFrameCount = 0;
+      performanceFrameTimeTotal = 0;
+      performanceFrameTimeMax = 0;
+    }
+  }
 });
 
-statusLabel.textContent = "BLOK 21 / BEZPEČNÁ PAUZA PRI PRERUŠENÍ";
+if (performanceDebug) {
+  console.info("[THE WOODS performance baseline] Debug sampling enabled; open DevTools console.");
+}
+statusLabel.textContent = "BLOK 22 / VÝKONOVÝ BASELINE PRIPRAVENÝ";
