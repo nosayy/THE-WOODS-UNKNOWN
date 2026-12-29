@@ -4,8 +4,8 @@ import { createEntityWatchBehavior } from "./entity-watch.js";
 
 test("the entity freezes after being watched continuously", () => {
   const behavior = createEntityWatchBehavior();
-  behavior.update(0.3, { watched: true });
-  const result = behavior.update(0.3, { watched: true });
+  for (let i = 0; i < 6; i += 1) behavior.update(0.1, { watched: true });
+  const result = behavior.update(0.1, { watched: true });
   assert.equal(result.phase, "observed");
   assert.equal(result.speedMultiplier, 0);
 });
@@ -28,9 +28,10 @@ test("after losing sight, the entity slips toward remembered evidence without a 
 
 test("the slip window expires and normal stalking resumes", () => {
   const behavior = createEntityWatchBehavior();
-  behavior.update(0.7, { watched: true });
+  for (let i = 0; i < 7; i += 1) behavior.update(0.1, { watched: true });
   behavior.update(0.1, { watched: false });
-  const result = behavior.update(2, { watched: false });
+  for (let i = 0; i < 18; i += 1) behavior.update(0.1, { watched: false });
+  const result = behavior.update(0.1, { watched: false });
   assert.equal(result.phase, "stalking");
   assert.equal(result.speedMultiplier, 1);
 });
