@@ -51,6 +51,7 @@ Schválený plán ďalšej výstavby obsahuje bloky 21–60, vrátane online CO-
 - [x] Blok 41 — 10 Hz hráčske snapshoty, validácia, interpolácia a dočasná 3D silueta vzdialeného hráča (18 automatických testov úspešných; finálne animácie a interakcie zostávajú v ďalších blokoch)
 - [ ] Blok 42 — hostiteľská autorita sveta, pickupov/úloh a entity; výber cieľa medzi hráčmi a spoľahlivé udalosti poškodenia (implementované a automaticky testované; Android test až po dokončení hry)
 - [x] Blok 43 — rozdielne reakcie entity na chôdzu, šprint, skok/dopad, zrak a svetlo baterky (implementované; automatické testy doplnené, runtime/Android test čaká)
+- [x] Blok 44 — psychologické správanie entity: zastavenie pri dlhom pohľade a krátky presun po strate kontaktu (implementované; automatické/runtime testy čakajú)
 
 ## Spustenie prototypu
 
