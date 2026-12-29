@@ -32,8 +32,10 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - Stav: diagnostika implementovaná; meranie na zariadeniach čaká.
 
 ### Blok 23 — mobilné ovládanie a kamera
-- Overiť súčasné gestá, citlivosť, dead zones, okraje obrazovky a bezpečné oblasti.
-- Doplniť nastavenia citlivosti, invertovania a správania kamery podľa výsledkov testov.
+- [x] Pridané nastavenie citlivosti kamery (0,5×–2,0×), invertovania vertikálnej osi a nastaviteľnej mŕtvej zóny joysticku (0–25 %).
+- [x] Nastavenia sú dostupné z pauzy, platia pre mobilnú aj desktopovú kameru a ukladajú sa lokálne.
+- [ ] Overiť multitouch, okraje obrazovky a bezpečné oblasti na fyzických Android zariadeniach; doladiť hodnoty podľa reálnych testov.
+- Stav: ovládacie nastavenia implementované; Android runtime test čaká.
 
 ### Blok 24 — modulárna architektúra
 - Oddeliť herný stav, pohyb, interakcie, UI, audio, AI, ukladanie a sieť.
