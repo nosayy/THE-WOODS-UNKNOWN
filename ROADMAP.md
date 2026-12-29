@@ -343,6 +343,8 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - [x] Pridať ľahký AI Director pre tempo prenasledovania: napätie rastie pri blízkej hrozbe a klesá po vzdialení entity.
 - [x] Director mení iba rýchlostný multiplikátor v bezpečných hraniciach; entite neposkytuje polohu hráča, nemení zmyslové vnímanie a nepoužíva teleport.
 - [x] Stav Directoru je prechodný a resetuje sa pri obnove checkpointu; CO-OP pohyb zostáva autoritatívny na hostiteľovi.
+- [x] Po strate priameho kontaktu entita najprv preverí poslednú známu pozíciu a potom vykoná krátke bočné prehľadanie okolia.
+- [x] Vyhľadávanie používa iba uloženú vizuálnu alebo zvukovú stopu, postupne sa ukončí a nikdy nečíta aktuálnu polohu skrytého hráča.
 - [ ] Rozšíriť dôsledky rozhodnutia do ďalších stretnutí, udalostí a koncov.
 - Stav: prvé rozhodnutie ovplyvňuje tlak entity a Director riadi tempo prenasledovania bez obchádzania AI vnímania; reálne testovanie na dvoch Android zariadeniach zostáva otvorené.
 
