@@ -690,7 +690,11 @@ function updateMovement(delta) {
   const localCoopStatus = coopConnected && latestCoopReviveSnapshot
     ? latestCoopReviveSnapshot.players.find((player) => player.slot === coopController?.getSnapshot().localPlayerSlot)?.status
     : "active";
-  if (localCoopStatus && localCoopStatus !== "active") return;
+  if (localCoopStatus && localCoopStatus !== "active") {
+    releaseAllTouchInputs();
+    pressedKeys.clear();
+    return;
+  }
   if (consumableSystem.isActive()) {
     const movementRequested = Math.abs(joystickX) > 0.12 || Math.abs(joystickY) > 0.12
       || ["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "ShiftLeft", "ShiftRight", "Space"].some((key) => pressedKeys.has(key));
@@ -2427,6 +2431,15 @@ function applyCoopReviveSnapshot(snapshot) {
     statusLabel.textContent = snapshot.players.every((player) => player.status === "dead")
       ? "OBA HRÁČI ZOMRELI / RELÁCIA UKONČENÁ"
       : "OBAJA HRÁČI SÚ VYRADENÍ / NIKTO NEMÔŽE OŽIVOVAŤ";
+  }
+  if (local && local.status !== "active") {
+    releaseAllTouchInputs();
+    pressedKeys.clear();
+    touchPlaying = false;
+    mobileControls.classList.remove("is-visible");
+  } else if (local?.status === "active" && isTouchDevice && sceneStarted && pauseMenu.hidden && !touchPlaying) {
+    touchPlaying = true;
+    mobileControls.classList.add("is-visible");
   }
   if (local?.status === "dead") {
     deathOverlay.hidden = false;
