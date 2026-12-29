@@ -15,6 +15,7 @@ The browser prototype is a local single-player experience. Online CO-OP is a fut
 - `src/inventory-system.js` — item definitions and player-owned slot/stack state; independent from DOM and rendering. Persistence is deferred to the save system.
 - `src/save-system.js` — versioned IndexedDB checkpoint repository; commits world and player records in one transaction, validates checksums and retains the last valid pair as a backup.
 - `src/health-system.js` — player health model with typed damage, healing, condition thresholds and snapshot restore; reports changes without depending on the DOM or rendering.
+- `src/consumable-system.js` — timed inventory item use; consumes a first-aid kit only on completion and supports explicit interruption without coupling to UI or rendering.
 
 ## Dependency rules
 
