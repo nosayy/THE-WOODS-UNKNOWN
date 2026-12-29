@@ -19,7 +19,7 @@ The browser gameplay prototype remains local single-player. A standalone lobby i
 - src/network-peerjs.js — isolated PeerJS adapter for JSON/reliable control-channel connections; Peer constructor and ICE/STUN/TURN settings are injected by the future lobby composition.
 - `src/lobby-api.js` — browser-side HTTP client for creating, redeeming and revoking invitation codes; it does not persist owner tokens or codes.
 - `server/invite-service.js` — Node.js invitation domain service; generates 60-bit one-time codes, hashes codes and owner tokens at rest, enforces expiry and one guest slot.
-- `server/server.js` — dependency-free Node HTTP endpoints with bounded JSON bodies, per-IP rate limits, no-store responses and optional exact-origin CORS.
+- `server/server.js` — dependency-free Node HTTP endpoints with bounded JSON bodies, per-IP rate limits, no-store responses and optional exact-origin CORS; exposes claimed guest identity only through an owner-token-protected status endpoint.
 - `src/control-settings.js` — control preference persistence, validation and UI binding. It receives Three.js and DOM dependencies explicitly; it does not own the game loop.
 - `src/game-config.js` — shared gameplay tuning values and control preference defaults/ranges.
 - `src/quest-system.js` — data-driven main/side quest definitions and in-memory progress transitions; it reports snapshots to the UI through a callback.
