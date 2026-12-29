@@ -781,6 +781,18 @@ body.is-playing .objective-hud { opacity: 1; }
   line-height: 1.45;
   letter-spacing: 0.06em;
 }
+.objective-hud .side-objective-label {
+  margin-top: 3px;
+  padding-top: 5px;
+  border-top: 1px solid rgba(198, 180, 130, 0.22);
+  color: rgba(198, 185, 142, 0.78);
+  font-size: 7px;
+  letter-spacing: 0.13em;
+}
+.objective-hud #side-objective-text {
+  color: rgba(211, 211, 194, 0.78);
+  font-size: 8px;
+}
 @media (max-width: 700px) {
   .objective-hud {
     top: max(100px, calc(env(safe-area-inset-top) + 90px));
