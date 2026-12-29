@@ -165,12 +165,13 @@ let journalOpen = false;
 let inventoryUiReady = false;
 let selectedInventorySlot = 0;
 let inventoryOpen = false;
+let isRestoringCheckpoint = false;
 const inventory = createInventory({
   definitions: ITEM_DEFINITIONS,
   capacity: 8,
   onChange: () => {
     if (inventoryUiReady) renderInventory();
-    tryClaimEvidenceReward();
+    if (!isRestoringCheckpoint) tryClaimEvidenceReward();
   },
 });
 
@@ -209,8 +210,11 @@ function recordArchiveEvidence(evidenceId) {
   evidenceArchive.addObjectiveProgress("field-archivist", 1);
   const snapshot = evidenceArchive.getSnapshot();
   const objective = snapshot.objectives["field-archivist"];
-  if (objective.status === "completed") tryClaimEvidenceReward();
-  else statusLabel.textContent = `DÔKAZ ZAZNAMENANÝ / ARCHÍV ${objective.progress}/${objective.target}`;
+  if (objective.status === "completed") {
+    if (!isRestoringCheckpoint) tryClaimEvidenceReward();
+  } else if (!isRestoringCheckpoint) {
+    statusLabel.textContent = `DÔKAZ ZAZNAMENANÝ / ARCHÍV ${objective.progress}/${objective.target}`;
+  }
   return true;
 }
 let audioMuted = false;
@@ -2669,8 +2673,8 @@ function closeJournal() {
       if (!commitSharedWorldChange("pickup_collected", "lumen-transmission")) statusLabel.textContent = "ZÁZNAM SA NEPODARILO ZDIEĽAŤ. SKÚS ZNOVA.";
     } else {
       unlockCampaignMilestone("story-last-transmission");
-      recordArchiveEvidence("lumen-transmission");
       statusLabel.textContent = "ZÁZNAM PREHRANÝ / SIGNÁL POZNÁ DVOCH OPERÁTOROV";
+      recordArchiveEvidence("lumen-transmission");
     }
     return;
   }
@@ -2682,6 +2686,7 @@ function closeJournal() {
       scene.remove(bunkerRecord);
       statusLabel.textContent = "ZÁZNAM BUNKRA ULOŽENÝ";
       unlockCampaignMilestone("story-bunker-record");
+      statusLabel.textContent = "ZÁZNAM BUNKRA ULOŽENÝ";
       recordArchiveEvidence("bunker-record");
     }
     return;
@@ -2694,6 +2699,7 @@ function closeJournal() {
       scene.remove(labReport);
       statusLabel.textContent = "VÝSKUMNÁ SPRÁVA PREČÍTANÁ / NAPÁJANIE ODOMKNUTÉ";
       unlockCampaignMilestone("story-lab-report");
+      statusLabel.textContent = "VÝSKUMNÁ SPRÁVA PREČÍTANÁ / NAPÁJANIE ODOMKNUTÉ";
       recordArchiveEvidence("lab-report");
     }
     return;
@@ -2706,6 +2712,7 @@ function closeJournal() {
       scene.remove(caveRecord);
       statusLabel.textContent = "ZÁZNAM ULOŽENÝ / BRÁNA ODOMKNUTÁ";
       unlockCampaignMilestone("story-cave-record");
+      statusLabel.textContent = "ZÁZNAM ULOŽENÝ / BRÁNA ODOMKNUTÁ";
       recordArchiveEvidence("cave-record");
     }
     return;
@@ -2719,6 +2726,7 @@ function closeJournal() {
       scene.remove(cabinRecord);
       statusLabel.textContent = "ZÁZNAM ULOŽENÝ / SIGNÁLNA VEŽA";
       unlockCampaignMilestone("story-cabin-record");
+      statusLabel.textContent = "ZÁZNAM ULOŽENÝ / SIGNÁLNA VEŽA";
       recordArchiveEvidence("cabin-record");
     }
     return;
@@ -2732,8 +2740,8 @@ function closeJournal() {
     footprintsDiscovered = true;
     footprintsGroup.visible = true;
     questManager.setStage("main", "follow_tracks");
-    recordArchiveEvidence("field-notebook");
     statusLabel.textContent = "NOVÁ STOPA / ODTLAČKY V BLATE";
+    recordArchiveEvidence("field-notebook");
   }
 }
 
@@ -2987,30 +2995,40 @@ function validateCheckpoint(snapshot) {
 
 function applyCheckpoint(snapshot) {
   if (!validateCheckpoint(snapshot)) return false;
+  isRestoringCheckpoint = true;
   const previousInventory = inventory.getSnapshot();
   const previousQuests = questManager.getSnapshot();
-  if (!inventory.restore(snapshot.player.inventory)) return false;
+  if (!inventory.restore(snapshot.player.inventory)) {
+    isRestoringCheckpoint = false;
+    return false;
+  }
   if (!questManager.restore(snapshot.world.quests)) {
     inventory.restore(previousInventory);
     questManager.restore(previousQuests);
+    isRestoringCheckpoint = false;
     return false;
   }
   if (!healthSystem.restore(snapshot.player.health ?? { current: 100, max: 100 })) {
     inventory.restore(previousInventory);
     questManager.restore(previousQuests);
     healthSystem.restore({ current: 100, max: 100 });
+    isRestoringCheckpoint = false;
     return false;
   }
   if (!staminaSystem.restore(snapshot.player.stamina ?? { current: GAME_CONFIG.MAX_STAMINA, max: GAME_CONFIG.MAX_STAMINA })) {
     inventory.restore(previousInventory);
     questManager.restore(previousQuests);
     healthSystem.restore(snapshot.player.health ?? { current: 100, max: 100 });
+    isRestoringCheckpoint = false;
     return false;
   }
 
   const story = snapshot.world.story;
   if (story.evidenceArchive) {
-    if (!evidenceArchive.restore(story.evidenceArchive)) return false;
+    if (!evidenceArchive.restore(story.evidenceArchive)) {
+      isRestoringCheckpoint = false;
+      return false;
+    }
   } else {
     evidenceArchive.restore(evidenceArchive.getSnapshot());
     const legacyPickups = new Set(story.coopWorldSnapshot?.collectedPickups ?? []);
@@ -3026,6 +3044,8 @@ function applyCheckpoint(snapshot) {
       if (discovered) recordArchiveEvidence(evidenceId);
     }
   }
+  isRestoringCheckpoint = false;
+  tryClaimEvidenceReward();
   cabinState.restore(story.cabin ?? {
     entryDoorOpen: false, storeroomDoorOpen: false, recordRead: false, storeroomKeyFound: false,
   });
