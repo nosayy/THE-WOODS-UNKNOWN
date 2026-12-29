@@ -216,7 +216,6 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - [x] Hostiteľ aplikuje poškodenie vzdialenému hráčovi a odosiela validovanú, deduplikovanú `player_damage` udalosť cez spoľahlivý kanál; hosť aktualizuje vlastný health systém iba z hostiteľskej udalosti.
 - [x] Zmeny AI stavov sa zapisujú do spoločnej revízie sveta a posielajú ako potvrdené udalosti.
 - [ ] Doplniť synchronizáciu dverí a ďalších príbehových udalostí; rozšíriť zdravotný stav o bezpečnú obnovu pri reconnecte a nadväzujúce oživovanie v bloku 43.
-- [ ] Doplniť synchronizáciu dverí a ďalších príbehových udalostí; rozšíriť zdravotný stav o bezpečnú obnovu pri reconnecte a nadväzujúce oživovanie v bloku 43.
 - [x] Integračné testy sieťovej cesty pre poškodenie oboch hráčov, vyradenie, požiadavku na oživenie, úspešné obnovenie a zrušenie oživovania; CI prechádza. Fyzické Android testy až po dokončení hry.
 - Stav: základný event/revision systém, pickupy/úlohy a hostiteľská synchronizácia entity implementované; automatické testy vrátane co-op revive flow prechádzajú. Reálny Android test zostáva odložený až po dokončení hry. P2P hostiteľ je dôveryhodný klient, nie bezpečný server; proti podvádzaniu neposkytuje serverovú ochranu.
 
