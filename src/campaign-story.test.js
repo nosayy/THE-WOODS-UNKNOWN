@@ -1,0 +1,25 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { CAMPAIGN_MILESTONES, getCampaignChapter, getCampaignObjective, hasCampaignMilestone } from "./campaign-story.js";
+
+test("campaign keeps the existing opening quest until the first story clue is found", () => {
+  assert.equal(getCampaignObjective([]), null);
+  assert.equal(getCampaignObjective(null), null);
+  assert.equal(getCampaignChapter([]), null);
+});
+
+test("campaign objectives advance in order as shared story evidence is found", () => {
+  const ids = CAMPAIGN_MILESTONES.map((entry) => entry.id);
+  assert.equal(getCampaignObjective([ids[0]]), CAMPAIGN_MILESTONES[1].objective);
+  assert.equal(getCampaignChapter([ids[0]]), CAMPAIGN_MILESTONES[0].chapter);
+  assert.equal(getCampaignObjective([ids[0], ids[1]]), CAMPAIGN_MILESTONES[2].objective);
+  assert.equal(getCampaignObjective(ids.slice(0, 5)), CAMPAIGN_MILESTONES[5].objective);
+  assert.equal(getCampaignObjective(ids), "SIGNÁL SA ODMLČAL. JEHO ZDROJ VŠAK STÁLE LEŽÍ V HLBOKOM LESE.");
+  assert.equal(hasCampaignMilestone(ids, ids[3]), true);
+  assert.equal(hasCampaignMilestone(ids, "unknown-story-flag"), false);
+});
+
+test("out-of-order evidence does not skip the next chapter objective", () => {
+  const unlocked = ["story-last-transmission", "story-lab-report", "story-cabin-record"];
+  assert.equal(getCampaignObjective(unlocked), CAMPAIGN_MILESTONES[1].objective);
+});
