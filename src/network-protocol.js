@@ -76,7 +76,7 @@ export function createNetworkMessage({
 export function validateNetworkMessage(value) {
   if (!isRecord(value)) return { ok: false, error: "invalid_shape" };
   const keys = ["protocolVersion", "type", "sessionId", "senderId", "sequence", "sentAt", "payload"];
-  if (!hasOnlyKeys(value, keys) || keys.some((key) => !(key in value))) {
+  if (!hasOnlyKeys(value, keys) || keys.some((key) => !Object.prototype.hasOwnProperty.call(value, key))) {
     return { ok: false, error: "invalid_fields" };
   }
   if (value.protocolVersion !== NETWORK_PROTOCOL_VERSION) {
