@@ -87,13 +87,13 @@ export class ForestAudio {
     this.caveDrone.type = "sine";
     this.caveDrone.frequency.value = 58;
     this.caveDroneGain = this.context.createGain();
-    this.caveDroneGain.gain.value = this.environment === "cave" ? 0.016 : 0.0001;
+    this.caveDroneGain.gain.value = this.environment === "cave" ? 0.016 : this.environment === "facility" ? 0.022 : 0.0001;
     this.caveDrone.connect(this.caveDroneGain);
     this.caveDroneGain.connect(this.master);
     this.caveDrone.start();
-    if (this.environment === "cave") {
-      this.windFilter.frequency.value = 220;
-      this.windGain.gain.value = 0.12;
+    if (this.environment === "cave" || this.environment === "facility") {
+      this.windFilter.frequency.value = this.environment === "cave" ? 220 : 310;
+      this.windGain.gain.value = this.environment === "cave" ? 0.12 : 0.075;
     }
   }
 
@@ -149,14 +149,17 @@ export class ForestAudio {
     const envelope = this.context.createGain();
     const onTrail = surface === "trail";
     const inCave = surface === "cave";
+    const onMetal = surface === "metal";
     source.buffer = this.noiseBuffer;
     source.playbackRate.value = (sprinting ? 1.65 : 1.25) + Math.random() * 0.22;
     filter.type = "bandpass";
     filter.frequency.value = inCave ? 155 + Math.random() * 70
+      : onMetal ? 285 + Math.random() * 90
       : onTrail ? 190 + Math.random() * 90 : 420 + Math.random() * 240;
-    filter.Q.value = inCave ? 1.05 : onTrail ? 0.7 : 0.48;
+    filter.Q.value = inCave ? 1.05 : onMetal ? 1.2 : onTrail ? 0.7 : 0.48;
     envelope.gain.setValueAtTime(0.0001, now);
-    envelope.gain.exponentialRampToValueAtTime(inCave ? (sprinting ? 0.11 : 0.082) : sprinting ? 0.105 : 0.072, now + 0.012);
+    envelope.gain.exponentialRampToValueAtTime(inCave ? (sprinting ? 0.11 : 0.082)
+      : onMetal ? (sprinting ? 0.12 : 0.09) : sprinting ? 0.105 : 0.072, now + 0.012);
     envelope.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
     source.connect(filter);
     filter.connect(envelope);
@@ -164,7 +167,7 @@ export class ForestAudio {
     source.start(now, Math.random() * 2.5, 0.18);
     source.stop(now + 0.19);
 
-    if (!onTrail && Math.random() < 0.72) this.playFoliageRustle();
+    if (!onTrail && !inCave && !onMetal && Math.random() < 0.72) this.playFoliageRustle();
   }
 
   playFoliageRustle() {
@@ -306,14 +309,15 @@ export class ForestAudio {
   }
 
   setEnvironment(environment = "forest") {
-    const next = environment === "cave" ? "cave" : "forest";
+    const next = environment === "cave" ? "cave" : environment === "facility" ? "facility" : "forest";
     if (next === this.environment) return;
     this.environment = next;
     if (!this.context || !this.windFilter || !this.windGain) return;
     const now = this.context.currentTime;
-    this.windFilter.frequency.setTargetAtTime(next === "cave" ? 220 : 420, now, 0.42);
-    this.windGain.gain.setTargetAtTime(next === "cave" ? 0.12 : 0.24, now, 0.42);
-    this.caveDroneGain?.gain.setTargetAtTime(next === "cave" ? 0.016 : 0.0001, now, 0.55);
+    this.windFilter.frequency.setTargetAtTime(next === "cave" ? 220 : next === "facility" ? 310 : 420, now, 0.42);
+    this.windGain.gain.setTargetAtTime(next === "cave" ? 0.12 : next === "facility" ? 0.075 : 0.24, now, 0.42);
+    this.caveDrone?.frequency.setTargetAtTime(next === "facility" ? 46 : 58, now, 0.55);
+    this.caveDroneGain?.gain.setTargetAtTime(next === "cave" ? 0.016 : next === "facility" ? 0.022 : 0.0001, now, 0.55);
   }
 
   setMuted(muted) {
