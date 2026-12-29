@@ -2214,22 +2214,43 @@ const entityEyeMaterial = new THREE.MeshBasicMaterial({
 const entityTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.38, 1.65, 7), entityMaterial);
 entityTorso.position.y = 1.45;
 entityGroup.add(entityTorso);
+
+const entityHeadPivot = new THREE.Group();
+entityHeadPivot.position.set(0, 2.25, 0);
 const entityHead = new THREE.Mesh(new THREE.SphereGeometry(0.31, 10, 8), entityHeadMaterial);
 entityHead.scale.set(0.82, 1.18, 0.86);
-entityHead.position.set(0, 2.48, 0);
-entityGroup.add(entityHead);
+entityHead.position.y = 0.23;
+entityHeadPivot.add(entityHead);
+entityGroup.add(entityHeadPivot);
+
+const entityAnimationRig = {
+  head: entityHeadPivot,
+  arms: [],
+  legs: [],
+};
 for (const side of [-1, 1]) {
+  const armPivot = new THREE.Group();
+  armPivot.position.set(side * 0.43, 2.15, 0);
   const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 1.45, 6), entityMaterial);
-  arm.position.set(side * 0.43, 1.48, 0);
+  arm.position.y = -0.67;
   arm.rotation.z = side * -0.13;
-  entityGroup.add(arm);
+  armPivot.add(arm);
+  entityGroup.add(armPivot);
+  entityAnimationRig.arms.push({ pivot: armPivot, side });
+
+  const legPivot = new THREE.Group();
+  legPivot.position.set(side * 0.17, 0.9, 0.02);
   const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.09, 1.35, 6), entityMaterial);
-  leg.position.set(side * 0.17, 0.52, 0.02);
-  entityGroup.add(leg);
+  leg.position.y = -0.38;
+  legPivot.add(leg);
+  entityGroup.add(legPivot);
+  entityAnimationRig.legs.push({ pivot: legPivot, side });
+
   const eye = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 5), entityEyeMaterial);
   eye.position.set(side * 0.105, 2.5, 0.255);
   entityGroup.add(eye);
 }
+entityGroup.userData.animationRig = entityAnimationRig;
 entityGroup.visible = false;
 entityGroup.userData.baseY = 0;
 const entityAttackCueMaterial = new THREE.MeshBasicMaterial({
