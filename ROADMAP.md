@@ -241,8 +241,13 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 ## Etapa 7 — rozšírenie sveta
 
 ### Blok 45 — les a odomykanie oblastí
-- Rozšíriť les o jasné orientačné body, cesty a prepojenia.
-- Odomykanie oblastí je súčasťou spoločného world save.
+- [x] Rozšíriť les o voliteľnú bočnú cestu k rozpoznateľnému kamennému orientačnému bodu.
+- [x] Predĺžiť hlavnú lesnú cestu za kooperatívnu bránu a vytvoriť vzdialený červený signalizačný stožiar ako vizuálny cieľ.
+- [x] Pridať spoločný stav `unlockedAreas` a autoritatívnu udalosť `area_unlocked` s ochranou proti duplicite a limitom počtu oblastí.
+- [x] Odomknutie oblasti `deep-woods` sa aktivuje po otvorení kooperatívnej brány; hosť obnoví stav zo snapshotu.
+- [x] Zvýšiť sieťový protokol na v7, aby starý klient neprijal nekompatibilný world snapshot.
+- [x] Automatické testy pokrývajú validáciu udalosti, snapshotu, odomykanie a obnovu hosťa.
+- [ ] Overiť priechodnosť trás, čitateľnosť orientačných bodov a výkon na fyzických Android zariadeniach.
 
 ### Blok 46 — opustená chata
 - Plnohodnotná preskúmateľná lokalita s miestnosťami, predmetmi, udalosťami a úlohami.
