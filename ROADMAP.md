@@ -245,6 +245,7 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - [x] Predĺžiť hlavnú lesnú cestu za kooperatívnu bránu a vytvoriť vzdialený červený signalizačný stožiar ako vizuálny cieľ.
 - [x] Pridať spoločný stav `unlockedAreas` a autoritatívnu udalosť `area_unlocked` s ochranou proti duplicite a limitom počtu oblastí.
 - [x] Odomknutie oblasti `deep-woods` sa aktivuje po otvorení kooperatívnej brány; hosť obnoví stav zo snapshotu.
+- [x] Spoločný stav oblastí a dverí sa prenáša do lokálneho IndexedDB checkpointu a obnoví sa pri načítaní uloženia; staršie checkpointy bez tejto voliteľnej položky ostávajú kompatibilné.
 - [x] Zvýšiť sieťový protokol na v7, aby starý klient neprijal nekompatibilný world snapshot.
 - [x] Automatické testy pokrývajú validáciu udalosti, snapshotu, odomykanie a obnovu hosťa.
 - [ ] Overiť priechodnosť trás, čitateľnosť orientačných bodov a výkon na fyzických Android zariadeniach.
