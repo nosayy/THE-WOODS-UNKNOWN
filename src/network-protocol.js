@@ -1,5 +1,5 @@
 // Versioned, size-limited message contract shared by both co-op clients.
-export const NETWORK_PROTOCOL_VERSION = 1;
+export const NETWORK_PROTOCOL_VERSION = 2;
 export const NETWORK_MESSAGE_TYPES = Object.freeze([
   "hello",
   "hello_ack",
@@ -28,10 +28,11 @@ function validatePayload(type, payload) {
   if (!isRecord(payload)) return false;
   switch (type) {
     case "hello":
-      return hasOnlyKeys(payload, ["role", "displayName"])
+      return hasOnlyKeys(payload, ["role", "displayName", "playerSlot"])
         && (payload.role === "host" || payload.role === "guest")
         && (payload.displayName === undefined
-          || (typeof payload.displayName === "string" && payload.displayName.length <= 24));
+          || (typeof payload.displayName === "string" && payload.displayName.length <= 24))
+        && (payload.playerSlot === "player-1" || payload.playerSlot === "player-2");
     case "hello_ack":
       return hasOnlyKeys(payload, ["accepted", "reason"])
         && typeof payload.accepted === "boolean"
