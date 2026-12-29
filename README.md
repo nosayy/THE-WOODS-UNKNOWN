@@ -36,6 +36,7 @@ Schválený plán ďalšej výstavby obsahuje 40 blokov (21–60), vrátane onli
 - [x] Blok 24 — prvé oddelenie konfigurácie a nastavení ovládania do modulov (implementované; čaká na runtime regresný test)
 - [x] Blok 25 — dátovo riadené hlavné a vedľajšie úlohy, stavové prechody a počítanie predmetov (implementované; čaká na runtime test)
 - [x] Blok 26 — jednotný kontextový systém interakcií a jedno zdieľané mobilné tlačidlo (implementované; čaká na runtime test)
+- [x] Blok 27 — osobný inventár s kapacitou, slotmi, stohovaním, použitím a odhodením batérií (implementované; čaká na runtime test)
 
 ## Spustenie prototypu
 
@@ -338,3 +339,15 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - Kláves E a dotykové tlačidlo používajú rovnakú akciu systému.
 - Dvere, páky, skrinky a mechanizmy možno neskôr registrovať bez pridávania ďalších stálych tlačidiel.
 - Runtime test na prehliadači a fyzickom Androide zatiaľ nebol vykonaný.
+
+
+## Blok 27 — inventár a predmety
+
+- `src/inventory-system.js` oddeľuje definície predmetov a stav osobného inventára od používateľského rozhrania.
+- Inventár má 8 slotov; náhradné batérie sa ukladajú do stohu s limitom 3 kusy.
+- Získanie batérie ju vloží do batoha, nie priamo do baterky. Použitie v inventári doplní 35 % energie.
+- Predmet možno odhodiť späť do sveta; opätovné vyzdvihnutie odhodeného predmetu nepridáva duplicitný postup vedľajšej úlohy.
+- Inventár sa otvára z existujúcej pauzy (na desktope aj klávesom I, keď je hra pozastavená); nevzniká nové stále tlačidlo v HUD.
+- Hra je pri správe inventára pozastavená a pohybové vstupy sú blokované.
+- Ukladanie inventára zatiaľ nie je implementované; patrí do bloku 28.
+- Runtime test v prehliadači a na Androide zatiaľ nebol vykonaný.
