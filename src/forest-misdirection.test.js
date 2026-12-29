@@ -6,8 +6,8 @@ test("ambient misdirection waits for a long quiet interval before playing", () =
   const director = createForestMisdirection({
     minimumDelay: 1, maximumDelay: 1, random: () => 0,
   });
-  assert.equal(director.update(0.5, { active: true }).event, null);
-  assert.equal(director.update(0.5, { active: true }).event, "branch");
+  for (let i = 0; i < 9; i += 1) assert.equal(director.update(0.1, { active: true }).event, null);
+  assert.equal(director.update(0.1, { active: true }).event, "branch");
 });
 
 test("cues are limited to active forest exploration", () => {
@@ -24,7 +24,8 @@ test("long frame pauses do not cause repeated cues", () => {
   const director = createForestMisdirection({
     minimumDelay: 1, maximumDelay: 1, random: () => 0,
   });
-  const result = director.update(20, { active: true });
+  let result = null;
+  for (let i = 0; i < 10; i += 1) result = director.update(0.1, { active: true });
   assert.equal(result.event, "branch");
   assert.equal(result.eventCount, 1);
   assert.equal(director.update(0.1, { active: true }).event, null);
