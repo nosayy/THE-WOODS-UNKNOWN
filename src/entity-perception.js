@@ -50,6 +50,7 @@ export function createEntityPerception(options = {}) {
       loudness: Math.min(1.5, loudness),
       kind: String(kind).slice(0, 32),
       time: elapsed,
+      heard: false,
     });
     if (noises.length > config.maxQueuedNoises) noises.splice(0, noises.length - config.maxQueuedNoises);
     return true;
@@ -57,7 +58,8 @@ export function createEntityPerception(options = {}) {
 
   function remember(x, z, source, duration) {
     if (![x, z, duration].every(Number.isFinite)) return;
-    if (lastKnownPosition && memoryAge < duration && source !== "sight" && lastKnownSource === "sight") return;
+    const currentMemoryDuration = lastKnownSource === "sight" ? config.sightMemory : config.soundMemory;
+    if (lastKnownPosition && memoryAge < currentMemoryDuration && source !== "sight" && lastKnownSource === "sight") return;
     lastKnownPosition = { x, z };
     lastKnownSource = source;
     memoryAge = 0;
@@ -108,6 +110,7 @@ export function createEntityPerception(options = {}) {
     let bestNoise = null;
     let bestScore = -Infinity;
     for (const noise of noises) {
+      if (noise.heard) continue;
       const noiseDistance = Math.hypot(noise.x - entity.x, noise.z - entity.z);
       const unobstructed = Boolean(lineOfSight(entity.x, entity.z, noise.x, noise.z));
       const range = (config.hearingBaseRange + noise.loudness * config.hearingLoudnessRange)
@@ -121,11 +124,15 @@ export function createEntityPerception(options = {}) {
     }
 
     if (bestNoise && !canSeePlayer) {
+      bestNoise.heard = true;
       heardNoise = true;
       remember(bestNoise.x, bestNoise.z, bestNoise.kind, config.soundMemory);
     }
 
-    if (memoryAge > config.forgetAfter) {
+    const memoryDuration = lastKnownSource === "sight"
+      ? Math.min(config.sightMemory, config.forgetAfter)
+      : Math.min(config.soundMemory, config.forgetAfter);
+    if (memoryAge > memoryDuration) {
       lastKnownPosition = null;
       lastKnownSource = null;
       memoryAge = Infinity;
