@@ -19,6 +19,7 @@ import { createEntityAttack } from "./entity-attack.js";
 import { createRemotePlayerBuffer } from "./remote-player-buffer.js";
 import { createEntitySnapshotBuffer } from "./entity-snapshot-buffer.js";
 import { createCoopWorldState } from "./coop-world-state.js";
+import { selectEntityTarget } from "./coop-target-selection.js";
 
 const gameRoot = document.querySelector("#game");
 const statusLabel = document.querySelector("#scene-status");
@@ -93,6 +94,10 @@ let coopControllerPromise = null;
 let coopActive = false;
 let coopConnected = false;
 let coopWorldState = null;
+let remotePlayerHealth = 100;
+let entityCombatEventCounter = 0;
+const processedCombatEvents = new Set();
+let entityTargetSlot = "player-1";
 let pendingWorldSnapshot = null;
 const pendingWorldTargets = new Set();
 let localSnapshotTick = 0;
@@ -1140,30 +1145,59 @@ function updateEntity(delta, elapsed) {
   }
 
   if (!stalkSpawned) return;
+  const lineOfSight = (fromX, fromZ, toX, toZ) => hasLineOfSightXZ(fromX, fromZ, toX, toZ);
+  const remotePlayer = coopConnected && coopController?.getSnapshot().role === "host"
+    ? remoteSnapshotBuffer.sample()
+    : null;
+  const selectedTarget = selectEntityTarget({
+    entityPosition: [entityGroup.position.x, entityGroup.position.z],
+    players: [
+      {
+        slot: "player-1",
+        position: [camera.position.x, camera.position.z],
+        active: healthSystem.getSnapshot().current > 0,
+      },
+      ...(remotePlayer ? [{
+        slot: "player-2",
+        position: [remotePlayer.position[0], remotePlayer.position[2]],
+        active: remotePlayerHealth > 0,
+      }] : []),
+    ],
+    currentTargetSlot: entityTargetSlot,
+    switchMargin: 1.25,
+    lineOfSight,
+  });
+  if (selectedTarget) entityTargetSlot = selectedTarget.slot;
+  const targetSlot = selectedTarget?.slot ?? "player-1";
+  const targetX = selectedTarget?.position[0] ?? camera.position.x;
+  const targetZ = selectedTarget?.position[1] ?? camera.position.z;
+  const targetY = targetSlot === "player-2" && remotePlayer
+    ? remotePlayer.position[1]
+    : camera.position.y;
+  const targetViewDirection = targetSlot === "player-2" && remotePlayer
+    ? new THREE.Vector3(-Math.sin(remotePlayer.rotation[0]), 0, -Math.cos(remotePlayer.rotation[0])).normalize()
+    : camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
   const chaseVector = new THREE.Vector3(
-    camera.position.x - entityGroup.position.x,
+    targetX - entityGroup.position.x,
     0,
-    camera.position.z - entityGroup.position.z,
+    targetZ - entityGroup.position.z,
   );
   const chaseDistance = chaseVector.length();
   const threatPresentation = entityAI.getSnapshot();
   audioEngine.updateEntityStalking(chaseDistance + (1 - threatPresentation.alertLevel) * 3, true, delta);
 
   // Block 35 — throttled sight, flashlight exposure, footsteps and last-known-position memory.
-  const viewDirection = camera.getWorldDirection(new THREE.Vector3());
-  viewDirection.y = 0;
-  viewDirection.normalize();
+  const viewDirection = targetViewDirection.clone();
   const towardEntity = new THREE.Vector3(
-    entityGroup.position.x - camera.position.x,
+    entityGroup.position.x - targetX,
     0,
-    entityGroup.position.z - camera.position.z,
+    entityGroup.position.z - targetZ,
   ).normalize();
   const watched = viewDirection.dot(towardEntity) > 0.68;
-  const lineOfSight = (fromX, fromZ, toX, toZ) => hasLineOfSightXZ(fromX, fromZ, toX, toZ);
-  const flashlightIlluminatesEntity = flashlightOn
+  const flashlightIlluminatesEntity = targetSlot === "player-1" && flashlightOn
     && chaseDistance <= flashlight.distance
     && viewDirection.dot(towardEntity) > Math.cos(flashlight.angle)
-    && lineOfSight(camera.position.x, camera.position.z, entityGroup.position.x, entityGroup.position.z);
+    && lineOfSight(targetX, targetZ, entityGroup.position.x, entityGroup.position.z);
   entityForwardDirection.set(0, 0, 1).applyQuaternion(entityGroup.quaternion);
   const perception = entityPerception.update(delta, {
     entity: {
@@ -1172,12 +1206,12 @@ function updateEntity(delta, elapsed) {
       facingX: entityForwardDirection.x,
       facingZ: entityForwardDirection.z,
     },
-    player: { x: camera.position.x, z: camera.position.z },
+    player: { x: targetX, z: targetZ },
     lineOfSight,
     flashlightOnTarget: flashlightIlluminatesEntity,
   });
   const hasCover = !lineOfSight(
-    camera.position.x, camera.position.z,
+    targetX, targetZ,
     entityGroup.position.x, entityGroup.position.z,
   );
   entityAI.update(delta, {
@@ -1200,35 +1234,36 @@ function updateEntity(delta, elapsed) {
     entityReappearDelay -= delta;
     if (entityReappearDelay > 0) return;
 
-    const forward = camera.getWorldDirection(new THREE.Vector3());
+    const forward = targetViewDirection.clone();
     forward.y = 0;
     forward.normalize();
     const right = new THREE.Vector3().crossVectors(forward, worldUp).normalize();
+    const targetOrigin = new THREE.Vector3(targetX, targetY, targetZ);
     const candidates = [
-      camera.position.clone().addScaledVector(forward, -13).addScaledVector(right, 7),
-      camera.position.clone().addScaledVector(forward, -15).addScaledVector(right, -8),
-      camera.position.clone().addScaledVector(forward, -19).addScaledVector(right, 3),
-      camera.position.clone().addScaledVector(forward, -11).addScaledVector(right, -11),
+      targetOrigin.clone().addScaledVector(forward, -13).addScaledVector(right, 7),
+      targetOrigin.clone().addScaledVector(forward, -15).addScaledVector(right, -8),
+      targetOrigin.clone().addScaledVector(forward, -19).addScaledVector(right, 3),
+      targetOrigin.clone().addScaledVector(forward, -11).addScaledVector(right, -11),
     ];
     const safeSpot = candidates.find((point) => {
       if (isBlocked(point.x, point.z)) return false;
       const toPoint = new THREE.Vector3(
-        point.x - camera.position.x,
+        point.x - targetX,
         0,
-        point.z - camera.position.z,
+        point.z - targetZ,
       ).normalize();
       return viewDirection.dot(toPoint) < 0.18;
     });
 
     if (safeSpot) {
       entityGroup.position.set(safeSpot.x, 0, safeSpot.z);
-      entityGroup.lookAt(camera.position.x, 0, camera.position.z);
+      entityGroup.lookAt(targetX, 0, targetZ);
       statusLabel.textContent = "POHYB MEDZI STROMAMI / ZNOVA ŤA SLEDUJE";
     } else {
       entityGroup.position.set(
-        camera.position.x - forward.x * 17,
+        targetX - forward.x * 17,
         0,
-        camera.position.z - forward.z * 17,
+        targetZ - forward.z * 17,
       );
     }
     entityHiddenForReposition = false;
@@ -1250,8 +1285,8 @@ function updateEntity(delta, elapsed) {
   const stateSpeedMultiplier = aiState === "listening" ? 0.72 : aiState === "investigating" ? 0.9 : 1;
 
   const knownTarget = perception.canSeePlayer ? null : perception.lastKnownPosition;
-  const navigationTargetX = knownTarget?.x ?? camera.position.x;
-  const navigationTargetZ = knownTarget?.z ?? camera.position.z;
+  const navigationTargetX = knownTarget?.x ?? targetX;
+  const navigationTargetZ = knownTarget?.z ?? targetZ;
   const hasPerceptionTarget = perception.canSeePlayer || Boolean(knownTarget);
   if (aiState !== "attacking" && chaseDistance > 0.001 && hasPerceptionTarget) {
     entityPathRetry = Math.max(0, entityPathRetry - delta);
@@ -1322,14 +1357,14 @@ function updateEntity(delta, elapsed) {
   updateEntityAnimation(entityGroup, { elapsed, phase: attackState ? "attacking" : "stalking" });
 
   const remainingDistance = Math.hypot(
-    entityGroup.position.x - camera.position.x,
-    entityGroup.position.z - camera.position.z,
+    entityGroup.position.x - targetX,
+    entityGroup.position.z - targetZ,
   );
   const currentAiState = entityAI.getSnapshot().state;
   if (currentAiState === "chasing"
     && remainingDistance <= GAME_CONFIG.ENTITY_ATTACK_RANGE
     && entityFacing > 0.32 && !hasCover && perception.canSeePlayer) {
-    entityGroup.lookAt(camera.position.x, 0, camera.position.z);
+    entityGroup.lookAt(targetX, 0, targetZ);
     entityAI.update(0, { enabled: true, attackRange: true });
   }
 
@@ -1337,12 +1372,12 @@ function updateEntity(delta, elapsed) {
   if (attackStateNow) {
     entityGroup.visible = true;
     if (entityAttackSequence.getSnapshot().phase === "idle") {
-      entityGroup.lookAt(camera.position.x, 0, camera.position.z);
+      entityGroup.lookAt(targetX, 0, targetZ);
       if (entityAttackSequence.start({
         entityX: entityGroup.position.x,
         entityZ: entityGroup.position.z,
-        targetX: camera.position.x,
-        targetZ: camera.position.z,
+        targetX: targetX,
+        targetZ: targetZ,
       })) {
         audioEngine.playEntityAttackTell();
         statusLabel.textContent = "ENTITA SA NAPRIAHLA / UHNI!";
@@ -1352,8 +1387,8 @@ function updateEntity(delta, elapsed) {
     const attack = entityAttackSequence.update(delta, {
       entityX: entityGroup.position.x,
       entityZ: entityGroup.position.z,
-      playerX: camera.position.x,
-      playerZ: camera.position.z,
+      playerX: targetX,
+      playerZ: targetZ,
       lineOfSight: hasLineOfSightXZ,
     });
     const attackIsTelegraphed = attack.phase === "windup" || attack.phase === "strike";
@@ -1366,10 +1401,35 @@ function updateEntity(delta, elapsed) {
     entityEyeMaterial.opacity = attackIsTelegraphed ? 1 : 0.72;
 
     if (attack.damage > 0) {
-      const damage = healthSystem.applyDamage(attack.damage, { type: "physical", source: "entity" });
-      audioEngine.playEntityAttackImpact();
-      audioEngine.playLanding();
-      if (damage.incapacitated) {
+      let damage;
+      if (targetSlot === "player-2" && coopConnected && coopController?.getSnapshot().role === "host") {
+        const appliedDamage = Math.min(remotePlayerHealth, attack.damage);
+        remotePlayerHealth = Math.max(0, remotePlayerHealth - appliedDamage);
+        damage = {
+          applied: appliedDamage > 0,
+          damage: appliedDamage,
+          incapacitated: remotePlayerHealth <= 0,
+          condition: remotePlayerHealth <= 0 ? "incapacitated"
+            : remotePlayerHealth <= 30 ? "critical"
+              : remotePlayerHealth <= 65 ? "injured" : "healthy",
+        };
+        if (appliedDamage > 0) {
+          const sent = coopController.send("player_damage", {
+            eventId: `entity-hit-${entityCombatEventCounter++}`,
+            targetSlot: "player-2",
+            amount: appliedDamage,
+            currentHealth: remotePlayerHealth,
+          });
+          if (!sent) console.warn("CO-OP damage event could not be sent.");
+        }
+      } else {
+        damage = healthSystem.applyDamage(attack.damage, { type: "physical", source: "entity" });
+      }
+      if (damage.applied) {
+        audioEngine.playEntityAttackImpact();
+        audioEngine.playLanding();
+      }
+      if (damage.incapacitated && targetSlot === "player-1") {
         entityCaught = true;
         entityAttackCue.visible = false;
         entityEyeMaterial.color.setHex(0x9bafa0);
@@ -1380,7 +1440,9 @@ function updateEntity(delta, elapsed) {
         touchPlaying = false;
         advanceMainQuest("caught");
         statusLabel.textContent = "NEBEZPEČENSTVO / ZDRAVIE VYČERPANÉ";
-      } else {
+      } else if (damage.incapacitated) {
+        statusLabel.textContent = "SPOLUHRÁČ JE VYRADENÝ / POKRAČUJ OPATRNE";
+      } else if (damage.applied) {
         statusLabel.textContent = damage.condition === "critical"
           ? "KRITICKÉ ZRANENIE / UTEKAJ"
           : "ZASIAHNUTÝ / USTÚP OD ENTITY";
@@ -1412,7 +1474,9 @@ function updateEntity(delta, elapsed) {
       entityReappearDelay = 0;
       entityHiddenForReposition = false;
       if (attack.hit) {
-        const condition = healthSystem.getSnapshot().condition;
+        const condition = targetSlot === "player-2"
+          ? (remotePlayerHealth <= 30 ? "critical" : remotePlayerHealth <= 65 ? "injured" : "healthy")
+          : healthSystem.getSnapshot().condition;
         statusLabel.textContent = condition === "critical"
           ? "KRITICKÉ ZRANENIE / ENTITA USTÚPILA"
           : "ENTITA USTÚPILA / VYUŽI ČAS NA ÚNIK";
@@ -2304,7 +2368,16 @@ function handleRealtimeMessage(message) {
 
 function handleCoopMessage(message) {
   const role = coopController?.getSnapshot().role;
-  if (message.type === "world_command" && role === "host" && coopWorldState) {
+  if (message.type === "player_damage" && role === "guest"
+    && message.payload.targetSlot === coopController?.getSnapshot().localPlayerSlot
+    && !processedCombatEvents.has(message.payload.eventId)) {
+    processedCombatEvents.add(message.payload.eventId);
+    while (processedCombatEvents.size > 256) processedCombatEvents.delete(processedCombatEvents.values().next().value);
+    healthSystem.restore({ current: message.payload.currentHealth, max: 100 });
+    statusLabel.textContent = message.payload.currentHealth <= 0
+      ? "SPOLUHRÁČ ŤA VYRADIL / ČAKAJ NA POMOC"
+      : "ZASIAHNUTÝ / USTÚP OD ENTITY";
+  } else if (message.type === "world_command" && role === "host" && coopWorldState) {
     commitHostWorldCommand(message.payload, "player-2");
   } else if (message.type === "world_event" && role === "guest" && coopWorldState) {
     const result = coopWorldState.applyEvent(message.payload);
@@ -2318,6 +2391,9 @@ function handleCoopMessage(message) {
 function renderCoopStatus(snapshot) {
   coopConnected = snapshot.state === "connected";
   if (!coopConnected) {
+    remotePlayerHealth = 100;
+    entityTargetSlot = "player-1";
+    processedCombatEvents.clear();
     remoteSnapshotBuffer.reset();
     remoteEntityBuffer.reset();
     remotePlayerRoot.visible = false;
