@@ -644,7 +644,7 @@ body.is-playing .audio-toggle {
   color: rgba(232, 235, 220, 0.82);
   pointer-events: none;
 }
-body.is-playing .battery-hud {
+body.is-playing .battery-hud.is-visible {
   opacity: 1;
 }
 .battery-hud__top {
@@ -673,6 +673,17 @@ body.is-playing .battery-hud {
 .battery-hud.is-critical .battery-hud__fill { background: #bd5548; }
 .battery-hud.is-low .battery-hud__top strong { color: #e0b36e; }
 .battery-hud.is-critical .battery-hud__top strong { color: #f08a7b; }
+.battery-hud__warning {
+  display: block;
+  margin-top: 6px;
+  color: #e0b36e;
+  font-size: 8px;
+  font-weight: 750;
+  letter-spacing: 0.1em;
+}
+.battery-hud__warning[hidden] { display: none; }
+.battery-hud.is-critical .battery-hud__warning { color: #f08a7b; }
+
 .mobile-action--flashlight:disabled {
   opacity: 0.58;
   border-color: rgba(189, 85, 72, 0.7);
@@ -680,7 +691,7 @@ body.is-playing .battery-hud {
 }
 @media (max-width: 700px) {
   .battery-hud {
-    top: max(54px, env(safe-area-inset-top));
+    top: max(96px, calc(env(safe-area-inset-top) + 42px));
     left: max(14px, env(safe-area-inset-left));
     width: 124px;
     padding: 7px 8px;
