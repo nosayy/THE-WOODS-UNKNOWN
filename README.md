@@ -1,6 +1,6 @@
 # THE WOODS: UNKNOWN
 
-THE WOODS: UNKNOWN je first-person survival horror pre Android v horizontálnej orientácii. Cieľová hra podporuje online CO-OP pre dvoch hráčov. P2P lobby používa časovo obmedzené pozvánky; PeerJS Cloud slúži iba na signalizáciu a herné dáta sa prenášajú priamo cez WebRTC. Základná synchronizácia hráčov (10 Hz snapshoty, interpolácia) a hostiteľská synchronizácia spoločného sveta, pickupov, úloh a transformácie lesnej entity sú implementované. Hosť zobrazuje hostiteľom simulovanú entitu; spoločné cielenie entity na oboch hráčov, synchronizácia zásahov/zdravia a živé dvere/príbehové udalosti ešte zostávajú v bloku 42. Inventár je individuálny. Reálne testovanie na dvoch Android zariadeniach je zámerne odložené až po dokončení celej hry.
+THE WOODS: UNKNOWN je first-person survival horror pre Android v horizontálnej orientácii. Cieľová hra podporuje online CO-OP pre dvoch hráčov. P2P lobby používa časovo obmedzené pozvánky; PeerJS Cloud slúži iba na signalizáciu a herné dáta sa prenášajú priamo cez WebRTC. Základná synchronizácia hráčov (10 Hz snapshoty, interpolácia) a hostiteľská synchronizácia spoločného sveta, pickupov, úloh a transformácie lesnej entity sú implementované. Hosť zobrazuje hostiteľom simulovanú entitu; hostiteľ vyberá cieľ medzi aktívnymi hráčmi a spoľahlivo synchronizuje zásahy na hosťa. Živé dvere a ďalšie príbehové udalosti zostávajú v bloku 42. Inventár je individuálny. Reálne testovanie na dvoch Android zariadeniach je zámerne odložené až po dokončení celej hry.
 
 ## Vývojový plán
 
@@ -49,7 +49,7 @@ Schválený plán ďalšej výstavby obsahuje bloky 21–60, vrátane online CO-
 - [x] Blok 39 — klientské lobby, priame PeerJS spojenie, overenie tokenu a pridelenie slotov 1/2 (automaticky otestované)
 - [x] Blok 40 — obnova spojenia po výpadku, 30-sekundové grace period a Android návrat aplikácie (automaticky otestované; fyzický test odložený do dokončenia hry)
 - [x] Blok 41 — 10 Hz hráčske snapshoty, validácia, interpolácia a dočasná 3D silueta vzdialeného hráča (18 automatických testov úspešných; finálne animácie a interakcie zostávajú v ďalších blokoch)
-- [ ] Blok 42 — hostiteľská autorita sveta, pickupov/úloh a entity; výber cieľa medzi hráčmi a spoľahlivé udalosti poškodenia (základ implementovaný; automatické testy bežia; Android test až po dokončení hry)
+- [ ] Blok 42 — hostiteľská autorita sveta, pickupov/úloh a entity; výber cieľa medzi hráčmi a spoľahlivé udalosti poškodenia (implementované a automaticky testované; Android test až po dokončení hry)
 
 ## Spustenie prototypu
 
