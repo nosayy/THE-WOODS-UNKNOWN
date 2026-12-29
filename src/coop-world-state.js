@@ -3,11 +3,13 @@ const ENTITY_STATES = new Set(["dormant", "roaming", "listening", "investigating
 const WORLD_ID = /^[a-z0-9][a-z0-9_-]{0,47}$/;
 const MAX_PICKUPS = 128;
 const MAX_DOORS = 64;
+const MAX_UNLOCKED_AREAS = 32;
 function cloneState(state) {
   return {
     revision: state.revision,
     collectedPickups: [...state.collectedPickups],
     doors: { ...state.doors },
+    unlockedAreas: [...state.unlockedAreas],
     mainQuestStage: state.mainQuestStage,
     sideQuestProgress: state.sideQuestProgress,
     entityState: state.entityState,
@@ -22,6 +24,9 @@ function validSnapshot(snapshot) {
     && snapshot.doors && typeof snapshot.doors === "object" && !Array.isArray(snapshot.doors)
     && Object.keys(snapshot.doors).length <= MAX_DOORS
     && Object.entries(snapshot.doors).every(([id, open]) => WORLD_ID.test(id) && typeof open === "boolean")
+    && Array.isArray(snapshot.unlockedAreas) && snapshot.unlockedAreas.length <= MAX_UNLOCKED_AREAS
+    && snapshot.unlockedAreas.every((id) => typeof id === "string" && WORLD_ID.test(id))
+    && new Set(snapshot.unlockedAreas).size === snapshot.unlockedAreas.length
     && QUEST_STAGES.includes(snapshot.mainQuestStage)
     && Number.isInteger(snapshot.sideQuestProgress) && snapshot.sideQuestProgress >= 0 && snapshot.sideQuestProgress <= 3
     && ENTITY_STATES.has(snapshot.entityState);
@@ -34,6 +39,7 @@ function validChange(kind, targetId, value) {
     case "quest_stage_changed": return value === undefined && QUEST_STAGES.includes(targetId);
     case "quest_progress_changed": return targetId === "side" && Number.isInteger(value) && value >= 1 && value <= 3;
     case "entity_state_changed": return targetId === "forest-entity" && ENTITY_STATES.has(value);
+    case "area_unlocked": return value === undefined;
     default: return false;
   }
 }
@@ -43,7 +49,7 @@ export function createCoopWorldState({ role, localPlayerSlot, initialSnapshot, o
     || (role === "guest" && localPlayerSlot !== "player-2")
     || typeof onChange !== "function") throw new TypeError("Neplatná konfigurácia zdieľaného sveta.");
   let state = initialSnapshot ? cloneState(initialSnapshot) : {
-    revision: 0, collectedPickups: [], doors: {},
+    revision: 0, collectedPickups: [], doors: {}, unlockedAreas: [],
     mainQuestStage: "find_notebook", sideQuestProgress: 0, entityState: "dormant",
   };
   if (!validSnapshot(state)) throw new TypeError("Neplatný počiatočný stav sveta.");
@@ -87,6 +93,10 @@ export function createCoopWorldState({ role, localPlayerSlot, initialSnapshot, o
       case "entity_state_changed":
         if (target.entityState === value) return false;
         target.entityState = value;
+        return true;
+      case "area_unlocked":
+        if (target.unlockedAreas.includes(targetId) || target.unlockedAreas.length >= MAX_UNLOCKED_AREAS) return false;
+        target.unlockedAreas.push(targetId);
         return true;
       default: return false;
     }
