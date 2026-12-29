@@ -108,6 +108,18 @@ export function createCoopReviveSystem({
     return { ok: true, playerSlot: revivedSlot, health: safeHealth, ...snapshot() };
   }
 
+  function update(nowMs = now(), { reviverDistance = 0, targetDistance = 0, reviverMoving = false } = {}) {
+    expire(nowMs);
+    if (!activeRevive) return { ok: true, ...snapshot() };
+    if (reviverMoving || !Number.isFinite(reviverDistance) || !Number.isFinite(targetDistance)
+      || reviverDistance > 2.4 || targetDistance > 2.4) {
+      cancelRevive(reviverMoving ? "movement" : "out_of_range");
+      return { ok: false, reason: "revive_interrupted", ...snapshot() };
+    }
+    if (nowMs >= activeRevive.completesAt) return completeRevive(nowMs);
+    return { ok: true, ...snapshot() };
+  }
+
   function restore(value) {
     if (!value || !Array.isArray(value.players) || value.players.length !== 2) return false;
     const next = new Map();
@@ -128,5 +140,5 @@ export function createCoopReviveSystem({
     return true;
   }
 
-  return Object.freeze({ snapshot, damage, beginRevive, completeRevive, cancelRevive, expire, restore });
+  return Object.freeze({ snapshot, damage, beginRevive, completeRevive, cancelRevive, expire, update, restore });
 }
