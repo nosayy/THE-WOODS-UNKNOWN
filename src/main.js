@@ -1087,6 +1087,7 @@ function setBunkerPowerVisual(restored) {
   bunkerPowerLampMaterial.color.setHex(restored ? 0x55d78a : 0x9b302b);
   bunkerLightMaterial.color.setHex(restored ? 0x9cbda9 : 0x3b2421);
   bunkerLightPanels.forEach((panel) => { panel.material = bunkerLightMaterial; });
+  audioEngine.setFacilityPower(restored);
 }
 function setBunkerLabDoorOpen(open) {
   if (open && !bunkerState.getSnapshot().keycardFound) return false;
@@ -1114,6 +1115,7 @@ colliders.push(
   { type: "box", minX: -64.24 - PLAYER_RADIUS, maxX: -63.76 + PLAYER_RADIUS, minZ: -39.4, maxZ: -37.05 },
   { type: "box", minX: -64.24 - PLAYER_RADIUS, maxX: -63.76 + PLAYER_RADIUS, minZ: -31.35, maxZ: -29.0 },
   { type: "box", minX: -57.25, maxX: -55.35, minZ: -32.75, maxZ: -31.65 },
+  { type: "box", minX: -57.0, maxX: -55.6, minZ: -37.62, maxZ: -36.78 },
   { type: "box", minX: -69.95, maxX: -67.45, minZ: -37.55, maxZ: -36.65 },
 );
 
