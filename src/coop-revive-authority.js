@@ -54,6 +54,11 @@ export function createCoopReviveAuthority({
     return result;
   }
 
+  function restore(snapshot) {
+    if (role !== "host") return false;
+    return system.restore(snapshot);
+  }
+
   function update(nowMs = now()) {
     if (role !== "host") return { ok: false, reason: "not_authority" };
     const active = system.snapshot().revive;
@@ -69,5 +74,5 @@ export function createCoopReviveAuthority({
     });
   }
 
-  return Object.freeze({ snapshot: system.snapshot, updatePlayer, applyDamage, handleRequest, update });
+  return Object.freeze({ snapshot: system.snapshot, restore, updatePlayer, applyDamage, handleRequest, update });
 }
