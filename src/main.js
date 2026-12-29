@@ -89,7 +89,7 @@ floorCanvas.height = 256;
 const floorContext = floorCanvas.getContext("2d");
 const floorPixels = floorContext.createImageData(256, 256);
 for (let pixel = 0; pixel < floorPixels.data.length; pixel += 4) {
-  const grain = 24 + Math.floor(random() * 28);
+  const grain = 24 + ((pixel / 4 * 73 + Math.floor(pixel / 1024) * 19) % 28);
   floorPixels.data[pixel] = grain * 0.72;
   floorPixels.data[pixel + 1] = grain;
   floorPixels.data[pixel + 2] = grain * 0.68;
