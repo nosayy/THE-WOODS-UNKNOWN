@@ -183,3 +183,34 @@ test("guest retries with the same invitation after a data-channel drop", async (
   assert.equal(peer.destroyed, true);
   assert.equal(intervals.size, 0);
 });
+
+test("a data connection that never opens is closed and enters the reconnect grace period", async () => {
+  FakePeer.instances = [];
+  const timers = [];
+  const controller = createCoopController({
+    Peer: FakePeer,
+    onStatus: () => {},
+    onError: () => {},
+    setTimeoutFn: (callback, delay) => {
+      const timer = { callback, delay, cleared: false };
+      timers.push(timer);
+      return timer;
+    },
+    clearTimeoutFn: (timer) => { if (timer) timer.cleared = true; },
+    setIntervalFn: () => 1,
+    clearIntervalFn: () => {},
+  });
+  const result = await controller.host();
+  const parsed = parseInvitation(result.code);
+  const peer = FakePeer.instances[0];
+  const pending = new FakeConnection("peer-guest-123456", NETWORK_CONTROL_CHANNEL, {
+    version: 1, sessionId: parsed.sessionId, token: parsed.token,
+  });
+  peer.emit("connection", pending);
+  const timeout = timers.find((timer) => timer.delay === 20_000);
+  assert.ok(timeout);
+  timeout.callback();
+  assert.equal(pending.closed, true);
+  assert.equal(controller.getSnapshot().session.state, "disconnected");
+  await controller.cancel();
+});
