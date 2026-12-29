@@ -482,7 +482,7 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - src/network-session.js implementuje host/guest handshake, životný cyklus spojenia, heartbeat každé 3 sekundy, timeout 10 sekúnd, handshake timeout 12 sekúnd, kontrolu poradia/duplicitných správ a ochranu pred preplnením odosielacej fronty.
 - src/network-peerjs.js izoluje PeerJS API. Riadiaci kanál používa JSON a spoľahlivý prenos; konštruktor PeerJS a ICE/STUN/TURN konfigurácia sa dodávajú zvonka, aby sieťová vrstva nebola previazaná s herným UI.
 - PeerJS ID slúži iba na smerovanie spojenia; samo osebe nepreukazuje identitu hráča. DTLS chráni WebRTC dátový kanál pri prenose, ale nenahrádza autentifikáciu, autoritu relácie ani serverové overovanie herných akcií.
-- PeerJS 1.5.5 sa načítava až po otvorení lobby; spojenie sa vytvára až pri vytvorení alebo uplatnení pozvánky. Sloty hráčov 1/2 sa potvrdzujú v protokole v2. Synchronizácia herného sveta a postáv je odložená do ďalších blokov.
+- PeerJS 1.5.5 sa načítava až po otvorení lobby; spojenie sa vytvára až pri vytvorení alebo uplatnení pozvánky. Sloty hráčov 1/2 sa potvrdzujú v aktuálnom protokole v6. Synchronizácia herného sveta a postáv je odložená do ďalších blokov.
 - Živý NAT/TURN test, Android ↔ Android test a test pri prepnutí Wi-Fi/mobilných dát neboli vykonané.
 
 
@@ -502,7 +502,7 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - V úvodnej obrazovke pribudlo jedno tlačidlo ONLINE CO-OP. Lobby sa zobrazuje v samostatnom modálnom paneli; počas hry sa nepridávajú ďalšie stále tlačidlá ani HUD.
 - PeerJS 1.5.5 sa načítava dynamicky až po otvorení lobby. API server sa nastavuje cez meta tag `lobby-api-url`; prázdna hodnota používa rovnaký origin a produkcia môže použiť reverse proxy.
 - Hostiteľ vytvorí reláciu, dostane pozývací kód a čaká na serverom potvrdeného hosťa. Hosť zadá kód, server ho spotrebuje a vráti host PeerJS ID. Host prijme iba PeerJS spojenie, ktorého ID sa zhoduje s hosťom potvrdeným serverom.
-- Sieťový handshake v2 prideľuje hostiteľovi `player-1` a hosťovi `player-2`. Nesúlad roly alebo slotu odmietne spojenie. Spojenie používa spoľahlivý JSON DataChannel.
+- Sieťový handshake prideľuje hostiteľovi `player-1` a hosťovi `player-2`. Nesúlad roly alebo slotu odmietne spojenie. Spojenie používa spoľahlivý JSON DataChannel.
 - Lobby má časové limity a možnosť zrušiť reláciu. Hostiteľ pri zrušení odvolá aj pozvánku.
 - Po úspešnom spojení sa zatiaľ zobrazuje len stav spojenia a pridelené sloty. Žiadny vzdialený 3D model, pohyb, inventár ani spoločný world save sa ešte nesynchronizuje; to je ďalšia fáza.
 - Automatické testy sa spúšťajú cez GitHub Actions workflow `.github/workflows/tests.yml`. Reálny Android ↔ Android, NAT/TURN a prepínanie Wi-Fi/mobilných dát zatiaľ neboli otestované.
