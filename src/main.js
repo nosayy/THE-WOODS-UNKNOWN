@@ -1320,9 +1320,10 @@ function setSignalMastResponseVisual(active) {
   mastReceiverScreenMaterial.emissive.setHex(active ? 0x24784a : 0x35120d);
   mastReceiverScreenMaterial.emissiveIntensity = active ? 1.25 : 0.45;
 }
+const cabinRadioWorldPosition = new THREE.Vector3(1.42, 0.9, -35.88);
 interactionSystem.register({
   id: "cabin-radio-return", priority: 3, radius: 2.5,
-  getPosition: () => radio.position,
+  getPosition: () => cabinRadioWorldPosition,
   isVisible: () => hasCampaignMilestone(getCampaignUnlockedAreas(), "story-mast-return")
     && !hasCampaignMilestone(getCampaignUnlockedAreas(), "story-cabin-response"),
   getPrompt: () => ({
