@@ -56,8 +56,12 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - Stav: implementované; runtime test čaká.
 
 ### Blok 26 — interakcie
-- Jednotný systém interakčných objektov: dvere, páky, skrinky, dokumenty, predmety a mechanizmy.
-- Mobilné kontextové tlačidlo, dosah, priorita objektu a spätná väzba.
+- [x] Pridaný `src/interaction-system.js` s registráciou objektov, dosahom, prioritou, dostupnosťou a jednotným spustením akcie.
+- [x] Zápisník a tri batérie používajú jediný kontextový prompt; duplicitný prompt batérií odstránený.
+- [x] Jedna interakčná akcia funguje cez dotykové tlačidlo aj kláves E.
+- [x] Kontextové tlačidlo má minimálnu výšku 48 CSS px a nezobrazuje sa mimo dosahu objektu.
+- [ ] Dvere, páky, skrinky a mechanizmy sa zaregistrujú pri implementácii ich herných systémov.
+- Stav: implementované; runtime test čaká.
 
 ### Blok 27 — inventár a predmety
 - Sloty, kategórie, stohovanie, použitie, odhodenie a obmedzenia kapacity.
