@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  canAcceptRadioChoiceVote, canSubmitRadioChoice, getRadioChoiceOutcome, getRadioChoiceOutcomeId,
+  canAcceptRadioChoiceVote, canSubmitRadioChoice, getRadioChoiceEntityPressure, getRadioChoiceOutcome, getRadioChoiceOutcomeId,
   getRadioChoiceVoteId, isRadioChoiceVoteId,
 } from "./campaign-decisions.js";
 
