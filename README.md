@@ -34,6 +34,7 @@ Schválený plán ďalšej výstavby obsahuje 40 blokov (21–60), vrátane onli
 - [x] Blok 22 — diagnostika výkonového baseline (implementovaná; merania vyžadujú reálny prehliadač/zariadenie)
 - [x] Blok 23 — nastavenia citlivosti kamery, invertovania a dead zone joysticku (implementované; čaká na Android runtime test)
 - [x] Blok 24 — prvé oddelenie konfigurácie a nastavení ovládania do modulov (implementované; čaká na runtime regresný test)
+- [x] Blok 25 — dátovo riadené hlavné a vedľajšie úlohy, stavové prechody a počítanie predmetov (implementované; čaká na runtime test)
 
 ## Spustenie prototypu
 
@@ -314,3 +315,14 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - Pravidlá závislostí a plánované hranice ďalších modulov sú v [ARCHITECTURE.md](./ARCHITECTURE.md).
 - Ide o prvý bezpečný krok modularizácie; svet, pohyb, AI a UI ešte nie sú plne vyčlenené do samostatných modulov.
 - Runtime regresný test zatiaľ nebol vykonaný.
+
+
+## Blok 25 — dátovo riadený systém úloh
+
+- `src/quest-system.js` definuje hlavné a vedľajšie úlohy oddelene od vykresľovania a hernej slučky.
+- Hlavná úloha „Stopy v lese“ má definované fázy od nájdenia zápisníka po stretnutie s entitou.
+- Vedľajšia úloha „Náhradné batérie“ sleduje tri zberateľné batérie a po tretej sa označí ako dokončená.
+- `createQuestManager` poskytuje rozhranie na zmenu fázy hlavnej úlohy, pridávanie progresu vedľajšej úlohy a získanie snapshotu stavu.
+- HUD zobrazuje samostatne hlavnú a vedľajšiu úlohu.
+- Stav úloh je zatiaľ iba v pamäti aktuálnej relácie; ukladanie a CO-OP synchronizácia patria do neskorších blokov.
+- Runtime test v prehliadači a na Androide zatiaľ nebol vykonaný.
