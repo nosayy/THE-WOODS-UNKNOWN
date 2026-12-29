@@ -112,7 +112,7 @@ const server = createServer(async (req, res) => {
       sendJson(res, result.ok ? 200 : statusFor(result.error), result);
       return;
     }
-    const statusMatch = path.match(/^\\/api\\/lobby\\/invitations\\/([a-f0-9]{32})$/);
+    const statusMatch = path.match(/^\/api\/lobby\/invitations\/([a-f0-9]{32})$/);
     if (req.method === "GET" && statusMatch) {
       if (enforceLimit(res, revokeLimit(ip))) return;
       const ownerToken = req.headers.authorization?.startsWith("Bearer ")
