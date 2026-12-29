@@ -1059,3 +1059,16 @@ body.is-playing .objective-hud { opacity: 1; }
   .inventory-feedback { margin-top: 5px; }
   .inventory-hint { margin-top: 4px; }
 }
+
+
+/* Block 28 — concise save feedback, no additional in-game HUD controls. */
+.checkpoint-status {
+  min-height: 16px;
+  margin: 10px 0 0;
+  color: #d3c69d;
+  font-size: 10px;
+  line-height: 1.5;
+}
+.checkpoint-status--pause { margin: 12px 0 0; }
+#continue-button { margin-top: 10px; }
+#save-checkpoint-button { margin-top: 8px; }
