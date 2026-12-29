@@ -833,6 +833,13 @@ body.is-playing .objective-hud { opacity: 1; }
   background: #353a2b;
   color: #f0ead9;
 }
+.radio-choice-actions[hidden] { display: none; }
+.radio-choice-actions { margin: 18px 0 8px; }
+.radio-choice-hint { margin: 0 0 12px; color: #514733; font-size: 11px; line-height: 1.5; letter-spacing: 0.06em; }
+.radio-choice-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.radio-choice-buttons button { min-height: 52px; padding: 12px 10px; font-size: clamp(11px, 2vw, 14px); }
+.radio-choice-feedback { min-height: 1.4em; margin: 12px 0 0; color: #453b2a; font-size: 12px; line-height: 1.4; }
+@media (max-width: 520px) { .radio-choice-buttons { grid-template-columns: 1fr; gap: 9px; } }
 @media (pointer: coarse) and (orientation: landscape) {
   .journal-page { max-height: 90%; overflow-y: auto; }
 }
