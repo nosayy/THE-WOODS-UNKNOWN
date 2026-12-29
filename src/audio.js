@@ -13,6 +13,7 @@ export class ForestAudio {
     this.caveDrone = null;
     this.caveDroneGain = null;
     this.environment = "forest";
+    this.facilityPowered = false;
     this.footstepClock = 0;
     this.entityStepClock = 0;
     this.entitySnapClock = 0;
@@ -87,7 +88,8 @@ export class ForestAudio {
     this.caveDrone.type = "sine";
     this.caveDrone.frequency.value = 58;
     this.caveDroneGain = this.context.createGain();
-    this.caveDroneGain.gain.value = this.environment === "cave" ? 0.016 : this.environment === "facility" ? 0.022 : 0.0001;
+    this.caveDroneGain.gain.value = this.environment === "cave" ? 0.016
+      : this.environment === "facility" ? (this.facilityPowered ? 0.034 : 0.022) : 0.0001;
     this.caveDrone.connect(this.caveDroneGain);
     this.caveDroneGain.connect(this.master);
     this.caveDrone.start();
@@ -322,8 +324,17 @@ export class ForestAudio {
     const now = this.context.currentTime;
     this.windFilter.frequency.setTargetAtTime(next === "cave" ? 220 : next === "facility" ? 310 : 420, now, 0.42);
     this.windGain.gain.setTargetAtTime(next === "cave" ? 0.12 : next === "facility" ? 0.075 : 0.24, now, 0.42);
-    this.caveDrone?.frequency.setTargetAtTime(next === "facility" ? 46 : 58, now, 0.55);
-    this.caveDroneGain?.gain.setTargetAtTime(next === "cave" ? 0.016 : next === "facility" ? 0.022 : 0.0001, now, 0.55);
+    this.caveDrone?.frequency.setTargetAtTime(next === "facility" ? (this.facilityPowered ? 52 : 46) : 58, now, 0.55);
+    this.caveDroneGain?.gain.setTargetAtTime(next === "cave" ? 0.016
+      : next === "facility" ? (this.facilityPowered ? 0.034 : 0.022) : 0.0001, now, 0.55);
+  }
+
+  setFacilityPower(powered) {
+    this.facilityPowered = Boolean(powered);
+    if (this.environment !== "facility" || !this.context || !this.caveDroneGain || !this.caveDrone) return;
+    const now = this.context.currentTime;
+    this.caveDrone.frequency.setTargetAtTime(this.facilityPowered ? 52 : 46, now, 0.7);
+    this.caveDroneGain.gain.setTargetAtTime(this.facilityPowered ? 0.034 : 0.022, now, 0.7);
   }
 
   setMuted(muted) {
