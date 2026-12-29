@@ -2646,6 +2646,7 @@ function handleCoopMessage(message) {
 function renderCoopStatus(snapshot) {
   coopConnected = snapshot.state === "connected";
   if (!coopConnected) {
+    if (coopPuzzleSystem && snapshot.role === "host") coopPuzzleSystem.disconnect("player-2");
     remoteSnapshotBuffer.reset();
     remoteEntityBuffer.reset();
     remotePlayerRoot.visible = false;
@@ -2696,7 +2697,9 @@ function renderCoopStatus(snapshot) {
       },
     });
     if (role === "guest" && pendingCoopPuzzleSnapshot) {
-      coopPuzzleSystem.applySnapshot(pendingCoopPuzzleSnapshot);
+      if (coopPuzzleSystem.applySnapshot(pendingCoopPuzzleSnapshot)) {
+        renderCoopPuzzleSnapshot(pendingCoopPuzzleSnapshot);
+      }
       pendingCoopPuzzleSnapshot = null;
     }
   }
