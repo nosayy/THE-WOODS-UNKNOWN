@@ -747,6 +747,7 @@ function updateEntity(delta, elapsed) {
     camera.position.z - entityGroup.position.z,
   );
   const chaseDistance = chaseVector.length();
+  audioEngine.updateEntityStalking(chaseDistance, true, delta);
   if (chaseDistance > 0.001) {
     chaseVector.normalize();
     entityGroup.position.addScaledVector(chaseVector, Math.min(1.15 * delta, chaseDistance));
@@ -766,6 +767,7 @@ function updateEntity(delta, elapsed) {
 
   if (chaseDistance < 4.2) {
     stalkFinished = true;
+    audioEngine.updateEntityStalking(chaseDistance, false, delta);
     entityGroup.visible = false;
     objectiveText.textContent = "STRIASOL SI SA. KROKY ZA TEBOU STÍCHLI.";
     statusLabel.textContent = "TICHO / ZATIAĽ SI V BEZPEČÍ";
@@ -1216,4 +1218,4 @@ renderer.setAnimationLoop(() => {
   renderer.render(scene, camera);
 });
 
-statusLabel.textContent = "BLOK 14 / PRENASLEDOVANIE";
+statusLabel.textContent = "BLOK 15 / ZVUKOVÉ PRENASLEDOVANIE";
