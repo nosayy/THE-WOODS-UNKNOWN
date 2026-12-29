@@ -10,6 +10,7 @@ import { createSaveSystem } from "./save-system.js";
 import { createCabinState } from "./cabin-state.js";
 import { createCaveState } from "./cave-state.js";
 import { createBunkerState } from "./bunker-state.js";
+import { createEvidenceArchive } from "./evidence-system.js";
 import { getCampaignChapter, getCampaignObjective, hasCampaignMilestone } from "./campaign-story.js";
 import { createHealthSystem } from "./health-system.js";
 import { createConsumableSystem } from "./consumable-system.js";
@@ -169,8 +170,49 @@ const inventory = createInventory({
   capacity: 8,
   onChange: () => {
     if (inventoryUiReady) renderInventory();
+    tryClaimEvidenceReward();
   },
 });
+
+const EVIDENCE_IDS = Object.freeze([
+  "field-notebook",
+  "cabin-record",
+  "cave-record",
+  "bunker-record",
+  "lab-report",
+  "lumen-transmission",
+]);
+const evidenceArchive = createEvidenceArchive({
+  evidenceDefinitions: Object.fromEntries(EVIDENCE_IDS.map((id) => [id, { id }])),
+  objectiveDefinitions: {
+    "field-archivist": { target: EVIDENCE_IDS.length, rewardId: "flashlight-battery" },
+  },
+});
+
+function tryClaimEvidenceReward() {
+  const objective = evidenceArchive.getSnapshot().objectives["field-archivist"];
+  if (!objective || objective.status !== "completed" || objective.rewardClaimed
+    || !inventory.canAddItem("flashlight-battery", 1)) return false;
+  const rewardId = evidenceArchive.claimReward("field-archivist");
+  if (rewardId !== "flashlight-battery") return false;
+  const result = inventory.addItem(rewardId, 1);
+  if (result.added !== 1) {
+    console.warn("Evidence archive reward could not be added after capacity check.");
+    return false;
+  }
+  statusLabel.textContent = "VOLITEĽNÝ CIEĽ SPLNENÝ / ARCHIVÁR / ODMENA: NÁHRADNÁ BATÉRIA";
+  return true;
+}
+
+function recordArchiveEvidence(evidenceId) {
+  if (!evidenceArchive.recordEvidence(evidenceId)) return false;
+  evidenceArchive.addObjectiveProgress("field-archivist", 1);
+  const snapshot = evidenceArchive.getSnapshot();
+  const objective = snapshot.objectives["field-archivist"];
+  if (objective.status === "completed") tryClaimEvidenceReward();
+  else statusLabel.textContent = `DÔKAZ ZAZNAMENANÝ / ARCHÍV ${objective.progress}/${objective.target}`;
+  return true;
+}
 let audioMuted = false;
 const isTouchDevice = window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
 let touchPlaying = false;
@@ -2627,6 +2669,7 @@ function closeJournal() {
       if (!commitSharedWorldChange("pickup_collected", "lumen-transmission")) statusLabel.textContent = "ZÁZNAM SA NEPODARILO ZDIEĽAŤ. SKÚS ZNOVA.";
     } else {
       unlockCampaignMilestone("story-last-transmission");
+      recordArchiveEvidence("lumen-transmission");
       statusLabel.textContent = "ZÁZNAM PREHRANÝ / SIGNÁL POZNÁ DVOCH OPERÁTOROV";
     }
     return;
@@ -2639,6 +2682,7 @@ function closeJournal() {
       scene.remove(bunkerRecord);
       statusLabel.textContent = "ZÁZNAM BUNKRA ULOŽENÝ";
       unlockCampaignMilestone("story-bunker-record");
+      recordArchiveEvidence("bunker-record");
     }
     return;
   }
@@ -2650,6 +2694,7 @@ function closeJournal() {
       scene.remove(labReport);
       statusLabel.textContent = "VÝSKUMNÁ SPRÁVA PREČÍTANÁ / NAPÁJANIE ODOMKNUTÉ";
       unlockCampaignMilestone("story-lab-report");
+      recordArchiveEvidence("lab-report");
     }
     return;
   }
@@ -2661,6 +2706,7 @@ function closeJournal() {
       scene.remove(caveRecord);
       statusLabel.textContent = "ZÁZNAM ULOŽENÝ / BRÁNA ODOMKNUTÁ";
       unlockCampaignMilestone("story-cave-record");
+      recordArchiveEvidence("cave-record");
     }
     return;
   }
@@ -2673,6 +2719,7 @@ function closeJournal() {
       scene.remove(cabinRecord);
       statusLabel.textContent = "ZÁZNAM ULOŽENÝ / SIGNÁLNA VEŽA";
       unlockCampaignMilestone("story-cabin-record");
+      recordArchiveEvidence("cabin-record");
     }
     return;
   }
@@ -2685,6 +2732,7 @@ function closeJournal() {
     footprintsDiscovered = true;
     footprintsGroup.visible = true;
     questManager.setStage("main", "follow_tracks");
+    recordArchiveEvidence("field-notebook");
     statusLabel.textContent = "NOVÁ STOPA / ODTLAČKY V BLATE";
   }
 }
@@ -2847,6 +2895,7 @@ function createWorldSaveSnapshot() {
       cabin: cabinState.getSnapshot(),
       cave: caveState.getSnapshot(),
       bunker: bunkerState.getSnapshot(),
+      evidenceArchive: evidenceArchive.getSnapshot(),
     },
     pickups: batteryPickups.map((pickup) => ({
       x: pickup.group.position.x,
@@ -2900,6 +2949,7 @@ function validateCheckpoint(snapshot) {
     || typeof story.cave.recordRead !== "boolean" || typeof story.cave.crystalFound !== "boolean"
     || (story.cave.gateOpen && !story.cave.recordRead))) return false;
   if (story.bunker !== undefined && !bunkerState.validateSnapshot(story.bunker)) return false;
+  if (story.evidenceArchive !== undefined && !evidenceArchive.validateSnapshot(story.evidenceArchive)) return false;
   if (story.coopWorldSnapshot !== undefined && story.coopWorldSnapshot !== null) {
     const shared = story.coopWorldSnapshot;
     const validId = (id) => typeof id === "string" && /^[a-z0-9][a-z0-9_-]{0,47}$/.test(id);
@@ -2959,6 +3009,23 @@ function applyCheckpoint(snapshot) {
   }
 
   const story = snapshot.world.story;
+  if (story.evidenceArchive) {
+    if (!evidenceArchive.restore(story.evidenceArchive)) return false;
+  } else {
+    evidenceArchive.restore(evidenceArchive.getSnapshot());
+    const legacyPickups = new Set(story.coopWorldSnapshot?.collectedPickups ?? []);
+    const legacyEvidence = [
+      ["field-notebook", story.notebookCollected || legacyPickups.has("field-notebook")],
+      ["cabin-record", story.cabin?.recordRead || legacyPickups.has("cabin-record")],
+      ["cave-record", story.cave?.recordRead || legacyPickups.has("cave-record")],
+      ["bunker-record", story.bunker?.bunkerRecordRead || legacyPickups.has("bunker-record")],
+      ["lab-report", story.bunker?.reportRead || legacyPickups.has("lab-report")],
+      ["lumen-transmission", legacyPickups.has("lumen-transmission")],
+    ];
+    for (const [evidenceId, discovered] of legacyEvidence) {
+      if (discovered) recordArchiveEvidence(evidenceId);
+    }
+  }
   cabinState.restore(story.cabin ?? {
     entryDoorOpen: false, storeroomDoorOpen: false, recordRead: false, storeroomKeyFound: false,
   });
@@ -3459,6 +3526,7 @@ function createCurrentCoopWorldSnapshot() {
   if (bunkerSnapshot.reportRead) collectedPickups.push("lab-report");
   if (cabinState.getSnapshot().storeroomKeyFound) collectedPickups.push("cabin-key");
   if (notebookCollected) collectedPickups.push("field-notebook");
+  if (hasCampaignMilestone("story-last-transmission")) collectedPickups.push("lumen-transmission");
   batteryPickups.forEach((pickup, index) => { if (pickup.collected) collectedPickups.push(`battery-${index}`); });
   firstAidPickups.forEach((pickup, index) => { if (pickup.collected) collectedPickups.push(`first-aid-${index}`); });
   return {
@@ -3531,6 +3599,7 @@ function applySharedWorldEvent(event) {
   }
   if (event.kind === "pickup_collected") {
     pendingWorldTargets.delete(event.targetId);
+    if (EVIDENCE_IDS.includes(event.targetId)) recordArchiveEvidence(event.targetId);
     if (event.targetId === "field-notebook") {
       if (!notebookCollected) {
         notebookCollected = true;
@@ -3596,6 +3665,9 @@ function applySharedWorldEvent(event) {
 
 function applySharedWorldSnapshot(snapshot) {
   persistedCoopWorldSnapshot = JSON.parse(JSON.stringify(snapshot));
+  for (const evidenceId of EVIDENCE_IDS) {
+    if (snapshot.collectedPickups.includes(evidenceId)) recordArchiveEvidence(evidenceId);
+  }
   refreshCampaignObjective();
   pendingWorldTargets.clear();
   cabinRecordRead = snapshot.collectedPickups.includes("cabin-record");
