@@ -66,3 +66,23 @@ test("damage messages reject invalid amounts, health and event identifiers", () 
     assert.equal(validateNetworkMessage({ ...base, payload }).ok, false);
   }
 });
+
+
+test("protocol accepts bounded revive requests and authoritative revive snapshots", () => {
+  const request = createNetworkMessage({
+    ...metadata, type: "revive_request", payload: { action: "begin", targetSlot: "player-1" },
+  });
+  assert.equal(validateNetworkMessage(request).ok, true);
+  const state = createNetworkMessage({
+    ...metadata, type: "revive_state",
+    payload: {
+      players: [
+        { slot: "player-1", health: 0, status: "downed", downedAt: 1000, bleedoutAt: 61000 },
+        { slot: "player-2", health: 100, status: "active", downedAt: null, bleedoutAt: null },
+      ],
+      revive: { reviverSlot: "player-2", targetSlot: "player-1", startedAt: 2000, completesAt: 7000 },
+    },
+  });
+  assert.equal(validateNetworkMessage(state).ok, true);
+  assert.equal(validateNetworkMessage({ ...request, payload: { action: "begin", targetSlot: "player-2" } }).ok, false);
+});
