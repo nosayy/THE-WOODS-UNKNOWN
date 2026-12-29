@@ -51,7 +51,10 @@ export function createNetworkSession({
   let connection = null;
   let timer = null;
   let sequence = 0;
+  let lastRemoteSequence = -1;
   let heartbeatNonce = 0;
+  let lastHeartbeatAckAt = 0;
+  const pendingHeartbeats = new Set();
   let lastReceivedAt = 0;
   let openedAt = 0;
   let remoteHello = false;
@@ -82,6 +85,10 @@ export function createNetworkSession({
     });
     try {
       connection.send(message);
+      if (type === "heartbeat") {
+        pendingHeartbeats.add(payload.nonce);
+        while (pendingHeartbeats.size > 4) pendingHeartbeats.delete(pendingHeartbeats.values().next().value);
+      }
       return true;
     } catch (error) {
       onError({ code: "send_failed", error });
@@ -113,6 +120,7 @@ export function createNetworkSession({
     const validation = validateNetworkMessage(raw);
     if (!validation.ok) {
       onError({ code: "invalid_message", reason: validation.error });
+      if (validation.error === "protocol_mismatch") close("protocol_mismatch");
       return;
     }
     const message = validation.message;
@@ -120,6 +128,11 @@ export function createNetworkSession({
       onError({ code: "identity_mismatch" });
       return;
     }
+    if (message.sequence <= lastRemoteSequence) {
+      onError({ code: "replayed_or_out_of_order_message" });
+      return;
+    }
+    lastRemoteSequence = message.sequence;
     lastReceivedAt = now();
 
     if (message.type === "hello") {
@@ -145,7 +158,10 @@ export function createNetworkSession({
       send("heartbeat_ack", { nonce: message.payload.nonce });
       return;
     }
-    if (message.type === "heartbeat_ack") return;
+    if (message.type === "heartbeat_ack") {
+      if (pendingHeartbeats.delete(message.payload.nonce)) lastHeartbeatAckAt = now();
+      return;
+    }
     if (message.type === "leave") {
       close(message.payload.reason || "remote_left", false);
       return;
@@ -158,11 +174,11 @@ export function createNetworkSession({
     timer = setIntervalFn(() => {
       if (state === "closed" || !connection?.open) return;
       const currentTime = now();
-      if (state !== "connected") {
+      if (state !== "connected" && state !== "degraded") {
         if (currentTime - openedAt > handshakeTimeoutMs) close("handshake_timeout");
         return;
       }
-      const silence = currentTime - lastReceivedAt;
+      const silence = currentTime - lastHeartbeatAckAt;
       if (silence > heartbeatTimeoutMs) {
         close("heartbeat_timeout");
         return;
@@ -187,6 +203,7 @@ export function createNetworkSession({
       if (state === "closed") return;
       openedAt = now();
       lastReceivedAt = openedAt;
+      lastHeartbeatAckAt = openedAt;
       send("hello", { role, displayName: String(displayName).slice(0, 24) });
       startMonitor();
     });
