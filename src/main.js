@@ -2133,7 +2133,7 @@ function renderCoopStatus(snapshot) {
   } else if (snapshot.state === "guest-found") {
     coopStatus.textContent = "POZVÁNKA PRIJATÁ. ČAKÁM NA PRIAME SPOJENIE…";
   } else if (snapshot.state === "connecting") {
-    coopStatus.textContent = "VYTVÁRAM ZABEZPEČENÉ SPOJENIE MEDZI HRÁČMI…";
+    coopStatus.textContent = "VYTVÁRAM PRIAME SPOJENIE MEDZI HRÁČMI…";
     coopHostButton.hidden = true;
     coopJoinPanel.hidden = true;
     coopCancelButton.hidden = false;
