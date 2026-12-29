@@ -896,6 +896,53 @@ const unregisterNotebookInteraction = interactionSystem.register({
   action: openJournal,
 });
 
+// Block 44: the paired mechanism controls a persistent physical forest gate.
+const coopGate = new THREE.Group();
+const coopGateFrameMaterial = new THREE.MeshStandardMaterial({
+  color: 0x302a20, metalness: 0.58, roughness: 0.68,
+});
+const coopGateBarMaterial = new THREE.MeshStandardMaterial({
+  color: 0x171b17, metalness: 0.76, roughness: 0.48,
+});
+for (const x of [-2.02, 2.02]) {
+  const post = new THREE.Mesh(new THREE.BoxGeometry(0.24, 3.2, 0.28), coopGateFrameMaterial);
+  post.position.set(x, 1.6, -60);
+  post.castShadow = true;
+  coopGate.add(post);
+}
+const gateLintel = new THREE.Mesh(new THREE.BoxGeometry(4.25, 0.28, 0.32), coopGateFrameMaterial);
+gateLintel.position.set(0, 3.08, -60);
+gateLintel.castShadow = true;
+coopGate.add(gateLintel);
+const coopGateLeaf = new THREE.Group();
+coopGateLeaf.position.set(-1.88, 0, -60);
+const gateLeafFrame = new THREE.Mesh(new THREE.BoxGeometry(3.76, 2.72, 0.16), coopGateFrameMaterial);
+gateLeafFrame.position.set(1.88, 1.38, 0);
+gateLeafFrame.castShadow = true;
+coopGateLeaf.add(gateLeafFrame);
+for (let index = 0; index < 7; index += 1) {
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(0.075, 2.52, 0.2), coopGateBarMaterial);
+  bar.position.set(0.42 + index * 0.48, 1.38, -0.02);
+  coopGateLeaf.add(bar);
+}
+coopGate.add(coopGateLeaf);
+scene.add(coopGate);
+const coopGateCollider = {
+  type: "box", minX: -1.88 - PLAYER_RADIUS, maxX: 1.88 + PLAYER_RADIUS,
+  minZ: -60.34 - PLAYER_RADIUS, maxZ: -59.66 + PLAYER_RADIUS,
+};
+colliders.push(coopGateCollider);
+function setCoopGateOpen(open) {
+  const nextOpen = Boolean(open);
+  coopGate.visible = true;
+  coopGateLeaf.rotation.y = nextOpen ? -Math.PI / 2 : 0;
+  if (nextOpen && colliders.includes(coopGateCollider)) {
+    colliders.splice(colliders.indexOf(coopGateCollider), 1);
+  } else if (!nextOpen && !colliders.includes(coopGateCollider)) {
+    colliders.push(coopGateCollider);
+  }
+}
+
 // Block 44: two pressure plates placed on the clear forest trail.
 // Each connected player can activate only their assigned plate.
 const coopPuzzlePlates = new Map();
@@ -932,9 +979,19 @@ function renderCoopPuzzleSnapshot(snapshot) {
     plate.rim.material = material;
     plate.group.scale.y = active || solved ? 1.035 : 1;
   }
-  if (snapshot.solved) statusLabel.textContent = "MECHANIZM ODOMKNUTÝ / CESTA JE VOĽNÁ";
-  else if (snapshot.activeSlots.length === 2) statusLabel.textContent = "MECHANIZM SA NABÍJA / ZOSTAŇ NA DOSKE";
-  else if (snapshot.activeSlots.length === 1) statusLabel.textContent = "JEDNA DOSKA AKTÍVNA / ČAKÁ NA DRUHÉHO HRÁČA";
+  if (snapshot.solved) {
+    statusLabel.textContent = "MECHANIZM ODOMKNUTÝ / CESTA JE VOĽNÁ";
+    setCoopGateOpen(true);
+    if (coopConnected && coopController?.getSnapshot().role === "host" && coopWorldState
+      && coopWorldState.getSnapshot().doors[COOP_PUZZLE_CONFIG.puzzleId] !== true) {
+      const command = coopWorldState.createCommand("door_state_changed", COOP_PUZZLE_CONFIG.puzzleId, true);
+      if (command) commitHostWorldCommand(command, coopController.getSnapshot().localPlayerSlot);
+    }
+  } else if (snapshot.activeSlots.length === 2) {
+    statusLabel.textContent = "MECHANIZM SA NABÍJA / ZOSTAŇ NA DOSKE";
+  } else if (snapshot.activeSlots.length === 1) {
+    statusLabel.textContent = "JEDNA DOSKA AKTÍVNA / ČAKÁ NA DRUHÉHO HRÁČA";
+  }
 }
 function coopPuzzleDistance(slot) {
   const position = slot === "player-1"
@@ -2392,6 +2449,9 @@ function restoreSharedQuestState(snapshot) {
 
 function applySharedWorldEvent(event) {
   const localSlot = coopController?.getSnapshot().localPlayerSlot;
+  if (event.kind === "door_state_changed" && event.targetId === COOP_PUZZLE_CONFIG.puzzleId) {
+    setCoopGateOpen(event.value);
+  }
   if (event.kind === "entity_state_changed" && coopController?.getSnapshot().role === "guest") {
     const current = entityAI.getSnapshot();
     entityAI.restore({ ...current, state: event.value, stateTime: 0, lostTargetTime: 0 });
@@ -2452,6 +2512,7 @@ function applySharedWorldSnapshot(snapshot) {
     scene.remove(pickup.group);
   });
   restoreSharedQuestState(snapshot);
+  setCoopGateOpen(snapshot.doors[COOP_PUZZLE_CONFIG.puzzleId] === true);
   const currentEntity = entityAI.getSnapshot();
   entityAI.restore({ ...currentEntity, state: snapshot.entityState, stateTime: 0, lostTargetTime: 0 });
 }
@@ -2696,6 +2757,15 @@ function renderCoopStatus(snapshot) {
         }
       },
     });
+    if (role === "host" && coopWorldState?.getSnapshot().doors[COOP_PUZZLE_CONFIG.puzzleId] === true) {
+      const restoredAt = Date.now();
+      coopPuzzleSystem.restore({
+        puzzleId: COOP_PUZZLE_CONFIG.puzzleId, revision: 1,
+        activeSlots: ["player-1", "player-2"],
+        chargingSince: Math.max(0, restoredAt - COOP_PUZZLE_CONFIG.holdDurationMs),
+        solved: true, solvedAt: restoredAt,
+      });
+    }
     if (role === "guest" && pendingCoopPuzzleSnapshot) {
       if (coopPuzzleSystem.applySnapshot(pendingCoopPuzzleSnapshot)) {
         renderCoopPuzzleSnapshot(pendingCoopPuzzleSnapshot);
