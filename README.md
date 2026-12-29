@@ -39,6 +39,7 @@ Schválený plán ďalšej výstavby obsahuje 40 blokov (21–60), vrátane onli
 - [x] Blok 27 — osobný inventár s kapacitou, slotmi, stohovaním, použitím a odhodením batérií (implementované; čaká na runtime test)
 - [x] Blok 28 — lokálne checkpointy, oddelený stav sveta a hráča, IndexedDB, verzovanie a obnova zálohy (implementované; čaká na runtime test)
 - [x] Blok 29 — modulárne zdravie, typované poškodenie, zranený/kritický/neschopný stav a zdravotný HUD (implementované; čaká na runtime test)
+- [x] Blok 30 — lekárničky, časované ošetrovanie, prerušenie pri pohybe/zásahu/pauze a obnova zdravia (implementované; čaká na runtime test)
 
 ## Spustenie prototypu
 
@@ -378,3 +379,15 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - Zdravie sa ukladá spolu s individuálnym hráčskym checkpointom. Staršie checkpointy bez poľa zdravia sa obnovia so 100 bodmi.
 - Online zdieľanie zdravia a oživovanie spoluhráča nie sú implementované; patria do budúcej CO-OP vrstvy.
 - Runtime test zásahov, hraníc zdravia a obnovy checkpointu čaká.
+
+
+## Blok 30 — liečenie a spotrebné predmety
+
+- Inventár obsahuje stohovateľnú lekárničku (max. 2 kusy); vo svete sú dve fyzické lekárničky zbierateľné cez existujúcu kontextovú interakciu.
+- Použitie lekárničky spustí 3-sekundové ošetrovanie, ktoré obnoví 45 bodov zdravia (najviac do 100).
+- Hráč sa počas ošetrovania nemôže pohybovať. Pohyb, zásah entity, pauza alebo odchod aplikácie ošetrovanie preruší.
+- Predmet sa spotrebuje až po úspešnom dokončení. Pri prerušení zostáva v inventári.
+- Priebeh ošetrovania je zobrazený malým neinteraktívnym indikátorom; neboli pridané ďalšie trvalé mobilné tlačidlá.
+- Stav zozbieraných lekárničiek sa ukladá do checkpointu sveta; počet lekárničiek v inventári je súčasťou osobného uloženia hráča.
+- Liečenie nemôže oživiť hráča s nulovým zdravím. Zdieľanie predmetov medzi hráčmi čaká na implementáciu CO-OP.
+- Runtime test dokončenia a prerušenia ošetrovania na Androide čaká.
