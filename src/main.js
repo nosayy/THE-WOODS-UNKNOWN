@@ -7,6 +7,7 @@ import { createQuestManager, QUEST_DEFINITIONS } from "./quest-system.js";
 import { createInteractionSystem } from "./interaction-system.js";
 import { createInventory, ITEM_DEFINITIONS } from "./inventory-system.js";
 import { createSaveSystem } from "./save-system.js";
+import { createHealthSystem } from "./health-system.js";
 
 const gameRoot = document.querySelector("#game");
 const statusLabel = document.querySelector("#scene-status");
@@ -32,6 +33,10 @@ const flashlightButton = document.querySelector("#flashlight-button");
 const batteryHud = document.querySelector("#battery-hud");
 const batteryFill = document.querySelector("#battery-fill");
 const batteryValue = document.querySelector("#battery-value");
+const healthHud = document.querySelector("#health-hud");
+const healthFill = document.querySelector("#health-fill");
+const healthValue = document.querySelector("#health-value");
+const damageFlash = document.querySelector("#damage-flash");
 const interactionPrompt = document.querySelector("#interaction-prompt");
 const interactionButton = document.querySelector("#interaction-button");
 const objectiveText = document.querySelector("#objective-text");
@@ -92,9 +97,20 @@ let lookLastY = 0;
 let joystickX = 0;
 let joystickY = 0;
 
-if (!gameRoot || !statusLabel || !intro || !enterButton || !pauseMenu || !resumeButton || !deathOverlay || !restartButton || !objectiveText || !sideObjectiveText || !inventoryOverlay || !inventoryButton || !inventoryCloseButton || !inventorySlotsElement || !inventoryCapacityLabel || !inventorySelectedDescription || !inventoryUseButton || !inventoryDropButton || !inventoryFeedback || !saveCheckpointButton || !checkpointStatus || !pauseCheckpointStatus || !continueButton) {
+if (!gameRoot || !statusLabel || !intro || !enterButton || !pauseMenu || !resumeButton || !deathOverlay || !restartButton || !objectiveText || !sideObjectiveText || !inventoryOverlay || !inventoryButton || !inventoryCloseButton || !inventorySlotsElement || !inventoryCapacityLabel || !inventorySelectedDescription || !inventoryUseButton || !inventoryDropButton || !inventoryFeedback || !saveCheckpointButton || !checkpointStatus || !pauseCheckpointStatus || !continueButton || !healthHud || !healthFill || !healthValue || !damageFlash) {
   throw new Error("THE WOODS: UNKNOWN — chýba povinný HTML element.");
 }
+
+const healthSystem = createHealthSystem({
+  onChange: (snapshot, event) => {
+    updateHealthHud(snapshot);
+    if (event?.kind === "damage") {
+      damageFlash.classList.remove("is-visible");
+      void damageFlash.offsetWidth;
+      damageFlash.classList.add("is-visible");
+    }
+  },
+});
 
 let renderer;
 
@@ -606,6 +622,17 @@ function updateBatteryHud() {
   setFlashlightEnabled(flashlightOn);
 }
 
+function updateHealthHud(snapshot = healthSystem.getSnapshot()) {
+  const roundedHealth = Math.ceil(snapshot.current);
+  healthFill.style.width = `${snapshot.ratio * 100}%`;
+  healthValue.textContent = `${roundedHealth}%`;
+  healthHud.classList.toggle("is-injured", snapshot.condition === "injured");
+  healthHud.classList.toggle("is-critical", snapshot.condition === "critical");
+  healthHud.classList.toggle("is-incapacitated", snapshot.incapacitated);
+  healthHud.setAttribute("aria-valuenow", String(roundedHealth));
+  healthHud.setAttribute("aria-valuetext", `${roundedHealth} percent, ${snapshot.condition}`);
+}
+
 function addFlashlightCharge(amount = 35) {
   const safeAmount = Number.isFinite(amount) ? Math.max(0, amount) : 0;
   flashlightCharge = Math.min(100, flashlightCharge + safeAmount);
@@ -980,16 +1007,34 @@ function updateEntity(delta, elapsed) {
     entityGroup.position.z - camera.position.z,
   );
   if (remainingDistance < 1.65) {
-    entityCaught = true;
-    entityAttackTimer = 0.72;
+    const damage = healthSystem.applyDamage(40, { type: "physical", source: "entity" });
     entityGroup.visible = true;
     entityGroup.lookAt(camera.position.x, 0, camera.position.z);
     audioEngine.updateEntityStalking(chaseDistance, false, delta);
     audioEngine.playLanding();
-    releaseAllTouchInputs();
-    touchPlaying = false;
-    questManager.setStage("main", "caught");
-    statusLabel.textContent = "NEBEZPEČENSTVO / UŽ JE PRÍLIŠ BLÍZKO";
+
+    if (damage.incapacitated) {
+      entityCaught = true;
+      entityAttackTimer = 0.72;
+      releaseAllTouchInputs();
+      touchPlaying = false;
+      questManager.setStage("main", "caught");
+      statusLabel.textContent = "NEBEZPEČENSTVO / ZDRAVIE VYČERPANÉ";
+    } else {
+      // The entity withdraws after a hit, then resumes stalking after a short silence.
+      entityGone = true;
+      entitySeen = true;
+      entityGroup.visible = false;
+      stalkStarted = false;
+      stalkSpawned = false;
+      stalkDelay = 4.5;
+      entityAwareness = 0;
+      entityReappearDelay = 0;
+      entityHiddenForReposition = false;
+      statusLabel.textContent = damage.condition === "critical"
+        ? "KRITICKÉ ZRANENIE / UTEKAJ"
+        : "ZRANENÝ / ENTITA ZMIZLA";
+    }
   }
 }
 
@@ -1155,6 +1200,7 @@ function createPlayerSaveSnapshot() {
       charge: flashlightCharge,
       enabled: flashlightOn,
     },
+    health: healthSystem.getSnapshot(),
     inventory: inventory.getSnapshot(),
   };
 }
@@ -1178,6 +1224,8 @@ function validateCheckpoint(snapshot) {
     || !isFiniteVector(player.transform?.position, 3) || !isFiniteVector(player.transform?.quaternion, 4)
     || !Number.isFinite(player.flashlight?.charge) || player.flashlight.charge < 0 || player.flashlight.charge > 100
     || typeof player.flashlight.enabled !== "boolean" || !player.inventory) return false;
+  if (player.health && (player.health.max !== 100 || !Number.isFinite(player.health.current)
+    || player.health.current <= 0 || player.health.current > player.health.max)) return false;
   return true;
 }
 
@@ -1189,6 +1237,12 @@ function applyCheckpoint(snapshot) {
   if (!questManager.restore(snapshot.world.quests)) {
     inventory.restore(previousInventory);
     questManager.restore(previousQuests);
+    return false;
+  }
+  if (!healthSystem.restore(snapshot.player.health ?? { current: 100, max: 100 })) {
+    inventory.restore(previousInventory);
+    questManager.restore(previousQuests);
+    healthSystem.restore({ current: 100, max: 100 });
     return false;
   }
 
@@ -1796,4 +1850,4 @@ renderer.setAnimationLoop(() => {
 if (performanceDebug) {
   console.info("[THE WOODS performance baseline] Debug sampling enabled; open DevTools console.");
 }
-statusLabel.textContent = "BLOK 28 / CHECKPOINTY A UKLADANIE";
+statusLabel.textContent = "BLOK 29 / ZDRAVIE A ZRANENIA";
