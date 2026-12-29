@@ -287,8 +287,15 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 ## Etapa 8 — príbeh a obsah
 
 ### Blok 49 — hlavná príbehová línia
-- Kapitoly, hlavné zvraty, motivácie a väzby medzi lokalitami.
-- Príbeh sa ukladá ako spoločný postup sveta.
+- [x] Prepojiť les, chatu, jaskyňu, bunker a laboratórium jednou postupnou príbehovou líniou.
+- [x] Pridať usporiadané príbehové míľniky a kontextové ciele, ktoré sa odhaľujú podľa nájdených dôkazov.
+- [x] Zachovať úvodnú úlohu a existujúci systém prenasledovania; príbehová línia nadväzuje naň bez prepisovania starých stavov.
+- [x] Zdieľať príbehové míľniky cez autoritatívne odomykanie oblastí v CO-OP a ukladať ich do checkpointov.
+- [x] Doplniť posledný terminálový záznam projektu LUMEN, dostupný až po obnovení napájania.
+- [x] Pridať zámerne neúplné odhalenie: entita napodobňuje hlasy a pozná prítomnosť dvoch operátorov.
+- [x] Migrovať staršie checkpointy podľa už nájdených záznamov a stavu laboratória.
+- [x] Pridať automatické testy poradia kapitol a príbehových cieľov.
+- [ ] Overiť priebeh celej línie a čitateľnosť cieľov na fyzických Android zariadeniach.
 
 ### Blok 50 — dokumenty a vedľajšie úlohy
 - Záznamy, nahrávky, stopy, voliteľné ciele a odmeny.
