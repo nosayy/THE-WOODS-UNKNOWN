@@ -18,6 +18,7 @@ const jumpButton = document.querySelector("#jump-button");
 const pauseButton = document.querySelector("#pause-button");
 const orientationOverlay = document.querySelector("#orientation-overlay");
 const audioToggle = document.querySelector("#audio-toggle");
+const flashlightButton = document.querySelector("#flashlight-button");
 const audioEngine = new ForestAudio();
 let audioMuted = false;
 const isTouchDevice = window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
@@ -67,8 +68,23 @@ const camera = new THREE.PerspectiveCamera(
   0.1,
   180,
 );
+
 camera.position.set(0, 1.68, 11);
 camera.lookAt(0, 1.5, -18);
+
+// Block 7 — camera-mounted flashlight; shadows stay disabled for mobile performance.
+const flashlight = new THREE.SpotLight(0xffedc9, 92, 31, Math.PI * 0.19, 0.62, 2);
+flashlight.position.set(0.16, -0.12, -0.08);
+flashlight.target.position.set(0, -0.08, -1);
+flashlight.castShadow = false;
+camera.add(flashlight);
+camera.add(flashlight.target);
+flashlight.visible = true;
+
+const flashlightFill = new THREE.PointLight(0xffdca5, 1.35, 4.5, 2);
+flashlightFill.position.set(0.12, -0.1, -0.18);
+camera.add(flashlightFill);
+
 
 // Three.js addon: pointer lock is requested only after a deliberate user click.
 const controls = new PointerLockControls(camera, renderer.domElement);
@@ -89,6 +105,7 @@ const movementDirection = new THREE.Vector3();
 let verticalVelocity = 0;
 let isGrounded = true;
 let sceneStarted = false;
+let flashlightOn = true;
 
 const materials = {
   ground: new THREE.MeshStandardMaterial({ color: 0x182019, roughness: 1 }),
@@ -491,7 +508,21 @@ function updateMovement(delta) {
   if (!wasGrounded && isGrounded) audioEngine.playLanding();
 }
 
+function toggleFlashlight() {
+  flashlightOn = !flashlightOn;
+  flashlight.visible = flashlightOn;
+  flashlightFill.visible = flashlightOn;
+  flashlightButton.classList.toggle("is-pressed", flashlightOn);
+  flashlightButton.textContent = flashlightOn ? "SVETLO" : "BATERKA";
+  flashlightButton.setAttribute("aria-pressed", String(flashlightOn));
+}
+
+flashlightButton.addEventListener("click", toggleFlashlight);
+
 function onKeyDown(event) {
+  if (event.code === "KeyF" && !event.repeat) {
+    toggleFlashlight();
+  }
   if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.code)) {
     event.preventDefault();
   }
@@ -732,4 +763,4 @@ renderer.setAnimationLoop(() => {
   renderer.render(scene, camera);
 });
 
-statusLabel.textContent = "BLOK 5 / ZVUKOVÝ SYSTÉM PRIPRAVENÝ";
+statusLabel.textContent = "BLOK 7 / BATERKA PRIPRAVENÁ";
