@@ -19,7 +19,7 @@ The service listens on port 8787 by default; override with PORT. Set ALLOWED_ORI
 - GET /api/lobby/invitations/:sessionId — requires Authorization: Bearer <ownerToken>; returns waiting/claimed status and the guest PeerJS ID only to the host. The token is sent in a header, never in the URL.
 - DELETE /api/lobby/invitations — JSON body: { "sessionId": "...", "ownerToken": "..." }. Revokes an invitation only when the host supplies its owner token.
 
-Codes contain 12 characters from an ambiguity-reduced 32-symbol alphabet (60 bits), are stored only as SHA-256 digests, expire automatically and can be redeemed once. A separate 256-bit owner token is returned only at creation; only its digest is stored. The API returns a generic invalid/expired response, 409 for a used code and 429 for per-IP rate limits.
+Codes contain 12 characters from an ambiguity-reduced 32-symbol alphabet (60 bits), are stored only as SHA-256 digests, expire automatically and can be redeemed once. A separate 256-bit owner token is returned only at creation; only its digest is stored. The API returns a generic invalid/expired response, 409 for a used code and 429 for per-IP rate limits. Status polling is separately limited to 60 requests per minute so a host can check for a guest without consuming redemption-attempt allowance.
 
 ## Deployment boundary
 
