@@ -3676,6 +3676,14 @@ function applySharedWorldEvent(event) {
       : event.targetId === "lab-report" ? "VÝSKUMNÁ SPRÁVA OBJAVENÁ"
       : event.targetId.startsWith("battery-") ? "BATÉRIA ULOŽENÁ V BATOHU"
       : "LEKÁRNIČKA ULOŽENÁ V BATOHU";
+    if (EVIDENCE_IDS.includes(event.targetId)) {
+      const objective = evidenceArchive.getSnapshot().objectives["field-archivist"];
+      statusLabel.textContent = objective.status === "completed"
+        ? objective.rewardClaimed
+          ? "VOLITEĽNÝ CIEĽ SPLNENÝ / ARCHIVÁR / ODMENA V BATOHU"
+          : "ARCHÍV KOMPLETNÝ / UVOĽNI MIESTO PRE ODMENU"
+        : `DÔKAZ ZAZNAMENANÝ / ARCHÍV ${objective.progress}/${objective.target}`;
+    }
   }
 }
 
