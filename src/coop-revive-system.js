@@ -43,6 +43,8 @@ export function createCoopReviveSystem({
       if (player.status === "downed" && player.bleedoutAt <= nowMs) {
         player.status = "dead";
         player.health = 0;
+        player.downedAt = null;
+        player.bleedoutAt = null;
         changed = true;
         if (activeRevive?.targetSlot === player.slot) activeRevive = null;
       }
