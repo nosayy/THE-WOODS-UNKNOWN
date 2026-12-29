@@ -42,6 +42,7 @@ Schválený plán ďalšej výstavby obsahuje 40 blokov (21–60), vrátane onli
 - [x] Blok 30 — lekárničky, časované ošetrovanie, prerušenie pri pohybe/zásahu/pauze a obnova zdravia (implementované; čaká na runtime test)
 - [x] Blok 31 — výdrž pri šprinte, oneskorená regenerácia, vyčerpanie a kompaktný kontextový HUD (implementované; čaká na runtime test)
 - [x] Blok 32 — jednotné pravidlá baterky, náhradných batérií, kontextové varovania a prehľadnejší survival HUD (implementované; čaká na runtime test)
+- [x] Blok 33 — stavový automat entity, samostatný pohyb, animácia a prezentácia hrozby (implementované; čaká na runtime test)
 
 ## Spustenie prototypu
 
@@ -417,3 +418,15 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - Lekárničky a výdrž zostávajú v existujúcich systémoch; ich pravidlá sú zdokumentované v príslušných blokoch.
 - Zdieľanie zdrojov medzi hráčmi a sieťová synchronizácia ešte nie sú implementované.
 - Runtime a fyzický Android test čakajú.
+
+
+## Blok 33 — AI architektúra entity
+
+- `src/entity-ai.js` implementuje FSM so stavmi dormant, roaming, listening, investigating, chasing, attacking, retreating a defeated.
+- Prechody sa rozhodujú podľa vstupných signálov: odhalenie entity, hluk hráča, viditeľnosť cieľa, strata cieľa, dosah útoku, výsledok zásahu a dokončenie ústupu.
+- `src/entity-movement.js` oddeľuje pohyb od rozhodovania. Zachováva priamy smer k hráčovi a dve alternatívy obchádzania prekážky.
+- `src/entity-presentation.js` vlastní animáciu siluety a pravidlo viditeľnosti; zvuková prezentácia hrozby zostáva v `src/audio.js`.
+- Stav FSM a časovače sa ukladajú do world checkpointu. Staršie uložené pozície bez AI snapshotu zostávajú kompatibilné.
+- Percepcia je zatiaľ napájaná existujúcimi signálmi prototypu; presné zorné pole, plnohodnotné sluchové senzory a navigácia sú samostatné ďalšie bloky.
+- CO-OP cieľovanie viacerých hráčov ešte nie je implementované.
+- Statická kontrola a runtime/Android test sú evidované samostatne.
