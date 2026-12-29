@@ -15,6 +15,7 @@ import { moveEntityTowardTarget } from "./entity-movement.js";
 import { updateEntityAnimation, updateEntityVisibility } from "./entity-presentation.js";
 import { createGridNavigator } from "./entity-navigation.js";
 import { createEntityPerception } from "./entity-perception.js";
+import { createEntityAttack } from "./entity-attack.js";
 
 const gameRoot = document.querySelector("#game");
 const statusLabel = document.querySelector("#scene-status");
@@ -889,6 +890,20 @@ for (const side of [-1, 1]) {
 }
 entityGroup.visible = false;
 entityGroup.userData.baseY = 0;
+const entityAttackCueMaterial = new THREE.MeshBasicMaterial({
+  color: 0xf0a45c,
+  transparent: true,
+  opacity: 0.72,
+  depthWrite: false,
+});
+const entityAttackCue = new THREE.Mesh(
+  new THREE.TorusGeometry(0.82, 0.045, 5, 28),
+  entityAttackCueMaterial,
+);
+entityAttackCue.rotation.x = Math.PI / 2;
+entityAttackCue.position.y = 0.075;
+entityAttackCue.visible = false;
+entityGroup.add(entityAttackCue);
 const entityCandidates = [[10, -59], [7, -62], [14, -62], [4, -59]];
 const entityPosition = entityCandidates.find(([x, z]) => !isBlocked(x, z)) ?? [10, -59];
 entityGroup.position.set(entityPosition[0], 0, entityPosition[1]);
@@ -933,6 +948,14 @@ const entityPerception = createEntityPerception({
   soundMemory: GAME_CONFIG.ENTITY_SOUND_MEMORY,
   sightMemory: GAME_CONFIG.ENTITY_SIGHT_MEMORY,
   forgetAfter: GAME_CONFIG.ENTITY_MEMORY_FORGET,
+});
+const entityAttackSequence = createEntityAttack({
+  windupSeconds: GAME_CONFIG.ENTITY_ATTACK_WINDUP,
+  activeSeconds: GAME_CONFIG.ENTITY_ATTACK_ACTIVE,
+  recoverySeconds: GAME_CONFIG.ENTITY_ATTACK_RECOVERY,
+  hitRange: GAME_CONFIG.ENTITY_ATTACK_RANGE,
+  hitHalfAngle: GAME_CONFIG.ENTITY_ATTACK_HALF_ANGLE,
+  damage: GAME_CONFIG.ENTITY_ATTACK_DAMAGE,
 });
 const entityAI = createEntityAI({
   onTransition: ({ state }) => {
@@ -1019,6 +1042,10 @@ function updateEntity(delta, elapsed) {
     stalkStarted = true;
     stalkSpawned = true;
     entityPerception.reset();
+    entityAttackSequence.cancel();
+    entityAttackCue.visible = false;
+    entityEyeMaterial.color.setHex(0x9bafa0);
+    entityEyeMaterial.opacity = 0.72;
     playerNoiseClock = 0;
     entityAI.update(0, { enabled: true, retreatComplete: true });
     questManager.setStage("main", "stalking");
@@ -1070,7 +1097,7 @@ function updateEntity(delta, elapsed) {
     enabled: true,
     heardNoise: perception.heardNoise,
     playerVisible: perception.canSeePlayer,
-    attackRange: chaseDistance <= 1.65,
+    attackRange: chaseDistance <= GAME_CONFIG.ENTITY_ATTACK_RANGE,
   });
 
   // Block 18 — a one-time feint, followed by a hidden reposition in the forest.
@@ -1140,7 +1167,7 @@ function updateEntity(delta, elapsed) {
   const navigationTargetX = knownTarget?.x ?? camera.position.x;
   const navigationTargetZ = knownTarget?.z ?? camera.position.z;
   const hasPerceptionTarget = perception.canSeePlayer || Boolean(knownTarget);
-  if (chaseDistance > 0.001 && hasPerceptionTarget) {
+  if (aiState !== "attacking" && chaseDistance > 0.001 && hasPerceptionTarget) {
     entityPathRetry = Math.max(0, entityPathRetry - delta);
     const targetMoved = !Number.isFinite(entityPathTargetX)
       || Math.hypot(navigationTargetX - entityPathTargetX, navigationTargetZ - entityPathTargetZ) > GAME_CONFIG.ENTITY_NAV_TARGET_REPATH_DISTANCE;
@@ -1204,34 +1231,80 @@ function updateEntity(delta, elapsed) {
   }
 
   const entityFacing = viewDirection.dot(towardEntity);
-  updateEntityVisibility(entityGroup, { facing: entityFacing, hasCover });
-  updateEntityAnimation(entityGroup, { elapsed, phase: "stalking" });
+  const attackState = entityAI.getSnapshot().state === "attacking";
+  updateEntityVisibility(entityGroup, { facing: entityFacing, hasCover, forceVisible: attackState });
+  updateEntityAnimation(entityGroup, { elapsed, phase: attackState ? "attacking" : "stalking" });
 
   const remainingDistance = Math.hypot(
     entityGroup.position.x - camera.position.x,
     entityGroup.position.z - camera.position.z,
   );
-  if (remainingDistance < 1.65) {
-    entityAI.update(0, { enabled: true, attackRange: true });
-    const damage = healthSystem.applyDamage(40, { type: "physical", source: "entity" });
-    entityAI.update(0, { enabled: true, playerDown: damage.incapacitated, attackResolved: !damage.incapacitated });
-    entityGroup.visible = true;
+  const currentAiState = entityAI.getSnapshot().state;
+  if (currentAiState === "chasing" && remainingDistance <= GAME_CONFIG.ENTITY_ATTACK_RANGE) {
     entityGroup.lookAt(camera.position.x, 0, camera.position.z);
-    audioEngine.updateEntityStalking(chaseDistance, false, delta);
-    audioEngine.playLanding();
+    entityAI.update(0, { enabled: true, attackRange: true });
+  }
 
-    if (damage.incapacitated) {
-      entityCaught = true;
-      entityAttackTimer = 0.72;
-      releaseAllTouchInputs();
-      touchPlaying = false;
-      questManager.setStage("main", "caught");
-      statusLabel.textContent = "NEBEZPEČENSTVO / ZDRAVIE VYČERPANÉ";
-    } else {
-      // The entity withdraws after a hit, then resumes stalking after a short silence.
+  const attackStateNow = entityAI.getSnapshot().state === "attacking";
+  if (attackStateNow) {
+    if (entityAttackSequence.getSnapshot().phase === "idle") {
+      entityGroup.lookAt(camera.position.x, 0, camera.position.z);
+      if (entityAttackSequence.start({
+        entityX: entityGroup.position.x,
+        entityZ: entityGroup.position.z,
+        targetX: camera.position.x,
+        targetZ: camera.position.z,
+      })) {
+        audioEngine.playEntityAttackTell();
+        statusLabel.textContent = "ENTITA SA NAPRIAHLA / UHNI!";
+      }
+    }
+
+    const attack = entityAttackSequence.update(delta, {
+      entityX: entityGroup.position.x,
+      entityZ: entityGroup.position.z,
+      playerX: camera.position.x,
+      playerZ: camera.position.z,
+      lineOfSight: hasLineOfSightXZ,
+    });
+    const attackIsTelegraphed = attack.phase === "windup" || attack.phase === "strike";
+    entityAttackCue.visible = attackIsTelegraphed;
+    entityAttackCueMaterial.opacity = attack.phase === "strike"
+      ? 0.98
+      : 0.48 + (Math.sin(elapsed * 17) + 1) * 0.16;
+    entityAttackCueMaterial.color.setHex(attack.phase === "strike" ? 0xe75d49 : 0xf0a45c);
+    entityEyeMaterial.color.setHex(attackIsTelegraphed ? 0xffb36b : 0x9bafa0);
+    entityEyeMaterial.opacity = attackIsTelegraphed ? 1 : 0.72;
+
+    if (attack.damage > 0) {
+      const damage = healthSystem.applyDamage(attack.damage, { type: "physical", source: "entity" });
+      audioEngine.playEntityAttackImpact();
+      audioEngine.playLanding();
+      if (damage.incapacitated) {
+        entityCaught = true;
+        entityAttackTimer = 0.72;
+        entityAI.update(0, { enabled: true, playerDown: true });
+        releaseAllTouchInputs();
+        touchPlaying = false;
+        questManager.setStage("main", "caught");
+        statusLabel.textContent = "NEBEZPEČENSTVO / ZDRAVIE VYČERPANÉ";
+      } else {
+        statusLabel.textContent = damage.condition === "critical"
+          ? "KRITICKÉ ZRANENIE / UTEKAJ"
+          : "ZASIAHNUTÝ / USTÚP OD ENTITY";
+      }
+    }
+
+    if (attack.resolved && !entityCaught) {
+      entityAI.update(0, { enabled: true, attackResolved: true });
+      // A missed or successful lunge is followed by a visible recovery window,
+      // then the entity withdraws before it can begin another attack.
       entityGone = true;
       entitySeen = true;
       entityGroup.visible = false;
+      entityAttackCue.visible = false;
+      entityEyeMaterial.color.setHex(0x9bafa0);
+      entityEyeMaterial.opacity = 0.72;
       stalkStarted = false;
       stalkSpawned = false;
       stalkDelay = 4.5;
@@ -1246,10 +1319,20 @@ function updateEntity(delta, elapsed) {
       entityAwareness = 0;
       entityReappearDelay = 0;
       entityHiddenForReposition = false;
-      statusLabel.textContent = damage.condition === "critical"
-        ? "KRITICKÉ ZRANENIE / UTEKAJ"
-        : "ZRANENÝ / ENTITA ZMIZLA";
+      if (attack.hit) {
+        const condition = healthSystem.getSnapshot().condition;
+        statusLabel.textContent = condition === "critical"
+          ? "KRITICKÉ ZRANENIE / ENTITA USTÚPILA"
+          : "ENTITA USTÚPILA / VYUŽI ČAS NA ÚNIK";
+      } else {
+        statusLabel.textContent = "ÚTOK MINUL / ENTITA USTUPUJE";
+      }
+      entityAttackSequence.cancel();
     }
+  } else {
+    entityAttackCue.visible = false;
+    entityEyeMaterial.color.setHex(0x9bafa0);
+    entityEyeMaterial.opacity = 0.72;
   }
 }
 
@@ -1570,6 +1653,10 @@ function applyCheckpoint(snapshot) {
   entityPathRetry = 0;
   entityPathBlocked = false;
   entityPerception.reset();
+  entityAttackSequence.cancel();
+  entityAttackCue.visible = false;
+  entityEyeMaterial.color.setHex(0x9bafa0);
+  entityEyeMaterial.opacity = 0.72;
   playerNoiseClock = 0;
   const restoredAI = story.entityAI ?? {
     state: story.stalkStarted ? "chasing" : story.entitySeen ? "listening" : story.tracksFollowed ? "roaming" : "dormant",
