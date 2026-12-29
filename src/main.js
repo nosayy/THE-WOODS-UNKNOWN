@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { PointerLockControls } from "three/addons/controls/PointerLockControls.js";
 import { ForestAudio } from "./audio.js";
+import { createControlSettings } from "./control-settings.js";
+import { GAME_CONFIG } from "./game-config.js";
 
 const gameRoot = document.querySelector("#game");
 const statusLabel = document.querySelector("#scene-status");
@@ -12,11 +14,6 @@ const restartButton = document.querySelector("#restart-button");
 const resumeButton = document.querySelector("#resume-button");
 const settingsButton = document.querySelector("#settings-button");
 const settingsPanel = document.querySelector("#control-settings");
-const lookSensitivityInput = document.querySelector("#look-sensitivity");
-const lookSensitivityValue = document.querySelector("#look-sensitivity-value");
-const joystickDeadzoneInput = document.querySelector("#joystick-deadzone");
-const joystickDeadzoneValue = document.querySelector("#joystick-deadzone-value");
-const invertLookInput = document.querySelector("#invert-look");
 const errorMessage = document.querySelector("#error-message");
 const mobileControls = document.querySelector("#mobile-controls");
 const mobileLook = document.querySelector("#mobile-look");
@@ -109,45 +106,23 @@ camera.add(flashlightFill);
 
 // Three.js addon: pointer lock is requested only after a deliberate user click.
 const controls = new PointerLockControls(camera, renderer.domElement);
-const CONTROL_SETTINGS_KEY = "the-woods-unknown-controls-v1";
-const defaultControlSettings = { lookSensitivity: 1, joystickDeadzone: 0.08, invertLookY: false };
-let controlSettings = { ...defaultControlSettings };
-try {
-  const savedSettings = JSON.parse(localStorage.getItem(CONTROL_SETTINGS_KEY) || "null");
-  if (savedSettings && typeof savedSettings === "object") {
-    controlSettings.lookSensitivity = THREE.MathUtils.clamp(Number(savedSettings.lookSensitivity) || 1, 0.5, 2);
-    controlSettings.joystickDeadzone = THREE.MathUtils.clamp(Number(savedSettings.joystickDeadzone) || 0, 0, 0.25);
-    controlSettings.invertLookY = savedSettings.invertLookY === true;
-  }
-} catch (error) {
-  console.info("Nastavenia ovládania sa nepodarilo načítať; používam predvolené hodnoty.", error);
-}
-controls.pointerSpeed = 0.72 * controlSettings.lookSensitivity;
-
-function saveControlSettings() {
-  try {
-    localStorage.setItem(CONTROL_SETTINGS_KEY, JSON.stringify(controlSettings));
-  } catch (error) {
-    console.info("Nastavenia ovládania sa nepodarilo uložiť.", error);
-  }
-}
-
-function syncControlSettingsUi() {
-  lookSensitivityInput.value = String(controlSettings.lookSensitivity);
-  lookSensitivityValue.textContent = `${controlSettings.lookSensitivity.toFixed(1)}×`;
-  joystickDeadzoneInput.value = String(controlSettings.joystickDeadzone);
-  joystickDeadzoneValue.textContent = `${Math.round(controlSettings.joystickDeadzone * 100)} %`;
-  invertLookInput.checked = controlSettings.invertLookY;
-  controls.pointerSpeed = 0.72 * controlSettings.lookSensitivity;
-}
-syncControlSettingsUi();
+const controlSettingsController = createControlSettings({
+  THREE,
+  controls,
+  elements: {
+    sensitivityInput: document.querySelector("#look-sensitivity"),
+    sensitivityValue: document.querySelector("#look-sensitivity-value"),
+    deadzoneInput: document.querySelector("#joystick-deadzone"),
+    deadzoneValue: document.querySelector("#joystick-deadzone-value"),
+    invertLookInput: document.querySelector("#invert-look"),
+  },
+});
+const controlSettings = controlSettingsController.settings;
 controls.minPolarAngle = 0.28;
 controls.maxPolarAngle = Math.PI - 0.28;
 
 const clock = new THREE.Clock();
-const PLAYER_EYE_HEIGHT = 1.68;
-const PLAYER_RADIUS = 0.38;
-const WORLD_LIMIT = 78;
+const { PLAYER_EYE_HEIGHT, PLAYER_RADIUS, WORLD_LIMIT, FLASHLIGHT_DRAIN_PER_SECOND } = GAME_CONFIG;
 const colliders = [];
 const pressedKeys = new Set();
 const worldUp = new THREE.Vector3(0, 1, 0);
@@ -1221,25 +1196,11 @@ async function startGame() {
 enterButton.addEventListener("click", startGame);
 restartButton.addEventListener("click", () => window.location.reload());
 
+controlSettingsController.bind();
 settingsButton.addEventListener("click", () => {
   settingsPanel.hidden = !settingsPanel.hidden;
   settingsButton.setAttribute("aria-expanded", String(!settingsPanel.hidden));
-  if (!settingsPanel.hidden) lookSensitivityInput.focus();
-});
-
-lookSensitivityInput.addEventListener("input", () => {
-  controlSettings.lookSensitivity = THREE.MathUtils.clamp(Number(lookSensitivityInput.value), 0.5, 2);
-  syncControlSettingsUi();
-  saveControlSettings();
-});
-joystickDeadzoneInput.addEventListener("input", () => {
-  controlSettings.joystickDeadzone = THREE.MathUtils.clamp(Number(joystickDeadzoneInput.value), 0, 0.25);
-  syncControlSettingsUi();
-  saveControlSettings();
-});
-invertLookInput.addEventListener("change", () => {
-  controlSettings.invertLookY = invertLookInput.checked;
-  saveControlSettings();
+  if (!settingsPanel.hidden) document.querySelector("#look-sensitivity").focus();
 });
 
 resumeButton.addEventListener("click", () => {
@@ -1496,4 +1457,4 @@ renderer.setAnimationLoop(() => {
 if (performanceDebug) {
   console.info("[THE WOODS performance baseline] Debug sampling enabled; open DevTools console.");
 }
-statusLabel.textContent = "BLOK 22 / VÝKONOVÝ BASELINE PRIPRAVENÝ";
+statusLabel.textContent = "BLOK 24 / MODULÁRNA ARCHITEKTÚRA";
