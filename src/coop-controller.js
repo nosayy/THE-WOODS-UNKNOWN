@@ -1,6 +1,7 @@
 import { createInvitation, parseInvitation } from "./invite-code.js";
 import { createNetworkSession } from "./network-session.js";
-import { createPeerJsTransport, NETWORK_CONTROL_CHANNEL } from "./network-peerjs.js";
+import { createPeerJsTransport, NETWORK_CONTROL_CHANNEL, NETWORK_REALTIME_CHANNEL } from "./network-peerjs.js";
+import { createNetworkMessage, validateNetworkMessage } from "./network-protocol.js";
 
 const PEER_OPEN_TIMEOUT_MS = 15_000;
 const CONNECTION_OPEN_TIMEOUT_MS = 20_000;
@@ -29,14 +30,14 @@ function listenOnce(target, eventName, timeoutMs, setTimeoutFn, clearTimeoutFn) 
 }
 
 export function createCoopController({
-  Peer, onStatus = () => {}, onError = () => {}, onMessage = () => {},
+  Peer, onStatus = () => {}, onError = () => {}, onMessage = () => {}, onRealtimeMessage = () => {},
   now = () => Date.now(),
   setTimeoutFn = (callback, delay) => globalThis.setTimeout(callback, delay),
   clearTimeoutFn = (handle) => globalThis.clearTimeout(handle),
   setIntervalFn = (callback, delay) => globalThis.setInterval(callback, delay),
   clearIntervalFn = (handle) => globalThis.clearInterval(handle),
 } = {}) {
-  if (typeof Peer !== "function" || typeof onStatus !== "function" || typeof onError !== "function" || typeof onMessage !== "function") {
+  if (typeof Peer !== "function" || typeof onStatus !== "function" || typeof onError !== "function" || typeof onMessage !== "function" || typeof onRealtimeMessage !== "function") {
     throw new TypeError("Neplatná konfigurácia CO-OP lobby.");
   }
   const transport = createPeerJsTransport({ Peer });
@@ -51,6 +52,11 @@ export function createCoopController({
   let reconnectTimer = null;
   let reconnectingSignal = false;
   let pendingGuestConnection = false;
+  let realtimeConnection = null;
+  let realtimeSequence = 0;
+  let lastRealtimeSequence = -1;
+  let realtimeRetryTimer = null;
+  let pendingRealtimeConnection = false;
 
   function report(state, detail = {}) {
     onStatus(Object.freeze({ state, role: activeRole, localPeerId, ...detail }));
@@ -63,6 +69,18 @@ export function createCoopController({
     if (graceTimer !== null) clearTimeoutFn(graceTimer);
     graceTimer = null;
   }
+  function clearRealtimeRetry() {
+    if (realtimeRetryTimer !== null) clearIntervalFn(realtimeRetryTimer);
+    realtimeRetryTimer = null;
+    pendingRealtimeConnection = false;
+  }
+  function closeRealtime() {
+    const previous = realtimeConnection;
+    realtimeConnection = null;
+    realtimeSequence = 0;
+    lastRealtimeSequence = -1;
+    try { previous?.close(); } catch (error) { onError({ code: "realtime_close_failed", error }); }
+  }
   function clearReconnect() {
     if (reconnectTimer !== null) clearIntervalFn(reconnectTimer);
     reconnectTimer = null;
@@ -70,6 +88,8 @@ export function createCoopController({
   }
   function destroyPeer() {
     clearReconnect();
+    clearRealtimeRetry();
+    closeRealtime();
     const previousPeer = peer;
     peer = null;
     if (previousPeer) transport.destroy(previousPeer);
@@ -96,6 +116,66 @@ export function createCoopController({
     reconnectingSignal = true;
     try { peer.reconnect(); }
     catch (error) { reconnectingSignal = false; onError({ code: "peer_reconnect_failed", error }); }
+  }
+  function attachRealtimeConnection(connection, { sessionId, remotePeerId }) {
+    if (!connection || connection.peer !== remotePeerId || connection.label !== NETWORK_REALTIME_CHANNEL) {
+      try { connection?.close(); } catch {}
+      return false;
+    }
+    if (realtimeConnection && realtimeConnection !== connection) {
+      if (realtimeConnection.open) { try { connection.close(); } catch {} return false; }
+      closeRealtime();
+    }
+    realtimeConnection = connection;
+    realtimeSequence = 0;
+    lastRealtimeSequence = -1;
+    const source = connection;
+    source.on("data", (raw) => {
+      if (source !== realtimeConnection) return;
+      const validation = validateNetworkMessage(raw);
+      if (!validation.ok) { onError({ code: "invalid_realtime_message", reason: validation.error }); return; }
+      const message = validation.message;
+      if (message.sessionId !== sessionId || message.senderId !== remotePeerId
+        || !["player_snapshot", "entity_snapshot"].includes(message.type)) {
+        onError({ code: "realtime_identity_or_type_mismatch" });
+        return;
+      }
+      if (message.sequence <= lastRealtimeSequence) return;
+      lastRealtimeSequence = message.sequence;
+      onRealtimeMessage(message);
+    });
+    source.on("close", () => {
+      if (source !== realtimeConnection) return;
+      realtimeConnection = null;
+      if (activeRole === "guest") startRealtimeRetry();
+    });
+    source.on("error", (error) => {
+      if (source === realtimeConnection) onError({ code: "realtime_connection_error", error });
+    });
+    return true;
+  }
+  function attemptRealtimeConnection() {
+    if (activeRole !== "guest" || !peer || peer.destroyed || peer.disconnected || !peer.open
+      || !session || session.getSnapshot().state !== "connected" || realtimeConnection || pendingRealtimeConnection || !invitation) return false;
+    pendingRealtimeConnection = true;
+    try {
+      const connection = transport.connectRealtime(peer, invitation.hostPeerId, {
+        version: 1, sessionId: invitation.sessionId, token: invitation.token,
+      });
+      attachRealtimeConnection(connection, { sessionId: invitation.sessionId, remotePeerId: invitation.hostPeerId });
+      connection.on("open", () => { pendingRealtimeConnection = false; });
+      connection.on("close", () => { pendingRealtimeConnection = false; });
+      return true;
+    } catch (error) {
+      pendingRealtimeConnection = false;
+      onError({ code: "realtime_connect_failed", error });
+      return false;
+    }
+  }
+  function startRealtimeRetry() {
+    if (activeRole !== "guest" || realtimeRetryTimer !== null) return;
+    attemptRealtimeConnection();
+    realtimeRetryTimer = setIntervalFn(attemptRealtimeConnection, RECONNECT_INTERVAL_MS);
   }
   function attachConnection(connection, { role, sessionId, remotePeerId }) {
     if (!connection || connection.peer !== remotePeerId || connection.label !== NETWORK_CONTROL_CHANNEL) {
@@ -124,6 +204,7 @@ export function createCoopController({
           report("connected", { sessionId, remotePeerId, localPlayerSlot: role === "host" ? "player-1" : "player-2",
             remotePlayerSlot: snapshot.detail?.remotePlayerSlot ?? (role === "host" ? "player-2" : "player-1"),
             connectionGeneration: snapshot.generation });
+          if (role === "guest") startRealtimeRetry();
         } else if (snapshot.state === "disconnected") {
           clearConnectionTimer();
           pendingGuestConnection = false;
@@ -187,8 +268,9 @@ export function createCoopController({
     return true;
   }
   function handleIncoming(connection) {
+    const validChannel = connection?.label === NETWORK_CONTROL_CHANNEL || connection?.label === NETWORK_REALTIME_CHANNEL;
     if (!invitation || (!expectedGuestPeerId && invitation.expiresAt <= now())
-      || connection?.label !== NETWORK_CONTROL_CHANNEL || !connection?.peer
+      || !validChannel || !connection?.peer
       || connection.metadata?.version !== 1
       || connection.metadata?.sessionId !== invitation.sessionId
       || connection.metadata?.token !== invitation.token
@@ -198,7 +280,11 @@ export function createCoopController({
       return;
     }
     if (!expectedGuestPeerId) expectedGuestPeerId = connection.peer;
-    attachConnection(connection, { role: "host", sessionId: invitation.sessionId, remotePeerId: expectedGuestPeerId });
+    if (connection.label === NETWORK_REALTIME_CHANNEL) {
+      attachRealtimeConnection(connection, { sessionId: invitation.sessionId, remotePeerId: expectedGuestPeerId });
+    } else {
+      attachConnection(connection, { role: "host", sessionId: invitation.sessionId, remotePeerId: expectedGuestPeerId });
+    }
   }
   async function openPeer() {
     peer = transport.createPeer();
@@ -273,6 +359,7 @@ export function createCoopController({
         version: 1, sessionId: invitation.sessionId, token: invitation.token,
       });
       attachConnection(connection, { role: "guest", sessionId: invitation.sessionId, remotePeerId: invitation.hostPeerId });
+      startRealtimeRetry();
       return { ok: true, sessionId: invitation.sessionId, localPlayerSlot: "player-2" };
     } catch (error) {
       onError({ code: "guest_setup_failed", error });
@@ -282,6 +369,8 @@ export function createCoopController({
   }
   async function cancel() {
     clearGrace();
+    clearRealtimeRetry();
+    closeRealtime();
     clearConnectionTimer();
     clearReconnect();
     if (session) { session.close("lobby_cancelled"); session = null; }
@@ -290,6 +379,23 @@ export function createCoopController({
     destroyPeer();
     activeRole = null;
     report("idle");
+  }
+  function sendRealtime(type, payload) {
+    if (!session || session.getSnapshot().state !== "connected" || !realtimeConnection?.open
+      || !["player_snapshot", "entity_snapshot"].includes(type)) return false;
+    const channel = realtimeConnection.dataChannel;
+    if (Number.isFinite(channel?.bufferedAmount) && channel.bufferedAmount > 64 * 1024) return false;
+    try {
+      const message = createNetworkMessage({
+        type, sessionId: session.getSnapshot().sessionId, senderId: localPeerId,
+        sequence: realtimeSequence++, sentAt: now(), payload,
+      });
+      realtimeConnection.send(message);
+      return true;
+    } catch (error) {
+      onError({ code: "realtime_send_failed", error });
+      return false;
+    }
   }
   function getSnapshot() {
     return Object.freeze({ role: activeRole, localPeerId, session: session?.getSnapshot() ?? null,
@@ -300,5 +406,5 @@ export function createCoopController({
     if (!session || session.getSnapshot().state !== "connected") return false;
     return session.send(type, payload);
   }
-  return Object.freeze({ host, join, cancel, resume, send, getSnapshot });
+  return Object.freeze({ host, join, cancel, resume, send, sendRealtime, getSnapshot });
 }
