@@ -1097,7 +1097,6 @@ function updateEntity(delta, elapsed) {
     enabled: true,
     heardNoise: perception.heardNoise,
     playerVisible: perception.canSeePlayer,
-    attackRange: chaseDistance <= GAME_CONFIG.ENTITY_ATTACK_RANGE,
   });
 
   // Block 18 — a one-time feint, followed by a hidden reposition in the forest.
@@ -1240,13 +1239,16 @@ function updateEntity(delta, elapsed) {
     entityGroup.position.z - camera.position.z,
   );
   const currentAiState = entityAI.getSnapshot().state;
-  if (currentAiState === "chasing" && remainingDistance <= GAME_CONFIG.ENTITY_ATTACK_RANGE) {
+  if (currentAiState === "chasing"
+    && remainingDistance <= GAME_CONFIG.ENTITY_ATTACK_RANGE
+    && entityFacing > 0.32 && !hasCover && perception.canSeePlayer) {
     entityGroup.lookAt(camera.position.x, 0, camera.position.z);
     entityAI.update(0, { enabled: true, attackRange: true });
   }
 
   const attackStateNow = entityAI.getSnapshot().state === "attacking";
   if (attackStateNow) {
+    entityGroup.visible = true;
     if (entityAttackSequence.getSnapshot().phase === "idle") {
       entityGroup.lookAt(camera.position.x, 0, camera.position.z);
       if (entityAttackSequence.start({
@@ -1282,6 +1284,9 @@ function updateEntity(delta, elapsed) {
       audioEngine.playLanding();
       if (damage.incapacitated) {
         entityCaught = true;
+        entityAttackCue.visible = false;
+        entityEyeMaterial.color.setHex(0x9bafa0);
+        entityEyeMaterial.opacity = 0.72;
         entityAttackTimer = 0.72;
         entityAI.update(0, { enabled: true, playerDown: true });
         releaseAllTouchInputs();
