@@ -1,5 +1,5 @@
 // Versioned, size-limited message contract shared by both co-op clients.
-export const NETWORK_PROTOCOL_VERSION = 5;
+export const NETWORK_PROTOCOL_VERSION = 6;
 export const NETWORK_MESSAGE_TYPES = Object.freeze([
   "hello",
   "hello_ack",
@@ -7,6 +7,7 @@ export const NETWORK_MESSAGE_TYPES = Object.freeze([
   "heartbeat_ack",
   "leave",
   "player_snapshot",
+  "player_damage",
   "entity_snapshot",
   "world_command",
   "world_event",
@@ -85,6 +86,13 @@ function validatePayload(type, payload) {
       return hasOnlyKeys(payload, ["reason"])
         && (payload.reason === undefined
           || (typeof payload.reason === "string" && payload.reason.length <= NETWORK_LIMITS.maxReasonLength));
+    case "player_damage":
+      return hasOnlyKeys(payload, ["eventId", "targetSlot", "amount", "currentHealth"])
+        && typeof payload.eventId === "string" && /^entity-hit-[0-9]{1,12}$/.test(payload.eventId)
+        && payload.targetSlot === "player-2"
+        && Number.isFinite(payload.amount) && payload.amount > 0 && payload.amount <= 100
+        && Number.isFinite(payload.currentHealth) && payload.currentHealth >= 0 && payload.currentHealth <= 100
+        && payload.currentHealth <= 100 - payload.amount;
     case "world_command":
       return hasOnlyKeys(payload, ["commandId", "kind", "targetId", "value"])
         && typeof payload.commandId === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(payload.commandId)
