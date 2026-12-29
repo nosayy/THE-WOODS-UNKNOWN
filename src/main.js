@@ -4051,4 +4051,4 @@ renderer.setAnimationLoop(() => {
 if (performanceDebug) {
   console.info("[THE WOODS performance baseline] Debug sampling enabled; open DevTools console.");
 }
-statusLabel.textContent = "BLOK 46 / OPUSTENÁ CHATA";
+statusLabel.textContent = "BLOK 47 / PODZEMNÁ JASKYŇA";
