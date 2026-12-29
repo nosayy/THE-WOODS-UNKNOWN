@@ -38,8 +38,12 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - Stav: ovládacie nastavenia implementované; Android runtime test čaká.
 
 ### Blok 24 — modulárna architektúra
-- Oddeliť herný stav, pohyb, interakcie, UI, audio, AI, ukladanie a sieť.
-- Definovať API medzi modulmi, konštanty, chybové stavy a pravidlá životného cyklu.
+- [x] Vytvorený `ARCHITECTURE.md` s pravidlami závislostí a cieľovými hranicami modulov.
+- [x] Pridaný `src/game-config.js` na centralizáciu zdieľaných konštánt a rozsahov nastavení.
+- [x] Vyčlenený modul `src/control-settings.js` pre validáciu, lokálne ukladanie a väzby UI nastavení ovládania.
+- [x] `src/audio.js` zostáva samostatným audio modulom; `src/main.js` je kompozičný bod.
+- [ ] V ďalších etapách vyčleniť pohyb/kameru, interakcie, svet, AI, UI a ukladanie bez zmeny správania hry.
+- Stav: prvá vrstva modularizácie hotová; runtime regresný test čaká.
 
 ## Etapa 2 — herná slučka
 
