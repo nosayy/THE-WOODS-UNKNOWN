@@ -30,6 +30,7 @@ Schválený plán ďalšej výstavby obsahuje 40 blokov (21–60), vrátane onli
 - [x] Blok 18 — klamlivý ústup a skryté znovuzjavenie entity (implementované, čaká na runtime test)
 - [x] Blok 19 — dostihnutie hráča, strašidelná udalosť a obrazovka neúspechu (implementované, čaká na runtime test)
 - [x] Blok 20 — príprava prototypu na audit a prvé testovanie (implementované; runtime test ešte čaká)
+- [x] Blok 21 — bezpečná pauza pri prerušení aplikácie (implementované, staticky skontrolované; čaká na Android runtime test)
 
 ## Spustenie prototypu
 
