@@ -8,7 +8,7 @@ const metadata = {
   sequence: 2,
 };
 
-test("protocol v6 accepts bounded host-issued damage for player two", () => {
+test("protocol v7 accepts bounded host-issued damage for player two", () => {
   const message = createNetworkMessage({
     ...metadata,
     type: "player_damage",
@@ -19,13 +19,13 @@ test("protocol v6 accepts bounded host-issued damage for player two", () => {
       currentHealth: 30,
     },
   });
-  assert.equal(NETWORK_PROTOCOL_VERSION, 6);
+  assert.equal(NETWORK_PROTOCOL_VERSION, 7);
   assert.equal(validateNetworkMessage(message).ok, true);
 });
 
 test("damage messages reject a player-one target and unknown sources", () => {
   const base = {
-    protocolVersion: 6,
+    protocolVersion: 7,
     type: "player_damage",
     ...metadata,
     sentAt: Date.now(),
@@ -45,7 +45,7 @@ test("damage messages reject a player-one target and unknown sources", () => {
 
 test("damage messages reject invalid amounts, health and event identifiers", () => {
   const base = {
-    protocolVersion: 6,
+    protocolVersion: 7,
     type: "player_damage",
     ...metadata,
     sentAt: Date.now(),
@@ -108,5 +108,25 @@ test("protocol validates bounded cooperative puzzle commands and snapshots", () 
   }).ok, false);
   assert.equal(validateNetworkMessage({
     ...state, payload: { ...state.payload, activeSlots: ["player-1", "player-1"] },
+  }).ok, false);
+});
+
+
+test("protocol v7 validates area unlock events and bounded area snapshots", () => {
+  const base = { ...metadata, type: "world_event", payload: {
+    eventId: "1-player-2-1", revision: 1, kind: "area_unlocked",
+    targetId: "deep-woods", actorSlot: "player-2",
+  }};
+  const event = createNetworkMessage(base);
+  assert.equal(validateNetworkMessage(event).ok, true);
+  const snapshot = createNetworkMessage({
+    ...metadata, type: "world_snapshot", payload: {
+      revision: 1, collectedPickups: [], doors: {}, unlockedAreas: ["forest-trail", "deep-woods"],
+      mainQuestStage: "find_notebook", sideQuestProgress: 0, entityState: "dormant",
+    },
+  });
+  assert.equal(validateNetworkMessage(snapshot).ok, true);
+  assert.equal(validateNetworkMessage({
+    ...snapshot, payload: { ...snapshot.payload, unlockedAreas: ["bad area"] },
   }).ok, false);
 });
