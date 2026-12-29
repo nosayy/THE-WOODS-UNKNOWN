@@ -2543,4 +2543,4 @@ renderer.setAnimationLoop(() => {
 if (performanceDebug) {
   console.info("[THE WOODS performance baseline] Debug sampling enabled; open DevTools console.");
 }
-statusLabel.textContent = "BLOK 38 / LOBBY A POZVÁNKY";
+statusLabel.textContent = "BLOK 39 / PEERJS CO-OP SPOJENIE";
