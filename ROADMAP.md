@@ -434,3 +434,10 @@ Stav sa uvádza presne ako **implementované**, **automaticky otestované**, **m
 - [x] Preserve the strongest heard sound's loudness and source type in perception snapshots.
 - [x] Feed the sound details into the existing stimulus response so louder events produce stronger awareness.
 - [x] Add unit coverage for sound selection, one-frame event clearing, and reset behavior.
+
+
+### Block 51 — co-op threat-aware targeting
+
+- [x] Score eligible players by visibility, distance, and activity-based threat.
+- [x] Apply target-switch hysteresis to the combined score to avoid rapid swaps.
+- [x] Clamp threat inputs and cover the behavior with deterministic selector tests.
