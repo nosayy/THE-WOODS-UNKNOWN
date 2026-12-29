@@ -52,6 +52,7 @@ export function createCoopController({
   let pendingIncoming = null;
   let pollTimer = null;
   let pollInProgress = false;
+  let connectionTimer = null;
   let disposed = false;
   let localPeerId = null;
   let activeRole = null;
@@ -93,6 +94,8 @@ export function createCoopController({
       onStatus: (snapshot) => {
         if (snapshot.state === "connected") {
           clearPoll();
+          if (connectionTimer !== null) clearTimeoutFn(connectionTimer);
+          connectionTimer = null;
           report("connected", {
             sessionId,
             remotePeerId,
@@ -101,6 +104,8 @@ export function createCoopController({
           });
         } else if (snapshot.state === "closed") {
           clearPoll();
+          if (connectionTimer !== null) clearTimeoutFn(connectionTimer);
+          connectionTimer = null;
           report("disconnected", { reason: snapshot.detail ?? "connection_closed" });
         } else {
           report("connecting", { sessionId, remotePeerId, localPlayerSlot });
@@ -109,6 +114,9 @@ export function createCoopController({
       onError,
     });
     session.attach(connection);
+    connectionTimer = setTimeoutFn(() => {
+      if (session?.getSnapshot().state !== "connected") session?.close("connection_timeout");
+    }, 20_000);
     return true;
   }
 
@@ -141,7 +149,12 @@ export function createCoopController({
         ownerToken: invitation.ownerToken,
       });
       if (!result.ok) {
-        if (result.error !== "network_unavailable") report("waiting", { code: invitation.code, warning: result.error });
+        if (result.error === "invalid_owner_credentials") {
+          clearPoll();
+          report("expired", { code: invitation.code });
+        } else if (result.error !== "network_unavailable") {
+          report("waiting", { code: invitation.code, warning: result.error });
+        }
         return;
       }
       if (result.state === "claimed" && typeof result.guestPeerId === "string") {
@@ -230,6 +243,8 @@ export function createCoopController({
 
   async function cancel() {
     clearPoll();
+    if (connectionTimer !== null) clearTimeoutFn(connectionTimer);
+    connectionTimer = null;
     if (session) {
       session.close("lobby_cancelled");
       session = null;
