@@ -48,8 +48,12 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 ## Etapa 2 — herná slučka
 
 ### Blok 25 — systém úloh
-- Dátovo riadené hlavné a vedľajšie úlohy, podmienky, ciele a odmeny.
-- Spoločné úlohy sveta budú neskôr synchronizované v CO-OP.
+- [x] Pridaný `src/quest-system.js` s definíciami hlavnej a vedľajšej úlohy a stavovým manažérom.
+- [x] Hlavná úloha „Stopy v lese“ napojená na zápisník, stopy a prvé stretnutie s entitou.
+- [x] Vedľajšia úloha „Náhradné batérie“ počíta tri zberateľné batérie a eviduje dokončenie.
+- [x] HUD zobrazuje hlavný cieľ aj samostatný vedľajší cieľ.
+- [ ] Podmienky, odmeny, uloženie postupu a CO-OP synchronizácia sa doplnia v ďalších blokoch.
+- Stav: implementované; runtime test čaká.
 
 ### Blok 26 — interakcie
 - Jednotný systém interakčných objektov: dvere, páky, skrinky, dokumenty, predmety a mechanizmy.
