@@ -111,8 +111,13 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - Stav: implementované; runtime a Android test čakajú.
 
 ### Blok 32 — správa zdrojov
-- Finálne pravidlá baterky, batérií a ďalších zdrojov podľa dizajnu.
-- Jednotný survival HUD, upozornenia a prístupnosť informácií.
+- [x] Centralizované limity baterky: kapacita 100 %, spotreba 100 %/15 min aktívneho svietenia, upozornenie pri 20 %, kritický stav pri 5 %.
+- [x] Náhradná batéria doplní 35 % alebo chýbajúcu kapacitu; pri plnej baterke sa predmet nespotrebuje.
+- [x] Zásoba batérií: najviac 3 kusy v jednom slote.
+- [x] Kontextový HUD baterky sa skryje pri vypnutom svetle a dostatočnej energii; nízky a kritický stav ostávajú viditeľné s textovým upozornením.
+- [x] Mobilné safe-area rozloženie: zdravie a batéria majú oddelené pozície; výdrž zostáva kontextová.
+- [ ] Zdieľanie zdrojov a sieťová synchronizácia čakajú na CO-OP.
+- Stav: implementované; runtime a fyzický Android test čakajú.
 
 ## Etapa 4 — entita a hororové správanie
 
