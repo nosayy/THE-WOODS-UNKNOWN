@@ -10,6 +10,13 @@ const pauseMenu = document.querySelector("#pause-menu");
 const deathOverlay = document.querySelector("#death-overlay");
 const restartButton = document.querySelector("#restart-button");
 const resumeButton = document.querySelector("#resume-button");
+const settingsButton = document.querySelector("#settings-button");
+const settingsPanel = document.querySelector("#control-settings");
+const lookSensitivityInput = document.querySelector("#look-sensitivity");
+const lookSensitivityValue = document.querySelector("#look-sensitivity-value");
+const joystickDeadzoneInput = document.querySelector("#joystick-deadzone");
+const joystickDeadzoneValue = document.querySelector("#joystick-deadzone-value");
+const invertLookInput = document.querySelector("#invert-look");
 const errorMessage = document.querySelector("#error-message");
 const mobileControls = document.querySelector("#mobile-controls");
 const mobileLook = document.querySelector("#mobile-look");
@@ -102,7 +109,38 @@ camera.add(flashlightFill);
 
 // Three.js addon: pointer lock is requested only after a deliberate user click.
 const controls = new PointerLockControls(camera, renderer.domElement);
-controls.pointerSpeed = 0.72;
+const CONTROL_SETTINGS_KEY = "the-woods-unknown-controls-v1";
+const defaultControlSettings = { lookSensitivity: 1, joystickDeadzone: 0.08, invertLookY: false };
+let controlSettings = { ...defaultControlSettings };
+try {
+  const savedSettings = JSON.parse(localStorage.getItem(CONTROL_SETTINGS_KEY) || "null");
+  if (savedSettings && typeof savedSettings === "object") {
+    controlSettings.lookSensitivity = THREE.MathUtils.clamp(Number(savedSettings.lookSensitivity) || 1, 0.5, 2);
+    controlSettings.joystickDeadzone = THREE.MathUtils.clamp(Number(savedSettings.joystickDeadzone) || 0, 0, 0.25);
+    controlSettings.invertLookY = savedSettings.invertLookY === true;
+  }
+} catch (error) {
+  console.info("Nastavenia ovládania sa nepodarilo načítať; používam predvolené hodnoty.", error);
+}
+controls.pointerSpeed = 0.72 * controlSettings.lookSensitivity;
+
+function saveControlSettings() {
+  try {
+    localStorage.setItem(CONTROL_SETTINGS_KEY, JSON.stringify(controlSettings));
+  } catch (error) {
+    console.info("Nastavenia ovládania sa nepodarilo uložiť.", error);
+  }
+}
+
+function syncControlSettingsUi() {
+  lookSensitivityInput.value = String(controlSettings.lookSensitivity);
+  lookSensitivityValue.textContent = `${controlSettings.lookSensitivity.toFixed(1)}×`;
+  joystickDeadzoneInput.value = String(controlSettings.joystickDeadzone);
+  joystickDeadzoneValue.textContent = `${Math.round(controlSettings.joystickDeadzone * 100)} %`;
+  invertLookInput.checked = controlSettings.invertLookY;
+  controls.pointerSpeed = 0.72 * controlSettings.lookSensitivity;
+}
+syncControlSettingsUi();
 controls.minPolarAngle = 0.28;
 controls.maxPolarAngle = Math.PI - 0.28;
 
@@ -1183,7 +1221,30 @@ async function startGame() {
 enterButton.addEventListener("click", startGame);
 restartButton.addEventListener("click", () => window.location.reload());
 
+settingsButton.addEventListener("click", () => {
+  settingsPanel.hidden = !settingsPanel.hidden;
+  settingsButton.setAttribute("aria-expanded", String(!settingsPanel.hidden));
+  if (!settingsPanel.hidden) lookSensitivityInput.focus();
+});
+
+lookSensitivityInput.addEventListener("input", () => {
+  controlSettings.lookSensitivity = THREE.MathUtils.clamp(Number(lookSensitivityInput.value), 0.5, 2);
+  syncControlSettingsUi();
+  saveControlSettings();
+});
+joystickDeadzoneInput.addEventListener("input", () => {
+  controlSettings.joystickDeadzone = THREE.MathUtils.clamp(Number(joystickDeadzoneInput.value), 0, 0.25);
+  syncControlSettingsUi();
+  saveControlSettings();
+});
+invertLookInput.addEventListener("change", () => {
+  controlSettings.invertLookY = invertLookInput.checked;
+  saveControlSettings();
+});
+
 resumeButton.addEventListener("click", () => {
+  settingsPanel.hidden = true;
+  settingsButton.setAttribute("aria-expanded", "false");
   audioEngine.setPaused(false);
   if (isTouchDevice) {
     touchPlaying = true;
@@ -1212,6 +1273,8 @@ function pauseGame() {
   if (!sceneStarted) return;
   if (journalOpen) closeJournal();
   if (isTouchDevice) {
+    settingsPanel.hidden = true;
+    settingsButton.setAttribute("aria-expanded", "false");
     audioEngine.setPaused(true);
     touchPlaying = false;
     releaseAllTouchInputs();
@@ -1252,6 +1315,7 @@ if (isTouchDevice) {
   mobileControls.classList.add("is-touch-device");
   mobileLook.addEventListener("pointerdown", (event) => {
     if (!touchPlaying || lookPointerId !== null) return;
+    event.preventDefault();
     lookPointerId = event.pointerId;
     lookLastX = event.clientX;
     lookLastY = event.clientY;
@@ -1264,17 +1328,20 @@ if (isTouchDevice) {
     lookLastX = event.clientX;
     lookLastY = event.clientY;
     camera.rotation.order = "YXZ";
-    camera.rotation.y -= dx * 0.0042;
-    camera.rotation.x = THREE.MathUtils.clamp(camera.rotation.x - dy * 0.0035, -1.35, 1.35);
+    camera.rotation.y -= dx * 0.0042 * controlSettings.lookSensitivity;
+    const verticalDirection = controlSettings.invertLookY ? 1 : -1;
+    camera.rotation.x = THREE.MathUtils.clamp(camera.rotation.x + dy * 0.0035 * controlSettings.lookSensitivity * verticalDirection, -1.35, 1.35);
   });
   const releaseLook = (event) => {
     if (event.pointerId === lookPointerId) lookPointerId = null;
   };
   mobileLook.addEventListener("pointerup", releaseLook);
   mobileLook.addEventListener("pointercancel", releaseLook);
+  mobileLook.addEventListener("lostpointercapture", releaseLook);
 
   joystick.addEventListener("pointerdown", (event) => {
     if (!touchPlaying || joystickPointerId !== null) return;
+    event.preventDefault();
     joystickPointerId = event.pointerId;
     joystick.setPointerCapture(event.pointerId);
     updateJoystick(event);
@@ -1291,6 +1358,7 @@ if (isTouchDevice) {
   };
   joystick.addEventListener("pointerup", releaseJoystick);
   joystick.addEventListener("pointercancel", releaseJoystick);
+  joystick.addEventListener("lostpointercapture", releaseJoystick);
 
   function updateJoystick(event) {
     const rect = joystick.getBoundingClientRect();
@@ -1301,8 +1369,14 @@ if (isTouchDevice) {
     const scale = length > radius ? radius / length : 1;
     const limitedX = dx * scale;
     const limitedY = dy * scale;
-    joystickX = THREE.MathUtils.clamp(limitedX / radius, -1, 1);
-    joystickY = THREE.MathUtils.clamp(limitedY / radius, -1, 1);
+    const rawX = THREE.MathUtils.clamp(limitedX / radius, -1, 1);
+    const rawY = THREE.MathUtils.clamp(limitedY / radius, -1, 1);
+    const magnitude = Math.hypot(rawX, rawY);
+    const deadzone = controlSettings.joystickDeadzone;
+    const adjustedMagnitude = magnitude <= deadzone ? 0 : (magnitude - deadzone) / (1 - deadzone);
+    const responseScale = magnitude > 0 ? adjustedMagnitude / magnitude : 0;
+    joystickX = rawX * responseScale;
+    joystickY = rawY * responseScale;
     joystickThumb.style.transform = `translate(${limitedX}px, ${limitedY}px)`;
   }
 
@@ -1319,6 +1393,7 @@ if (isTouchDevice) {
   };
   sprintButton.addEventListener("pointerup", releaseSprint);
   sprintButton.addEventListener("pointercancel", releaseSprint);
+  sprintButton.addEventListener("lostpointercapture", releaseSprint);
 
   jumpButton.addEventListener("pointerdown", (event) => {
     event.preventDefault();
@@ -1333,6 +1408,7 @@ if (isTouchDevice) {
   };
   jumpButton.addEventListener("pointerup", releaseJump);
   jumpButton.addEventListener("pointercancel", releaseJump);
+  jumpButton.addEventListener("lostpointercapture", releaseJump);
 
   // Do not leave a virtual button stuck when Android interrupts the page.
   window.addEventListener("blur", releaseAllTouchInputs);
