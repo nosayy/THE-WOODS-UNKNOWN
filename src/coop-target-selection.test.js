@@ -67,3 +67,16 @@ test("returns null for invalid selector input and breaks ties deterministically"
   });
   assert.equal(target.slot, "player-1");
 });
+
+test("prefers a target inside the entity's sight cone when both are unobstructed", () => {
+  const target = selectEntityTarget({
+    entityPosition: [0, 0],
+    players: [
+      { slot: "player-1", position: [2, 0] },
+      { slot: "player-2", position: [0, 5] },
+    ],
+    isPreferredTarget: (_slot, position) => position[1] > 0,
+  });
+  assert.equal(target.slot, "player-2");
+  assert.equal(target.visible, true);
+});
