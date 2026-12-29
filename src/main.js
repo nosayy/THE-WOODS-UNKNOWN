@@ -1268,7 +1268,8 @@ signalMast.add(mastPole);
 const mastCrossbar = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.12, 0.12), mastMaterial);
 mastCrossbar.position.set(0, 6.7, 0);
 signalMast.add(mastCrossbar);
-const mastBeacon = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), new THREE.MeshBasicMaterial({ color: 0xc13b32 }));
+const mastBeaconMaterial = new THREE.MeshBasicMaterial({ color: 0xc13b32 });
+const mastBeacon = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), mastBeaconMaterial);
 mastBeacon.position.y = 8.55;
 signalMast.add(mastBeacon);
 signalMast.position.set(0, 0, -85);
@@ -1276,6 +1277,59 @@ scene.add(signalMast);
 const mastBeaconLight = new THREE.PointLight(0xb83a32, 2.1, 20, 2);
 mastBeaconLight.position.set(0, 8.55, -85);
 scene.add(mastBeaconLight);
+
+// A small receiver is the campaign's return point. It changes only after the final
+// facility transmission has been recovered, and its state is saved in shared milestones.
+const mastReceiver = new THREE.Group();
+mastReceiver.position.set(1.65, 0, -83.8);
+const mastReceiverBody = new THREE.Mesh(
+  new THREE.BoxGeometry(0.52, 1.05, 0.34),
+  new THREE.MeshStandardMaterial({ color: 0x343b35, metalness: 0.72, roughness: 0.48 }),
+);
+mastReceiverBody.position.y = 0.55;
+mastReceiver.add(mastReceiverBody);
+const mastReceiverScreenMaterial = new THREE.MeshStandardMaterial({
+  color: 0x241d19, emissive: 0x35120d, emissiveIntensity: 0.45, metalness: 0.25, roughness: 0.3,
+});
+const mastReceiverScreen = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.32, 0.24), mastReceiverScreenMaterial);
+mastReceiverScreen.position.set(0.27, 0.68, 0);
+mastReceiver.add(mastReceiverScreen);
+const mastReceiverAntenna = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.018, 0.028, 0.68, 6),
+  mastMaterial,
+);
+mastReceiverAntenna.position.set(-0.13, 1.36, 0);
+mastReceiverAntenna.rotation.z = -0.12;
+mastReceiver.add(mastReceiverAntenna);
+scene.add(mastReceiver);
+function setSignalMastResponseVisual(active) {
+  const color = active ? 0x83c99a : 0xc13b32;
+  mastBeaconMaterial.color.setHex(color);
+  mastBeaconLight.color.setHex(active ? 0x73c990 : 0xb83a32);
+  mastBeaconLight.intensity = active ? 4.1 : 2.1;
+  mastReceiverScreenMaterial.color.setHex(active ? 0x173b2b : 0x241d19);
+  mastReceiverScreenMaterial.emissive.setHex(active ? 0x24784a : 0x35120d);
+  mastReceiverScreenMaterial.emissiveIntensity = active ? 1.25 : 0.45;
+}
+interactionSystem.register({
+  id: "signal-mast-return", priority: 3, radius: 3.2,
+  getPosition: () => mastReceiver.position,
+  isVisible: () => hasCampaignMilestone(getCampaignUnlockedAreas(), "story-last-transmission")
+    && !hasCampaignMilestone(getCampaignUnlockedAreas(), "story-mast-return"),
+  getPrompt: () => ({
+    description: "SIGNÁLNA VEŽA / PRIJÍMAČ ZNOVA VYSIELA",
+    actionLabel: "SKONTROLOVAŤ PRIJÍMAČ",
+    disabled: false,
+    ariaLabel: "Skontrolovať prijímač signálnej veže",
+  }),
+  action: () => {
+    if (!hasCampaignMilestone(getCampaignUnlockedAreas(), "story-last-transmission")) return false;
+    if (!unlockCampaignMilestone("story-mast-return")) return false;
+    statusLabel.textContent = "SIGNÁLNA VEŽA OBNOVENÁ / NOVÁ ODOZVA";
+    return true;
+  },
+});
+
 for (const [x, z, scale] of [[-6, -72, 1.2], [6, -72, 1.35], [-7, -86, 1.1], [7, -86, 1.25]]) {
   createPine(x, z, scale, Math.floor(random() * materials.foliage.length));
 }
@@ -3168,6 +3222,7 @@ function applyCheckpoint(snapshot) {
   for (const [complete, milestoneId] of legacyStoryMilestones) {
     if (complete && !persistedCoopWorldSnapshot.unlockedAreas.includes(milestoneId)) persistedCoopWorldSnapshot.unlockedAreas.push(milestoneId);
   }
+  setSignalMastResponseVisual(hasCampaignMilestone(persistedCoopWorldSnapshot.unlockedAreas, "story-mast-return"));
   refreshCampaignObjective();
   setCoopGateOpen(persistedCoopWorldSnapshot?.doors?.[COOP_PUZZLE_CONFIG.puzzleId] === true);
   if (persistedCoopWorldSnapshot?.unlockedAreas?.includes("deep-woods")) mastBeaconLight.intensity = 3.4;
@@ -3690,7 +3745,7 @@ function createCurrentCoopWorldSnapshot() {
   if (bunkerSnapshot.reportRead) collectedPickups.push("lab-report");
   if (cabinState.getSnapshot().storeroomKeyFound) collectedPickups.push("cabin-key");
   if (notebookCollected) collectedPickups.push("field-notebook");
-  if (hasCampaignMilestone("story-last-transmission")) collectedPickups.push("lumen-transmission");
+  if (hasCampaignMilestone(getCampaignUnlockedAreas(), "story-last-transmission")) collectedPickups.push("lumen-transmission");
   evidenceArchive.getSnapshot().discoveredEvidence.forEach((id) => {
     if (!collectedPickups.includes(id)) collectedPickups.push(id);
   });
@@ -3754,7 +3809,12 @@ function applySharedWorldEvent(event) {
   }
   if (event.kind === "area_unlocked" && event.targetId === "deep-woods") {
     statusLabel.textContent = "NOVÁ OBLASŤ ODOMKNUTÁ / HLBOKÝ LES";
-    mastBeaconLight.intensity = 3.4;
+    if (!hasCampaignMilestone(coopWorldState?.getSnapshot().unlockedAreas ?? [], "story-mast-return")) {
+      mastBeaconLight.intensity = 3.4;
+    }
+  }
+  if (event.kind === "area_unlocked" && event.targetId === "story-mast-return") {
+    setSignalMastResponseVisual(true);
   }
   if (event.kind === "area_unlocked" && event.targetId.startsWith("story-")) {
     refreshCampaignObjective();
@@ -3842,6 +3902,7 @@ function applySharedWorldEvent(event) {
 
 function applySharedWorldSnapshot(snapshot) {
   persistedCoopWorldSnapshot = JSON.parse(JSON.stringify(snapshot));
+  setSignalMastResponseVisual(hasCampaignMilestone(snapshot.unlockedAreas, "story-mast-return"));
   for (const evidenceId of EVIDENCE_IDS) {
     if (snapshot.collectedPickups.includes(evidenceId)) recordArchiveEvidence(evidenceId);
   }
@@ -3933,6 +3994,8 @@ function commitHostWorldCommand(command, actorSlot) {
     && !sharedDoors["bunker-power"]) return false;
   if (command?.kind === "area_unlocked" && command.targetId === "story-last-transmission"
     && !sharedPickups.includes("lumen-transmission")) return false;
+  if (command?.kind === "area_unlocked" && command.targetId === "story-mast-return"
+    && !coopWorldState?.getSnapshot().unlockedAreas.includes("story-last-transmission")) return false;
   if (command?.kind === "pickup_collected" && command.targetId === "lumen-transmission"
     && !sharedDoors["bunker-power"]) return false;
   if (command?.kind === "door_state_changed" && command.targetId === "bunker-lab-door"
@@ -4021,6 +4084,7 @@ function refreshCampaignObjective() {
 function unlockCampaignMilestone(milestoneId) {
   const unlockedAreas = getCampaignUnlockedAreas();
   if (hasCampaignMilestone(unlockedAreas, milestoneId)) return false;
+  if (milestoneId === "story-mast-return" && !hasCampaignMilestone(unlockedAreas, "story-last-transmission")) return false;
   if (coopConnected && coopWorldState) return commitSharedWorldChange("area_unlocked", milestoneId);
   const current = persistedCoopWorldSnapshot ?? {
     revision: 0, collectedPickups: [], doors: {}, unlockedAreas: ["forest-trail"],
@@ -4030,6 +4094,7 @@ function unlockCampaignMilestone(milestoneId) {
   };
   if (!current.unlockedAreas.includes(milestoneId)) current.unlockedAreas.push(milestoneId);
   persistedCoopWorldSnapshot = current;
+  if (milestoneId === "story-mast-return") setSignalMastResponseVisual(true);
   refreshCampaignObjective();
   return true;
 }
