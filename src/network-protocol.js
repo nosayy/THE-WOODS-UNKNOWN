@@ -11,7 +11,7 @@ export const NETWORK_LIMITS = Object.freeze({
   maxSessionIdLength: 64,
   maxPeerIdLength: 128,
   maxReasonLength: 120,
-  maxMessageBytes: 4096,
+  maxMessageChars: 4096,
 });
 
 const IDENTIFIER = /^[A-Za-z0-9_-]{8,128}$/;
@@ -108,7 +108,7 @@ export function validateNetworkMessage(value) {
   } catch {
     return { ok: false, error: "unserializable" };
   }
-  if (typeof encoded !== "string" || encoded.length > NETWORK_LIMITS.maxMessageBytes) {
+  if (typeof encoded !== "string" || encoded.length > NETWORK_LIMITS.maxMessageChars) {
     return { ok: false, error: "message_too_large" };
   }
   return { ok: true, message: value };
