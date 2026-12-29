@@ -9,6 +9,7 @@ import { createInventory, ITEM_DEFINITIONS } from "./inventory-system.js";
 import { createSaveSystem } from "./save-system.js";
 import { createCabinState } from "./cabin-state.js";
 import { createCaveState } from "./cave-state.js";
+import { createBunkerState } from "./bunker-state.js";
 import { createHealthSystem } from "./health-system.js";
 import { createConsumableSystem } from "./consumable-system.js";
 import { createStaminaSystem } from "./stamina-system.js";
@@ -136,6 +137,7 @@ let remoteBody = null;
 const saveSystem = createSaveSystem();
 const cabinState = createCabinState();
 const caveState = createCaveState();
+const bunkerState = createBunkerState();
 let journalKind = "field-notebook";
 const audioEngine = new ForestAudio();
 const questManager = createQuestManager({
@@ -729,7 +731,7 @@ for (const z of [-29.85, -38.55]) {
 }
 const caveEndWall = new THREE.Mesh(new THREE.BoxGeometry(0.58, 4.2, 8.6), caveWallMaterial);
 caveEndWall.position.set(-44.0, 2.1, -34.2);
-cave.add(caveEndWall);
+// The rock wall is removed here: the tunnel continues into the bunker blockout.
 const caveChamberRoof = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.58, 8.6), caveRockMaterial);
 caveChamberRoof.position.set(-39.4, 4.0, -34.2);
 cave.add(caveChamberRoof);
@@ -906,6 +908,211 @@ colliders.push(
   { type: "circle", x: -19.4, z: -31.9, radius: 0.62 + PLAYER_RADIUS },
   { type: "circle", x: -27.8, z: -36.6, radius: 0.62 + PLAYER_RADIUS },
   { type: "circle", x: -31.2, z: -32.0, radius: 0.58 + PLAYER_RADIUS },
+);
+
+// Block 48 — the cave opens into a compact underground bunker and research lab.
+const bunker = new THREE.Group();
+const bunkerConcrete = new THREE.MeshStandardMaterial({ color: 0x444944, roughness: 0.96, metalness: 0.08 });
+const bunkerFloorMaterial = new THREE.MeshStandardMaterial({ color: 0x303632, roughness: 0.92, metalness: 0.12 });
+const bunkerLabMaterial = new THREE.MeshStandardMaterial({ color: 0x3c4546, roughness: 0.86, metalness: 0.18 });
+const bunkerFloor = new THREE.Mesh(new THREE.BoxGeometry(33.6, 0.22, 11.2), bunkerFloorMaterial);
+bunkerFloor.position.set(-61.0, -0.11, -34.2);
+bunker.add(bunkerFloor);
+const bunkerRoof = new THREE.Mesh(new THREE.BoxGeometry(33.6, 0.46, 11.2), bunkerConcrete);
+bunkerRoof.position.set(-61.0, 3.82, -34.2);
+bunker.add(bunkerRoof);
+for (const z of [-28.75, -39.65]) {
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(33.6, 3.8, 0.46), bunkerConcrete);
+  wall.position.set(-61.0, 1.9, z);
+  bunker.add(wall);
+}
+const bunkerEndWall = new THREE.Mesh(new THREE.BoxGeometry(0.46, 3.8, 11.2), bunkerConcrete);
+bunkerEndWall.position.set(-77.8, 1.9, -34.2);
+bunker.add(bunkerEndWall);
+
+// The access corridor, bunker office and laboratory share one continuous floor.
+const bunkerDoorSideMaterial = bunkerConcrete;
+for (const z of [-38.35, -30.05]) {
+  const side = new THREE.Mesh(new THREE.BoxGeometry(0.46, 3.8, 2.6), bunkerDoorSideMaterial);
+  side.position.set(-64.0, 1.9, z);
+  bunker.add(side);
+}
+const bunkerDoorHeader = new THREE.Mesh(new THREE.BoxGeometry(0.46, 1.0, 5.7), bunkerConcrete);
+bunkerDoorHeader.position.set(-64.0, 3.3, -34.2);
+bunker.add(bunkerDoorHeader);
+
+// Sparse industrial details; instancing keeps the prop count inexpensive on Android.
+const bunkerCrateGeometry = new THREE.BoxGeometry(0.9, 0.72, 0.82);
+const bunkerCrateMaterial = new THREE.MeshStandardMaterial({ color: 0x393d38, roughness: 0.96 });
+const bunkerCrates = new THREE.InstancedMesh(bunkerCrateGeometry, bunkerCrateMaterial, 5);
+const bunkerCrateDummy = new THREE.Object3D();
+[[-52.6, 0.36, -37.8], [-54.0, 0.36, -37.5], [-61.5, 0.36, -30.2], [-72.8, 0.36, -38.0], [-75.0, 0.36, -38.0]]
+  .forEach(([x, y, z], index) => {
+    bunkerCrateDummy.position.set(x, y, z);
+    bunkerCrateDummy.rotation.y = index * 0.47;
+    bunkerCrateDummy.updateMatrix();
+    bunkerCrates.setMatrixAt(index, bunkerCrateDummy.matrix);
+  });
+bunkerCrates.instanceMatrix.needsUpdate = true;
+bunker.add(bunkerCrates);
+
+// Office desk, paper evidence and access card.
+const bunkerDesk = new THREE.Mesh(
+  new THREE.BoxGeometry(1.7, 1.05, 0.88),
+  new THREE.MeshStandardMaterial({ color: 0x393b36, roughness: 0.9 }),
+);
+bunkerDesk.position.set(-56.3, 0.52, -32.2);
+bunker.add(bunkerDesk);
+const bunkerKeycard = new THREE.Group();
+bunkerKeycard.position.set(-56.3, 1.1, -32.2);
+const bunkerKeycardBody = new THREE.Mesh(
+  new THREE.BoxGeometry(0.42, 0.035, 0.27),
+  new THREE.MeshStandardMaterial({ color: 0x9aab9d, metalness: 0.35, roughness: 0.42, emissive: 0x1c3427, emissiveIntensity: 0.35 }),
+);
+bunkerKeycard.add(bunkerKeycardBody);
+const bunkerKeycardStripe = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.008, 0.035), new THREE.MeshBasicMaterial({ color: 0x75b88b }));
+bunkerKeycardStripe.position.y = 0.022;
+bunkerKeycard.add(bunkerKeycardStripe);
+bunker.add(bunkerKeycard);
+
+const bunkerRecord = new THREE.Group();
+bunkerRecord.position.set(-56.3, 1.08, -37.2);
+const bunkerRecordPaper = new THREE.Mesh(
+  new THREE.BoxGeometry(0.5, 0.025, 0.34),
+  new THREE.MeshStandardMaterial({ color: 0xc0b89f, roughness: 1 }),
+);
+bunkerRecord.add(bunkerRecordPaper);
+const bunkerRecordLine = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.008, 0.025), new THREE.MeshBasicMaterial({ color: 0x40382e }));
+bunkerRecordLine.position.set(0, 0.018, -0.06);
+bunkerRecord.add(bunkerRecordLine);
+bunker.add(bunkerRecord);
+
+// Heavy sliding blast door between the bunker office and the laboratory.
+const bunkerLabDoorPivot = new THREE.Group();
+bunkerLabDoorPivot.position.set(-64.0, 0, -34.2);
+const bunkerLabDoor = new THREE.Mesh(
+  new THREE.BoxGeometry(0.32, 2.82, 5.55),
+  new THREE.MeshStandardMaterial({ color: 0x555d5b, roughness: 0.68, metalness: 0.62 }),
+);
+bunkerLabDoor.position.y = 1.41;
+bunkerLabDoor.castShadow = true;
+bunkerLabDoorPivot.add(bunkerLabDoor);
+const bunkerDoorWindow = new THREE.Mesh(
+  new THREE.BoxGeometry(0.035, 0.32, 1.25),
+  new THREE.MeshStandardMaterial({ color: 0x192a2b, metalness: 0.25, roughness: 0.25, emissive: 0x142d2d, emissiveIntensity: 0.45 }),
+);
+bunkerDoorWindow.position.set(0.18, 1.78, 0);
+bunkerLabDoorPivot.add(bunkerDoorWindow);
+bunker.add(bunkerLabDoorPivot);
+const bunkerLabDoorCollider = {
+  type: "box", minX: -64.22 - PLAYER_RADIUS, maxX: -63.78 + PLAYER_RADIUS,
+  minZ: -37.05 - PLAYER_RADIUS, maxZ: -31.35 + PLAYER_RADIUS,
+};
+colliders.push(bunkerLabDoorCollider);
+
+// Laboratory benches and empty containment cylinders hint at the research that took place here.
+const labBenchMaterial = new THREE.MeshStandardMaterial({ color: 0x4b5553, roughness: 0.72, metalness: 0.42 });
+for (const z of [-37.1, -31.3]) {
+  const bench = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.92, 0.78), labBenchMaterial);
+  bench.position.set(-68.7, 0.46, z);
+  bunker.add(bench);
+}
+const podGlassMaterial = new THREE.MeshStandardMaterial({
+  color: 0x9ab8b4, transparent: true, opacity: 0.18, roughness: 0.16, metalness: 0.18,
+});
+const podFrameMaterial = new THREE.MeshStandardMaterial({ color: 0x606967, metalness: 0.72, roughness: 0.42 });
+for (const z of [-31.3, -37.1]) {
+  const pod = new THREE.Group();
+  pod.position.set(-73.0, 0, z);
+  const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.58, 2.05, 8, 1, true), podGlassMaterial);
+  glass.position.y = 1.35;
+  pod.add(glass);
+  for (const y of [0.34, 2.36]) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.59, 0.075, 5, 8), podFrameMaterial);
+    ring.position.y = y;
+    ring.rotation.x = Math.PI / 2;
+    pod.add(ring);
+  }
+  bunker.add(pod);
+}
+
+// Evidence report and a manual emergency power console at the back of the lab.
+const labReport = new THREE.Group();
+labReport.position.set(-68.7, 1.02, -37.1);
+const labReportPaper = new THREE.Mesh(
+  new THREE.BoxGeometry(0.48, 0.025, 0.32),
+  new THREE.MeshStandardMaterial({ color: 0xbfc4bb, roughness: 1 }),
+);
+labReport.add(labReportPaper);
+const labReportMark = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.008, 0.025), new THREE.MeshBasicMaterial({ color: 0x343b3b }));
+labReportMark.position.set(0, 0.018, -0.05);
+labReport.add(labReportMark);
+bunker.add(labReport);
+
+const bunkerPowerConsole = new THREE.Group();
+bunkerPowerConsole.position.set(-74.7, 1.15, -34.2);
+const bunkerConsoleBody = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.1, 1.8), labBenchMaterial);
+bunkerConsoleBody.position.y = 0.25;
+bunkerPowerConsole.add(bunkerConsoleBody);
+const bunkerPowerLampMaterial = new THREE.MeshBasicMaterial({ color: 0x9b302b });
+const bunkerPowerLamp = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), bunkerPowerLampMaterial);
+bunkerPowerLamp.position.set(0.28, 0.72, -0.42);
+bunkerPowerConsole.add(bunkerPowerLamp);
+const bunkerConsoleButton = new THREE.Mesh(
+  new THREE.BoxGeometry(0.08, 0.08, 0.32),
+  new THREE.MeshStandardMaterial({ color: 0x9c9b8c, metalness: 0.7, roughness: 0.4 }),
+);
+bunkerConsoleButton.position.set(0.29, 0.58, 0.28);
+bunkerPowerConsole.add(bunkerConsoleButton);
+bunker.add(bunkerPowerConsole);
+
+const bunkerLightMaterial = new THREE.MeshBasicMaterial({ color: 0x3b2421 });
+const bunkerLightPanels = [];
+for (const x of [-54.5, -59.0, -68.0, -73.0]) {
+  const panel = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.05, 0.34), bunkerLightMaterial);
+  panel.position.set(x, 3.52, -34.2);
+  bunker.add(panel);
+  bunkerLightPanels.push(panel);
+}
+scene.add(bunker);
+
+function setBunkerLabDoorVisual(open) {
+  bunkerLabDoorPivot.rotation.y = open ? Math.PI / 2 : 0;
+  if (open && colliders.includes(bunkerLabDoorCollider)) colliders.splice(colliders.indexOf(bunkerLabDoorCollider), 1);
+  else if (!open && !colliders.includes(bunkerLabDoorCollider)) colliders.push(bunkerLabDoorCollider);
+}
+function setBunkerPowerVisual(restored) {
+  bunkerPowerLampMaterial.color.setHex(restored ? 0x55d78a : 0x9b302b);
+  bunkerLightMaterial.color.setHex(restored ? 0x9cbda9 : 0x3b2421);
+  bunkerLightPanels.forEach((panel) => { panel.material = bunkerLightMaterial; });
+}
+function setBunkerLabDoorOpen(open) {
+  if (open && !bunkerState.getSnapshot().keycardFound) return false;
+  if (bunkerState.getSnapshot().labDoorOpen === open) return false;
+  if (coopConnected && coopWorldState) return commitSharedWorldChange("door_state_changed", "bunker-lab-door", open);
+  bunkerState.setLabDoorOpen(open);
+  setBunkerLabDoorVisual(open);
+  statusLabel.textContent = open ? "PRÍSTUP POVOLENÝ / LABORATÓRIUM" : "LABORATÓRIUM UZAMKNUTÉ";
+  return true;
+}
+function setBunkerPowerRestored() {
+  const state = bunkerState.getSnapshot();
+  if (!state.labDoorOpen || !state.reportRead || state.powerRestored) return false;
+  if (coopConnected && coopWorldState) return commitSharedWorldChange("door_state_changed", "bunker-power", true);
+  bunkerState.setPowerRestored(true);
+  setBunkerPowerVisual(true);
+  statusLabel.textContent = "NÚDZOVÉ NAPÁJANIE OBNOVENÉ";
+  return true;
+}
+
+colliders.push(
+  { type: "box", minX: -78.05, maxX: -77.55, minZ: -39.9, maxZ: -28.5 },
+  { type: "box", minX: -78.0, maxX: -44.0, minZ: -40.0, maxZ: -39.4 },
+  { type: "box", minX: -78.0, maxX: -44.0, minZ: -29.0, maxZ: -28.4 },
+  { type: "box", minX: -64.24 - PLAYER_RADIUS, maxX: -63.76 + PLAYER_RADIUS, minZ: -39.4, maxZ: -37.05 },
+  { type: "box", minX: -64.24 - PLAYER_RADIUS, maxX: -63.76 + PLAYER_RADIUS, minZ: -31.35, maxZ: -29.0 },
+  { type: "box", minX: -57.25, maxX: -55.35, minZ: -32.75, maxZ: -31.65 },
+  { type: "box", minX: -69.95, maxX: -67.45, minZ: -37.55, maxZ: -36.65 },
 );
 
 function addCabinCollider(minX, maxX, minZ, maxZ) {
@@ -1397,6 +1604,95 @@ interactionSystem.register({
   }),
   action: () => setCaveGateOpen(true),
 });
+interactionSystem.register({
+  id: "bunker-keycard", priority: 4, radius: 2.25,
+  getPosition: () => bunkerKeycard.position,
+  isVisible: () => !bunkerState.getSnapshot().keycardFound && !pendingWorldTargets.has("bunker-keycard"),
+  getPrompt: () => ({
+    description: "PRÍSTUPOVÁ KARTA / VÝSKUMNÝ KOMPLEX",
+    actionLabel: "ZOBRAŤ KARTU",
+    disabled: false,
+    ariaLabel: "Zobrať prístupovú kartu do laboratória",
+  }),
+  action: () => {
+    if (coopConnected && coopWorldState) return commitSharedWorldChange("pickup_collected", "bunker-keycard");
+    bunkerState.markKeycardFound();
+    scene.remove(bunkerKeycard);
+    statusLabel.textContent = "PRÍSTUPOVÁ KARTA ZÍSKANÁ";
+    return true;
+  },
+});
+interactionSystem.register({
+  id: "bunker-record", priority: 3, radius: 2.2,
+  getPosition: () => bunkerRecord.position,
+  isVisible: () => !bunkerState.getSnapshot().bunkerRecordRead && !pendingWorldTargets.has("bunker-record"),
+  getPrompt: () => ({
+    description: "ZÁZNAM VEDÚCEHO ZARIADENIA",
+    actionLabel: "PREČÍTAŤ ZÁZNAM",
+    disabled: false,
+    ariaLabel: "Prečítať záznam vedúceho bunkra",
+  }),
+  action: () => showJournalPage("bunker-record", {
+    eyebrow: "BUNKER / INTERNÉ OZNÁMENIE 06",
+    title: "EVAKUÁCIA SEKTORA",
+    paragraphs: [
+      "Všetci pracovníci sa mali presunúť do laboratória. Hlavný východ je zavalený a vonkajší rádiový signál sa opakuje v slučke.",
+      "Prístupová karta vedúceho zostala na stole. Ak sa ozve hlas z ventilačnej šachty, nereagujte. Záznamy o projekte LUMEN sa nesmú dostať mimo komplexu.",
+    ],
+    signature: "— bezpečnostná služba / posledná zmena",
+    status: "OBJAVENÝ ZÁZNAM BUNKRA",
+  }),
+});
+interactionSystem.register({
+  id: "bunker-lab-door", priority: 4, radius: 2.6,
+  getPosition: () => bunkerLabDoorPivot.position,
+  getPrompt: () => ({
+    description: "LABORATÓRIUM / BEZPEČNOSTNÁ BRÁNA",
+    actionLabel: bunkerState.getSnapshot().labDoorOpen ? "ZATVORIŤ BRÁNU"
+      : bunkerState.getSnapshot().keycardFound ? "POUŽIŤ PRÍSTUPOVÚ KARTU" : "ZAMKNUTÉ / NÁJDI KARTU",
+    disabled: (!bunkerState.getSnapshot().keycardFound && !bunkerState.getSnapshot().labDoorOpen)
+      || pendingWorldTargets.has("bunker-lab-door") || bunkerState.getSnapshot().powerRestored,
+    ariaLabel: "Otvoriť alebo zatvoriť bezpečnostnú bránu laboratória",
+  }),
+  action: () => setBunkerLabDoorOpen(!bunkerState.getSnapshot().labDoorOpen),
+});
+interactionSystem.register({
+  id: "lab-report", priority: 3, radius: 2.25,
+  getPosition: () => labReport.position,
+  isVisible: () => bunkerState.getSnapshot().labDoorOpen && !bunkerState.getSnapshot().reportRead
+    && !pendingWorldTargets.has("lab-report"),
+  getPrompt: () => ({
+    description: "VÝSKUMNÁ SPRÁVA / PROJEKT LUMEN",
+    actionLabel: "PREČÍTAŤ SPRÁVU",
+    disabled: false,
+    ariaLabel: "Prečítať výskumnú správu projektu Lumen",
+  }),
+  action: () => showJournalPage("lab-report", {
+    eyebrow: "LABORATÓRIUM / SPRÁVA 001",
+    title: "REAKCIA NA ZVUK",
+    paragraphs: [
+      "Vzorka L-01 nereaguje na svetlo ani pohyb. Aktivuje sa iba pri opakovanom zvukovom impulze. Po každom teste sa jej poloha mení, hoci pozorovacia komora zostáva uzamknutá.",
+      "Núdzové napájanie bolo odpojené zámerne. Obnovenie energie spustí záznam posledného testu a otvorí prístup k hlavnému riadiacemu panelu. Ak počuješ vlastný hlas, test sa už začal.",
+    ],
+    signature: "— výskumný tím / projekt LUMEN",
+    status: "PROJEKT LUMEN / NOVÁ STOPA",
+  }),
+});
+interactionSystem.register({
+  id: "bunker-power-console", priority: 4, radius: 2.35,
+  getPosition: () => bunkerPowerConsole.position,
+  isVisible: () => bunkerState.getSnapshot().labDoorOpen,
+  getPrompt: () => ({
+    description: "NÚDZOVÝ ROZVÁDZAČ",
+    actionLabel: bunkerState.getSnapshot().powerRestored ? "NAPÁJANIE OBNOVENÉ"
+      : bunkerState.getSnapshot().reportRead ? "OBNOVIŤ NAPÁJANIE" : "ZABLOKOVANÉ / PREČÍTAJ SPRÁVU",
+    disabled: bunkerState.getSnapshot().powerRestored || !bunkerState.getSnapshot().reportRead
+      || pendingWorldTargets.has("bunker-power"),
+    ariaLabel: "Obnoviť núdzové napájanie laboratória",
+  }),
+  action: setBunkerPowerRestored,
+});
+
 interactionSystem.register({
   id: "cave-crystal", priority: 3, radius: 2.35,
   getPosition: () => caveCrystal.position,
@@ -2270,6 +2566,26 @@ function closeJournal() {
   if (!journalOpen) return;
   journalOpen = false;
   journalOverlay.hidden = true;
+  if (journalKind === "bunker-record") {
+    if (coopConnected && coopWorldState) {
+      if (!commitSharedWorldChange("pickup_collected", "bunker-record")) statusLabel.textContent = "ZÁZNAM SA NEPODARILO ZDIEĽAŤ. SKÚS ZNOVA.";
+    } else {
+      bunkerState.markBunkerRecordRead();
+      scene.remove(bunkerRecord);
+      statusLabel.textContent = "ZÁZNAM BUNKRA ULOŽENÝ";
+    }
+    return;
+  }
+  if (journalKind === "lab-report") {
+    if (coopConnected && coopWorldState) {
+      if (!commitSharedWorldChange("pickup_collected", "lab-report")) statusLabel.textContent = "SPRÁVU SA NEPODARILO ZDIEĽAŤ. SKÚS ZNOVA.";
+    } else {
+      bunkerState.markReportRead();
+      scene.remove(labReport);
+      statusLabel.textContent = "VÝSKUMNÁ SPRÁVA PREČÍTANÁ / NAPÁJANIE ODOMKNUTÉ";
+    }
+    return;
+  }
   if (journalKind === "cave-record") {
     if (coopConnected && coopWorldState) {
       if (!commitSharedWorldChange("pickup_collected", "cave-record")) statusLabel.textContent = "ZÁZNAM SA NEPODARILO ZDIEĽAŤ. SKÚS ZNOVA.";
@@ -2461,6 +2777,7 @@ function createWorldSaveSnapshot() {
       coopWorldSnapshot: coopWorldState?.getSnapshot() ?? persistedCoopWorldSnapshot,
       cabin: cabinState.getSnapshot(),
       cave: caveState.getSnapshot(),
+      bunker: bunkerState.getSnapshot(),
     },
     pickups: batteryPickups.map((pickup) => ({
       x: pickup.group.position.x,
@@ -2513,6 +2830,7 @@ function validateCheckpoint(snapshot) {
   if (story.cave !== undefined && (!story.cave || typeof story.cave.gateOpen !== "boolean"
     || typeof story.cave.recordRead !== "boolean" || typeof story.cave.crystalFound !== "boolean"
     || (story.cave.gateOpen && !story.cave.recordRead))) return false;
+  if (story.bunker !== undefined && !bunkerState.validateSnapshot(story.bunker)) return false;
   if (story.coopWorldSnapshot !== undefined && story.coopWorldSnapshot !== null) {
     const shared = story.coopWorldSnapshot;
     const validId = (id) => typeof id === "string" && /^[a-z0-9][a-z0-9_-]{0,47}$/.test(id);
@@ -2584,6 +2902,13 @@ function applyCheckpoint(snapshot) {
   setCaveGateVisual(caveState.getSnapshot().gateOpen);
   if (caveState.getSnapshot().recordRead) scene.remove(caveRecord); else scene.add(caveRecord);
   if (caveState.getSnapshot().crystalFound) scene.remove(caveCrystal); else scene.add(caveCrystal);
+  bunkerState.restore(story.bunker ?? { keycardFound: false, labDoorOpen: false, bunkerRecordRead: false, reportRead: false, powerRestored: false });
+  const restoredBunker = bunkerState.getSnapshot();
+  setBunkerLabDoorVisual(restoredBunker.labDoorOpen);
+  setBunkerPowerVisual(restoredBunker.powerRestored);
+  if (restoredBunker.keycardFound) scene.remove(bunkerKeycard); else scene.add(bunkerKeycard);
+  if (restoredBunker.bunkerRecordRead) scene.remove(bunkerRecord); else scene.add(bunkerRecord);
+  if (restoredBunker.reportRead) scene.remove(labReport); else scene.add(labReport);
   persistedCoopWorldSnapshot = story.coopWorldSnapshot
     ? JSON.parse(JSON.stringify(story.coopWorldSnapshot)) : null;
   setCoopGateOpen(persistedCoopWorldSnapshot?.doors?.[COOP_PUZZLE_CONFIG.puzzleId] === true);
@@ -3039,6 +3364,10 @@ function createCurrentCoopWorldSnapshot() {
   const caveSnapshot = caveState.getSnapshot();
   if (caveSnapshot.recordRead) collectedPickups.push("cave-record");
   if (caveSnapshot.crystalFound) collectedPickups.push("cave-crystal");
+  const bunkerSnapshot = bunkerState.getSnapshot();
+  if (bunkerSnapshot.keycardFound) collectedPickups.push("bunker-keycard");
+  if (bunkerSnapshot.bunkerRecordRead) collectedPickups.push("bunker-record");
+  if (bunkerSnapshot.reportRead) collectedPickups.push("lab-report");
   if (cabinState.getSnapshot().storeroomKeyFound) collectedPickups.push("cabin-key");
   if (notebookCollected) collectedPickups.push("field-notebook");
   batteryPickups.forEach((pickup, index) => { if (pickup.collected) collectedPickups.push(`battery-${index}`); });
@@ -3050,6 +3379,8 @@ function createCurrentCoopWorldSnapshot() {
       "cabin-entry-door": cabinState.getSnapshot().entryDoorOpen,
       "cabin-storeroom-door": cabinState.getSnapshot().storeroomDoorOpen,
       "cave-stone-gate": caveState.getSnapshot().gateOpen,
+      "bunker-lab-door": bunkerState.getSnapshot().labDoorOpen,
+      "bunker-power": bunkerState.getSnapshot().powerRestored,
     },
     unlockedAreas: persistedCoopWorldSnapshot?.unlockedAreas?.length
       ? [...persistedCoopWorldSnapshot.unlockedAreas] : ["forest-trail"],
@@ -3083,6 +3414,14 @@ function applySharedWorldEvent(event) {
   if (event.kind === "door_state_changed" && event.targetId === "cave-stone-gate") {
     caveState.setGateOpen(event.value);
     setCaveGateVisual(event.value);
+  }
+  if (event.kind === "door_state_changed" && event.targetId === "bunker-lab-door") {
+    bunkerState.setLabDoorOpen(event.value);
+    setBunkerLabDoorVisual(event.value);
+  }
+  if (event.kind === "door_state_changed" && event.targetId === "bunker-power") {
+    bunkerState.setPowerRestored(event.value);
+    setBunkerPowerVisual(event.value);
   }
   if (event.kind === "door_state_changed" && event.targetId === COOP_PUZZLE_CONFIG.puzzleId) {
     setCoopGateOpen(event.value);
@@ -3118,6 +3457,15 @@ function applySharedWorldEvent(event) {
     } else if (event.targetId === "cave-crystal") {
       caveState.markCrystalFound();
       scene.remove(caveCrystal);
+    } else if (event.targetId === "bunker-keycard") {
+      bunkerState.markKeycardFound();
+      scene.remove(bunkerKeycard);
+    } else if (event.targetId === "bunker-record") {
+      bunkerState.markBunkerRecordRead();
+      scene.remove(bunkerRecord);
+    } else if (event.targetId === "lab-report") {
+      bunkerState.markReportRead();
+      scene.remove(labReport);
     } else {
       const batteryMatch = /^battery-(\d+)$/.exec(event.targetId);
       const medkitMatch = /^first-aid-(\d+)$/.exec(event.targetId);
@@ -3143,6 +3491,9 @@ function applySharedWorldEvent(event) {
       : event.targetId === "cabin-record" ? "ZÁZNAM OBJAVENÝ / SIGNÁLNA VEŽA"
       : event.targetId === "cave-record" ? "ŤAŽOBNÝ ZÁZNAM OBJAVENÝ"
       : event.targetId === "cave-crystal" ? "MINERÁLNY VZORKA ZÍSKANÁ"
+      : event.targetId === "bunker-keycard" ? "PRÍSTUPOVÁ KARTA ZÍSKANÁ"
+      : event.targetId === "bunker-record" ? "ZÁZNAM BUNKRA OBJAVENÝ"
+      : event.targetId === "lab-report" ? "VÝSKUMNÁ SPRÁVA OBJAVENÁ"
       : event.targetId.startsWith("battery-") ? "BATÉRIA ULOŽENÁ V BATOHU"
       : "LEKÁRNIČKA ULOŽENÁ V BATOHU";
   }
@@ -3161,6 +3512,20 @@ function applySharedWorldSnapshot(snapshot) {
   setCaveGateVisual(caveState.getSnapshot().gateOpen);
   if (caveState.getSnapshot().recordRead) scene.remove(caveRecord); else if (caveCurrent.recordRead) scene.add(caveRecord);
   if (caveState.getSnapshot().crystalFound) scene.remove(caveCrystal); else scene.add(caveCrystal);
+  const currentBunker = bunkerState.getSnapshot();
+  bunkerState.restore({
+    keycardFound: snapshot.collectedPickups.includes("bunker-keycard"),
+    labDoorOpen: snapshot.doors["bunker-lab-door"] === true,
+    bunkerRecordRead: snapshot.collectedPickups.includes("bunker-record"),
+    reportRead: snapshot.collectedPickups.includes("lab-report"),
+    powerRestored: snapshot.doors["bunker-power"] === true,
+  });
+  const sharedBunker = bunkerState.getSnapshot();
+  setBunkerLabDoorVisual(sharedBunker.labDoorOpen);
+  setBunkerPowerVisual(sharedBunker.powerRestored);
+  if (sharedBunker.keycardFound) scene.remove(bunkerKeycard); else scene.add(bunkerKeycard);
+  if (sharedBunker.bunkerRecordRead) scene.remove(bunkerRecord); else if (currentBunker.bunkerRecordRead) scene.add(bunkerRecord);
+  if (sharedBunker.reportRead) scene.remove(labReport); else scene.add(labReport);
   if (snapshot.collectedPickups.includes("cabin-key")) {
     cabinState.markKeyFound();
     scene.remove(cabinKey);
@@ -3205,6 +3570,14 @@ function applySharedWorldSnapshot(snapshot) {
 }
 
 function commitHostWorldCommand(command, actorSlot) {
+  const sharedPickups = coopWorldState?.getSnapshot().collectedPickups ?? [];
+  const sharedDoors = coopWorldState?.getSnapshot().doors ?? {};
+  if (command?.kind === "door_state_changed" && command.targetId === "bunker-lab-door"
+    && command.value === true && !sharedPickups.includes("bunker-keycard")) return false;
+  if (command?.kind === "pickup_collected" && command.targetId === "lab-report"
+    && !sharedDoors["bunker-lab-door"]) return false;
+  if (command?.kind === "door_state_changed" && command.targetId === "bunker-power"
+    && command.value === true && (!sharedDoors["bunker-lab-door"] || !sharedPickups.includes("lab-report"))) return false;
   if (command?.kind === "door_state_changed" && command.targetId === "cave-stone-gate"
     && command.value === true && !coopWorldState?.getSnapshot().collectedPickups.includes("cave-record")) return false;
   if (command?.kind === "door_state_changed" && command.targetId === "cabin-storeroom-door"
