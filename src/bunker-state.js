@@ -1,6 +1,7 @@
 function validSnapshot(snapshot) {
   return snapshot && typeof snapshot === "object" && !Array.isArray(snapshot)
     && typeof snapshot.keycardFound === "boolean"
+    && typeof snapshot.bunkerRecordRead === "boolean"
     && typeof snapshot.labDoorOpen === "boolean"
     && typeof snapshot.reportRead === "boolean"
     && typeof snapshot.powerRestored === "boolean"
@@ -9,9 +10,14 @@ function validSnapshot(snapshot) {
 }
 
 export function createBunkerState(initialSnapshot = null) {
-  let state = { keycardFound: false, labDoorOpen: false, reportRead: false, powerRestored: false };
+  let state = { keycardFound: false, bunkerRecordRead: false, labDoorOpen: false, reportRead: false, powerRestored: false };
   if (initialSnapshot && validSnapshot(initialSnapshot)) state = { ...initialSnapshot };
 
+  function markBunkerRecordRead() {
+    if (state.bunkerRecordRead) return false;
+    state.bunkerRecordRead = true;
+    return true;
+  }
   function markKeycardFound() {
     if (state.keycardFound) return false;
     state.keycardFound = true;
@@ -40,7 +46,8 @@ export function createBunkerState(initialSnapshot = null) {
     return true;
   }
   return Object.freeze({
-    markKeycardFound, setLabDoorOpen, markReportRead, setPowerRestored, restore,
+    markKeycardFound, markBunkerRecordRead, setLabDoorOpen, markReportRead, setPowerRestored,
+    validateSnapshot: validSnapshot, restore,
     getSnapshot: () => ({ ...state }),
   });
 }
