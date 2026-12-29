@@ -715,3 +715,72 @@ body.is-playing .battery-hud {
 }
 .pickup-prompt button:disabled { opacity: 0.55; }
 .pickup-prompt.is-full button { background: rgba(45, 48, 37, 0.92); }
+
+
+/* Block 10 — first objective and nearby world-object interaction. */
+.interaction-prompt[hidden] { display: none; }
+.interaction-prompt {
+  position: absolute;
+  z-index: 6;
+  left: 50%;
+  bottom: max(86px, calc(env(safe-area-inset-bottom) + 70px));
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  min-width: 190px;
+  padding: 11px 13px;
+  border: 1px solid rgba(198, 180, 130, 0.5);
+  background: rgba(12, 10, 7, 0.9);
+  transform: translateX(-50%);
+}
+.interaction-prompt span,
+.objective-hud span {
+  color: #c6b98e;
+  font-size: 8px;
+  letter-spacing: 0.15em;
+}
+.interaction-prompt button {
+  min-height: 38px;
+  padding: 0 16px;
+  border: 1px solid rgba(210, 195, 151, 0.62);
+  background: rgba(71, 57, 34, 0.94);
+  color: #f3eddd;
+  font: inherit;
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.1em;
+  touch-action: manipulation;
+}
+.objective-hud {
+  position: absolute;
+  z-index: 3;
+  top: 88px;
+  left: 24px;
+  display: grid;
+  gap: 5px;
+  max-width: min(290px, 48vw);
+  padding: 9px 11px;
+  border-left: 2px solid rgba(198, 180, 130, 0.72);
+  background: rgba(7, 13, 9, 0.62);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+body.is-playing .objective-hud { opacity: 1; }
+.objective-hud strong {
+  color: rgba(239, 236, 220, 0.92);
+  font-size: 9px;
+  line-height: 1.45;
+  letter-spacing: 0.06em;
+}
+@media (max-width: 700px) {
+  .objective-hud {
+    top: max(100px, calc(env(safe-area-inset-top) + 90px));
+    left: max(14px, env(safe-area-inset-left));
+    max-width: min(250px, 52vw);
+    padding: 7px 8px;
+  }
+  .interaction-prompt {
+    bottom: max(98px, calc(env(safe-area-inset-bottom) + 84px));
+  }
+}
