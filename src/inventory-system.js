@@ -97,9 +97,27 @@ export function createInventory({ definitions = ITEM_DEFINITIONS, capacity = 8, 
     return quantity - remaining;
   }
 
+  function restore(snapshot) {
+    if (!snapshot || !Array.isArray(snapshot.slots) || snapshot.slots.length > safeCapacity) return false;
+    const restored = Array.from({ length: safeCapacity }, () => null);
+    for (let index = 0; index < snapshot.slots.length; index += 1) {
+      const entry = snapshot.slots[index];
+      if (entry === null) continue;
+      if (!entry || typeof entry.itemId !== "string" || !Number.isInteger(entry.quantity) || entry.quantity <= 0) return false;
+      const definition = getItemDefinition(entry.itemId);
+      if (!definition) return false;
+      const stackLimit = definition.stackable ? definition.maxStack : 1;
+      if (entry.quantity > stackLimit) return false;
+      restored[index] = { itemId: entry.itemId, quantity: entry.quantity };
+    }
+    slots.splice(0, slots.length, ...restored);
+    notifyChange();
+    return true;
+  }
+
   function getCount(itemId) {
     return slots.reduce((total, slot) => total + (slot?.itemId === itemId ? slot.quantity : 0), 0);
   }
 
-  return Object.freeze({ getItemDefinition, getSnapshot, canAddItem, addItem, removeFromSlot, removeItem, getCount });
+  return Object.freeze({ getItemDefinition, getSnapshot, canAddItem, addItem, removeFromSlot, removeItem, getCount, restore });
 }
