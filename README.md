@@ -38,6 +38,7 @@ Schválený plán ďalšej výstavby obsahuje 40 blokov (21–60), vrátane onli
 - [x] Blok 26 — jednotný kontextový systém interakcií a jedno zdieľané mobilné tlačidlo (implementované; čaká na runtime test)
 - [x] Blok 27 — osobný inventár s kapacitou, slotmi, stohovaním, použitím a odhodením batérií (implementované; čaká na runtime test)
 - [x] Blok 28 — lokálne checkpointy, oddelený stav sveta a hráča, IndexedDB, verzovanie a obnova zálohy (implementované; čaká na runtime test)
+- [x] Blok 29 — modulárne zdravie, typované poškodenie, zranený/kritický/neschopný stav a zdravotný HUD (implementované; čaká na runtime test)
 
 ## Spustenie prototypu
 
@@ -365,3 +366,15 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - Úvodná obrazovka zobrazí možnosť pokračovať, ak je dostupný platný checkpoint.
 - Ide zatiaľ o lokálne uloženie jedného hráča. Serverová synchronizácia a skutočné CO-OP save konflikty nie sú implementované.
 - Prehliadač môže lokálne dáta odstrániť pri vymazaní dát webu alebo v súkromnom režime; runtime test a test obnovy po reštarte zatiaľ čakajú.
+
+
+## Blok 29 — zdravie a zranenia
+
+- `src/health-system.js` oddeľuje zdravotný model od UI a zdrojov poškodenia; zmeny oznamuje cez callback.
+- Základné zdravie hráča je 100 bodov. Stavy: zdravý, zranený (65 a menej), kritický (30 a menej) a neschopný (0).
+- Systém podporuje typované poškodenie, liečenie a validované obnovenie stavu. Liečenie je API pripravené pre blok 30; zatiaľ nemá samostatné tlačidlo ani spotrebný predmet.
+- Kontakt s entitou spôsobí 40 fyzického poškodenia. Ak hráč prežije, entita sa stiahne a po krátkej pauze obnoví prenasledovanie; tretí zásah pri plnom zdraví hráča vyradí.
+- Zdravotný HUD je kompaktný a iba informatívny; pri zásahu sa zobrazí krátky červený vizuálny signál. Neboli pridané nové trvalé mobilné ovládacie prvky.
+- Zdravie sa ukladá spolu s individuálnym hráčskym checkpointom. Staršie checkpointy bez poľa zdravia sa obnovia so 100 bodmi.
+- Online zdieľanie zdravia a oživovanie spoluhráča nie sú implementované; patria do budúcej CO-OP vrstvy.
+- Runtime test zásahov, hraníc zdravia a obnovy checkpointu čaká.
