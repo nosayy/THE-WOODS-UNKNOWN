@@ -2686,7 +2686,6 @@ function closeJournal() {
       scene.remove(bunkerRecord);
       statusLabel.textContent = "ZÁZNAM BUNKRA ULOŽENÝ";
       unlockCampaignMilestone("story-bunker-record");
-      statusLabel.textContent = "ZÁZNAM BUNKRA ULOŽENÝ";
       recordArchiveEvidence("bunker-record");
     }
     return;
@@ -2699,7 +2698,6 @@ function closeJournal() {
       scene.remove(labReport);
       statusLabel.textContent = "VÝSKUMNÁ SPRÁVA PREČÍTANÁ / NAPÁJANIE ODOMKNUTÉ";
       unlockCampaignMilestone("story-lab-report");
-      statusLabel.textContent = "VÝSKUMNÁ SPRÁVA PREČÍTANÁ / NAPÁJANIE ODOMKNUTÉ";
       recordArchiveEvidence("lab-report");
     }
     return;
@@ -2712,7 +2710,6 @@ function closeJournal() {
       scene.remove(caveRecord);
       statusLabel.textContent = "ZÁZNAM ULOŽENÝ / BRÁNA ODOMKNUTÁ";
       unlockCampaignMilestone("story-cave-record");
-      statusLabel.textContent = "ZÁZNAM ULOŽENÝ / BRÁNA ODOMKNUTÁ";
       recordArchiveEvidence("cave-record");
     }
     return;
@@ -2726,7 +2723,6 @@ function closeJournal() {
       scene.remove(cabinRecord);
       statusLabel.textContent = "ZÁZNAM ULOŽENÝ / SIGNÁLNA VEŽA";
       unlockCampaignMilestone("story-cabin-record");
-      statusLabel.textContent = "ZÁZNAM ULOŽENÝ / SIGNÁLNA VEŽA";
       recordArchiveEvidence("cabin-record");
     }
     return;
@@ -3030,7 +3026,7 @@ function applyCheckpoint(snapshot) {
       return false;
     }
   } else {
-    evidenceArchive.restore(evidenceArchive.getSnapshot());
+    evidenceArchive.reset();
     const legacyPickups = new Set(story.coopWorldSnapshot?.collectedPickups ?? []);
     const legacyEvidence = [
       ["field-notebook", story.notebookCollected || legacyPickups.has("field-notebook")],
