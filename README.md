@@ -511,3 +511,8 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - Lobby má časové limity a možnosť zrušiť reláciu. Hostiteľ pri zrušení odvolá aj pozvánku.
 - Po úspešnom spojení sa zatiaľ zobrazuje len stav spojenia a pridelené sloty. Žiadny vzdialený 3D model, pohyb, inventár ani spoločný world save sa ešte nesynchronizuje; to je ďalšia fáza.
 - Automatické testy sa spúšťajú cez GitHub Actions workflow `.github/workflows/tests.yml`. Reálny Android ↔ Android, NAT/TURN a prepínanie Wi-Fi/mobilných dát zatiaľ neboli otestované.
+
+
+### Entity cover behavior
+
+When the entity loses sight behind terrain, it can choose an occluded waypoint around the last remembered position and route toward it using the existing navigation grid. The behavior uses remembered evidence rather than the player's live position, and it does not teleport the entity.
