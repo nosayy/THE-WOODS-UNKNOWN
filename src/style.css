@@ -936,3 +936,126 @@ body.is-playing .objective-hud { opacity: 1; }
   .pause-menu__panel { margin: auto; padding: 20px; }
   .control-settings { margin-top: 12px; }
 }
+
+
+/* Block 27 — paused, compact backpack UI; no permanent gameplay HUD button. */
+.inventory-overlay[hidden] { display: none; }
+.inventory-overlay {
+  position: absolute;
+  z-index: 13;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  background: rgba(3, 6, 4, 0.94);
+  backdrop-filter: blur(8px);
+}
+.inventory-panel {
+  width: min(100%, 620px);
+  max-height: 100%;
+  overflow-y: auto;
+  padding: clamp(16px, 3vw, 26px);
+  border: 1px solid rgba(177, 197, 165, 0.32);
+  background: rgba(9, 17, 12, 0.98);
+  box-shadow: 0 24px 90px rgba(0, 0, 0, 0.52);
+}
+.inventory-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.inventory-eyebrow,
+.inventory-capacity,
+.inventory-hint {
+  color: #9baa8d;
+  font-size: 9px;
+  letter-spacing: 0.16em;
+}
+.inventory-eyebrow { margin: 0 0 5px; }
+.inventory-header h2 {
+  margin: 0;
+  color: #e7e9dd;
+  font-size: clamp(24px, 4vw, 32px);
+  letter-spacing: 0.14em;
+}
+.inventory-capacity { margin: 6px 0 0; }
+.inventory-close-button,
+.inventory-actions button {
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid rgba(177, 197, 165, 0.42);
+  background: rgba(29, 43, 31, 0.94);
+  color: #e7e9dd;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.1em;
+  touch-action: manipulation;
+}
+.inventory-slots {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.inventory-slot {
+  min-width: 0;
+  min-height: 64px;
+  padding: 8px 5px;
+  border: 1px solid rgba(177, 197, 165, 0.2);
+  background: rgba(19, 28, 21, 0.82);
+  color: rgba(216, 226, 207, 0.48);
+  font: inherit;
+  font-size: 9px;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+  touch-action: manipulation;
+}
+.inventory-slot:not(:disabled) {
+  color: #e5dfc8;
+  border-color: rgba(195, 211, 183, 0.45);
+}
+.inventory-slot.is-selected {
+  border-color: #c6b98e;
+  background: rgba(71, 57, 34, 0.72);
+  color: #fff3d4;
+}
+.inventory-slot:disabled { opacity: 0.65; }
+.inventory-selected-description {
+  min-height: 36px;
+  margin: 14px 0 10px;
+  color: #c5cabb;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.inventory-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.inventory-actions button:disabled,
+.inventory-close-button:disabled { opacity: 0.45; }
+.inventory-feedback {
+  min-height: 18px;
+  margin: 10px 0 0;
+  color: #d3c69d;
+  font-size: 10px;
+}
+.inventory-hint {
+  margin: 8px 0 0;
+  color: rgba(196, 205, 190, 0.55);
+  text-align: center;
+  font-size: 8px;
+}
+@media (max-height: 520px) {
+  .inventory-panel { padding: 12px 16px; }
+  .inventory-header { margin-bottom: 10px; }
+  .inventory-slots { gap: 6px; }
+  .inventory-slot { min-height: 52px; }
+  .inventory-selected-description { min-height: 24px; margin: 8px 0; }
+  .inventory-feedback { margin-top: 5px; }
+  .inventory-hint { margin-top: 4px; }
+}
