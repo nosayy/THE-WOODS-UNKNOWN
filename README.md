@@ -12,7 +12,8 @@ bude doplnené cez PeerJS v ďalšej etape.
 - [x] Blok 4 — mobilný režim na šírku, fullscreen a odolnejšie dotykové vstupy (implementované, čaká na Android test)
 - [x] Blok 5 — procedurálne zvuky lesa a ovládanie hlasitosti (implementované, čaká na runtime test)
 - [x] Blok 6 — kroky, šprint, skok, dopad a šuchot porastu (implementované, čaká na runtime test)
-- [ ] Bloky 7–20 — podľa vývojového plánu
+- [x] Blok 7 — baterka s kužeľom svetla, dosvitom a dotykovým prepínačom (implementované, čaká na runtime test)
+- [ ] Bloky 8–20 — podľa vývojového plánu
 
 ## Spustenie prototypu
 
@@ -117,3 +118,12 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - Skok a dopad majú samostatné krátke procedurálne zvuky.
 - Zvuk krokov sa nevytvára počas státia, vo vzduchu, pri pauze ani pri vypnutom zvuku.
 - Testovanie synchronizácie a hlasitosti na fyzickom Androide ešte čaká.
+
+
+## Blok 7 — baterka
+
+- Kamera nesie teplý kužeľ svetla vytvorený cez Three.js SpotLight a jemné blízke doplnkové svetlo.
+- Baterka sa dá zapnúť/vypnúť dotykovým tlačidlom **SVETLO** alebo klávesom `F` pri desktopovom testovaní.
+- Kužeľ má obmedzený dosvit a mäkký okraj; baterka nevytvára ďalšie dynamické tiene, aby sa zbytočne nezaťažoval mobil.
+- Baterka je v prototype zatiaľ predvolene zapnutá. Batéria, blikanie pri nízkom stave a nabíjanie prídu v ďalšej etape.
+- Vizuálny a výkonový test na fyzickom Androide ešte čaká.
