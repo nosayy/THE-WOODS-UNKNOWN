@@ -122,3 +122,18 @@ test("expired bleedout produces a network-valid dead player state", () => {
     { status: "dead", health: 0, downedAt: null, bleedoutAt: null },
   );
 });
+
+test("restore preserves a valid in-progress revive and rejects inconsistent revive data", () => {
+  const system = createCoopReviveSystem();
+  const snapshot = {
+    players: [
+      { slot: "player-1", health: 0, status: "downed", downedAt: 1000, bleedoutAt: 61000 },
+      { slot: "player-2", health: 100, status: "active", downedAt: null, bleedoutAt: null },
+    ],
+    revive: { reviverSlot: "player-2", targetSlot: "player-1", startedAt: 2000, completesAt: 7000 },
+  };
+  assert.equal(system.restore(snapshot), true);
+  assert.deepEqual(system.snapshot().revive, snapshot.revive);
+  assert.equal(system.restore({ ...snapshot, revive: { ...snapshot.revive, reviverSlot: "player-1" } }), false);
+  assert.deepEqual(system.snapshot().revive, snapshot.revive);
+});
