@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#070b09" />
+    <meta name="lobby-api-url" content="" />
     <meta
       name="description"
       content="THE WOODS: UNKNOWN — prototyp lesného survival hororu; online kooperácia pre dvoch hráčov je plánovaná."
@@ -104,10 +105,38 @@
           ZOBRAZIŤ PROTOTYP
         </button>
         <button id="continue-button" class="settings-button" type="button" hidden>POKRAČOVAŤ Z CHECKPOINTU</button>
+        <button id="coop-open-button" class="settings-button" type="button">ONLINE CO-OP · 2 HRÁČI</button>
         <p id="checkpoint-status" class="checkpoint-status" role="status" aria-live="polite"></p>
         <p class="intro__note">
           PROTOTYP / BLOK 38 — LOBBY A POZVÁNKY / HRA NA ŠÍRKU
         </p>
+      </section>
+
+      <section id="coop-overlay" class="coop-overlay" role="dialog" aria-modal="true" aria-labelledby="coop-title" hidden>
+        <div class="coop-panel">
+          <header class="coop-panel__header">
+            <div>
+              <p class="coop-panel__eyebrow">ONLINE REŽIM / 2 HRÁČI</p>
+              <h2 id="coop-title">KOOPERÁCIA</h2>
+            </div>
+            <button id="coop-close-button" class="inventory-close-button" type="button">ZAVRIEŤ</button>
+          </header>
+          <p class="coop-panel__description">Vytvor reláciu a pošli kód druhému hráčovi, alebo zadaj jeho pozvánku. Každý hráč dostane vlastný slot.</p>
+          <button id="coop-host-button" class="settings-button" type="button">VYTVORIŤ RELÁCIU</button>
+          <div id="coop-join-panel" class="coop-join-panel">
+            <label for="coop-code-input">POZÝVACÍ KÓD</label>
+            <input id="coop-code-input" type="text" inputmode="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="13" placeholder="XXXXXX-XXXXXX" />
+            <button id="coop-join-button" class="settings-button" type="button">PRIPOJIŤ SA</button>
+          </div>
+          <div id="coop-code-panel" class="coop-code-panel" hidden>
+            <span>POŠLI TENTO KÓD DRUHÉMU HRÁČOVI</span>
+            <strong id="coop-code-value">------ ------</strong>
+            <button id="coop-copy-button" class="settings-button" type="button">SKOPÍROVAŤ KÓD</button>
+          </div>
+          <p id="coop-status" class="coop-status" role="status" aria-live="polite">ONLINE SPOJENIE VYŽADUJE INTERNET.</p>
+          <button id="coop-cancel-button" class="settings-button" type="button" hidden>ZRUŠIŤ RELÁCIU</button>
+          <p class="coop-panel__hint">HERNÝ SVET A POSTAVY SA ZATIAĽ NESYNCHRONIZUJÚ. TOTO JE TEST SIEŤOVÉHO SPOJENIA.</p>
+        </div>
       </section>
 
       <section id="pause-menu" class="pause-menu" aria-label="Pauza" hidden>
