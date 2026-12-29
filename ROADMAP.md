@@ -174,7 +174,9 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - [ ] Pozvánku bezpečne zakódovať do prenositeľného textu a validovať verziu, formát, dĺžky polí aj expiráciu ešte pred pokusom o spojenie.
 - [ ] Odstrániť závislosť od lobby HTTP API až po dokončení a otestovaní náhradného toku; dovtedy starý serverový kód zostáva iba ako dočasná implementácia.
 - [ ] Zdokumentovať hranice: token je zdieľané bearer tajomstvo, nie identita hráča; hostiteľ ho overuje lokálne a stav pozvánky sa neukladá centrálne.
-- Stav: pôvodný Node.js lobby backend je v repozitári, ale nie je cieľovou architektúrou. Migrácia na serverless P2P pozvánky čaká na implementáciu. Vlastný herný/invite server sa nemá vyžadovať.
+- [x] Pridaný `src/invite-code.js`: hostiteľ vytvára pozvánku lokálne s expiráciou a náhodným 256-bitovým bearer tokenom.
+- [x] Pridaná validácia formátu, expirácie, ID relácie a PeerJS ID.
+- Stav: klientsky generátor je implementovaný a automaticky testovaný; starý Node.js backend je zatiaľ ponechaný ako nepoužívaný legacy kód. Vlastný herný/invite server sa nemá vyžadovať.
 
 ### Blok 39 — priame pripojenie druhého hráča
 - [ ] Hosť dekóduje pozvánku a pripojí sa priamo na PeerJS ID hostiteľa; token a ID relácie odošle v PeerJS connection metadata.
@@ -182,7 +184,10 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - [ ] Opakované spojenie povoliť iba tomu istému PeerJS ID počas definovaného grace period; ostatné spojenia odmietnuť.
 - [ ] Upraviť lobby UI pre dlhší pozývací text, bezpečné kopírovanie a vloženie; odstrániť 12-znakové obmedzenie až spolu s novým formátom.
 - [ ] Automatické testy pokryjú poškodený/pozmenený kód, expiráciu, nesprávny token, druhého hosťa a správne pridelenie slotov.
-- Stav: existujúce UI a controller stále používajú serverové API a krátky kód; tento blok nie je dokončený pre požadovanú bezserverovú architektúru.
+- [x] Lobby UI prijíma a kopíruje celý pozývací reťazec; PeerJS sa pripája priamo na hostiteľa bez HTTP invite API.
+- [x] Hostiteľ overuje session ID a tajný token v PeerJS metadata, prijme jediného hosťa a odmietne ďalšie alebo neplatné spojenia.
+- [x] Automatické testy pokrývajú vytvorenie pozvánky, priame pripojenie, token a obsadenie slotov.
+- Stav: implementácia a automatické testy hotové; živý test dvoch Android zariadení a reálna NAT kompatibilita čakajú.
 
 ### Blok 40 — odpojenie a opätovné pripojenie
 - [ ] Rozlíšiť krátky výpadok dátového kanála od zániku PeerJS peeru a od ukončenia celej relácie.
@@ -190,7 +195,7 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - [ ] Pri opätovnom pripojení bezpečne obnoviť sekvenčné číslovanie alebo použiť novú generáciu kanála, aby staré správy neboli prijaté ako nové.
 - [ ] Ak hostiteľ zatvorí reláciu, obnoví stránku alebo vyprší grace period, pozvánka aj relácia sa považujú za neplatné; bez centrálneho servera sa relácia po reštarte hostiteľa neobnoví.
 - [ ] Testovať stratu kanála, návrat toho istého peeru, odmietnutie cudzieho peeru, expiráciu grace period a odchod hostiteľa.
-- Stav: zatiaľ bez implementácie; nadväzuje na dokončenie serverless toku v blokoch 38–39.
+- Stav: zatiaľ bez implementácie; nadväzuje na dokončenie živého testu serverless toku v blokoch 38–39.
 
 ### Blok 41 — synchronizácia postáv
 - Pozície, rotácie, animácie, stavy pohybu a relevantné interakcie.

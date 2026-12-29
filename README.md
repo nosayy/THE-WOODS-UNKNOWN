@@ -1,7 +1,7 @@
 # THE WOODS: UNKNOWN
 
 Lokálny first-person survival horror prototyp pre jedného hráča, určený primárne pre Android.
-Cieľová verzia má podporovať online kooperáciu dvoch hráčov. Intro už obsahuje lobby pre vytvorenie relácie a zadanie kódu; PeerJS handshake prideľuje sloty hráč 1/2. Viditeľná synchronizácia postáv, sveta a inventára ešte nie je implementovaná.
+Cieľová verzia má podporovať online kooperáciu dvoch hráčov. Intro už obsahuje klientské P2P lobby: hostiteľ vytvorí časovo obmedzenú pozvánku lokálne, hosť sa pripája priamo cez PeerJS a hostiteľ overí pozývací token pred pridelením druhého slotu. PeerJS Cloud slúži iba na signalizáciu; živé spojenie dvoch zariadení ešte čaká na manuálny test. Viditeľná synchronizácia postáv, sveta a inventára ešte nie je implementovaná.
 
 ## Vývojový plán
 
@@ -46,8 +46,8 @@ Schválený plán ďalšej výstavby obsahuje 40 blokov (21–60), vrátane onli
 - [x] Blok 35 — vnímanie entity: zrak, baterka, zvukové podnety a pamäť pozície (implementované; čaká na runtime test)
 - [x] Blok 36 — útoky entity: varovanie, únik, presný zásah a zotavenie (implementované; čaká na runtime test)
 - [x] Blok 37 — sieťový základ: verzovaný protokol, handshake, heartbeat a PeerJS adaptér (kostra implementovaná; čaká na živý test dvoch zariadení)
-- [x] Blok 38 — lobby API: jednorazové pozvánky, expirácia, ochrana pred opakovaným použitím a rate limit (backend kostra; čaká na nasadenie)
-- [x] Blok 39 — lobby UI a PeerJS handshake; priradenie slotov hráč 1/2 (čaká na živý test dvoch zariadení)
+- [ ] Blok 38 — lokálne vytvárané pozvánky s náhodným tajným tokenom a expiráciou; serverless migrácia implementovaná v kóde, starý Node.js backend ešte čaká na odstránenie po úplnej kontrole.
+- [ ] Blok 39 — klientské lobby, priame PeerJS spojenie, overenie tokenu a pridelenie slotov 1/2; automatické testy prechádzajú, živý test dvoch zariadení ešte čaká.
 
 ## Spustenie prototypu
 
@@ -74,8 +74,8 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 
 - Three.js 0.182.0 — 3D scéna a WebGL renderer
 - ES Modules a natívna import map
-- PeerJS — pripravený adaptér src/network-peerjs.js; PeerJS runtime zatiaľ nie je pripojený do aplikácie
-- Node.js 20+ — samostatná lobby invitation API služba v server/ (bez externých runtime závislostí)
+- PeerJS 1.5.5 — načítaný len pri otvorení CO-OP lobby; PeerJS Cloud poskytuje signalizáciu, herné dáta sa prenášajú cez WebRTC P2P
+- Node.js 20+ — používa sa iba na automatické testy; starý serverový invite backend je ponechaný dočasne a nie je potrebný pre nový klientsky tok
 
 ## Poznámky k vývoju
 
