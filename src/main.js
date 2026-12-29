@@ -825,6 +825,7 @@ colliders.push(caveGateCollider);
 
 function setCaveGateVisual(open) {
   caveGatePivot.rotation.y = open ? Math.PI / 2 : 0;
+  caveWheel.rotation.z = open ? Math.PI / 2 : 0;
   if (open && colliders.includes(caveGateCollider)) colliders.splice(colliders.indexOf(caveGateCollider), 1);
   else if (!open && !colliders.includes(caveGateCollider)) colliders.push(caveGateCollider);
 }
@@ -2571,14 +2572,14 @@ function applyCheckpoint(snapshot) {
   }
 
   const story = snapshot.world.story;
-  if (story.cabin) {
-    cabinState.restore(story.cabin);
-    cabinRecordRead = story.cabin.recordRead;
-    setCabinDoorVisual("entry", story.cabin.entryDoorOpen);
-    setCabinDoorVisual("storeroom", story.cabin.storeroomDoorOpen);
-    if (cabinRecordRead) scene.remove(cabinRecord); else scene.add(cabinRecord);
-    if (cabinState.getSnapshot().storeroomKeyFound) scene.remove(cabinKey); else scene.add(cabinKey);
-  }
+  cabinState.restore(story.cabin ?? {
+    entryDoorOpen: false, storeroomDoorOpen: false, recordRead: false, storeroomKeyFound: false,
+  });
+  cabinRecordRead = cabinState.getSnapshot().recordRead;
+  setCabinDoorVisual("entry", cabinState.getSnapshot().entryDoorOpen);
+  setCabinDoorVisual("storeroom", cabinState.getSnapshot().storeroomDoorOpen);
+  if (cabinRecordRead) scene.remove(cabinRecord); else scene.add(cabinRecord);
+  if (cabinState.getSnapshot().storeroomKeyFound) scene.remove(cabinKey); else scene.add(cabinKey);
   caveState.restore(story.cave ?? { gateOpen: false, recordRead: false, crystalFound: false });
   setCaveGateVisual(caveState.getSnapshot().gateOpen);
   if (caveState.getSnapshot().recordRead) scene.remove(caveRecord); else scene.add(caveRecord);
