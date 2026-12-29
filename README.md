@@ -9,7 +9,8 @@ bude doplnené cez PeerJS v ďalšej etape.
 - [x] Blok 1 — technický základ a prvá 3D lesná scéna
 - [ ] Blok 2 — FPS pohyb, kamera a základné kolízie (implementované, čaká na test v prehliadači)
 - [x] Blok 3 — rozšírený les, podrasť a atmosféra (implementované, čaká na test v prehliadači)
-- [ ] Bloky 4–20 — podľa vývojového plánu
+- [x] Blok 4 — mobilný režim na šírku, fullscreen a odolnejšie dotykové vstupy (implementované, čaká na Android test)
+- [ ] Bloky 5–20 — podľa vývojového plánu
 
 ## Spustenie prototypu
 
@@ -85,4 +86,12 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - Dotykové vstupy používajú Pointer Events a pointer capture, aby joystick a rozhliadanie mohli fungovať súčasne.
 - Oblasti dotyku majú `touch-action: none`, aby prehliadač nepreberal gestá na posúvanie stránky alebo zoom.
 - Android je cieľová platforma; desktopové ovládanie zostáva len na vývojové testovanie.
+- Reálne testovanie na fyzickom Androide ešte čaká.
+
+
+## Blok 4 — mobilný režim
+
+- Hra cieli na horizontálnu orientáciu; pri portréte sa zobrazí výzva otočiť telefón.
+- Pri spustení sa hra pokúsi aktivovať fullscreen a `screen.orientation.lock("landscape")`; pri nepodporovanom prehliadači pokračuje s vizuálnou výzvou.
+- Dotykové vstupy sa bezpečne uvoľnia pri strate fokusu alebo skrytí stránky, aby nezostal zaseknutý beh/skok/joystick.
 - Reálne testovanie na fyzickom Androide ešte čaká.
