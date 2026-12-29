@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { PointerLockControls } from "three/addons/controls/PointerLockControls.js";
+import { ForestAudio } from "./audio.js";
 
 const gameRoot = document.querySelector("#game");
 const statusLabel = document.querySelector("#scene-status");
@@ -16,6 +17,9 @@ const sprintButton = document.querySelector("#sprint-button");
 const jumpButton = document.querySelector("#jump-button");
 const pauseButton = document.querySelector("#pause-button");
 const orientationOverlay = document.querySelector("#orientation-overlay");
+const audioToggle = document.querySelector("#audio-toggle");
+const audioEngine = new ForestAudio();
+let audioMuted = false;
 const isTouchDevice = window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
 let touchPlaying = false;
 let joystickPointerId = null;
@@ -499,6 +503,7 @@ controls.addEventListener("lock", () => {
 });
 
 controls.addEventListener("unlock", () => {
+  audioEngine.setPaused(true);
   document.body.classList.remove("is-playing");
   pressedKeys.clear();
 
@@ -510,6 +515,7 @@ controls.addEventListener("unlock", () => {
 
 async function startGame() {
   sceneStarted = true;
+  audioEngine.start();
   intro.classList.add("is-hidden");
   if (isTouchDevice) {
     // Best-effort landscape/fullscreen request from the user's start tap.
@@ -540,6 +546,7 @@ async function startGame() {
 enterButton.addEventListener("click", startGame);
 
 resumeButton.addEventListener("click", () => {
+  audioEngine.setPaused(false);
   if (isTouchDevice) {
     touchPlaying = true;
     pauseMenu.hidden = true;
@@ -565,6 +572,7 @@ function releaseAllTouchInputs() {
 
 function pauseGame() {
   if (!sceneStarted) return;
+  audioEngine.setPaused(true);
   if (isTouchDevice) {
     touchPlaying = false;
     releaseAllTouchInputs();
@@ -579,6 +587,13 @@ function pauseGame() {
 }
 
 pauseButton.addEventListener("click", pauseGame);
+
+audioToggle.addEventListener("click", () => {
+  audioMuted = !audioMuted;
+  audioEngine.setMuted(audioMuted);
+  audioToggle.textContent = audioMuted ? "ZVUK: VYPNUTÝ" : "ZVUK: ZAPNUTÝ";
+  audioToggle.setAttribute("aria-label", audioMuted ? "Zapnúť zvuk" : "Vypnúť zvuk");
+});
 
 if (isTouchDevice) {
   mobileControls.classList.add("is-touch-device");
@@ -706,4 +721,4 @@ renderer.setAnimationLoop(() => {
   renderer.render(scene, camera);
 });
 
-statusLabel.textContent = "BLOK 4 / MOBILNÝ REŽIM PRIPRAVENÝ";
+statusLabel.textContent = "BLOK 5 / ZVUKOVÝ SYSTÉM PRIPRAVENÝ";
