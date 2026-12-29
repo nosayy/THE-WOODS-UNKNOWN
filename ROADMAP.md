@@ -122,8 +122,12 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 ## Etapa 4 — entita a hororové správanie
 
 ### Blok 33 — AI architektúra
-- Stavový automat alebo utility AI s jasnými stavmi: roaming, počúvanie, vyšetrovanie, prenasledovanie, útok a ústup.
-- Oddeliť rozhodovanie, pohyb, animácie a prezentáciu hrozby.
+- [x] Samostatný FSM modul: dormant, roaming, listening, investigating, chasing, attacking, retreating a defeated.
+- [x] Prechody reagujú na odhalenie hráča, hluk, viditeľnosť cieľa, stratu cieľa, dosah útoku, výsledok zásahu a dokončenie ústupu.
+- [x] Rozhodovanie oddelené v `src/entity-ai.js`; pohyb a obchádzanie prekážok v `src/entity-movement.js`; animácia a viditeľnosť v `src/entity-presentation.js`; zvuková hrozba zostáva v `src/audio.js`.
+- [x] AI stav sa ukladá do world checkpointu; staršie checkpointy bez AI snapshotu sa obnovia odvodeným počiatočným stavom.
+- [ ] Plná percepcia zraku/sluchu, navigácia a testovanie viacerých hráčov patria do blokov 34–37.
+- Stav: architektúra implementovaná; runtime a fyzický Android test čakajú.
 
 ### Blok 34 — navigácia
 - Navigácia v lese a interiéroch, obchádzanie prekážok, úzke priestory a zotavenie zo zaseknutia.
