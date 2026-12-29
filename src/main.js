@@ -27,6 +27,7 @@ import { createGridNavigator } from "./entity-navigation.js";
 import { getEntitySearchTarget } from "./entity-search.js";
 import { getEntityStimulusResponse } from "./entity-response.js";
 import { createEntityWatchBehavior } from "./entity-watch.js";
+import { createForestMisdirection } from "./forest-misdirection.js";
 import { createEntityPerception } from "./entity-perception.js";
 import { createEntityAttack } from "./entity-attack.js";
 import { createRemotePlayerBuffer } from "./remote-player-buffer.js";
@@ -2298,6 +2299,7 @@ const entityAttackSequence = createEntityAttack({
 });
 const entityDirector = createEntityDirector();
 const entityWatchBehavior = createEntityWatchBehavior();
+const forestMisdirection = createForestMisdirection();
 const entityAI = createEntityAI({
   onTransition: ({ state }) => {
     if (coopConnected && coopController?.getSnapshot().role === "host" && coopWorldState) {
@@ -2343,6 +2345,11 @@ function updateEntity(delta, elapsed) {
   }
   if (!tracksFollowed || stalkFinished) return;
   const gameActive = sceneStarted && (touchPlaying || controls.isLocked) && !document.hidden;
+  const misdirection = forestMisdirection.update(delta, {
+    active: gameActive && !stalkStarted && !stalkFinished && !entityCaught,
+    environment: audioEngine.environment,
+  });
+  if (misdirection.event) audioEngine.playDistantMisdirection(misdirection.event);
   if (!gameActive) {
     audioEngine.updateEntityStalking(22, false, delta);
     return;
