@@ -1,4 +1,5 @@
 // Deterministic target selection for a host-simulated co-op entity.
+// Sight-cone preference is optional; line-of-sight remains a separate world query.
 const PLAYER_SLOTS = new Set(["player-1", "player-2"]);
 
 function validPosition(position) {
