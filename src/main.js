@@ -2149,13 +2149,12 @@ function renderCoopStatus(snapshot) {
   } else if (snapshot.state === "disconnected" || snapshot.state === "expired") {
     coopStatus.textContent = snapshot.state === "expired"
       ? "POZVÁNKA VYPRŠALA. VYTVOR NOVÚ RELÁCIU."
-      : "SPOJENIE UKONČENÉ · " + (snapshot.reason || "ODPOJENIE") + ".";
-    coopHostButton.hidden = false;
-    coopHostButton.disabled = false;
-    coopJoinPanel.hidden = false;
-    coopCodePanel.hidden = true;
-    coopCancelButton.hidden = true;
-    coopActive = false;
+      : "SPOJENIE UKONČENÉ · " + (snapshot.reason || "ODPOJENIE") + ". ZRUŠ RELÁCIU PRE NOVÝ POKUS.";
+    coopHostButton.hidden = true;
+    coopJoinPanel.hidden = true;
+    coopCodePanel.hidden = snapshot.state === "expired";
+    coopCancelButton.hidden = false;
+    coopActive = true;
   }
 }
 
@@ -2230,6 +2229,8 @@ async function cancelCoopLobby() {
   try {
     const controller = coopController ?? (coopControllerPromise ? await coopControllerPromise : null);
     await controller?.cancel();
+  } catch (error) {
+    coopStatus.textContent = "RELÁCIU SA NEPODARILO UKONČIŤ. " + (error?.message || "");
   } finally {
     coopCancelButton.disabled = false;
     coopCodeInput.value = "";
