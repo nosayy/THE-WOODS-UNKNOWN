@@ -2,7 +2,7 @@
 
 ## Current prototype boundary
 
-The game world remains local single-player. The intro lobby now creates short-lived invitations on the host client, sends the bearer token in PeerJS connection metadata, validates it locally and admits one guest directly over the PeerJS data channel. PeerJS Cloud is used only for signaling. Live two-device connectivity and gameplay-state synchronization are not yet verified/implemented. The handshake assigns two logical player slots; remote character rendering and gameplay-state synchronization are not implemented. The approved target model is one shared world/story progression with separately persisted player characters and their individual progression/inventory.
+The game simulation remains locally executed on both clients. The intro lobby creates short-lived invitations on the host client, sends the bearer token in PeerJS connection metadata, validates it locally and admits one guest directly over the PeerJS data channel. PeerJS Cloud is used only for signaling. Protocol v3 exchanges validated player snapshots (position, yaw/pitch, velocity and movement flags) at 10 Hz. A bounded receive-time buffer interpolates remote movement, caps short velocity extrapolation and hides stale snapshots. A low-cost temporary 3D silhouette represents the remote player until production character rigs and animations are integrated. Live two-device verification is intentionally deferred until the full game is complete. The approved target model is one shared world/story progression with separately persisted player characters and their individual progression/inventory.
 
 ## Runtime composition
 
@@ -14,7 +14,8 @@ The game world remains local single-player. The intro lobby now creates short-li
 - `src/entity-perception.js` — throttled sight-cone, flashlight exposure, hearing events and last-known-position memory; receives line-of-sight queries and player stimuli without depending on Three.js or DOM.
 - `src/entity-attack.js` — deterministic windup, active contact and recovery timing; validates range, front arc and line of sight before emitting a one-time damage event, without depending on Three.js or DOM.
 - `src/entity-presentation.js` — entity animation and visibility presentation; contains no target selection, navigation or audio logic.
-- `src/network-protocol.js` — version 2 allow-listed co-op messages; the hello handshake requires complementary `player-1`/`player-2` slots and validates message envelope, identifiers, payload and size.
+- `src/network-protocol.js` — version 3 allow-listed co-op messages; the hello handshake requires complementary `player-1`/`player-2` slots and validates message envelope, identifiers, payload and size.
+- `src/remote-player-buffer.js` — bounded remote-player snapshot history, stale-tick rejection, interpolation, capped extrapolation and stale-state expiry.
 - `src/network-session.js` — transport-neutral host/guest handshake, slot assignment, heartbeat, timeout, replay/order checks and resumable data-channel generations; a short channel interruption suspends the session while a terminal leave closes it. The controller retries within a 30-second grace window, bounds channel-open attempts to 20 seconds, restores signaling with PeerJS reconnect, and resumes guest retries when the page becomes visible again.
 - `src/network-peerjs.js` — isolated PeerJS adapter for reliable JSON control-channel connections; Peer constructor and ICE/STUN/TURN settings are injected by the lobby composition.
 - `src/invite-code.js` — creates and validates URL-safe, expiring client-side invitation payloads with a cryptographically random 256-bit bearer token.

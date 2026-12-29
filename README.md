@@ -1,11 +1,11 @@
 # THE WOODS: UNKNOWN
 
 Lokálny first-person survival horror prototyp pre jedného hráča, určený primárne pre Android.
-Cieľová verzia má podporovať online kooperáciu dvoch hráčov. Intro už obsahuje klientské P2P lobby: hostiteľ vytvorí časovo obmedzenú pozvánku lokálne, hosť sa pripája priamo cez PeerJS a hostiteľ overí pozývací token pred pridelením druhého slotu. PeerJS Cloud slúži iba na signalizáciu; živé spojenie dvoch zariadení ešte čaká na manuálny test. Viditeľná synchronizácia postáv, sveta a inventára ešte nie je implementovaná.
+Cieľová verzia má podporovať online kooperáciu dvoch hráčov. Intro už obsahuje klientské P2P lobby: hostiteľ vytvorí časovo obmedzenú pozvánku lokálne, hosť sa pripája priamo cez PeerJS a hostiteľ overí pozývací token pred pridelením druhého slotu. PeerJS Cloud slúži iba na signalizáciu; živé spojenie dvoch zariadení ešte čaká na manuálny test. Základná synchronizácia pozície a orientácie vzdialeného hráča je implementovaná pomocou 10 Hz stavových snímok, interpolácie a dočasnej 3D siluety. Synchronizácia sveta, inventára a finálnych animácií ešte nie je implementovaná. Reálny test dvoch Android zariadení je odložený až po dokončení hry.
 
 ## Vývojový plán
 
-Schválený plán ďalšej výstavby obsahuje 40 blokov (21–60), vrátane online CO-OP pre dvoch hráčov, spoločného postupu sveta a individuálne ukladaných postáv. Podrobnosti sú v [ROADMAP.md](./ROADMAP.md).
+Schválený plán ďalšej výstavby obsahuje bloky 21–60, vrátane online CO-OP pre dvoch hráčov, spoločného postupu sveta a individuálne ukladaných postáv. Podrobnosti sú v [ROADMAP.md](./ROADMAP.md).
 
 ## Aktuálny stav
 

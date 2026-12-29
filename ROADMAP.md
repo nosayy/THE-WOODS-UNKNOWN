@@ -165,29 +165,23 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - [x] Pridaný src/network-session.js: handshake host/guest, stavy idle/connecting/connected/degraded/closed, heartbeat každé 3 s, timeout 10 s, handshake timeout 12 s, ochrana pred opakovanými/starými správami a limit odosielacej fronty.
 - [x] Pridaný src/network-peerjs.js: oddelený PeerJS adaptér s JSON a spoľahlivým riadiacim kanálom; PeerJS konštruktor a ICE/STUN/TURN konfigurácia sa dodávajú zvonka.
 - [x] Sieťové moduly nie sú previazané s DOM, Three.js ani lokálnymi hernými systémami. PeerJS peer ID je iba transportný identifikátor, nie overená identita hráča.
-- [ ] Reálne spojenie dvoch zariadení, NAT typy, Wi-Fi ↔ mobilné dáta, TURN relay a výpadky treba otestovať na zariadeniach a nakonfigurovanom serveri.
-- [ ] Autentifikácia hráča, autorita host/server a ochrana proti podvádzaniu musia byť vyriešené pred synchronizáciou herného stavu.
-- Stav: protokol a transportná kostra implementované; živé spojenie, lobby, pozývacie kódy a synchronizácia hry ešte nie sú implementované.
+- [ ] Reálne spojenie dvoch zariadení, NAT typy, Wi-Fi ↔ mobilné dáta, TURN relay a výpadky sa otestujú až po dokončení hry.
+- [ ] P2P hostiteľ je iba dočasná autorita pre ďalšie herné udalosti; anti-cheat a bezpečnostné hranice musia byť vyhodnotené pred vydaním.
+- Stav: protokol v3, transport, lobby, pozvánky, obnova spojenia a základné hráčske snapshoty implementované; fyzické Android testy odložené až po dokončení hry.
 
-### Blok 38 — serverless pozývací kód (náhrada pôvodného návrhu)
-- [ ] Nahradiť serverom vydávaný kód lokálne vytvorenou pozvánkou hostiteľa; payload obsahuje PeerJS ID hostiteľa, náhodné ID relácie, 256-bitový tajný token a čas expirácie.
-- [ ] Pozvánku bezpečne zakódovať do prenositeľného textu a validovať verziu, formát, dĺžky polí aj expiráciu ešte pred pokusom o spojenie.
-- [ ] Odstrániť závislosť od lobby HTTP API až po dokončení a otestovaní náhradného toku; dovtedy starý serverový kód zostáva iba ako dočasná implementácia.
-- [ ] Zdokumentovať hranice: token je zdieľané bearer tajomstvo, nie identita hráča; hostiteľ ho overuje lokálne a stav pozvánky sa neukladá centrálne.
-- [x] Pridaný `src/invite-code.js`: hostiteľ vytvára pozvánku lokálne s expiráciou a náhodným 256-bitovým bearer tokenom.
-- [x] Pridaná validácia formátu, expirácie, ID relácie a PeerJS ID.
-- Stav: klientsky generátor je implementovaný a automaticky testovaný; starý Node.js invite backend a jeho HTTP klient boli odstránené; hráči nepotrebujú vlastný server. Vlastný herný/invite server sa nemá vyžadovať.
+### Blok 38 — serverless pozývací kód
+- [x] Hostiteľ vytvára pozvánku lokálne; obsahuje PeerJS ID hostiteľa, ID relácie, náhodný 256-bitový bearer token a expiráciu.
+- [x] Pozvánka sa bezpečne zakóduje do prenositeľného textu a validuje sa pred vytvorením PeerJS spojenia.
+- [x] Starý Node.js invite backend a HTTP klient boli odstránené; vlastný herný ani pozývací server sa nevyžaduje.
+- [x] Hranice sú zdokumentované: token je zdieľané bearer tajomstvo, nie identita hráča; PeerJS Cloud poskytuje signalizáciu.
+- Stav: implementované a automaticky otestované. Bezplatná dostupnosť PeerJS Cloud nie je zárukou služby navždy.
 
 ### Blok 39 — priame pripojenie druhého hráča
-- [ ] Hosť dekóduje pozvánku a pripojí sa priamo na PeerJS ID hostiteľa; token a ID relácie odošle v PeerJS connection metadata.
-- [ ] Hostiteľ prijme iba správne označený control channel s platným session ID a tajným tokenom; prvé platné spojenie obsadí jediný hosťovský slot.
-- [ ] Opakované spojenie povoliť iba tomu istému PeerJS ID počas definovaného grace period; ostatné spojenia odmietnuť.
-- [ ] Upraviť lobby UI pre dlhší pozývací text, bezpečné kopírovanie a vloženie; odstrániť 12-znakové obmedzenie až spolu s novým formátom.
-- [ ] Automatické testy pokryjú poškodený/pozmenený kód, expiráciu, nesprávny token, druhého hosťa a správne pridelenie slotov.
-- [x] Lobby UI prijíma a kopíruje celý pozývací reťazec; PeerJS sa pripája priamo na hostiteľa bez HTTP invite API.
-- [x] Hostiteľ overuje session ID a tajný token v PeerJS metadata, prijme jediného hosťa a odmietne ďalšie alebo neplatné spojenia.
-- [x] Automatické testy pokrývajú vytvorenie pozvánky, priame pripojenie, token a obsadenie slotov.
-- Stav: implementácia a automatické testy hotové; živý test dvoch Android zariadení a reálna NAT kompatibilita čakajú.
+- [x] Hosť dekóduje pozvánku a pripája sa priamo na PeerJS ID hostiteľa; token a ID relácie odošle v PeerJS metadata.
+- [x] Hostiteľ overí control channel, session ID a tajný token a obsadí jediný hosťovský slot.
+- [x] Opätovné spojenie povoľuje iba pôvodný PeerJS identifikátor v rámci grace period.
+- [x] Lobby prijíma a kopíruje celý pozývací reťazec; PeerJS sa pripája bez HTTP invite API.
+- Stav: implementované a automaticky otestované; fyzické Android testy sú odložené až po dokončení hry.
 
 ### Blok 40 — odpojenie a opätovné pripojenie
 - [x] Rozlíšiť krátky výpadok dátového kanála (stav disconnected), degradované spojenie a terminálne ukončenie relácie (closed).
@@ -198,12 +192,17 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - [x] Každý nový dátový kanál dostane novú lokálnu generáciu, sekvencie sa resetujú a oneskorené správy zo starého kanála sa ignorujú.
 - [x] Po vypršaní grace period sa relácia ukončí; zánik/obnovenie stránky hostiteľa stále znamená koniec relácie, pretože neexistuje centrálne úložisko.
 - [x] Automatické testy pokrývajú nový handshake po výpadku, reset sekvencií, odmietnutie oneskorených správ a opätovné prijatie pôvodného hosťa.
-- [ ] Manuálne otestovať reálny výpadok Wi-Fi/mobilných dát, expiráciu 30-sekundového okna a opätovné pripojenie na dvoch Android zariadeniach.
-- Stav: implementované a automaticky otestované; manuálny Android test čaká.
+- [ ] Manuálne otestovať reálny výpadok Wi-Fi/mobilných dát, expiráciu 30-sekundového okna a opätovné pripojenie na dvoch Android zariadeniach po dokončení celej hry.
+- Stav: implementované a automaticky otestované; manuálny Android test je zámerne odložený až po dokončení hry.
 
 ### Blok 41 — synchronizácia postáv
-- Pozície, rotácie, animácie, stavy pohybu a relevantné interakcie.
-- Interpolácia, obmedzenie jitteru a validácia neplatných aktualizácií.
+- [x] Protokol v3 a validácia hráčskych snímok: pozícia, yaw/pitch, rýchlosť a stavy pohybu.
+- [x] Odosielanie lokálneho stavu v 10 Hz, nezávisle od renderovacej frekvencie.
+- [x] Buffer vzdialeného hráča, interpolácia, krátka obmedzená extrapolácia a vypršanie zastaraného stavu.
+- [x] Dočasná ľahká 3D silueta vzdialeného hráča; finálny rig a animácie sa doplnia v bloku 53.
+- [ ] Synchronizovať finálne animácie, interakcie a herné udalosti; nadväzuje na bloky 42–44 a 53.
+- Stav: základný prenos a prezentácia implementované; automatické testy čakajú na CI. Reálny Android test odložený až po dokončení hry.
+
 
 ### Blok 42 — spoločný svet a úlohy
 - Synchronizácia dverí, predmetov, nepriateľov, udalostí, cieľov a odomknutých oblastí.
