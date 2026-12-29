@@ -2146,13 +2146,18 @@ function renderCoopStatus(snapshot) {
     coopJoinPanel.hidden = true;
     coopCancelButton.hidden = false;
     coopActive = true;
-  } else if (snapshot.state === "disconnected" || snapshot.state === "expired") {
-    coopStatus.textContent = snapshot.state === "expired"
-      ? "POZVÁNKA VYPRŠALA. VYTVOR NOVÚ RELÁCIU."
-      : "SPOJENIE UKONČENÉ · " + (snapshot.reason || "ODPOJENIE") + ". ZRUŠ RELÁCIU PRE NOVÝ POKUS.";
+  } else if (snapshot.state === "expired") {
+    coopStatus.textContent = "POZVÁNKA VYPRŠALA. VYTVOR NOVÚ RELÁCIU.";
+    coopHostButton.hidden = false;
+    coopHostButton.disabled = false;
+    coopJoinPanel.hidden = false;
+    coopCodePanel.hidden = true;
+    coopCancelButton.hidden = true;
+    coopActive = false;
+  } else if (snapshot.state === "disconnected") {
+    coopStatus.textContent = "SPOJENIE UKONČENÉ · " + (snapshot.reason || "ODPOJENIE") + ". ZRUŠ RELÁCIU PRE NOVÝ POKUS.";
     coopHostButton.hidden = true;
     coopJoinPanel.hidden = true;
-    coopCodePanel.hidden = snapshot.state === "expired";
     coopCancelButton.hidden = false;
     coopActive = true;
   }
@@ -2186,6 +2191,10 @@ async function startCoopHost() {
     }
   } catch (error) {
     coopStatus.textContent = formatLobbyError(error?.message);
+    coopActive = false;
+    coopCancelButton.hidden = true;
+    coopHostButton.hidden = false;
+    coopJoinPanel.hidden = false;
     coopHostButton.disabled = false;
     coopJoinButton.disabled = false;
   }
@@ -2235,6 +2244,12 @@ async function cancelCoopLobby() {
     coopCancelButton.disabled = false;
     coopCodeInput.value = "";
     coopActive = false;
+    coopHostButton.hidden = false;
+    coopHostButton.disabled = false;
+    coopJoinPanel.hidden = false;
+    coopJoinButton.disabled = false;
+    coopCodePanel.hidden = true;
+    coopCancelButton.hidden = true;
   }
 }
 
