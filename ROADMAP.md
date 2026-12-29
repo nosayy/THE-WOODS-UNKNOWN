@@ -176,7 +176,7 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - [ ] Zdokumentovať hranice: token je zdieľané bearer tajomstvo, nie identita hráča; hostiteľ ho overuje lokálne a stav pozvánky sa neukladá centrálne.
 - [x] Pridaný `src/invite-code.js`: hostiteľ vytvára pozvánku lokálne s expiráciou a náhodným 256-bitovým bearer tokenom.
 - [x] Pridaná validácia formátu, expirácie, ID relácie a PeerJS ID.
-- Stav: klientsky generátor je implementovaný a automaticky testovaný; starý Node.js backend je zatiaľ ponechaný ako nepoužívaný legacy kód. Vlastný herný/invite server sa nemá vyžadovať.
+- Stav: klientsky generátor je implementovaný a automaticky testovaný; starý Node.js invite backend a jeho HTTP klient boli odstránené; hráči nepotrebujú vlastný server. Vlastný herný/invite server sa nemá vyžadovať.
 
 ### Blok 39 — priame pripojenie druhého hráča
 - [ ] Hosť dekóduje pozvánku a pripojí sa priamo na PeerJS ID hostiteľa; token a ID relácie odošle v PeerJS connection metadata.

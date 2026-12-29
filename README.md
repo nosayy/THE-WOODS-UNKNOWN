@@ -75,7 +75,7 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - Three.js 0.182.0 — 3D scéna a WebGL renderer
 - ES Modules a natívna import map
 - PeerJS 1.5.5 — načítaný len pri otvorení CO-OP lobby; PeerJS Cloud poskytuje signalizáciu, herné dáta sa prenášajú cez WebRTC P2P
-- Node.js 20+ — používa sa iba na automatické testy; starý serverový invite backend je ponechaný dočasne a nie je potrebný pre nový klientsky tok
+- Node.js 22+ — používa sa iba na automatické automatizované testy; hra nevyžaduje vlastný Node.js server
 
 ## Poznámky k vývoju
 

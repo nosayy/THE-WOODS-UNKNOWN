@@ -18,9 +18,7 @@ The game world remains local single-player. The intro lobby now creates short-li
 - `src/network-session.js` — transport-neutral host/guest handshake, slot assignment, heartbeat, timeout, replay/order checks and connection lifecycle; accepts a PeerJS-like data connection without importing PeerJS.
 - `src/network-peerjs.js` — isolated PeerJS adapter for reliable JSON control-channel connections; Peer constructor and ICE/STUN/TURN settings are injected by the lobby composition.
 - `src/invite-code.js` — creates and validates URL-safe, expiring client-side invitation payloads with a cryptographically random 256-bit bearer token.
-- `src/lobby-api.js` — unused legacy browser-side HTTP client for the temporary invitation backend; remove it with the legacy server after a final dependency audit.
 - `src/coop-controller.js` — coordinates client-side invitation creation/parsing, token-checked guest admission, PeerJS setup and network handshake; does not own game rendering or world state.
-- `server/invite-service.js` and `server/server.js` — legacy Node.js invitation backend retained temporarily during migration; it is not part of the zero-self-host target architecture and must not be required by players.
 - `src/control-settings.js` — control preference persistence, validation and UI binding. It receives Three.js and DOM dependencies explicitly; it does not own the game loop.
 - `src/game-config.js` — shared gameplay tuning values and control preference defaults/ranges.
 - `src/quest-system.js` — data-driven main/side quest definitions and in-memory progress transitions; it reports snapshots to the UI through a callback.
