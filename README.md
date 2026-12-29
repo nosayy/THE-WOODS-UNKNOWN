@@ -15,7 +15,8 @@ bude doplnené cez PeerJS v ďalšej etape.
 - [x] Blok 7 — baterka s kužeľom svetla, dosvitom a dotykovým prepínačom (implementované, čaká na runtime test)
 - [x] Blok 8 — spotreba batérie, HUD, slabnutie a automatické vypnutie (implementované, čaká na runtime test)
 - [x] Blok 9 — náhradné batérie v lese a zbieranie na blízko (implementované, čaká na runtime test)
-- [ ] Bloky 10–20 — podľa vývojového plánu
+- [x] Blok 10 — prvá úloha a interakcia so zápisníkom (implementované, čaká na runtime test)
+- [ ] Bloky 11–20 — podľa vývojového plánu
 
 ## Spustenie prototypu
 
@@ -150,3 +151,12 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - Predmet sa odstráni po zobratí; pri plnej batérii sa nedá vyzdvihnúť.
 - Pozície predmetov sú zatiaľ pevne určené pre prvú lesnú mapu.
 - Rozmiestnenie a čitateľnosť predmetov treba ešte otestovať v 3D scéne na Androide.
+
+
+## Blok 10 — prvá úloha a interakcia
+
+- Prvá úloha hráča je nájsť starý poľný zápisník pri opustenej chate.
+- Zápisník je vytvorený priamo v Three.js scéne, jemne sa vznáša a má decentné svetlo, aby sa dal v tme nájsť.
+- Pri priblížení sa zobrazí tlačidlo **OTVORIŤ ZÁPISNÍK**; na mobile stačí ťuknúť, pri desktopovom testovaní sa používa kláves E.
+- Po interakcii sa zápisník odstráni a HUD označí prvú úlohu ako splnenú.
+- Zatiaľ ide o prvú jednoduchú úlohu bez dialógov a bez ukladania postupu; tie prídu v ďalších blokoch.
