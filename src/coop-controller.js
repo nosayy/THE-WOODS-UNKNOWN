@@ -3,6 +3,7 @@ import { createNetworkSession } from "./network-session.js";
 import { createPeerJsTransport, NETWORK_CONTROL_CHANNEL } from "./network-peerjs.js";
 
 const PEER_OPEN_TIMEOUT_MS = 15_000;
+const CONNECTION_OPEN_TIMEOUT_MS = 20_000;
 const RECONNECT_GRACE_MS = 30_000;
 const RECONNECT_INTERVAL_MS = 2_000;
 
@@ -46,12 +47,17 @@ export function createCoopController({
   let localPeerId = null;
   let activeRole = null;
   let graceTimer = null;
+  let connectionTimer = null;
   let reconnectTimer = null;
   let reconnectingSignal = false;
   let pendingGuestConnection = false;
 
   function report(state, detail = {}) {
     onStatus(Object.freeze({ state, role: activeRole, localPeerId, ...detail }));
+  }
+  function clearConnectionTimer() {
+    if (connectionTimer !== null) clearTimeoutFn(connectionTimer);
+    connectionTimer = null;
   }
   function clearGrace() {
     if (graceTimer !== null) clearTimeoutFn(graceTimer);
@@ -64,13 +70,15 @@ export function createCoopController({
   }
   function destroyPeer() {
     clearReconnect();
-    if (peer) transport.destroy(peer);
+    const previousPeer = peer;
     peer = null;
+    if (previousPeer) transport.destroy(previousPeer);
     localPeerId = null;
     reconnectingSignal = false;
   }
   function endExpiredSession() {
     clearGrace();
+    clearConnectionTimer();
     clearReconnect();
     session?.close("reconnect_grace_expired", false);
     session = null;
@@ -110,12 +118,14 @@ export function createCoopController({
       now, setIntervalFn, clearIntervalFn,
       onStatus: (snapshot) => {
         if (snapshot.state === "connected") {
+          clearConnectionTimer();
           clearGrace();
           pendingGuestConnection = false;
           report("connected", { sessionId, remotePeerId, localPlayerSlot: role === "host" ? "player-1" : "player-2",
             remotePlayerSlot: snapshot.detail?.remotePlayerSlot ?? (role === "host" ? "player-2" : "player-1"),
             connectionGeneration: snapshot.generation });
         } else if (snapshot.state === "disconnected") {
+          clearConnectionTimer();
           pendingGuestConnection = false;
           report("reconnecting", { sessionId, remotePeerId, reason: snapshot.detail, gracePeriodMs: RECONNECT_GRACE_MS });
           if (graceTimer === null) {
@@ -124,6 +134,7 @@ export function createCoopController({
           if (role === "guest") startGuestReconnect();
           else ensureSignaling();
         } else if (snapshot.state === "closed") {
+          clearConnectionTimer();
           clearGrace();
           clearReconnect();
           report("disconnected", { reason: snapshot.detail ?? "connection_closed" });
@@ -135,6 +146,12 @@ export function createCoopController({
       onError,
     });
     session.attach(connection);
+    clearConnectionTimer();
+    connectionTimer = setTimeoutFn(() => {
+      if (session?.getSnapshot().state === "connecting") {
+        try { connection.close(); } catch {}
+      }
+    }, CONNECTION_OPEN_TIMEOUT_MS);
     return true;
   }
   function startGuestReconnect() {
@@ -173,7 +190,35 @@ export function createCoopController({
   }
   async function openPeer() {
     peer = transport.createPeer();
-    peer.on("error", (error) => onError({ code: "peer_error", error }));
+    const currentPeer = peer;
+    peer.on("error", (error) => {
+      onError({ code: "peer_error", error });
+      if (currentPeer.destroyed && peer === currentPeer) {
+        clearGrace();
+        clearConnectionTimer();
+        clearReconnect();
+        session?.close("peer_destroyed", false);
+        session = null;
+        invitation = null;
+        expectedGuestPeerId = null;
+        peer = null;
+        localPeerId = null;
+        report("disconnected", { reason: "peer_destroyed" });
+      }
+    });
+    peer.on("close", () => {
+      if (peer !== currentPeer || !activeRole) return;
+      clearGrace();
+      clearConnectionTimer();
+      clearReconnect();
+      session?.close("peer_destroyed", false);
+      session = null;
+      invitation = null;
+      expectedGuestPeerId = null;
+      peer = null;
+      localPeerId = null;
+      report("disconnected", { reason: "peer_destroyed" });
+    });
     peer.on("disconnected", () => {
       reconnectingSignal = false;
       report("reconnecting", { reason: "signaling_disconnected" });
@@ -222,6 +267,7 @@ export function createCoopController({
   }
   async function cancel() {
     clearGrace();
+    clearConnectionTimer();
     clearReconnect();
     if (session) { session.close("lobby_cancelled"); session = null; }
     invitation = null;
