@@ -24,6 +24,7 @@ import { createEntityDirector } from "./entity-director.js";
 import { moveEntityTowardTarget } from "./entity-movement.js";
 import { updateEntityAnimation, updateEntityVisibility } from "./entity-presentation.js";
 import { createGridNavigator } from "./entity-navigation.js";
+import { getEntitySearchTarget } from "./entity-search.js";
 import { createEntityPerception } from "./entity-perception.js";
 import { createEntityAttack } from "./entity-attack.js";
 import { createRemotePlayerBuffer } from "./remote-player-buffer.js";
@@ -2573,9 +2574,23 @@ function updateEntity(delta, elapsed) {
   const stateSpeedMultiplier = aiState === "listening" ? 0.72 : aiState === "investigating" ? 0.9 : 1;
 
   const knownTarget = perception.canSeePlayer ? null : perception.lastKnownPosition;
-  const navigationTargetX = knownTarget?.x ?? targetX;
-  const navigationTargetZ = knownTarget?.z ?? targetZ;
-  const hasPerceptionTarget = perception.canSeePlayer || Boolean(knownTarget);
+  const searchTarget = knownTarget
+    ? getEntitySearchTarget({
+      entityX: entityGroup.position.x,
+      entityZ: entityGroup.position.z,
+      memoryX: knownTarget.x,
+      memoryZ: knownTarget.z,
+      memoryAge: perception.memoryAge ?? Number.POSITIVE_INFINITY,
+      source: perception.lastKnownSource,
+    })
+    : null;
+  const navigationTargetX = perception.canSeePlayer
+    ? targetX
+    : searchTarget?.x ?? knownTarget?.x ?? targetX;
+  const navigationTargetZ = perception.canSeePlayer
+    ? targetZ
+    : searchTarget?.z ?? knownTarget?.z ?? targetZ;
+  const hasPerceptionTarget = perception.canSeePlayer || Boolean(searchTarget ?? knownTarget);
   if (aiState !== "attacking" && chaseDistance > 0.001 && hasPerceptionTarget) {
     entityPathRetry = Math.max(0, entityPathRetry - delta);
     const targetMoved = !Number.isFinite(entityPathTargetX)
