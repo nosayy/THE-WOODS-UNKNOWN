@@ -683,6 +683,9 @@ let stalkSpawned = false;
 let entityAwareness = 0;
 let entityMoveSide = 1;
 let entitySideClock = 0;
+let entityFeintUsed = false;
+let entityReappearDelay = 0;
+let entityHiddenForReposition = false;
 
 function updateEntity(delta, elapsed) {
   if (!tracksFollowed || stalkFinished) return;
@@ -771,6 +774,55 @@ function updateEntity(delta, elapsed) {
     entityGroup.position.z - camera.position.z,
   ).normalize();
   const watched = viewDirection.dot(towardEntity) > 0.68;
+
+  // Block 18 — a one-time feint, followed by a hidden reposition in the forest.
+  if (!entityFeintUsed && watched && chaseDistance > 8.5 && chaseDistance < 14) {
+    entityFeintUsed = true;
+    entityHiddenForReposition = true;
+    entityReappearDelay = 1.65;
+    entityGroup.visible = false;
+    entityGroup.position.addScaledVector(towardEntity, -5.5);
+    statusLabel.textContent = "SILUETA USTÚPILA / KDE SA STRATILA?";
+  }
+
+  if (entityHiddenForReposition) {
+    entityReappearDelay -= delta;
+    if (entityReappearDelay > 0) return;
+
+    const forward = camera.getWorldDirection(new THREE.Vector3());
+    forward.y = 0;
+    forward.normalize();
+    const right = new THREE.Vector3().crossVectors(forward, worldUp).normalize();
+    const candidates = [
+      camera.position.clone().addScaledVector(forward, -13).addScaledVector(right, 7),
+      camera.position.clone().addScaledVector(forward, -15).addScaledVector(right, -8),
+      camera.position.clone().addScaledVector(forward, -19).addScaledVector(right, 3),
+      camera.position.clone().addScaledVector(forward, -11).addScaledVector(right, -11),
+    ];
+    const safeSpot = candidates.find((point) => {
+      if (isBlocked(point.x, point.z)) return false;
+      const toPoint = new THREE.Vector3(
+        point.x - camera.position.x,
+        0,
+        point.z - camera.position.z,
+      ).normalize();
+      return viewDirection.dot(toPoint) < 0.18;
+    });
+
+    if (safeSpot) {
+      entityGroup.position.set(safeSpot.x, 0, safeSpot.z);
+      entityGroup.lookAt(camera.position.x, 0, camera.position.z);
+      statusLabel.textContent = "POHYB MEDZI STROMAMI / ZNOVA ŤA SLEDUJE";
+    } else {
+      entityGroup.position.set(
+        camera.position.x - forward.x * 17,
+        0,
+        camera.position.z - forward.z * 17,
+      );
+    }
+    entityHiddenForReposition = false;
+    return;
+  }
 
   const noiseLevel = playerSprinting ? 1 : playerMoving ? 0.45 : 0;
   entityAwareness += (noiseLevel - entityAwareness) * Math.min(1, delta * 2.8);
@@ -1292,4 +1344,4 @@ renderer.setAnimationLoop(() => {
   renderer.render(scene, camera);
 });
 
-statusLabel.textContent = "BLOK 16 / REAKTÍVNA ENTITA";
+statusLabel.textContent = "BLOK 18 / KLAM A ZNOVUZJAVENIE";
