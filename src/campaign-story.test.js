@@ -26,7 +26,7 @@ test("out-of-order evidence does not skip the next chapter objective", () => {
 
 test("final transmission unlocks a return visit to the signal mast as the next campaign step", () => {
   const ids = CAMPAIGN_MILESTONES.map((entry) => entry.id);
-  const completedTransmission = ids.slice(0, -2);
+  const completedTransmission = ids.slice(0, -3);
   assert.equal(completedTransmission.includes("story-last-transmission"), true);
   assert.equal(getCampaignObjective(completedTransmission), CAMPAIGN_MILESTONES.at(-2).objective);
   assert.equal(hasCampaignMilestone(completedTransmission, "story-mast-return"), false);
@@ -36,13 +36,16 @@ test("final transmission unlocks a return visit to the signal mast as the next c
 
 test("signal mast return unlocks the cabin radio response in strict campaign order", () => {
   const ids = CAMPAIGN_MILESTONES.map((entry) => entry.id);
-  const beforeMast = ids.slice(0, -2);
-  assert.equal(getCampaignObjective(beforeMast), CAMPAIGN_MILESTONES.at(-2).objective);
+  const beforeMast = ids.slice(0, -3);
+  assert.equal(getCampaignObjective(beforeMast), CAMPAIGN_MILESTONES.at(-3).objective);
   const mastReturned = [...beforeMast, "story-mast-return"];
-  assert.equal(getCampaignObjective(mastReturned), CAMPAIGN_MILESTONES.at(-1).objective);
+  assert.equal(getCampaignObjective(mastReturned), CAMPAIGN_MILESTONES.at(-2).objective);
   assert.equal(hasCampaignMilestone(mastReturned, "story-cabin-response"), false);
+  const cabinResponse = [...mastReturned, "story-cabin-response"];
+  assert.equal(getCampaignObjective(cabinResponse), CAMPAIGN_MILESTONES.at(-1).objective);
+  assert.equal(hasCampaignMilestone(cabinResponse, "story-radio-decision"), false);
   assert.equal(getCampaignObjective(ids), "SIGNÁL SA ODMLČAL. JEHO ZDROJ VŠAK STÁLE LEŽÍ V HLBOKOM LESE.");
-  assert.equal(getCampaignChapter(ids), "CHATKA / ODPOVEĎ");
+  assert.equal(getCampaignChapter(ids), "CHATKA / ROZHODNUTIE");
 });
 
 
