@@ -81,7 +81,7 @@ export function createEvidenceArchive({
     return current.rewardId;
   }
 
-  function restore(savedSnapshot) {
+  function validateSnapshot(savedSnapshot) {
     if (!savedSnapshot || typeof savedSnapshot !== "object" || Array.isArray(savedSnapshot)
       || !Array.isArray(savedSnapshot.discoveredEvidence)
       || savedSnapshot.discoveredEvidence.length > MAX_EVIDENCE
@@ -91,7 +91,6 @@ export function createEvidenceArchive({
       || Array.isArray(savedSnapshot.objectives)
       || Object.keys(savedSnapshot.objectives).length !== Object.keys(objectiveDefinitions).length) return false;
 
-    const objectives = {};
     for (const [id, definition] of Object.entries(objectiveDefinitions)) {
       const saved = savedSnapshot.objectives[id];
       if (!saved || !Number.isInteger(saved.progress) || saved.progress < 0 || saved.progress > definition.target
@@ -99,17 +98,23 @@ export function createEvidenceArchive({
         || saved.status !== (saved.progress >= definition.target ? "completed" : "active")
         || saved.rewardId !== definition.rewardId || typeof saved.rewardClaimed !== "boolean"
         || (saved.rewardClaimed && saved.status !== "completed")) return false;
-      objectives[id] = {
-        progress: saved.progress,
-        status: saved.status,
-        rewardId: definition.rewardId,
-        rewardClaimed: saved.rewardClaimed,
-      };
     }
+    return true;
+  }
 
+  function restore(savedSnapshot) {
+    if (!validateSnapshot(savedSnapshot)) return false;
     state = {
       discoveredEvidence: [...savedSnapshot.discoveredEvidence],
-      objectives,
+      objectives: Object.fromEntries(Object.entries(objectiveDefinitions).map(([id, definition]) => {
+        const saved = savedSnapshot.objectives[id];
+        return [id, {
+          progress: saved.progress,
+          status: saved.status,
+          rewardId: definition.rewardId,
+          rewardClaimed: saved.rewardClaimed,
+        }];
+      })),
     };
     notify();
     return true;
@@ -120,6 +125,7 @@ export function createEvidenceArchive({
     addObjectiveProgress,
     claimReward,
     getSnapshot: snapshot,
+    validateSnapshot,
     restore,
   });
 }
