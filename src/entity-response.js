@@ -22,10 +22,10 @@ export function getEntityStimulusResponse(perception = {}) {
   let kind = "none";
   if (perception.flashlightDetected) {
     kind = "light";
-  } else if (perception.heardNoise && typeof perception.lastKnownSource === "string") {
-    kind = perception.lastKnownSource;
   } else if (perception.canSeePlayer) {
     kind = "sight";
+  } else if (typeof perception.lastKnownSource === "string") {
+    kind = perception.lastKnownSource;
   }
 
   const response = RESPONSES[kind];
