@@ -70,7 +70,15 @@ export function createCoopReviveAuthority({
       system.expire(nowMs);
       return { ok: true, ...system.snapshot() };
     }
-    const distance = distance2D(positions.get(active.reviverSlot), positions.get(active.targetSlot));
+    const reviverPosition = positions.get(active.reviverSlot);
+    const targetPosition = positions.get(active.targetSlot);
+    // A reconnect may restore the revive snapshot before the first player
+    // position packets arrive. Unknown positions must not look like separation.
+    if (!reviverPosition || !targetPosition) {
+      system.expire(nowMs);
+      return { ok: true, ...system.snapshot() };
+    }
+    const distance = distance2D(reviverPosition, targetPosition);
     return system.update(nowMs, {
       reviverDistance: distance,
       targetDistance: distance,
