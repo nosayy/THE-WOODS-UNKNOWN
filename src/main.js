@@ -687,6 +687,10 @@ function hasLineOfSightXZ(fromX, fromZ, toX, toZ) {
 }
 
 function updateMovement(delta) {
+  const localCoopStatus = coopConnected && latestCoopReviveSnapshot
+    ? latestCoopReviveSnapshot.players.find((player) => player.slot === coopController?.getSnapshot().localPlayerSlot)?.status
+    : "active";
+  if (localCoopStatus && localCoopStatus !== "active") return;
   if (consumableSystem.isActive()) {
     const movementRequested = Math.abs(joystickX) > 0.12 || Math.abs(joystickY) > 0.12
       || ["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "ShiftLeft", "ShiftRight", "Space"].some((key) => pressedKeys.has(key));
@@ -2418,6 +2422,18 @@ function applyCoopReviveSnapshot(snapshot) {
   }
   if (remote) remotePlayerHealth = remote.health;
   const revive = snapshot.revive;
+  const bothUnavailable = snapshot.players.every((player) => player.status !== "active");
+  if (bothUnavailable) {
+    statusLabel.textContent = snapshot.players.every((player) => player.status === "dead")
+      ? "OBA HRÁČI ZOMRELI / RELÁCIA UKONČENÁ"
+      : "OBAJA HRÁČI SÚ VYRadenÍ / NIKTO NEMÔŽE OŽIVOVAŤ";
+  }
+  if (local?.status === "dead") {
+    deathOverlay.hidden = false;
+    pauseMenu.hidden = true;
+    mobileControls.classList.remove("is-visible");
+    touchPlaying = false;
+  }
   const now = Date.now();
   const target = revive ? snapshot.players.find((player) => player.slot === revive.targetSlot) : null;
   revivePrompt.hidden = !coopConnected || !remote || remote.status !== "downed" || !local || local.status !== "active";
@@ -2447,17 +2463,23 @@ function broadcastCoopReviveState(snapshot) {
 }
 
 function handleLocalReviveAction() {
-  if (!coopConnected || !coopReviveAuthority) return;
-  const snapshot = coopReviveAuthority.snapshot();
+  if (!coopConnected) return;
+  const role = coopController.getSnapshot().role;
+  const snapshot = role === "host" ? coopReviveAuthority?.snapshot() : latestCoopReviveSnapshot;
+  if (!snapshot) return;
   const localSlot = coopController.getSnapshot().localPlayerSlot;
   const targetSlot = localSlot === "player-1" ? "player-2" : "player-1";
   const active = snapshot.revive;
   if (active?.reviverSlot === localSlot && active.targetSlot === targetSlot) {
-    const result = coopReviveAuthority.handleRequest(localSlot, { action: "cancel", targetSlot });
-    if (result.ok) broadcastCoopReviveState(coopReviveAuthority.snapshot());
+    if (role === "host") {
+      const result = coopReviveAuthority.handleRequest(localSlot, { action: "cancel", targetSlot });
+      if (result.ok) broadcastCoopReviveState(coopReviveAuthority.snapshot());
+    } else {
+      coopController.send("revive_request", { action: "cancel", targetSlot });
+    }
     return;
   }
-  if (coopController.getSnapshot().role === "host") {
+  if (role === "host") {
     const result = coopReviveAuthority.handleRequest(localSlot, { action: "begin", targetSlot });
     if (result.ok) broadcastCoopReviveState(coopReviveAuthority.snapshot());
     else statusLabel.textContent = "OŽIVENIE SA NEDÁ ZAČAŤ / SKONTROLUJ VZDIALENOSŤ";
