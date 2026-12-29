@@ -98,7 +98,7 @@ export class ForestAudio {
   }
 
   scheduleBranch() {
-    if (!this.active || this.muted || !this.context || this.context.state !== "running") return;
+    if (!this.active || this.muted || this.environment !== "forest" || !this.context || this.context.state !== "running") return;
     const delay = 16000 + Math.random() * 26000;
     this.branchTimer = window.setTimeout(() => {
       this.playBranchSnap();
@@ -199,7 +199,8 @@ export class ForestAudio {
       : 0;
     this.entityThreat += (targetThreat - this.entityThreat) * Math.min(1, delta * 2.4);
     const now = this.context.currentTime;
-    this.windGain.gain.setTargetAtTime(0.24 + this.entityThreat * 0.18, now, 0.18);
+    const environmentGain = this.environment === "cave" ? 0.12 : this.environment === "facility" ? 0.075 : 0.24;
+    this.windGain.gain.setTargetAtTime(environmentGain + this.entityThreat * 0.18, now, 0.18);
 
     if (!running) {
       this.entityStepClock = 0;
@@ -312,6 +313,11 @@ export class ForestAudio {
     const next = environment === "cave" ? "cave" : environment === "facility" ? "facility" : "forest";
     if (next === this.environment) return;
     this.environment = next;
+    if (this.branchTimer !== null) {
+      window.clearTimeout(this.branchTimer);
+      this.branchTimer = null;
+    }
+    if (next === "forest" && this.active && !this.muted) this.scheduleBranch();
     if (!this.context || !this.windFilter || !this.windGain) return;
     const now = this.context.currentTime;
     this.windFilter.frequency.setTargetAtTime(next === "cave" ? 220 : next === "facility" ? 310 : 420, now, 0.42);
