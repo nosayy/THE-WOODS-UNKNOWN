@@ -427,3 +427,10 @@ Stav sa uvádza presne ako **implementované**, **automaticky otestované**, **m
 - [x] Keep the entity's search grounded in remembered coordinates; do not grant hidden player tracking.
 - [x] Reuse existing terrain blocking and A* navigation, without teleporting the entity.
 - [x] Add deterministic unit tests and include them in CI.
+
+
+### Block 50 — sound-aware entity reactions
+
+- [x] Preserve the strongest heard sound's loudness and source type in perception snapshots.
+- [x] Feed the sound details into the existing stimulus response so louder events produce stronger awareness.
+- [x] Add unit coverage for sound selection, one-frame event clearing, and reset behavior.
