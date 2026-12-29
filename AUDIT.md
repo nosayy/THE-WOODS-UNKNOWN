@@ -80,3 +80,10 @@ Repozitár obsahuje hrateľný základ lokálneho first-person prototypu: proced
 ## Záver
 
 **Aktuálny stav: prototyp základnej lesnej sekvencie — nie alfa verzia kompletnej hry.** Najväčšia medzera nie je ďalšia grafika, ale chýbajúca herná slučka, survival systémy, obsah a najmä online kooperácia. Najbližší krok má byť reálne testovanie na Androide a oprava základov; až potom je bezpečné rozširovať hru a stavať multiplayer.
+
+
+## Následná oprava po audite — blok 21
+
+- Aktívna hra sa teraz pri skrytí stránky, strate fokusu alebo udalosti `pagehide` pozastaví.
+- Návrat do hry vyžaduje vedomé stlačenie tlačidla pokračovania; automatické pokračovanie je zakázané.
+- Zmena bola staticky overená v 8 kontrolách. Fyzické Android testovanie stále čaká.
