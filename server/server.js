@@ -27,6 +27,7 @@ function createRateLimiter({ limit, windowMs }) {
 const createLimit = createRateLimiter({ limit: 5, windowMs: 600000 });
 const redeemLimit = createRateLimiter({ limit: 8, windowMs: 300000 });
 const revokeLimit = createRateLimiter({ limit: 10, windowMs: 300000 });
+const statusLimit = createRateLimiter({ limit: 60, windowMs: 60000 });
 
 function sendJson(res, status, payload, headers = {}) {
   const body = JSON.stringify(payload);
@@ -114,7 +115,7 @@ const server = createServer(async (req, res) => {
     }
     const statusMatch = path.match(/^\/api\/lobby\/invitations\/([a-f0-9]{32})$/);
     if (req.method === "GET" && statusMatch) {
-      if (enforceLimit(res, revokeLimit(ip))) return;
+      if (enforceLimit(res, statusLimit(ip))) return;
       const ownerToken = req.headers.authorization?.startsWith("Bearer ")
         ? req.headers.authorization.slice(7)
         : "";
