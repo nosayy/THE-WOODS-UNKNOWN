@@ -161,13 +161,13 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 
 ### Blok 37 — sieťová vrstva
 - [x] Technické vyhodnotenie PeerJS/WebRTC: PeerJS zabezpečuje signalizáciu, samotné dáta tečú cez WebRTC P2P; pri obmedzujúcom NAT/firewalle môže byť potrebný TURN relay.
-- [x] Pridaný src/network-protocol.js: protokol v5, povolené typy správ, kontrola session/peer ID, sekvencie, časovej značky, payload polí a limit 4 096 znakov.
+- [x] Pridaný src/network-protocol.js: protokol v6, povolené typy správ, kontrola session/peer ID, sekvencie, časovej značky, payload polí a limit 4 096 znakov.
 - [x] Pridaný src/network-session.js: handshake host/guest, stavy idle/connecting/connected/degraded/closed, heartbeat každé 3 s, timeout 10 s, handshake timeout 12 s, ochrana pred opakovanými/starými správami a limit odosielacej fronty.
 - [x] Pridaný src/network-peerjs.js: oddelený PeerJS adaptér s JSON a spoľahlivým riadiacim kanálom; PeerJS konštruktor a ICE/STUN/TURN konfigurácia sa dodávajú zvonka.
 - [x] Sieťové moduly nie sú previazané s DOM, Three.js ani lokálnymi hernými systémami. PeerJS peer ID je iba transportný identifikátor, nie overená identita hráča.
 - [ ] Reálne spojenie dvoch zariadení, NAT typy, Wi-Fi ↔ mobilné dáta, TURN relay a výpadky sa otestujú až po dokončení hry.
 - [ ] P2P hostiteľ je iba dočasná autorita pre ďalšie herné udalosti; anti-cheat a bezpečnostné hranice musia byť vyhodnotené pred vydaním.
-- Stav: protokol v5, transport, lobby, pozvánky, obnova spojenia, hráčske/entity snapshoty a základná synchronizácia pickupov/úloh implementované; fyzické Android testy odložené až po dokončení hry.
+- Stav: protokol v6, transport, lobby, pozvánky, obnova spojenia, hráčske/entity snapshoty a základná synchronizácia pickupov/úloh implementované; fyzické Android testy odložené až po dokončení hry.
 
 ### Blok 38 — serverless pozývací kód
 - [x] Hostiteľ vytvára pozvánku lokálne; obsahuje PeerJS ID hostiteľa, ID relácie, náhodný 256-bitový bearer token a expiráciu.
@@ -212,8 +212,10 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - [x] Zbieranie zápisníka, batérií a lekárničiek a postup úloh používajú spoločný hostiteľský stav; získané predmety zostávajú v osobnom inventári hráča, ktorý ich vyzdvihol.
 - [x] Samostatný PeerJS realtime kanál s neusporiadaným doručovaním oddeľuje snímky postáv/entity od spoľahlivých udalostí sveta.
 - [x] Hostiteľ ako jediný simuluje AI entity; hosť interpoluje jej transformáciu a prezentáciu z validovaných snapshotov.
+- [x] `src/coop-target-selection.js` vyberá medzi aktívnymi hráčmi podľa vzdialenosti a priechodnej viditeľnosti; hysterézia obmedzuje rýchle prepínanie cieľa.
+- [x] Hostiteľ aplikuje poškodenie vzdialenému hráčovi a odosiela validovanú, deduplikovanú `player_damage` udalosť cez spoľahlivý kanál; hosť aktualizuje vlastný health systém iba z hostiteľskej udalosti.
 - [x] Zmeny AI stavov sa zapisujú do spoločnej revízie sveta a posielajú ako potvrdené udalosti.
-- [ ] Doplniť spoločné cielenie entity na oboch hráčov, synchronizáciu zásahov, dverí a ďalších príbehových udalostí.
+- [ ] Doplniť synchronizáciu dverí a ďalších príbehových udalostí; rozšíriť zdravotný stav o bezpečnú obnovu pri reconnecte a nadväzujúce oživovanie v bloku 43.
 - [ ] Doplniť testy celej cesty od hernej interakcie cez hostiteľa až po aktualizáciu oboch scén; fyzické Android testy až po dokončení hry.
 - Stav: základný event/revision systém, pickupy/úlohy a hostiteľská synchronizácia entity implementované; 28 automatických testov prešlo; reálny Android test zostáva odložený až po dokončení hry. P2P hostiteľ je dôveryhodný klient, nie bezpečný server; proti podvádzaniu neposkytuje serverovú ochranu.
 
