@@ -635,7 +635,7 @@ body.is-playing .audio-toggle {
   z-index: 3;
   opacity: 0;
   transition: opacity 180ms ease;
-  top: 52px;
+  top: 94px;
   left: 24px;
   width: 142px;
   padding: 8px 10px;
