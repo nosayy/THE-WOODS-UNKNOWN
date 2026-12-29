@@ -229,8 +229,12 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - Individuálny stav postáv pri zachovaní spoločného postupu sveta.
 
 ### Blok 44 — kooperatívne hádanky
-- Mechanizmy vyžadujúce spoluprácu dvoch hráčov, synchronizované spúšťače a spoločné udalosti.
-- Bezpečné spracovanie odpojenia hráča počas hádanky.
+- [x] Návrh prvého mechanizmu: dve samostatné tlakové dosky, ktoré musia hráči aktivovať súčasne a podržať 1,5 sekundy.
+- [x] Hostiteľský stavový model s kontrolou vzdialenosti, ochranou proti duplicitným príkazom, resetom pri opustení dosky a odpojení hráča.
+- [x] Validované sieťové správy pre požiadavky a autoritatívny stav hádanky; automatické testy doménového modelu a protokolu.
+- [ ] Napojenie mechanizmu na herný svet, mobilnú interakciu a synchronizáciu medzi hráčmi.
+- [ ] Testy celého sieťového toku, reconnectu a odpojenia počas riešenia.
+- [ ] Fyzické Android testy na dvoch zariadeniach po dokončení hry.
 
 ## Etapa 7 — rozšírenie sveta
 
