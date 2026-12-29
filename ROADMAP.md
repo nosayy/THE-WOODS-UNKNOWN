@@ -160,8 +160,14 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 ## Etapa 5 — online CO-OP základ
 
 ### Blok 37 — sieťová vrstva
-- Overiť PeerJS/WebRTC, NAT správanie, relácie, identitu hráčov a limity mobilných sietí.
-- Definovať protokol správ, heartbeat, verzie protokolu, validáciu a timeouty.
+- [x] Technické vyhodnotenie PeerJS/WebRTC: PeerJS zabezpečuje signalizáciu, samotné dáta tečú cez WebRTC P2P; pri obmedzujúcom NAT/firewalle môže byť potrebný TURN relay.
+- [x] Pridaný src/network-protocol.js: verzia protokolu, povolené typy správ, kontrola session/peer ID, sekvencie, časovej značky, payload polí a limit 4 096 znakov.
+- [x] Pridaný src/network-session.js: handshake host/guest, stavy idle/connecting/connected/degraded/closed, heartbeat každé 3 s, timeout 10 s, handshake timeout 12 s, ochrana pred opakovanými/starými správami a limit odosielacej fronty.
+- [x] Pridaný src/network-peerjs.js: oddelený PeerJS adaptér s JSON a spoľahlivým riadiacim kanálom; PeerJS konštruktor a ICE/STUN/TURN konfigurácia sa dodávajú zvonka.
+- [x] Sieťové moduly nie sú previazané s DOM, Three.js ani lokálnymi hernými systémami. PeerJS peer ID je iba transportný identifikátor, nie overená identita hráča.
+- [ ] Reálne spojenie dvoch zariadení, NAT typy, Wi-Fi ↔ mobilné dáta, TURN relay a výpadky treba otestovať na zariadeniach a nakonfigurovanom serveri.
+- [ ] Autentifikácia hráča, autorita host/server a ochrana proti podvádzaniu musia byť vyriešené pred synchronizáciou herného stavu.
+- Stav: protokol a transportná kostra implementované; živé spojenie, lobby, pozývacie kódy a synchronizácia hry ešte nie sú implementované.
 
 ### Blok 38 — lobby a pozývací kód
 - Zakladateľ vytvorí reláciu a jednorazový alebo časovo obmedzený kód.
