@@ -972,7 +972,8 @@ function updateEntity(delta, elapsed) {
   );
   const distance = toEntity.length();
 
-  if (!entitySeen && !entityGone && distance < 29) {
+  if (!entitySeen && !entityGone && distance < 29
+    && hasLineOfSightXZ(camera.position.x, camera.position.z, entityGroup.position.x, entityGroup.position.z)) {
     const viewDirection = camera.getWorldDirection(new THREE.Vector3());
     viewDirection.y = 0;
     viewDirection.normalize();
