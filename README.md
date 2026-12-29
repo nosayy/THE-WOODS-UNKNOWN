@@ -1,7 +1,7 @@
 # THE WOODS: UNKNOWN
 
 Lokálny first-person survival horror prototyp pre jedného hráča, určený primárne pre Android.
-Cieľová verzia má podporovať online kooperáciu dvoch hráčov. Intro už obsahuje klientské P2P lobby: hostiteľ vytvorí časovo obmedzenú pozvánku lokálne, hosť sa pripája priamo cez PeerJS a hostiteľ overí pozývací token pred pridelením druhého slotu. PeerJS Cloud slúži iba na signalizáciu; živé spojenie dvoch zariadení ešte čaká na manuálny test. Základná synchronizácia pozície a orientácie vzdialeného hráča je implementovaná pomocou 10 Hz stavových snímok, interpolácie a dočasnej 3D siluety. Synchronizácia sveta, inventára a finálnych animácií ešte nie je implementovaná. Reálny test dvoch Android zariadení je odložený až po dokončení hry.
+Cieľová verzia má podporovať online kooperáciu dvoch hráčov. Intro už obsahuje klientské P2P lobby: hostiteľ vytvorí časovo obmedzenú pozvánku lokálne, hosť sa pripája priamo cez PeerJS a hostiteľ overí pozývací token pred pridelením druhého slotu. PeerJS Cloud slúži iba na signalizáciu; živé spojenie dvoch zariadení ešte čaká na manuálny test. Základná synchronizácia pozície a orientácie vzdialeného hráča je implementovaná pomocou 10 Hz stavových snímok, interpolácie a dočasnej 3D siluety. Zdieľané vyzdvihnutie predmetov a postup úloh sa synchronizujú cez hostiteľskú autoritu. Inventár zostáva individuálny; synchronizácia dverí, pohybu entity a finálnych animácií ešte nie je dokončená. Reálny test dvoch Android zariadení je odložený až po dokončení hry.
 
 ## Vývojový plán
 
@@ -45,11 +45,12 @@ Schválený plán ďalšej výstavby obsahuje bloky 21–60, vrátane online CO-
 - [x] Blok 34 — A* navigácia lesa, cache priechodnosti a obchádzanie prekážok (implementované; čaká na runtime test)
 - [x] Blok 35 — vnímanie entity: zrak, baterka, zvukové podnety a pamäť pozície (implementované; čaká na runtime test)
 - [x] Blok 36 — útoky entity: varovanie, únik, presný zásah a zotavenie (implementované; čaká na runtime test)
-- [x] Blok 37 — sieťový základ: protokol v3, handshake, heartbeat a PeerJS adaptér (automaticky otestované; fyzický test odložený do dokončenia hry)
+- [x] Blok 37 — sieťový základ: protokol v4, handshake, heartbeat a PeerJS adaptér (automaticky otestované; fyzický test odložený do dokončenia hry)
 - [x] Blok 38 — lokálne vytvárané pozvánky s náhodným 256-bitovým tokenom a expiráciou (serverless, automaticky otestované)
 - [x] Blok 39 — klientské lobby, priame PeerJS spojenie, overenie tokenu a pridelenie slotov 1/2 (automaticky otestované)
 - [x] Blok 40 — obnova spojenia po výpadku, 30-sekundové grace period a Android návrat aplikácie (automaticky otestované; fyzický test odložený do dokončenia hry)
 - [x] Blok 41 — 10 Hz hráčske snapshoty, validácia, interpolácia a dočasná 3D silueta vzdialeného hráča (18 automatických testov úspešných; finálne animácie a interakcie zostávajú v ďalších blokoch)
+- [ ] Blok 42 — hostiteľská autorita zdieľaného sveta, revízie udalostí a synchronizácia pickupov/úloh (základ implementovaný, 24 automatických testov úspešných; dvere a AI udalosti ešte čakajú)
 
 ## Spustenie prototypu
 
