@@ -84,11 +84,11 @@ export function createEntityAttack(options = {}) {
       if (phaseTime >= config.activeSeconds) {
         phase = "recovery";
         phaseTime = 0;
-        resolved = true;
       }
     } else if (phase === "recovery" && phaseTime >= config.recoverySeconds) {
       phase = "idle";
       phaseTime = 0;
+      resolved = true;
     }
 
     return getSnapshot({ strikeStarted, resolved, damage });
