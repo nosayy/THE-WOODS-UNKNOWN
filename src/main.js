@@ -572,8 +572,8 @@ function releaseAllTouchInputs() {
 
 function pauseGame() {
   if (!sceneStarted) return;
-  audioEngine.setPaused(true);
   if (isTouchDevice) {
+    audioEngine.setPaused(true);
     touchPlaying = false;
     releaseAllTouchInputs();
     pressedKeys.clear();
