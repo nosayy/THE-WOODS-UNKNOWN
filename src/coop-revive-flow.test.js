@@ -72,3 +72,26 @@ test("host damage to guest is reflected in the guest local health model", () => 
   assert.equal(guestHealth.getSnapshot().current, 60);
   assert.equal(guestHealth.getSnapshot().condition, "injured");
 });
+
+test("guest can cancel its active revive and receives the authoritative cancelled state", () => {
+  const authority = createCoopReviveAuthority();
+  const guestState = { latest: null };
+  authority.updatePlayer("player-1", [0, 0]);
+  authority.updatePlayer("player-2", [1, 0]);
+  assert.equal(authority.applyDamage("player-1", 100, 1000).ok, true);
+
+  deliver("revive_request", { action: "begin", targetSlot: "player-1" }, (message) => {
+    assert.equal(authority.handleRequest("player-2", message.payload, 2000).ok, true);
+  });
+  assert.equal(authority.snapshot().revive?.reviverSlot, "player-2");
+
+  deliver("revive_request", { action: "cancel", targetSlot: "player-1" }, (message) => {
+    assert.equal(authority.handleRequest("player-2", message.payload, 2500).ok, true);
+  });
+  deliver("revive_state", authority.snapshot(), (message) => {
+    guestState.latest = message.payload;
+  });
+
+  assert.equal(guestState.latest.revive, null);
+  assert.equal(guestState.latest.players[0].status, "downed");
+});
