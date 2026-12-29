@@ -1,0 +1,35 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  canSubmitRadioChoice, getRadioChoiceOutcome, getRadioChoiceOutcomeId,
+  getRadioChoiceVoteId, isRadioChoiceVoteId,
+} from "./campaign-decisions.js";
+
+const ready = ["story-cabin-response"];
+
+test("radio choices require the campaign milestone and allow one vote per player", () => {
+  assert.equal(canSubmitRadioChoice([], "player-1"), false);
+  assert.equal(canSubmitRadioChoice(ready, "player-1"), true);
+  assert.equal(canSubmitRadioChoice([...ready, getRadioChoiceVoteId("player-1", "answer")], "player-1"), false);
+  assert.equal(canSubmitRadioChoice(ready, "player-3"), false);
+  assert.equal(getRadioChoiceVoteId("player-2", "silence"), "story-radio-vote-player-2-silence");
+  assert.equal(getRadioChoiceVoteId("player-2", "invalid"), null);
+});
+
+test("shared outcome waits for both players and resolves agreement or disagreement", () => {
+  const firstVote = [...ready, getRadioChoiceVoteId("player-1", "answer")];
+  assert.equal(getRadioChoiceOutcome(firstVote), null);
+  assert.equal(getRadioChoiceOutcome([...firstVote, getRadioChoiceVoteId("player-2", "answer")]), "answer");
+  assert.equal(getRadioChoiceOutcome([...firstVote, getRadioChoiceVoteId("player-2", "silence")]), "discord");
+  assert.equal(getRadioChoiceOutcome([...ready, getRadioChoiceVoteId("player-1", "silence"), getRadioChoiceVoteId("player-2", "silence")]), "silence");
+  assert.equal(getRadioChoiceOutcomeId("discord"), "story-radio-outcome-discord");
+  assert.equal(getRadioChoiceOutcomeId("unknown"), null);
+  assert.equal(isRadioChoiceVoteId(getRadioChoiceVoteId("player-1", "answer")), true);
+  assert.equal(isRadioChoiceVoteId("story-radio-vote-player-3-answer"), false);
+});
+
+test("resolved choice cannot be changed", () => {
+  const resolved = [...ready, getRadioChoiceVoteId("player-1", "answer"), getRadioChoiceVoteId("player-2", "answer"), "story-radio-decision"];
+  assert.equal(canSubmitRadioChoice(resolved, "player-1"), false);
+  assert.equal(canSubmitRadioChoice(resolved, "player-2"), false);
+});
