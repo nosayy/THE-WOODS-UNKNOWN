@@ -58,7 +58,7 @@ function openDatabase() {
     request.onsuccess = () => {
       request.result.onversionchange = () => request.result.close();
       resolve(request.result);
-    }
+    };
     request.onerror = () => reject(request.error ?? new Error("Databázu sa nepodarilo otvoriť."));
     request.onblocked = () => reject(new Error("Databázu blokuje iná otvorená karta hry."));
   });
