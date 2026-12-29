@@ -33,16 +33,16 @@ export function createStaminaSystem({
     });
   }
 
-  function update(delta, { draining = false, active = true } = {}) {
+  function update(delta, { draining = false, recovering = true, active = true } = {}) {
     if (!Number.isFinite(delta) || delta <= 0) return getSnapshot();
     const previous = current;
     const shouldDrain = Boolean(active && draining && current > 0);
     if (shouldDrain) {
       current = Math.max(0, current - drainRate * delta);
       delayRemaining = regenWait;
-    } else {
+    } else if (active && recovering) {
       delayRemaining = Math.max(0, delayRemaining - delta);
-      if (active && delayRemaining <= 0 && current < safeMax) {
+      if (delayRemaining <= 0 && current < safeMax) {
         current = Math.min(safeMax, current + regenRate * delta);
       }
     }
