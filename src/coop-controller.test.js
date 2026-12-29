@@ -25,7 +25,8 @@ class FakeConnection {
 
 class FakePeer {
   static instances = [];
-  constructor() {
+  constructor(id, options = {}) {
+    this.options = options;
     this.id = "peer-local-123456";
     this.open = false;
     this.handlers = new Map();
@@ -269,5 +270,21 @@ test("guest opens an unordered realtime channel after the reliable control hands
     grounded: true, moving: false, sprinting: false,
   }), true);
   assert.equal(realtime.sent[0].type, "player_snapshot");
+  await controller.cancel();
+});
+
+
+test("controller applies configured ICE servers to every PeerJS peer", async () => {
+  FakePeer.instances = [];
+  const iceServers = [{ urls: "turn:relay.example:443", username: "test-user", credential: "test-password" }];
+  const controller = createCoopController({
+    Peer: FakePeer,
+    peerOptions: { config: { iceServers } },
+    onStatus: () => {},
+    onError: () => {},
+  });
+  const result = await controller.host();
+  assert.equal(result.ok, true);
+  assert.deepEqual(FakePeer.instances[0].options.config.iceServers, iceServers);
   await controller.cancel();
 });
