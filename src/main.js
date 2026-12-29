@@ -1031,6 +1031,8 @@ function updateEntity(delta, elapsed) {
   const approachSpeed = watched
     ? 0.18
     : 0.82 + entityAwareness * 1.05;
+  const aiState = entityAI.getSnapshot().state;
+  const stateSpeedMultiplier = aiState === "listening" ? 0.72 : aiState === "investigating" ? 0.9 : 1;
 
   if (chaseDistance > 0.001) {
     const movement = moveEntityTowardTarget({
@@ -1075,8 +1077,6 @@ function updateEntity(delta, elapsed) {
     playerVisible: !hasCover && chaseDistance < 18,
     attackRange: chaseDistance <= 1.65,
   });
-  const aiState = entityAI.getSnapshot().state;
-  const stateSpeedMultiplier = aiState === "listening" ? 0.72 : aiState === "investigating" ? 0.9 : 1;
   updateEntityVisibility(entityGroup, { facing: entityFacing, hasCover });
   updateEntityAnimation(entityGroup, { elapsed, phase: "stalking" });
 
