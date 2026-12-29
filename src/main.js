@@ -3225,7 +3225,8 @@ function applyCheckpoint(snapshot) {
   setSignalMastResponseVisual(hasCampaignMilestone(persistedCoopWorldSnapshot.unlockedAreas, "story-mast-return"));
   refreshCampaignObjective();
   setCoopGateOpen(persistedCoopWorldSnapshot?.doors?.[COOP_PUZZLE_CONFIG.puzzleId] === true);
-  if (persistedCoopWorldSnapshot?.unlockedAreas?.includes("deep-woods")) mastBeaconLight.intensity = 3.4;
+  if (persistedCoopWorldSnapshot?.unlockedAreas?.includes("deep-woods")
+    && !hasCampaignMilestone(persistedCoopWorldSnapshot.unlockedAreas, "story-mast-return")) mastBeaconLight.intensity = 3.4;
   notebookCollected = story.notebookCollected;
   if (notebookCollected) {
     scene.remove(notebook);
@@ -3970,7 +3971,8 @@ function applySharedWorldSnapshot(snapshot) {
   });
   restoreSharedQuestState(snapshot);
   setCoopGateOpen(snapshot.doors[COOP_PUZZLE_CONFIG.puzzleId] === true);
-  if (snapshot.unlockedAreas.includes("deep-woods")) {
+  if (snapshot.unlockedAreas.includes("deep-woods")
+    && !hasCampaignMilestone(snapshot.unlockedAreas, "story-mast-return")) {
     mastBeaconLight.intensity = 3.4;
   }
   const currentEntity = entityAI.getSnapshot();
