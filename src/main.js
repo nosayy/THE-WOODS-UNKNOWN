@@ -426,6 +426,9 @@ function isBlocked(x, z) {
 
 function updateMovement(delta) {
   if (!controls.isLocked && !touchPlaying) return;
+  const startX = camera.position.x;
+  const startZ = camera.position.z;
+  const wasGrounded = isGrounded;
 
   const forward = (Number(pressedKeys.has("KeyW")) - Number(pressedKeys.has("KeyS"))) - joystickY;
   const sideways = (Number(pressedKeys.has("KeyD")) - Number(pressedKeys.has("KeyA"))) + joystickX;
@@ -464,6 +467,7 @@ function updateMovement(delta) {
   }
 
   if (pressedKeys.has("Space") && isGrounded) {
+    audioEngine.playJump();
     verticalVelocity = 5.1;
     isGrounded = false;
   }
@@ -478,6 +482,13 @@ function updateMovement(delta) {
       isGrounded = true;
     }
   }
+
+  const actualDistance = Math.hypot(camera.position.x - startX, camera.position.z - startZ);
+  const moving = actualDistance > 0.0008;
+  const sprinting = pressedKeys.has("ShiftLeft") || pressedKeys.has("ShiftRight");
+  const surface = Math.abs(camera.position.x) < 2.1 ? "trail" : "forest";
+  audioEngine.updateFootsteps(moving, sprinting, isGrounded, delta, surface);
+  if (!wasGrounded && isGrounded) audioEngine.playLanding();
 }
 
 function onKeyDown(event) {
