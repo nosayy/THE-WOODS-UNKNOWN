@@ -82,8 +82,8 @@ export function createInviteService({ now = () => Date.now(), defaultTtlSeconds 
     if (typeof sessionId !== "string" || typeof ownerToken !== "string") {
       return { ok: false, error: "invalid_owner_credentials" };
     }
-    const invitation = invitationsBySession.get(sessionId);
-    if (!invitation || !constantTimeDigestMatch(ownerToken, invitation.ownerTokenHash)) {
+    const invitation = bySession.get(sessionId);
+    if (!invitation || !timingSafeEqual(digest(ownerToken), invitation.ownerTokenHash)) {
       return { ok: false, error: "invalid_owner_credentials" };
     }
     return {
