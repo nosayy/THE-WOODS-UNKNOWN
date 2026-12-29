@@ -1,5 +1,5 @@
 // Versioned, size-limited message contract shared by both co-op clients.
-export const NETWORK_PROTOCOL_VERSION = 4;
+export const NETWORK_PROTOCOL_VERSION = 5;
 export const NETWORK_MESSAGE_TYPES = Object.freeze([
   "hello",
   "hello_ack",
@@ -7,6 +7,7 @@ export const NETWORK_MESSAGE_TYPES = Object.freeze([
   "heartbeat_ack",
   "leave",
   "player_snapshot",
+  "entity_snapshot",
   "world_command",
   "world_event",
   "world_snapshot",
@@ -96,6 +97,17 @@ function validatePayload(type, payload) {
         && validWorldChange(payload.value, payload.kind, payload.targetId);
     case "world_snapshot":
       return validWorldSnapshot(payload);
+    case "entity_snapshot":
+      return hasOnlyKeys(payload, ["tick", "position", "rotation", "visible", "state", "alertLevel", "phase"])
+        && Number.isSafeInteger(payload.tick) && payload.tick >= 0
+        && Array.isArray(payload.position) && payload.position.length === 3
+        && payload.position.every((value) => Number.isFinite(value) && Math.abs(value) <= NETWORK_LIMITS.maxWorldCoordinate)
+        && Array.isArray(payload.rotation) && payload.rotation.length === 1
+        && Number.isFinite(payload.rotation[0]) && Math.abs(payload.rotation[0]) <= Math.PI
+        && typeof payload.visible === "boolean"
+        && ENTITY_STATES.includes(payload.state)
+        && Number.isFinite(payload.alertLevel) && payload.alertLevel >= 0 && payload.alertLevel <= 1
+        && ["hidden", "watching", "stalking", "attacking"].includes(payload.phase);
     case "player_snapshot":
       return hasOnlyKeys(payload, ["tick", "position", "rotation", "velocity", "grounded", "moving", "sprinting"])
         && Number.isSafeInteger(payload.tick) && payload.tick >= 0
