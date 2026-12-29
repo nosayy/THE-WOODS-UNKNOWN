@@ -1,29 +1,22 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createCoopController } from "./coop-controller.js";
+import { createInvitation, parseInvitation } from "./invite-code.js";
 import { NETWORK_CONTROL_CHANNEL } from "./network-peerjs.js";
 
 class FakeConnection {
-  constructor(peer, label = NETWORK_CONTROL_CHANNEL) {
+  constructor(peer, label = NETWORK_CONTROL_CHANNEL, metadata = {}) {
     this.peer = peer;
     this.label = label;
+    this.metadata = metadata;
     this.open = false;
     this.handlers = new Map();
     this.sent = [];
     this.closed = false;
   }
-  on(event, handler) {
-    const list = this.handlers.get(event) ?? [];
-    list.push(handler);
-    this.handlers.set(event, list);
-    return this;
-  }
-  off(event, handler) {
-    this.handlers.set(event, (this.handlers.get(event) ?? []).filter((item) => item !== handler));
-  }
-  emit(event, value) {
-    for (const handler of this.handlers.get(event) ?? []) handler(value);
-  }
+  on(event, handler) { const list = this.handlers.get(event) ?? []; list.push(handler); this.handlers.set(event, list); return this; }
+  off(event, handler) { this.handlers.set(event, (this.handlers.get(event) ?? []).filter((item) => item !== handler)); }
+  emit(event, value) { for (const handler of this.handlers.get(event) ?? []) handler(value); }
   send(message) { this.sent.push(message); }
   close() { this.closed = true; this.open = false; this.emit("close"); }
   openNow() { this.open = true; this.emit("open"); }
@@ -38,119 +31,91 @@ class FakePeer {
     this.connections = [];
     this.destroyed = false;
     FakePeer.instances.push(this);
-    queueMicrotask(() => {
-      this.open = true;
-      this.emit("open", this.id);
-    });
+    queueMicrotask(() => { this.open = true; this.emit("open", this.id); });
   }
-  on(event, handler) {
-    const list = this.handlers.get(event) ?? [];
-    list.push(handler);
-    this.handlers.set(event, list);
-    return this;
-  }
-  off(event, handler) {
-    this.handlers.set(event, (this.handlers.get(event) ?? []).filter((item) => item !== handler));
-  }
-  emit(event, value) {
-    for (const handler of this.handlers.get(event) ?? []) handler(value);
-  }
+  on(event, handler) { const list = this.handlers.get(event) ?? []; list.push(handler); this.handlers.set(event, list); return this; }
+  off(event, handler) { this.handlers.set(event, (this.handlers.get(event) ?? []).filter((item) => item !== handler)); }
+  emit(event, value) { for (const handler of this.handlers.get(event) ?? []) handler(value); }
   connect(remotePeerId, options) {
-    const connection = new FakeConnection(remotePeerId, options.label);
+    const connection = new FakeConnection(remotePeerId, options.label, options.metadata);
     this.connections.push(connection);
     return connection;
   }
   destroy() { this.destroyed = true; }
 }
 
-function createHarness(overrides = {}) {
+function createHarness() {
   const events = [];
-  const intervals = [];
-  const apiCalls = [];
-  const api = {
-    createInvitation: async (args) => {
-      apiCalls.push(["create", args]);
-      return { ok: true, code: "ABCDEF-GHJKLM", sessionId: "0123456789abcdef0123456789abcdef", ownerToken: "secret-owner-token", expiresAt: 123456789, ttlSeconds: 600 };
-    },
-    redeemInvitation: async (args) => {
-      apiCalls.push(["redeem", args]);
-      return { ok: true, sessionId: "0123456789abcdef0123456789abcdef", hostPeerId: "peer-host-123456", role: "guest" };
-    },
-    getInvitationStatus: async (args) => {
-      apiCalls.push(["status", args]);
-      return { ok: true, state: "waiting" };
-    },
-    revokeInvitation: async (args) => {
-      apiCalls.push(["revoke", args]);
-      return { ok: true };
-    },
-    ...overrides.api,
-  };
   const controller = createCoopController({
     Peer: FakePeer,
-    lobbyApi: api,
     onStatus: (status) => events.push(status),
     onError: (error) => events.push({ state: "error", ...error }),
-    setIntervalFn: (callback) => { intervals.push(callback); return intervals.length; },
-    clearIntervalFn: () => {},
+    setTimeoutFn: () => 1,
+    clearTimeoutFn: () => {},
   });
-  return { controller, events, intervals, apiCalls };
+  return { controller, events };
 }
 
-test("host creates an invite and only accepts the peer that redeemed it", async () => {
+test("host creates a local invite and rejects invalid or additional guests", async () => {
   FakePeer.instances = [];
-  const { controller, events, intervals, apiCalls } = createHarness({
-    api: { getInvitationStatus: async () => ({ ok: true, state: "claimed", guestPeerId: "peer-guest-123456" }) },
-  });
+  const { controller, events } = createHarness();
   const result = await controller.host();
   assert.equal(result.ok, true);
   assert.equal(result.localPlayerSlot, "player-1");
-  assert.equal(result.code, "ABCDEF-GHJKLM");
-  assert.equal(intervals.length, 1);
-
+  const parsed = parseInvitation(result.code);
+  assert.equal(parsed.hostPeerId, "peer-local-123456");
   const peer = FakePeer.instances[0];
-  const wrong = new FakeConnection("peer-wrong-123456");
-  const guest = new FakeConnection("peer-guest-123456");
-  peer.emit("connection", wrong);
-  peer.emit("connection", guest);
-  assert.equal(wrong.closed, false); // bounded queue waits for server-confirmed guest
-  assert.equal(guest.closed, false);
 
-  await intervals[0]();
+  const wrong = new FakeConnection("peer-guest-123456", NETWORK_CONTROL_CHANNEL, {
+    version: 1, sessionId: parsed.sessionId, token: "wrong-token",
+  });
+  peer.emit("connection", wrong);
   assert.equal(wrong.closed, true);
+
+  const guest = new FakeConnection("peer-guest-123456", NETWORK_CONTROL_CHANNEL, {
+    version: 1, sessionId: parsed.sessionId, token: parsed.token,
+  });
+  peer.emit("connection", guest);
+  assert.equal(guest.closed, false);
   guest.openNow();
   assert.equal(guest.sent[0].type, "hello");
   assert.equal(guest.sent[0].payload.playerSlot, "player-1");
+
+  const second = new FakeConnection("peer-other-123456", NETWORK_CONTROL_CHANNEL, {
+    version: 1, sessionId: parsed.sessionId, token: parsed.token,
+  });
+  peer.emit("connection", second);
+  assert.equal(second.closed, true);
   assert.ok(events.some((event) => event.state === "connecting"));
   await controller.cancel();
   assert.equal(peer.destroyed, true);
-  assert.ok(apiCalls.some(([kind]) => kind === "revoke"));
 });
 
-test("guest redeems code and connects to the host in player slot two", async () => {
+test("guest connects directly to the host and sends invitation proof in metadata", async () => {
   FakePeer.instances = [];
-  const { controller, events, apiCalls } = createHarness();
-  const result = await controller.join({ code: "ABCDEF-GHJKLM" });
+  const hostInvite = createInvitation({ hostPeerId: "peer-host-123456" });
+  const { controller } = createHarness();
+  const result = await controller.join({ code: hostInvite.code });
   assert.equal(result.ok, true);
   assert.equal(result.localPlayerSlot, "player-2");
-  assert.deepEqual(apiCalls[0], ["redeem", { code: "ABCDEF-GHJKLM", guestPeerId: "peer-local-123456" }]);
   const peer = FakePeer.instances[0];
-  assert.equal(peer.connections[0].peer, "peer-host-123456");
-  assert.equal(peer.connections[0].label, NETWORK_CONTROL_CHANNEL);
-  peer.connections[0].openNow();
-  assert.equal(peer.connections[0].sent[0].payload.playerSlot, "player-2");
-  assert.ok(events.some((event) => event.state === "connecting"));
+  const connection = peer.connections[0];
+  assert.equal(connection.peer, "peer-host-123456");
+  assert.equal(connection.label, NETWORK_CONTROL_CHANNEL);
+  assert.equal(connection.metadata.version, 1);
+  assert.equal(connection.metadata.sessionId, hostInvite.sessionId);
+  assert.equal(connection.metadata.token, hostInvite.token);
+  connection.openNow();
+  assert.equal(connection.sent[0].payload.playerSlot, "player-2");
   await controller.cancel();
   assert.equal(peer.destroyed, true);
 });
 
-test("invalid invitation returns a clear failure and destroys the temporary peer", async () => {
+test("invalid invitation is rejected before creating a PeerJS peer", async () => {
   FakePeer.instances = [];
-  const { controller } = createHarness({
-    api: { redeemInvitation: async () => ({ ok: false, error: "invalid_or_expired_invite" }) },
-  });
+  const { controller } = createHarness();
   const result = await controller.join({ code: "INVALID" });
   assert.equal(result.ok, false);
-  assert.equal(result.error, "invalid_or_expired_invite");
-  assert.equal(FakePeer.instances[0].destroyed, true);
+  assert.equal(result.error, "invalid_invite_format");
+  assert.equal(FakePeer.instances.length, 0);
 });
