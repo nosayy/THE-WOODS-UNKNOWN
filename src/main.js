@@ -2568,7 +2568,13 @@ function renderCoopStatus(snapshot) {
       { slot: "player-1", health: healthSystem.getSnapshot().current, status: healthSystem.getSnapshot().current > 0 ? "active" : "downed", downedAt: healthSystem.getSnapshot().current > 0 ? null : Date.now(), bleedoutAt: healthSystem.getSnapshot().current > 0 ? null : Date.now() + 60000 },
       { slot: "player-2", health: remotePlayerHealth, status: remotePlayerHealth > 0 ? "active" : "downed", downedAt: remotePlayerHealth > 0 ? null : Date.now(), bleedoutAt: remotePlayerHealth > 0 ? null : Date.now() + 60000 },
     ], revive: null });
-    broadcastCoopReviveState(coopReviveAuthority.snapshot());
+  }
+  // A reconnect is a fresh control-channel generation. Always send the full
+  // authoritative revive snapshot so the guest cannot keep stale health/state.
+  if (coopConnected && snapshot.role === "host" && coopReviveAuthority) {
+    const reviveSnapshot = coopReviveAuthority.snapshot();
+    lastReviveStateJson = JSON.stringify(reviveSnapshot);
+    coopController?.send("revive_state", reviveSnapshot);
   }
   if (coopConnected && snapshot.role === "host" && coopWorldState) {
     coopController?.send("world_snapshot", coopWorldState.getSnapshot());
