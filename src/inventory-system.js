@@ -8,6 +8,7 @@ export const ITEM_DEFINITIONS = Object.freeze({
     description: "Jednorazovo doplní 35 % energie baterky.",
     stackable: true,
     maxStack: 3,
+    droppable: true,
   }),
 });
 
