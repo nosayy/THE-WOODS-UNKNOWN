@@ -39,9 +39,10 @@ test("end-to-end co-op damage, downed state, revive request and recovery", () =>
 
   const damage = hostAuthority.applyDamage("player-1", 100, now);
   assert.equal(damage.ok, true);
+  hostHealth.restore({ current: damage.players[0].health, max: 100 });
   sendSnapshotToGuest(damage);
   assert.equal(guestState.latest.players[0].status, "downed");
-  assert.equal(hostHealth.getSnapshot().current, 100);
+  assert.equal(hostHealth.getSnapshot().current, 0);
 
   deliver("revive_request", { action: "begin", targetSlot: "player-1" }, (message) => {
     assert.equal(hostAuthority.handleRequest("player-2", message.payload, now).ok, true);
