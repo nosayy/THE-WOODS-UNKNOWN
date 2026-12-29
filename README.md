@@ -8,7 +8,8 @@ bude doplnené cez PeerJS v ďalšej etape.
 
 - [x] Blok 1 — technický základ a prvá 3D lesná scéna
 - [ ] Blok 2 — FPS pohyb, kamera a základné kolízie (implementované, čaká na test v prehliadači)
-- [ ] Bloky 3–20 — podľa vývojového plánu
+- [x] Blok 3 — rozšírený les, podrasť a atmosféra (implementované, čaká na test v prehliadači)
+- [ ] Bloky 4–20 — podľa vývojového plánu
 
 ## Spustenie prototypu
 
@@ -57,3 +58,12 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - `Shift` — beh
 - `Space` — skok
 - `Escape` — pauza / uvoľnenie kurzora
+
+
+## Blok 3 — lesné prostredie
+
+- Procedurálna textúra lesnej pôdy bez externých assetov.
+- Hustejšie rozmiestnenie stromov a kameňov.
+- 520 inštancií trávy/podrastu a 9 popadaných kmeňov; inštancovanie znižuje počet draw callov.
+- Zachovaná cesta k opustenej chate a pôvodné kolízie hráča.
+- Blok 3 je implementovaný; vizuálny a výkonový test v prehliadači ešte čaká.
