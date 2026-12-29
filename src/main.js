@@ -2218,13 +2218,22 @@ async function ensureCoopController() {
   if (coopController) return coopController;
   if (coopControllerPromise) return coopControllerPromise;
   coopControllerPromise = (async () => {
-    const [{ Peer }, { createCoopController }] = await Promise.all([
+    const [{ Peer }, { createCoopController }, { fetchTurnIceServers }] = await Promise.all([
       import("https://cdn.jsdelivr.net/npm/peerjs@1.5.5/+esm"),
       import("./coop-controller.js"),
+      import("./turn-config.js"),
     ]);
     if (typeof Peer !== "function") throw new Error("PeerJS sa nepodarilo načítať.");
+    let iceServers;
+    try {
+      iceServers = await fetchTurnIceServers();
+    } catch (error) {
+      console.warn("CO-OP TURN konfigurácia:", error);
+      throw new Error("turn_config_unavailable");
+    }
     coopController = createCoopController({
       Peer,
+      peerOptions: { config: { iceServers } },
       onStatus: renderCoopStatus,
       onMessage: handleCoopMessage,
       onRealtimeMessage: handleRealtimeMessage,
@@ -2508,6 +2517,7 @@ function formatLobbyError(error) {
     invite_expired: "POZVÁNKA VYPRŠALA. POŽIADAJ O NOVÚ.",
     invalid_invite_expiry: "POZVÁNKA MÁ NEPLATNÚ EXPIRÁCIU.",
     secure_random_unavailable: "BEZPEČNÉ VYTVORENIE POZVÁNKY NIE JE DOSTUPNÉ.",
+    turn_config_unavailable: "TURN SERVER SA NEPODARILO NAČÍTAŤ. SKONTROLUJ INTERNET A SKÚS ZNOVA.",
   };
   return messages[error] || "SPOJENIE SA NEPODARILO. SKONTROLUJ INTERNET A SKÚS ZNOVA.";
 }
