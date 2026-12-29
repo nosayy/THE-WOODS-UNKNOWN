@@ -15,7 +15,7 @@ The game world remains local single-player. The intro lobby now creates short-li
 - `src/entity-attack.js` — deterministic windup, active contact and recovery timing; validates range, front arc and line of sight before emitting a one-time damage event, without depending on Three.js or DOM.
 - `src/entity-presentation.js` — entity animation and visibility presentation; contains no target selection, navigation or audio logic.
 - `src/network-protocol.js` — version 2 allow-listed co-op messages; the hello handshake requires complementary `player-1`/`player-2` slots and validates message envelope, identifiers, payload and size.
-- `src/network-session.js` — transport-neutral host/guest handshake, slot assignment, heartbeat, timeout, replay/order checks and connection lifecycle; accepts a PeerJS-like data connection without importing PeerJS.
+- `src/network-session.js` — transport-neutral host/guest handshake, slot assignment, heartbeat, timeout, replay/order checks and resumable data-channel generations; a short channel interruption suspends the session while a terminal leave closes it.
 - `src/network-peerjs.js` — isolated PeerJS adapter for reliable JSON control-channel connections; Peer constructor and ICE/STUN/TURN settings are injected by the lobby composition.
 - `src/invite-code.js` — creates and validates URL-safe, expiring client-side invitation payloads with a cryptographically random 256-bit bearer token.
 - `src/coop-controller.js` — coordinates client-side invitation creation/parsing, token-checked guest admission, PeerJS setup and network handshake; does not own game rendering or world state.

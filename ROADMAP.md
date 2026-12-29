@@ -190,12 +190,14 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - Stav: implementácia a automatické testy hotové; živý test dvoch Android zariadení a reálna NAT kompatibilita čakajú.
 
 ### Blok 40 — odpojenie a opätovné pripojenie
-- [ ] Rozlíšiť krátky výpadok dátového kanála od zániku PeerJS peeru a od ukončenia celej relácie.
-- [ ] Po strate kanála zachovať platnú reláciu počas obmedzeného grace period (navrhovaný začiatok: 30 sekúnd); umožniť nový handshake bez vytvorenia novej pozvánky.
-- [ ] Pri opätovnom pripojení bezpečne obnoviť sekvenčné číslovanie alebo použiť novú generáciu kanála, aby staré správy neboli prijaté ako nové.
-- [ ] Ak hostiteľ zatvorí reláciu, obnoví stránku alebo vyprší grace period, pozvánka aj relácia sa považujú za neplatné; bez centrálneho servera sa relácia po reštarte hostiteľa neobnoví.
-- [ ] Testovať stratu kanála, návrat toho istého peeru, odmietnutie cudzieho peeru, expiráciu grace period a odchod hostiteľa.
-- Stav: zatiaľ bez implementácie; nadväzuje na dokončenie živého testu serverless toku v blokoch 38–39.
+- [x] Rozlíšiť krátky výpadok dátového kanála (stav disconnected), degradované spojenie a terminálne ukončenie relácie (closed).
+- [x] PeerJS signalizáciu obnovovať cez peer.reconnect() po udalosti disconnected; existujúce P2P kanály sa tým automaticky nezatvárajú.
+- [x] Po strate kanála zachovať reláciu počas 30-sekundového grace period; hosť skúša nové spojenie každé 2 sekundy a hostiteľ prijme iba pôvodný PeerJS identifikátor.
+- [x] Každý nový dátový kanál dostane novú lokálnu generáciu, sekvencie sa resetujú a oneskorené správy zo starého kanála sa ignorujú.
+- [x] Po vypršaní grace period sa relácia ukončí; zánik/obnovenie stránky hostiteľa stále znamená koniec relácie, pretože neexistuje centrálne úložisko.
+- [x] Automatické testy pokrývajú nový handshake po výpadku, reset sekvencií, odmietnutie oneskorených správ a opätovné prijatie pôvodného hosťa.
+- [ ] Manuálne otestovať reálny výpadok Wi-Fi/mobilných dát, expiráciu 30-sekundového okna a opätovné pripojenie na dvoch Android zariadeniach.
+- Stav: implementované a automaticky otestované; manuálny Android test čaká.
 
 ### Blok 41 — synchronizácia postáv
 - Pozície, rotácie, animácie, stavy pohybu a relevantné interakcie.

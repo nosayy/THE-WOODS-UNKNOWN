@@ -2132,6 +2132,12 @@ function renderCoopStatus(snapshot) {
     coopJoinPanel.hidden = true;
     coopCancelButton.hidden = false;
     coopActive = true;
+  } else if (snapshot.state === "reconnecting") {
+    coopStatus.textContent = "SPOJENIE SA PRERUŠILO · OBNOVUJEM SPOJENIE…";
+    coopHostButton.hidden = true;
+    coopJoinPanel.hidden = true;
+    coopCancelButton.hidden = false;
+    coopActive = true;
   } else if (snapshot.state === "connected") {
     const localSlot = snapshot.localPlayerSlot === "player-1" ? "HRÁČ 1" : "HRÁČ 2";
     const remoteSlot = snapshot.remotePlayerSlot === "player-1" ? "HRÁČ 1" : "HRÁČ 2";
