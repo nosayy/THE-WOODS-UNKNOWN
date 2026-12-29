@@ -7,12 +7,12 @@ export function createLobbyApi({ baseUrl = "", fetchImpl = globalThis.fetch, bas
   }
   const root = baseUrl.replace(/\/$/, "");
 
-  async function request(path, { method = "POST", body } = {}) {
+  async function request(path, { method = "POST", body, headers = {} } = {}) {
     let response;
     try {
       response = await fetchImpl(`${root}${path}`, {
         method,
-        headers: { "content-type": "application/json" },
+        headers: { ...(body === undefined ? {} : { "content-type": "application/json" }), ...headers },
         cache: "no-store",
         credentials: "omit",
         body: JSON.stringify(body ?? {}),
@@ -35,6 +35,10 @@ export function createLobbyApi({ baseUrl = "", fetchImpl = globalThis.fetch, bas
     }),
     redeemInvitation: ({ code, guestPeerId } = {}) => request(`${basePath}/redeem`, {
       body: { code, guestPeerId },
+    }),
+    getInvitationStatus: ({ sessionId, ownerToken } = {}) => request(`${basePath}/${encodeURIComponent(sessionId ?? "")}`, {
+      method: "GET",
+      headers: { authorization: `Bearer ${ownerToken ?? ""}` },
     }),
     revokeInvitation: ({ sessionId, ownerToken } = {}) => request(basePath, {
       method: "DELETE", body: { sessionId, ownerToken },
