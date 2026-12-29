@@ -294,7 +294,7 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - [x] Doplniť posledný terminálový záznam projektu LUMEN, dostupný až po obnovení napájania.
 - [x] Pridať zámerne neúplné odhalenie: entita napodobňuje hlasy a pozná prítomnosť dvoch operátorov.
 - [x] Migrovať staršie checkpointy podľa už nájdených záznamov a stavu laboratória.
-- [x] Pridať automatické testy poradia kapitol a príbehových cieľov.
+- [x] Pridať automatické testy poradia kapitol a príbehových cieľov; GitHub Actions: syntax kontrola a 86/86 testov úspešných.
 - [ ] Overiť priebeh celej línie a čitateľnosť cieľov na fyzických Android zariadeniach.
 
 ### Blok 50 — dokumenty a vedľajšie úlohy
