@@ -33,3 +33,11 @@ test("resolved choice cannot be changed", () => {
   assert.equal(canSubmitRadioChoice(resolved, "player-1"), false);
   assert.equal(canSubmitRadioChoice(resolved, "player-2"), false);
 });
+
+test("host accepts only the owning player's first radio vote", () => {
+  assert.equal(canAcceptRadioChoiceVote(ready, "player-1", getRadioChoiceVoteId("player-1", "answer")), true);
+  assert.equal(canAcceptRadioChoiceVote(ready, "player-1", getRadioChoiceVoteId("player-2", "answer")), false);
+  assert.equal(canAcceptRadioChoiceVote(ready, "player-2", getRadioChoiceVoteId("player-1", "silence")), false);
+  assert.equal(canAcceptRadioChoiceVote([...ready, getRadioChoiceVoteId("player-1", "answer")],
+    "player-1", getRadioChoiceVoteId("player-1", "silence")), false);
+});
