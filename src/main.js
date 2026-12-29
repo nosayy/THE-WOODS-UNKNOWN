@@ -580,6 +580,70 @@ notebook.add(notebookGlow);
 notebook.userData.baseY = notebook.position.y;
 scene.add(notebook);
 
+const footprintsGroup = new THREE.Group();
+footprintsGroup.visible = false;
+const footprintMaterial = new THREE.MeshStandardMaterial({
+  color: 0x40372a,
+  roughness: 1,
+  transparent: true,
+  opacity: 0.88,
+  emissive: 0x17130d,
+  emissiveIntensity: 0.12,
+});
+const footprintGlowMaterial = new THREE.MeshBasicMaterial({
+  color: 0x9b8960,
+  transparent: true,
+  opacity: 0.2,
+  depthWrite: false,
+});
+const footprintPairs = [
+  [3.7, -29.8, 0.18],
+  [5.0, -32.5, 0.32],
+  [6.8, -35.2, 0.42],
+  [8.6, -38.0, 0.55],
+  [10.0, -41.0, 0.7],
+  [12.1, -44.0, 0.82],
+  [14.0, -47.2, 0.95],
+];
+for (const [centerX, centerZ, angle] of footprintPairs) {
+  for (const side of [-1, 1]) {
+    const footprint = new THREE.Group();
+    footprint.position.set(
+      centerX + Math.cos(angle) * side * 0.2,
+      0.012,
+      centerZ + Math.sin(angle) * side * 0.2,
+    );
+    footprint.rotation.y = -angle;
+    const sole = new THREE.Mesh(new THREE.CircleGeometry(0.19, 12), footprintMaterial);
+    sole.scale.set(0.72, 1.35, 1);
+    sole.rotation.x = -Math.PI / 2;
+    footprint.add(sole);
+    const toe = new THREE.Mesh(new THREE.CircleGeometry(0.105, 10), footprintGlowMaterial);
+    toe.position.set(0, 0.004, -0.13);
+    toe.scale.set(0.8, 1.25, 1);
+    toe.rotation.x = -Math.PI / 2;
+    footprint.add(toe);
+    footprintsGroup.add(footprint);
+  }
+}
+scene.add(footprintsGroup);
+
+let footprintsDiscovered = false;
+let tracksFollowed = false;
+const tracksEnd = new THREE.Vector2(14, -47.2);
+
+function updateFootprints(elapsed) {
+  if (!footprintsDiscovered || tracksFollowed) return;
+  const pulse = 0.16 + (Math.sin(elapsed * 2.1) + 1) * 0.035;
+  footprintGlowMaterial.opacity = pulse;
+  const distance = Math.hypot(camera.position.x - tracksEnd.x, camera.position.z - tracksEnd.y);
+  if (distance < 3.1) {
+    tracksFollowed = true;
+    objectiveText.textContent = "STOPY SA NÁHLE KONČIA. NIEČO TU BOLO.";
+    statusLabel.textContent = "STOPA STRATENÁ / LES JE TICHÝ";
+  }
+}
+
 let nearbyInteraction = null;
 
 function updateNearbyInteraction(elapsed) {
@@ -619,8 +683,10 @@ function closeJournal() {
   scene.remove(notebook);
   nearbyInteraction = null;
   journalOverlay.hidden = true;
-  objectiveText.textContent = "PREVER OKOLIE OPUSTENEJ CHATY";
-  statusLabel.textContent = "NOVÁ STOPA / OKOLIE CHATY";
+  footprintsDiscovered = true;
+  footprintsGroup.visible = true;
+  objectiveText.textContent = "SLEDUJ STOPY DO HLBŠIEHO LESA";
+  statusLabel.textContent = "NOVÁ STOPA / ODTLAČKY V BLAte";
 }
 
 interactionButton.addEventListener("click", interactWithNearbyObject);
@@ -985,6 +1051,7 @@ renderer.setAnimationLoop(() => {
   updateFlashlightBattery(delta, elapsed);
   updateBatteryPickups(elapsed);
   updateNearbyInteraction(elapsed);
+  updateFootprints(elapsed);
 
   // Subtle environmental motion makes the static first block feel alive.
   stars.rotation.y = Math.sin(elapsed * 0.025) * 0.012;
