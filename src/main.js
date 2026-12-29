@@ -1037,6 +1037,12 @@ function updateEntity(delta, elapsed) {
       );
     }
     entityHiddenForReposition = false;
+    entityPath = [];
+    entityPathIndex = 0;
+    entityPathTargetX = Number.NaN;
+    entityPathTargetZ = Number.NaN;
+    entityPathRetry = 0;
+    entityPathBlocked = false;
     return;
   }
 
@@ -2139,4 +2145,4 @@ renderer.setAnimationLoop(() => {
 if (performanceDebug) {
   console.info("[THE WOODS performance baseline] Debug sampling enabled; open DevTools console.");
 }
-statusLabel.textContent = "BLOK 33 / AI ARCHITEKTÚRA";
+statusLabel.textContent = "BLOK 34 / NAVIGÁCIA ENTITY";
