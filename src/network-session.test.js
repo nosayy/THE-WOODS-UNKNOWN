@@ -35,9 +35,9 @@ function createPair(role = "host", remoteSlot = role === "host" ? "player-2" : "
   return { connection, session, states };
 }
 
-test("protocol v6 assigns complementary player slots in the handshake", () => {
+test("protocol v7 assigns complementary player slots in the handshake", () => {
   const { connection, session, states } = createPair("host");
-  assert.equal(NETWORK_PROTOCOL_VERSION, 6);
+  assert.equal(NETWORK_PROTOCOL_VERSION, 7);
   assert.equal(connection.sent[0].type, "hello");
   assert.equal(connection.sent[0].payload.playerSlot, "player-1");
   assert.equal(connection.sent[1].type, "hello_ack");
