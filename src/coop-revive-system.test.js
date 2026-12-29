@@ -64,3 +64,24 @@ test("revive can be cancelled and a valid state can be restored", () => {
   assert.equal(fresh.snapshot().players[1].status, "downed");
   assert.equal(fresh.restore({ players: [] }), false);
 });
+
+
+test("revive update cancels when reviver moves or either player leaves range", () => {
+  const system = createCoopReviveSystem({ now: () => 0 });
+  system.damage("player-1", 100, 1000);
+  system.beginRevive("player-2", "player-1", 2000);
+  assert.equal(system.update(2500, { reviverMoving: true }).reason, "revive_interrupted");
+  assert.equal(system.snapshot().revive, null);
+  system.beginRevive("player-2", "player-1", 3000);
+  assert.equal(system.update(3500, { reviverDistance: 3, targetDistance: 0 }).reason, "revive_interrupted");
+});
+
+test("revive update completes after five seconds while players remain still and close", () => {
+  const system = createCoopReviveSystem({ now: () => 0 });
+  system.damage("player-1", 100, 1000);
+  system.beginRevive("player-2", "player-1", 2000);
+  const result = system.update(7000, { reviverDistance: 1.2, targetDistance: 1.2 });
+  assert.equal(result.ok, true);
+  assert.equal(result.players[0].status, "active");
+  assert.equal(result.players[0].health, 35);
+});
