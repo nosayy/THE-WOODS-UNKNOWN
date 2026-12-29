@@ -13,8 +13,8 @@ import { createBunkerState } from "./bunker-state.js";
 import { createEvidenceArchive } from "./evidence-system.js";
 import { getCampaignChapter, getCampaignObjective, hasCampaignMilestone } from "./campaign-story.js";
 import {
-  canAcceptRadioChoiceVote, canSubmitRadioChoice, getRadioChoiceOutcome, getRadioChoiceOutcomeId,
-  getRadioChoiceVoteId, isRadioChoiceVoteId,
+  canAcceptRadioChoiceVote, canSubmitRadioChoice, getRadioChoiceEntityPressure,
+  getRadioChoiceOutcome, getRadioChoiceOutcomeId, getRadioChoiceVoteId, isRadioChoiceVoteId,
 } from "./campaign-decisions.js";
 import { createHealthSystem } from "./health-system.js";
 import { createConsumableSystem } from "./consumable-system.js";
@@ -2558,9 +2558,11 @@ function updateEntity(delta, elapsed) {
 
   const noiseLevel = perception.heardNoise ? 1 : 0;
   entityAwareness += (noiseLevel - entityAwareness) * Math.min(1, delta * 2.8);
+  const radioOutcome = getRadioChoiceOutcome(getCampaignUnlockedAreas());
+  const choicePressure = getRadioChoiceEntityPressure(radioOutcome);
   const approachSpeed = watched
     ? 0.18
-    : 0.82 + entityAwareness * 1.05;
+    : (0.82 + entityAwareness * 1.05) * choicePressure;
   const aiState = entityAI.getSnapshot().state;
   const stateSpeedMultiplier = aiState === "listening" ? 0.72 : aiState === "investigating" ? 0.9 : 1;
 
