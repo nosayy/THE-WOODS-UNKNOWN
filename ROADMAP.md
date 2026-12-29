@@ -138,8 +138,14 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - Stav: lesná A* navigácia implementovaná; runtime a fyzický Android test čakajú.
 
 ### Blok 35 — vnímanie hráčov
-- Detekcia zvuku, svetla, pohybu, vzdialenosti a prekážok.
-- Rozlišovať zdroje hluku a zdieľať informácie medzi AI a multiplayerovou reláciou.
+- [x] Smerový kužeľ zraku, vzdialenosť a kontrola prekážok.
+- [x] Detekcia baterky: svetlo namierené priamo na entitu rozšíri dosah zraku a upozorní ju na hráča.
+- [x] Udalosti hluku z krokov, šprintu, skoku a dopadu; hlasitosť ovplyvňuje dosah a prekážky tlmia zvuk.
+- [x] Pamäť poslednej známej pozície, odlíšenie zraku a zvuku, časové zabúdanie.
+- [x] AI pri strate zraku naviguje k poslednej známej pozícii namiesto okamžitého sledovania aktuálnych súradníc.
+- [x] Vyhodnocovanie je obmedzené intervalom 0,16 s; udalosti hluku majú limitovanú frontu.
+- [ ] Zdieľanie podnetov medzi viacerými AI a multiplayerovou reláciou až po implementácii sieťovej vrstvy.
+- Stav: lokálne vnímanie pre jedného hráča implementované; runtime a Android test čakajú.
 
 ### Blok 36 — útoky a vyváženie
 - Čitateľné varovania, férové okná na únik, útoky a stavy po dostihnutí.
