@@ -20,6 +20,7 @@ import { createRemotePlayerBuffer } from "./remote-player-buffer.js";
 import { createEntitySnapshotBuffer } from "./entity-snapshot-buffer.js";
 import { createCoopWorldState } from "./coop-world-state.js";
 import { selectEntityTarget } from "./coop-target-selection.js";
+import { createCoopReviveAuthority } from "./coop-revive-authority.js";
 
 const gameRoot = document.querySelector("#game");
 const statusLabel = document.querySelector("#scene-status");
@@ -89,11 +90,18 @@ const coopCodeValue = document.querySelector("#coop-code-value");
 const coopCopyButton = document.querySelector("#coop-copy-button");
 const coopStatus = document.querySelector("#coop-status");
 const coopCancelButton = document.querySelector("#coop-cancel-button");
+const revivePrompt = document.querySelector("#revive-prompt");
+const reviveHint = document.querySelector("#revive-hint");
+const reviveButton = document.querySelector("#revive-button");
+const reviveProgress = document.querySelector("#revive-progress");
+const reviveProgressFill = document.querySelector("#revive-progress-fill");
 let coopController = null;
 let coopControllerPromise = null;
 let coopActive = false;
 let coopConnected = false;
 let coopWorldState = null;
+let coopReviveAuthority = null;
+let lastReviveStateJson = "";
 let remotePlayerHealth = 100;
 let entityCombatEventCounter = 0;
 const processedCombatEvents = new Set();
@@ -152,7 +160,7 @@ let lookLastY = 0;
 let joystickX = 0;
 let joystickY = 0;
 
-if (!gameRoot || !statusLabel || !intro || !enterButton || !pauseMenu || !resumeButton || !deathOverlay || !restartButton || !objectiveText || !sideObjectiveText || !inventoryOverlay || !inventoryButton || !inventoryCloseButton || !inventorySlotsElement || !inventoryCapacityLabel || !inventorySelectedDescription || !inventoryUseButton || !inventoryDropButton || !inventoryFeedback || !saveCheckpointButton || !checkpointStatus || !pauseCheckpointStatus || !continueButton || !coopOpenButton || !coopOverlay || !coopCloseButton || !coopHostButton || !coopJoinPanel || !coopCodeInput || !coopJoinButton || !coopCodePanel || !coopCodeValue || !coopCopyButton || !coopStatus || !coopCancelButton || !batteryWarning || !batteryTrack || !healthHud || !healthFill || !healthValue || !staminaHud || !staminaFill || !staminaValue || !damageFlash || !healingOverlay || !healingFill || !healingTrack || !healingStatus) {
+if (!gameRoot || !statusLabel || !intro || !enterButton || !pauseMenu || !resumeButton || !deathOverlay || !restartButton || !objectiveText || !sideObjectiveText || !inventoryOverlay || !inventoryButton || !inventoryCloseButton || !inventorySlotsElement || !inventoryCapacityLabel || !inventorySelectedDescription || !inventoryUseButton || !inventoryDropButton || !inventoryFeedback || !saveCheckpointButton || !checkpointStatus || !pauseCheckpointStatus || !continueButton || !coopOpenButton || !coopOverlay || !coopCloseButton || !coopHostButton || !coopJoinPanel || !coopCodeInput || !coopJoinButton || !coopCodePanel || !coopCodeValue || !coopCopyButton || !coopStatus || !coopCancelButton || !revivePrompt || !reviveHint || !reviveButton || !reviveProgress || !reviveProgressFill || !batteryWarning || !batteryTrack || !healthHud || !healthFill || !healthValue || !staminaHud || !staminaFill || !staminaValue || !damageFlash || !healingOverlay || !healingFill || !healingTrack || !healingStatus) {
   throw new Error("THE WOODS: UNKNOWN — chýba povinný HTML element.");
 }
 
@@ -1420,8 +1428,11 @@ function updateEntity(delta, elapsed) {
     if (attack.damage > 0) {
       let damage;
       if (targetSlot === "player-2" && coopConnected && coopController?.getSnapshot().role === "host") {
-        const appliedDamage = Math.min(remotePlayerHealth, attack.damage);
-        remotePlayerHealth = Math.max(0, remotePlayerHealth - appliedDamage);
+        const beforeHealth = remotePlayerHealth;
+        const damageResult = coopReviveAuthority?.applyDamage("player-2", attack.damage);
+        remotePlayerHealth = damageResult?.players?.find((player) => player.slot === "player-2")?.health ?? Math.max(0, remotePlayerHealth - attack.damage);
+        const appliedDamage = beforeHealth - remotePlayerHealth;
+        if (damageResult?.ok) broadcastCoopReviveState(coopReviveAuthority.snapshot());
         damage = {
           applied: appliedDamage > 0,
           damage: appliedDamage,
@@ -1440,13 +1451,20 @@ function updateEntity(delta, elapsed) {
           if (!sent) console.warn("CO-OP damage event could not be sent.");
         }
       } else {
-        damage = healthSystem.applyDamage(attack.damage, { type: "physical", source: "entity" });
+        if (coopConnected && coopController?.getSnapshot().role === "host" && coopReviveAuthority) {
+          const result = coopReviveAuthority.applyDamage("player-1", attack.damage);
+          if (result.ok) broadcastCoopReviveState(coopReviveAuthority.snapshot());
+          const player = result.players?.find((entry) => entry.slot === "player-1");
+          damage = { applied: result.ok, damage: attack.damage, incapacitated: player?.status !== "active", condition: player?.status === "downed" ? "incapacitated" : "injured" };
+        } else {
+          damage = healthSystem.applyDamage(attack.damage, { type: "physical", source: "entity" });
+        }
       }
       if (damage.applied) {
         audioEngine.playEntityAttackImpact();
         audioEngine.playLanding();
       }
-      if (damage.incapacitated && targetSlot === "player-1") {
+      if (damage.incapacitated && targetSlot === "player-1" && !coopConnected) {
         entityCaught = true;
         entityAttackCue.visible = false;
         entityEyeMaterial.color.setHex(0x9bafa0);
@@ -1458,7 +1476,7 @@ function updateEntity(delta, elapsed) {
         advanceMainQuest("caught");
         statusLabel.textContent = "NEBEZPEČENSTVO / ZDRAVIE VYČERPANÉ";
       } else if (damage.incapacitated) {
-        statusLabel.textContent = "SPOLUHRÁČ JE VYRADENÝ / POKRAČUJ OPATRNE";
+        statusLabel.textContent = "HRÁČ JE VYRADENÝ / SPOLUHRÁČ HO MÔŽE OŽIVIŤ";
       } else if (damage.applied) {
         statusLabel.textContent = damage.condition === "critical"
           ? "KRITICKÉ ZRANENIE / UTEKAJ"
@@ -2387,6 +2405,64 @@ function advanceMainQuest(stageId) {
   return questManager.setStage("main", stageId);
 }
 
+
+function applyCoopReviveSnapshot(snapshot) {
+  if (!snapshot?.players || snapshot.players.length !== 2) return;
+  const localSlot = coopController?.getSnapshot().localPlayerSlot;
+  const local = snapshot.players.find((player) => player.slot === localSlot);
+  const remote = snapshot.players.find((player) => player.slot !== localSlot);
+  if (local) healthSystem.restore({ current: local.health, max: 100 });
+  if (remote) remotePlayerHealth = remote.health;
+  const revive = snapshot.revive;
+  const now = Date.now();
+  const target = revive ? snapshot.players.find((player) => player.slot === revive.targetSlot) : null;
+  revivePrompt.hidden = !coopConnected || !remote || remote.status !== "downed" || !local || local.status !== "active";
+  if (revivePrompt.hidden) {
+    reviveProgressFill.style.width = "0%";
+    reviveProgress.setAttribute("aria-valuenow", "0");
+    return;
+  }
+  reviveHint.textContent = revive?.targetSlot === remote.slot
+    ? "PREBIEHA OŽIVOVANIE SPOLUHRÁČA" : "SPOLUHRÁČ POTREBUJE POMOC";
+  reviveButton.textContent = revive?.targetSlot === remote.slot ? "ZRUŠIŤ OŽIVOVANIE" : "OŽIVIŤ SPOLUHRÁČA";
+  const progress = revive?.targetSlot === remote.slot
+    ? Math.max(0, Math.min(1, (now - revive.startedAt) / (revive.completesAt - revive.startedAt))) : 0;
+  reviveProgressFill.style.width = `${progress * 100}%`;
+  reviveProgress.setAttribute("aria-valuenow", String(Math.round(progress * 100)));
+}
+
+function broadcastCoopReviveState(snapshot) {
+  applyCoopReviveSnapshot(snapshot);
+  if (coopController?.getSnapshot().role === "host" && coopConnected) {
+    const serialized = JSON.stringify(snapshot);
+    if (serialized !== lastReviveStateJson) {
+      lastReviveStateJson = serialized;
+      coopController.send("revive_state", snapshot);
+    }
+  }
+}
+
+function handleLocalReviveAction() {
+  if (!coopConnected || !coopReviveAuthority) return;
+  const snapshot = coopReviveAuthority.snapshot();
+  const localSlot = coopController.getSnapshot().localPlayerSlot;
+  const targetSlot = localSlot === "player-1" ? "player-2" : "player-1";
+  const active = snapshot.revive;
+  if (active?.reviverSlot === localSlot && active.targetSlot === targetSlot) {
+    const result = coopReviveAuthority.handleRequest(localSlot, { action: "cancel", targetSlot });
+    if (result.ok) broadcastCoopReviveState(coopReviveAuthority.snapshot());
+    return;
+  }
+  if (coopController.getSnapshot().role === "host") {
+    const result = coopReviveAuthority.handleRequest(localSlot, { action: "begin", targetSlot });
+    if (result.ok) broadcastCoopReviveState(coopReviveAuthority.snapshot());
+    else statusLabel.textContent = "OŽIVENIE SA NEDÁ ZAČAŤ / SKONTROLUJ VZDIALENOSŤ";
+  } else {
+    coopController.send("revive_request", { action: "begin", targetSlot });
+  }
+}
+reviveButton.addEventListener("click", handleLocalReviveAction);
+
 function handleRealtimeMessage(message) {
   if (message.type === "player_snapshot") remoteSnapshotBuffer.push(message.payload);
   else if (message.type === "entity_snapshot") remoteEntityBuffer.push(message.payload);
@@ -2403,6 +2479,11 @@ function handleCoopMessage(message) {
     statusLabel.textContent = message.payload.currentHealth <= 0
       ? "ENTITA ŤA VYRADILA / ČAKAJ NA POMOC"
       : "ZASIAHNUTÝ / USTÚP OD ENTITY";
+  } else if (message.type === "revive_request" && role === "host" && coopReviveAuthority) {
+    const result = coopReviveAuthority.handleRequest("player-2", message.payload);
+    if (result.ok) broadcastCoopReviveState(coopReviveAuthority.snapshot());
+  } else if (message.type === "revive_state" && role === "guest") {
+    applyCoopReviveSnapshot(message.payload);
   } else if (message.type === "world_command" && role === "host" && coopWorldState) {
     commitHostWorldCommand(message.payload, "player-2");
   } else if (message.type === "world_event" && role === "guest" && coopWorldState) {
@@ -2429,6 +2510,9 @@ function renderCoopStatus(snapshot) {
       coopWorldState = null;
       pendingWorldSnapshot = null;
       pendingWorldTargets.clear();
+      coopReviveAuthority = null;
+      lastReviveStateJson = "";
+      revivePrompt.hidden = true;
     }
   } else if (!coopWorldState) {
     const role = snapshot.role;
@@ -2437,6 +2521,14 @@ function renderCoopStatus(snapshot) {
       localPlayerSlot: snapshot.localPlayerSlot,
       ...(role === "host" ? { initialSnapshot: createCurrentCoopWorldSnapshot() } : {}),
     });
+  }
+  if (coopConnected && snapshot.role === "host" && !coopReviveAuthority) {
+    coopReviveAuthority = createCoopReviveAuthority({ onState: broadcastCoopReviveState });
+    coopReviveAuthority.restore({ players: [
+      { slot: "player-1", health: healthSystem.getSnapshot().current, status: healthSystem.getSnapshot().current > 0 ? "active" : "downed", downedAt: healthSystem.getSnapshot().current > 0 ? null : Date.now(), bleedoutAt: healthSystem.getSnapshot().current > 0 ? null : Date.now() + 60000 },
+      { slot: "player-2", health: remotePlayerHealth, status: remotePlayerHealth > 0 ? "active" : "downed", downedAt: remotePlayerHealth > 0 ? null : Date.now(), bleedoutAt: remotePlayerHealth > 0 ? null : Date.now() + 60000 },
+    ], revive: null });
+    broadcastCoopReviveState(coopReviveAuthority.snapshot());
   }
   if (coopConnected && snapshot.role === "host" && coopWorldState) {
     coopController?.send("world_snapshot", coopWorldState.getSnapshot());
@@ -2897,6 +2989,23 @@ renderer.setAnimationLoop(() => {
     snapshotSendClock = 0;
   }
   const remoteState = coopConnected ? remoteSnapshotBuffer.sample() : null;
+  if (coopConnected && coopReviveAuthority && coopController?.getSnapshot().role === "host") {
+    const localMoving = Math.hypot(localSnapshotVelocity.x, localSnapshotVelocity.z) > 0.12;
+    coopReviveAuthority.updatePlayer("player-1", [camera.position.x, camera.position.z], localMoving);
+    if (remoteState) coopReviveAuthority.updatePlayer("player-2", [remoteState.position[0], remoteState.position[2]], Boolean(remoteState.moving));
+    const updated = coopReviveAuthority.update();
+    const current = coopReviveAuthority.snapshot();
+    broadcastCoopReviveState(current);
+    const local = current.players.find((player) => player.slot === "player-1");
+    if (local?.status === "downed") {
+      releaseAllTouchInputs();
+      touchPlaying = false;
+      mobileControls.classList.remove("is-visible");
+    } else if (local?.status === "active" && healthSystem.getSnapshot().current > 0 && !touchPlaying && isTouchDevice && sceneStarted && pauseMenu.hidden) {
+      touchPlaying = true;
+      mobileControls.classList.add("is-visible");
+    }
+  }
   if (remoteState) {
     remotePlayerRoot.visible = true;
     remotePlayerRoot.position.set(
