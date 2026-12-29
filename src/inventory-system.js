@@ -1,4 +1,5 @@
 // Player-owned inventory data. UI and world pickup behavior live in the composition root.
+import { GAME_CONFIG } from "./game-config.js";
 export const ITEM_DEFINITIONS = Object.freeze({
   "first-aid-kit": Object.freeze({
     id: "first-aid-kit",
@@ -11,13 +12,14 @@ export const ITEM_DEFINITIONS = Object.freeze({
     droppable: false,
   }),
   "flashlight-battery": Object.freeze({
+    restoreAmount: GAME_CONFIG.FLASHLIGHT_BATTERY_RESTORE,
     id: "flashlight-battery",
     name: "Náhradná batéria",
     shortLabel: "BATÉRIA",
     category: "survival",
-    description: "Jednorazovo doplní 35 % energie baterky.",
+    description: `Jednorazovo doplní ${GAME_CONFIG.FLASHLIGHT_BATTERY_RESTORE} % energie baterky.`,
     stackable: true,
-    maxStack: 3,
+    maxStack: GAME_CONFIG.FLASHLIGHT_BATTERY_STACK_MAX,
     droppable: true,
   }),
 });
