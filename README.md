@@ -22,7 +22,8 @@ bude doplnené cez PeerJS v ďalšej etape.
 - [x] Blok 14 — prvé tiché prenasledovanie entity (implementované, čaká na runtime test)
 - [x] Blok 15 — zvukové prenasledovanie entity a stupňovanie napätia (implementované, čaká na runtime test)
 - [x] Blok 16 — reakcie entity na pohyb hráča a priamy pohľad (implementované, čaká na runtime test)
-- [ ] Bloky 17–20 — podľa vývojového plánu
+- [x] Blok 17 — skrývanie entity za prekážkami a obchádzanie stromov (implementované, čaká na runtime test)
+- [ ] Bloky 18–20 — podľa vývojového plánu
 
 ## Spustenie prototypu
 
@@ -222,3 +223,13 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - Reakcia sa vyhladzuje v čase, aby sa rýchlosť nemenila skokovo pri každom dotyku ovládania.
 - Ide o prvú jednoduchú behaviorálnu vrstvu; obchádzanie prekážok, skrývanie a pokročilé rozhodovanie sú plánované na ďalšie bloky.
 - Správanie a vyváženie rýchlosti treba ešte otestovať v prehliadači aj na fyzickom Androide.
+
+
+## Blok 17 — skrývanie a obchádzanie prekážok
+
+- Entita pri prenasledovaní najprv skúša priamu cestu k hráčovi.
+- Ak jej cestu blokuje strom alebo kameň, skúsi bočný obchvat z oboch strán a vyberie voľnú možnosť bližšie k hráčovi.
+- Pri pohľade hráča sa silueta skryje, ak je medzi ňou a hráčom prekážka.
+- Bočná strana obchádzania sa pri neúspešnom pokuse mení, aby sa entita nezasekla pri jednej hrane.
+- Ide o ľahký lokálny steering, nie plnohodnotný navigačný mesh; zložité situácie a úzke priestory vyžadujú ďalšie testovanie.
+- Kolízie a viditeľnosť treba overiť v bežiacej 3D scéne aj na fyzickom Androide.
