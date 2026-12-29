@@ -683,6 +683,11 @@ let stalkSpawned = false;
 
 function updateEntity(delta, elapsed) {
   if (!tracksFollowed || stalkFinished) return;
+  const gameActive = sceneStarted && (touchPlaying || controls.isLocked) && !document.hidden;
+  if (!gameActive) {
+    audioEngine.updateEntityStalking(22, false, delta);
+    return;
+  }
 
   const toEntity = new THREE.Vector3(
     entityGroup.position.x - camera.position.x,
