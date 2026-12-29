@@ -10,7 +10,8 @@ bude doplnené cez PeerJS v ďalšej etape.
 - [ ] Blok 2 — FPS pohyb, kamera a základné kolízie (implementované, čaká na test v prehliadači)
 - [x] Blok 3 — rozšírený les, podrasť a atmosféra (implementované, čaká na test v prehliadači)
 - [x] Blok 4 — mobilný režim na šírku, fullscreen a odolnejšie dotykové vstupy (implementované, čaká na Android test)
-- [ ] Bloky 5–20 — podľa vývojového plánu
+- [x] Blok 5 — procedurálne zvuky lesa a ovládanie hlasitosti (implementované, čaká na runtime test)
+- [ ] Bloky 6–20 — podľa vývojového plánu
 
 ## Spustenie prototypu
 
@@ -95,3 +96,13 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - Pri spustení sa hra pokúsi aktivovať fullscreen a `screen.orientation.lock("landscape")`; pri nepodporovanom prehliadači pokračuje s vizuálnou výzvou.
 - Dotykové vstupy sa bezpečne uvoľnia pri strate fokusu alebo skrytí stránky, aby nezostal zaseknutý beh/skok/joystick.
 - Reálne testovanie na fyzickom Androide ešte čaká.
+
+
+## Blok 5 — zvuk lesa
+
+- Procedurálny vietor a tlmený nočný tón vytvárané cez Web Audio API; bez externých zvukových súborov.
+- Občasné prasknutie konára s náhodným časovaním, nie v pravidelnom rytme.
+- Zvuk sa inicializuje až po stlačení **ZOBRAZIŤ PROTOTYP**, aby rešpektoval pravidlá prehrávania v mobilných prehliadačoch.
+- Tlačidlo **ZVUK: ZAPNUTÝ/VYPNUTÝ** umožňuje atmosféru stíšiť; pri pauze sa audio kontext pozastaví.
+- Procedurálny zvuk je zatiaľ atmosféra prototypu. Priestorové zvuky entity a konkrétnych lokácií prídu v ďalších blokoch.
+- Test prehrávania v reálnom Android prehliadači ešte čaká.
