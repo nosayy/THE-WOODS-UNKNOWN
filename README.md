@@ -1,8 +1,9 @@
 # THE WOODS: UNKNOWN
 
 Lokálny first-person survival horror prototyp pre jedného hráča, určený primárne pre Android.
-Cieľová verzia má podporovať online kooperáciu dvoch hráčov; sieťová vrstva
-zatiaľ nie je implementovaná.
+Cieľová verzia má podporovať online kooperáciu dvoch hráčov. Základný sieťový
+protokol a transportná kostra sú pripravené, ale živé spojenie, lobby a synchronizácia
+herného stavu zatiaľ nie sú implementované.
 
 ## Vývojový plán
 
@@ -46,6 +47,7 @@ Schválený plán ďalšej výstavby obsahuje 40 blokov (21–60), vrátane onli
 - [x] Blok 34 — A* navigácia lesa, cache priechodnosti a obchádzanie prekážok (implementované; čaká na runtime test)
 - [x] Blok 35 — vnímanie entity: zrak, baterka, zvukové podnety a pamäť pozície (implementované; čaká na runtime test)
 - [x] Blok 36 — útoky entity: varovanie, únik, presný zásah a zotavenie (implementované; čaká na runtime test)
+- [x] Blok 37 — sieťový základ: verzovaný protokol, handshake, heartbeat a PeerJS adaptér (kostra implementovaná; čaká na živý test dvoch zariadení)
 
 ## Spustenie prototypu
 
@@ -72,7 +74,7 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 
 - Three.js 0.182.0 — 3D scéna a WebGL renderer
 - ES Modules a natívna import map
-- PeerJS — plánované pre online CO-OP (zatiaľ nie je implementované)
+- PeerJS — pripravený adaptér src/network-peerjs.js; PeerJS runtime zatiaľ nie je pripojený do aplikácie
 
 ## Poznámky k vývoju
 
@@ -468,3 +470,14 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - Zásah spôsobí 35 bodov poškodenia; pri plnom zdraví sú potrebné tri zásahy na vyradenie hráča. Úspešný aj minutý výpad sa ukončí zotavením a odstupom entity.
 - Damage, kritické zdravie a smrť používajú existujúci health systém. Sieťová synchronizácia a výber cieľa v CO-OP nie sú implementované.
 - Statická kontrola a runtime/Android test sú evidované samostatne.
+
+
+## Blok 37 — sieťová vrstva
+
+- Výskum PeerJS/WebRTC: PeerJS rieši signalizáciu a identifikáciu transportného peeru; dátová komunikácia prebieha cez WebRTC DataChannel. Pri priamom spojení obmedzenom NAT alebo firewallom môže byť potrebný TURN relay.
+- src/network-protocol.js definuje protokol v1, povolené typy správ (hello, hello_ack, heartbeat, heartbeat_ack, leave), validáciu identifikátorov, sekvencií, časových značiek, payloadov a limit veľkosti správy.
+- src/network-session.js implementuje host/guest handshake, životný cyklus spojenia, heartbeat každé 3 sekundy, timeout 10 sekúnd, handshake timeout 12 sekúnd, kontrolu poradia/duplicitných správ a ochranu pred preplnením odosielacej fronty.
+- src/network-peerjs.js izoluje PeerJS API. Riadiaci kanál používa JSON a spoľahlivý prenos; konštruktor PeerJS a ICE/STUN/TURN konfigurácia sa dodávajú zvonka, aby sieťová vrstva nebola previazaná s herným UI.
+- PeerJS ID slúži iba na smerovanie spojenia; samo osebe nepreukazuje identitu hráča. DTLS chráni WebRTC dátový kanál pri prenose, ale nenahrádza autentifikáciu, autoritu relácie ani serverové overovanie herných akcií.
+- Zatiaľ sa nevytvára PeerJS spojenie pri štarte hry. Lobby, pozývací kód, pripojenie druhého hráča a synchronizácia hry patria do ďalších blokov.
+- Živý NAT/TURN test, Android ↔ Android test a test pri prepnutí Wi-Fi/mobilných dát neboli vykonané.
