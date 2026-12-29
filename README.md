@@ -7,7 +7,7 @@ bude doplnené cez PeerJS v ďalšej etape.
 ## Aktuálny stav
 
 - [x] Blok 1 — technický základ a prvá 3D lesná scéna
-- [ ] Blok 2 — FPS pohyb, kamera a základné kolízie (implementované, čaká na test v prehliadači)
+- [x] Blok 2 — FPS pohyb, kamera a základné kolízie (implementované, čaká na test v prehliadači)
 - [x] Blok 3 — rozšírený les, podrasť a atmosféra (implementované, čaká na test v prehliadači)
 - [x] Blok 4 — mobilný režim na šírku, fullscreen a odolnejšie dotykové vstupy (implementované, čaká na Android test)
 - [x] Blok 5 — procedurálne zvuky lesa a ovládanie hlasitosti (implementované, čaká na runtime test)
@@ -255,3 +255,13 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - Hráč môže zvoliť **SKÚSIŤ ZNOVA**, čím sa prototyp načíta od začiatku.
 - Ide o prvý stav neúspechu; zatiaľ nejde o uloženie postupu ani multiplayerové vyhodnotenie.
 - Spúšťaciu vzdialenosť, časovanie a čitateľnosť obrazovky treba otestovať v prehliadači aj na fyzickom Androide.
+
+
+## Blok 20 — príprava prototypu na prvé testovanie
+
+- Opravené označenie aktuálneho bloku v úvodnej obrazovke aj stavovom HUD.
+- Stav hry a aktuálna úloha oznamujú zmeny cez prístupné live oblasti.
+- Po dostihnutí entity sa fokus presunie na tlačidlo **SKÚSIŤ ZNOVA**, aby sa dalo pohodlne použiť aj klávesnicou a čítačkou obrazovky.
+- Meta popis stránky teraz jasne rozlišuje hotový lokálny prototyp od plánovanej online kooperácie.
+- Opravený stavový zoznam: blok 2 je označený ako implementovaný, no stále čaká na runtime test.
+- **Dôležité:** bloky 1–20 sú implementované ako prototypové etapy, ale hra ešte nebola potvrdená runtime testom v prehliadači ani na fyzickom Androide. Online multiplayer pre dvoch hráčov zatiaľ nie je implementovaný.
