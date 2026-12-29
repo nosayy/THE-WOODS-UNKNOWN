@@ -43,7 +43,7 @@ let lookLastY = 0;
 let joystickX = 0;
 let joystickY = 0;
 
-if (!gameRoot || !statusLabel || !intro || !enterButton || !pauseMenu || !resumeButton) {
+if (!gameRoot || !statusLabel || !intro || !enterButton || !pauseMenu || !resumeButton || !deathOverlay || !restartButton) {
   throw new Error("THE WOODS: UNKNOWN — chýba povinný HTML element.");
 }
 
@@ -696,6 +696,7 @@ function updateEntity(delta, elapsed) {
     entityAttackTimer -= delta;
     if (entityAttackTimer <= 0 && deathOverlay.hidden) {
       deathOverlay.hidden = false;
+      restartButton.focus();
       mobileControls.classList.remove("is-visible");
       document.body.classList.remove("is-playing", "is-touch-playing");
       audioEngine.setPaused(true);
@@ -1366,4 +1367,4 @@ renderer.setAnimationLoop(() => {
   renderer.render(scene, camera);
 });
 
-statusLabel.textContent = "BLOK 18 / KLAM A ZNOVUZJAVENIE";
+statusLabel.textContent = "BLOK 20 / PROTOTYP PRIPRAVENÝ NA TEST";
