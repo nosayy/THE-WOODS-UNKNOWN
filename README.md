@@ -18,7 +18,9 @@ bude doplnené cez PeerJS v ďalšej etape.
 - [x] Blok 10 — prvá úloha a interakcia so zápisníkom (implementované, čaká na runtime test)
 - [x] Blok 11 — obsah zápisníka a prvá stopa po entite (implementované, čaká na runtime test)
 - [x] Blok 12 — fyzické stopy v lese a sledovanie ich trasy (implementované, čaká na runtime test)
-- [ ] Bloky 13–20 — podľa vývojového plánu
+- [x] Blok 13 — prvé vzdialené zjavenie entity medzi stromami (implementované, čaká na runtime test)
+- [x] Blok 14 — prvé tiché prenasledovanie entity (implementované, čaká na runtime test)
+- [ ] Bloky 15–20 — podľa vývojového plánu
 
 ## Spustenie prototypu
 
