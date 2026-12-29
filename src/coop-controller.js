@@ -154,25 +154,36 @@ export function createCoopController({
     }, CONNECTION_OPEN_TIMEOUT_MS);
     return true;
   }
+  function attemptGuestReconnect() {
+    if (!session || session.getSnapshot().state !== "disconnected" || !peer || !invitation) return;
+    ensureSignaling();
+    if (peer.disconnected || peer.destroyed || !peer.open || pendingGuestConnection) return;
+    pendingGuestConnection = true;
+    try {
+      const connection = transport.connect(peer, invitation.hostPeerId, {
+        version: 1, sessionId: invitation.sessionId, token: invitation.token,
+      });
+      connection.on("open", () => { pendingGuestConnection = false; });
+      connection.on("close", () => { pendingGuestConnection = false; });
+      attachConnection(connection, { role: "guest", sessionId: invitation.sessionId, remotePeerId: invitation.hostPeerId });
+    } catch (error) {
+      pendingGuestConnection = false;
+      onError({ code: "peer_retry_failed", error });
+    }
+  }
   function startGuestReconnect() {
     if (reconnectTimer !== null || activeRole !== "guest") return;
-    reconnectTimer = setIntervalFn(() => {
-      if (!session || session.getSnapshot().state !== "disconnected" || !peer) return;
-      ensureSignaling();
-      if (peer.disconnected || peer.destroyed || pendingGuestConnection) return;
-      pendingGuestConnection = true;
-      try {
-        const connection = transport.connect(peer, invitation.hostPeerId, {
-          version: 1, sessionId: invitation.sessionId, token: invitation.token,
-        });
-        connection.on("open", () => { pendingGuestConnection = false; });
-        connection.on("close", () => { pendingGuestConnection = false; });
-        attachConnection(connection, { role: "guest", sessionId: invitation.sessionId, remotePeerId: invitation.hostPeerId });
-      } catch (error) {
-        pendingGuestConnection = false;
-        onError({ code: "peer_retry_failed", error });
-      }
-    }, RECONNECT_INTERVAL_MS);
+    attemptGuestReconnect();
+    reconnectTimer = setIntervalFn(attemptGuestReconnect, RECONNECT_INTERVAL_MS);
+  }
+  function resume() {
+    if (!activeRole || !session || session.getSnapshot().state !== "disconnected") return false;
+    ensureSignaling();
+    if (activeRole === "guest") {
+      if (reconnectTimer === null) startGuestReconnect();
+      else attemptGuestReconnect();
+    }
+    return true;
   }
   function handleIncoming(connection) {
     if (!invitation || (!expectedGuestPeerId && invitation.expiresAt <= now())
@@ -224,7 +235,10 @@ export function createCoopController({
       report("reconnecting", { reason: "signaling_disconnected" });
       ensureSignaling();
     });
-    peer.on("open", () => { reconnectingSignal = false; });
+    peer.on("open", () => {
+      reconnectingSignal = false;
+      if (activeRole === "guest" && session?.getSnapshot().state === "disconnected") attemptGuestReconnect();
+    });
     const id = peer.open && peer.id ? peer.id : await listenOnce(peer, "open", PEER_OPEN_TIMEOUT_MS, setTimeoutFn, clearTimeoutFn);
     if (typeof id !== "string" || !/^[A-Za-z0-9_-]{8,128}$/.test(id)) throw new Error("PeerJS vrátil neplatný identifikátor zariadenia.");
     localPeerId = id;
@@ -281,5 +295,5 @@ export function createCoopController({
       invitation: invitation ? { sessionId: invitation.sessionId, code: activeRole === "host" ? invitation.code : null } : null,
       localPlayerSlot: activeRole === "host" ? "player-1" : activeRole === "guest" ? "player-2" : null });
   }
-  return Object.freeze({ host, join, cancel, getSnapshot });
+  return Object.freeze({ host, join, cancel, resume, getSnapshot });
 }

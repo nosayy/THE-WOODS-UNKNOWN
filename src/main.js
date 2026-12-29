@@ -2488,6 +2488,10 @@ updateOrientationHint();
 window.addEventListener("resize", updateOrientationHint);
 window.addEventListener("orientationchange", updateOrientationHint);
 
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) coopController?.resume?.();
+});
+
 function onResize() {
   const width = window.innerWidth;
   const height = window.innerHeight;
