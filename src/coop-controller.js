@@ -30,7 +30,7 @@ function listenOnce(target, eventName, timeoutMs, setTimeoutFn, clearTimeoutFn) 
 }
 
 export function createCoopController({
-  Peer, onStatus = () => {}, onError = () => {}, onMessage = () => {}, onRealtimeMessage = () => {},
+  Peer, peerOptions = {}, onStatus = () => {}, onError = () => {}, onMessage = () => {}, onRealtimeMessage = () => {},
   now = () => Date.now(),
   setTimeoutFn = (callback, delay) => globalThis.setTimeout(callback, delay),
   clearTimeoutFn = (handle) => globalThis.clearTimeout(handle),
@@ -40,7 +40,7 @@ export function createCoopController({
   if (typeof Peer !== "function" || typeof onStatus !== "function" || typeof onError !== "function" || typeof onMessage !== "function" || typeof onRealtimeMessage !== "function") {
     throw new TypeError("Neplatná konfigurácia CO-OP lobby.");
   }
-  const transport = createPeerJsTransport({ Peer });
+  const transport = createPeerJsTransport({ Peer, peerOptions });
   let peer = null;
   let session = null;
   let invitation = null;
