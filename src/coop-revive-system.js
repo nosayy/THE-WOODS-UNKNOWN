@@ -144,9 +144,21 @@ export function createCoopReviveSystem({
         || (player.status !== "downed" && (player.downedAt !== null || player.bleedoutAt !== null))) return false;
       next.set(slot, { ...player });
     }
+    let nextRevive = null;
+    if (value.revive !== null && value.revive !== undefined) {
+      const revive = value.revive;
+      if (!revive || !validSlot(revive.reviverSlot) || !validSlot(revive.targetSlot)
+        || revive.reviverSlot === revive.targetSlot
+        || !Number.isFinite(revive.startedAt) || !Number.isFinite(revive.completesAt)
+        || revive.completesAt <= revive.startedAt
+        || next.get(revive.reviverSlot)?.status !== "active"
+        || next.get(revive.targetSlot)?.status !== "downed") return false;
+      nextRevive = { reviverSlot: revive.reviverSlot, targetSlot: revive.targetSlot,
+        startedAt: revive.startedAt, completesAt: revive.completesAt };
+    }
     players.clear();
     for (const [slot, player] of next) players.set(slot, player);
-    activeRevive = null;
+    activeRevive = nextRevive;
     notify("restored");
     return true;
   }
