@@ -2169,8 +2169,8 @@ function applySharedWorldEvent(event) {
         footprintsGroup.visible = true;
       }
     } else {
-      const batteryMatch = /^battery-(\\d+)$/.exec(event.targetId);
-      const medkitMatch = /^first-aid-(\\d+)$/.exec(event.targetId);
+      const batteryMatch = /^battery-(\d+)$/.exec(event.targetId);
+      const medkitMatch = /^first-aid-(\d+)$/.exec(event.targetId);
       const pickup = batteryMatch ? batteryPickups[Number(batteryMatch[1])]
         : medkitMatch ? firstAidPickups[Number(medkitMatch[1])] : null;
       if (pickup && !pickup.collected) {
@@ -2230,7 +2230,7 @@ function commitHostWorldCommand(command, actorSlot) {
       && coopWorldState.getSnapshot().mainQuestStage === "find_notebook") {
       commitHostWorldCommand(coopWorldState.createCommand("quest_stage_changed", "follow_tracks"), actorSlot);
     }
-    const match = /^battery-(\\d+)$/.exec(result.event.targetId);
+    const match = /^battery-(\d+)$/.exec(result.event.targetId);
     const pickup = match ? batteryPickups[Number(match[1])] : null;
     const currentProgress = coopWorldState.getSnapshot().sideQuestProgress;
     if (pickup?.countsForQuest && currentProgress < 3) {
