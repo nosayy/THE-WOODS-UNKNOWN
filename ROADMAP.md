@@ -205,7 +205,7 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 
 
 ### Blok 42 — spoločný svet a úlohy
-- [x] Protokol v6 pridáva validované world_command, world_event, world_snapshot a entity_snapshot správy.
+- [x] Protokol v6 pridáva validované world_command, world_event, world_snapshot, entity_snapshot a player_damage správy.
 - [x] `src/coop-world-state.js` zavádza hostiteľskú autoritu, monotónne revízie, deduplikáciu príkazov, idempotentné udalosti a obnovu hosťa zo snapshotu.
 - [x] Model stavu pokrýva vyzdvihnuté predmety, stavy dverí, postup hlavnej/vedľajšej úlohy a stav entity.
 - [x] Lobby posiela po spojení úvodný snapshot; hostiteľ spracúva požiadavky hosťa a vysiela potvrdené udalosti.
@@ -217,7 +217,7 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - [x] Zmeny AI stavov sa zapisujú do spoločnej revízie sveta a posielajú ako potvrdené udalosti.
 - [ ] Doplniť synchronizáciu dverí a ďalších príbehových udalostí; rozšíriť zdravotný stav o bezpečnú obnovu pri reconnecte a nadväzujúce oživovanie v bloku 43.
 - [ ] Doplniť testy celej cesty od hernej interakcie cez hostiteľa až po aktualizáciu oboch scén a health resync po reconnecte; fyzické Android testy až po dokončení hry.
-- Stav: základný event/revision systém, pickupy/úlohy a hostiteľská synchronizácia entity implementované; 28 automatických testov prešlo; reálny Android test zostáva odložený až po dokončení hry. P2P hostiteľ je dôveryhodný klient, nie bezpečný server; proti podvádzaniu neposkytuje serverovú ochranu.
+- Stav: základný event/revision systém, pickupy/úlohy a hostiteľská synchronizácia entity implementované; 37 automatických testov prešlo; reálny Android test zostáva odložený až po dokončení hry. P2P hostiteľ je dôveryhodný klient, nie bezpečný server; proti podvádzaniu neposkytuje serverovú ochranu.
 
 ### Blok 43 — pomoc a oživovanie
 - Zranený/neschopný hráč, pomoc druhého hráča, oživovanie a následky zlyhania.
