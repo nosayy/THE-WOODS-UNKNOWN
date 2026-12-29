@@ -1322,6 +1322,9 @@ function validateCheckpoint(snapshot) {
   if (world.medkits !== undefined && (!Array.isArray(world.medkits) || world.medkits.length > 30
     || !world.medkits.every((pickup) => pickup && Number.isFinite(pickup.x) && Number.isFinite(pickup.z)
       && typeof pickup.collected === "boolean"))) return false;
+  if (world.medkits !== undefined && (!Array.isArray(world.medkits) || world.medkits.length > 30
+    || !world.medkits.every((pickup) => pickup && Number.isFinite(pickup.x) && Number.isFinite(pickup.z)
+      && typeof pickup.collected === "boolean"))) return false;
   if (player.playerId !== "local-player" || player.characterId !== "prototype-player"
     || !isFiniteVector(player.transform?.position, 3) || !isFiniteVector(player.transform?.quaternion, 4)
     || !Number.isFinite(player.flashlight?.charge) || player.flashlight.charge < 0 || player.flashlight.charge > 100
