@@ -304,6 +304,7 @@ consumableSystem = createConsumableSystem({
   },
 });
 
+const atmosphereProfile = getAtmosphereProfile(isTouchDevice ? "mobile" : "desktop");
 let renderer;
 
 try {
@@ -330,7 +331,6 @@ gameRoot.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x080e0b);
-const atmosphereProfile = getAtmosphereProfile(isTouchDevice ? "mobile" : "desktop");
 scene.fog = new THREE.FogExp2(0x111b15, atmosphereProfile.fogDensity);
 
 const camera = new THREE.PerspectiveCamera(
