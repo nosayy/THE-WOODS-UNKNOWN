@@ -80,3 +80,41 @@ test("prefers a target inside the entity's sight cone when both are unobstructed
   assert.equal(target.slot, "player-2");
   assert.equal(target.visible, true);
 });
+
+test("prefers the more threatening visible player when distances are close", () => {
+  const target = selectEntityTarget({
+    entityPosition: [0, 0],
+    threatWeight: 3,
+    players: [
+      { slot: "player-1", position: [4, 0], threat: 0.1 },
+      { slot: "player-2", position: [5, 0], threat: 0.9 },
+    ],
+  });
+  assert.equal(target.slot, "player-2");
+  assert.equal(target.threat, 0.9);
+});
+
+test("current target hysteresis uses threat-adjusted score to prevent rapid switching", () => {
+  const target = selectEntityTarget({
+    entityPosition: [0, 0],
+    currentTargetSlot: "player-2",
+    switchMargin: 1.5,
+    threatWeight: 2,
+    players: [
+      { slot: "player-1", position: [3, 0], threat: 0.2 },
+      { slot: "player-2", position: [4, 0], threat: 0.8 },
+    ],
+  });
+  assert.equal(target.slot, "player-2");
+});
+
+test("clamps malformed threat values and rejects invalid threat weights", () => {
+  const target = selectEntityTarget({
+    entityPosition: [0, 0],
+    players: [{ slot: "player-1", position: [2, 0], threat: 4 }],
+  });
+  assert.equal(target.threat, 1);
+  assert.equal(selectEntityTarget({
+    entityPosition: [0, 0], players: [], threatWeight: -1,
+  }), null);
+});
