@@ -102,7 +102,7 @@ export function createQuestManager({ definitions = QUEST_DEFINITIONS, onChange =
     const sideDefinition = definitions.side;
     if (!main || !side || !mainDefinition || !sideDefinition) return false;
     const stage = mainDefinition.stages.find((entry) => entry.id === main.stageId);
-    if (!stage || !["active", "completed", "failed"].includes(main.status)) return false;
+    if (!stage || main.status !== (stage.status ?? "active")) return false;
     if (!Number.isInteger(side.progress) || side.progress < 0 || side.progress > sideDefinition.target) return false;
 
     states.main = {
