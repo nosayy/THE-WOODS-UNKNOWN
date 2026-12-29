@@ -55,7 +55,7 @@ test("end-to-end co-op damage, downed state, revive request and recovery", () =>
   assert.equal(completed.players[0].status, "active");
   assert.equal(completed.players[0].health, 35);
   hostHealth.restore({ current: completed.players[0].health, max: 100 });
-  sendSnapshotToGuest(completed);
+  sendSnapshotToGuest(hostAuthority.snapshot());
   assert.equal(hostHealth.getSnapshot().current, 35);
   assert.equal(guestState.latest.players[0].status, "active");
 });
