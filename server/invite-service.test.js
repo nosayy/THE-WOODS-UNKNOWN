@@ -48,7 +48,6 @@ test("only the host owner token can revoke an invitation", () => {
   const invite = service.create({ hostPeerId: HOST });
   assert.equal(service.revoke({ sessionId: invite.sessionId, ownerToken: "wrong" }).ok, false);
   assert.equal(service.getStatus({ sessionId: invite.sessionId, ownerToken: "wrong-token" }).ok, false);
-  assert.equal(service.getStatus({ sessionId: invite.sessionId, ownerToken: "wrong-token" }).ok, false);
   assert.equal(service.revoke({ sessionId: invite.sessionId, ownerToken: invite.ownerToken }).ok, true);
   assert.equal(service.redeem({ code: invite.code, guestPeerId: GUEST }).error, "invalid_or_expired_invite");
 });
