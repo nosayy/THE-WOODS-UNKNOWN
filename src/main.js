@@ -24,6 +24,9 @@ const batteryFill = document.querySelector("#battery-fill");
 const batteryValue = document.querySelector("#battery-value");
 const pickupPrompt = document.querySelector("#pickup-prompt");
 const pickupButton = document.querySelector("#pickup-button");
+const interactionPrompt = document.querySelector("#interaction-prompt");
+const interactionButton = document.querySelector("#interaction-button");
+const objectiveText = document.querySelector("#objective-text");
 const audioEngine = new ForestAudio();
 let audioMuted = false;
 const isTouchDevice = window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
@@ -548,6 +551,65 @@ function addFlashlightCharge(amount = 35) {
   return flashlightCharge;
 }
 
+let notebookCollected = false;
+const notebook = new THREE.Group();
+notebook.position.set(2.35, 0.46, -26.5);
+const notebookCover = new THREE.Mesh(
+  new THREE.BoxGeometry(0.52, 0.13, 0.38),
+  new THREE.MeshStandardMaterial({ color: 0x59402a, roughness: 0.88 }),
+);
+notebook.add(notebookCover);
+const notebookPages = new THREE.Mesh(
+  new THREE.BoxGeometry(0.46, 0.035, 0.34),
+  new THREE.MeshStandardMaterial({ color: 0xc7b995, roughness: 1 }),
+);
+notebookPages.position.y = 0.083;
+notebook.add(notebookPages);
+const notebookSpine = new THREE.Mesh(
+  new THREE.BoxGeometry(0.055, 0.15, 0.4),
+  new THREE.MeshStandardMaterial({ color: 0x302319, roughness: 0.9 }),
+);
+notebookSpine.position.x = -0.24;
+notebook.add(notebookSpine);
+const notebookGlow = new THREE.PointLight(0xd0b77a, 0.85, 3.2, 2);
+notebookGlow.position.y = 0.42;
+notebook.add(notebookGlow);
+notebook.userData.baseY = notebook.position.y;
+scene.add(notebook);
+
+let nearbyInteraction = null;
+
+function updateNearbyInteraction(elapsed) {
+  const active = sceneStarted && (touchPlaying || controls.isLocked) && !document.hidden;
+  nearbyInteraction = null;
+  if (!notebookCollected) {
+    notebook.rotation.y = Math.sin(elapsed * 0.8) * 0.035;
+    notebook.position.y = notebook.userData.baseY + Math.sin(elapsed * 1.4) * 0.025;
+    const distance = Math.hypot(camera.position.x - notebook.position.x, camera.position.z - notebook.position.z);
+    if (distance < 2.7) nearbyInteraction = "notebook";
+  }
+  interactionPrompt.hidden = !active || !nearbyInteraction;
+  interactionButton.disabled = !nearbyInteraction;
+  if (nearbyInteraction === "notebook") {
+    interactionButton.textContent = "OTVORIŤ ZÁPISNÍK";
+    interactionPrompt.querySelector("span").textContent = "STARÝ POĽNÝ ZÁPISNÍK";
+  }
+}
+
+function interactWithNearbyObject() {
+  if (!nearbyInteraction || notebookCollected) return;
+  if (nearbyInteraction === "notebook") {
+    notebookCollected = true;
+    scene.remove(notebook);
+    nearbyInteraction = null;
+    interactionPrompt.hidden = true;
+    objectiveText.textContent = "ÚLOHA SPLNENÁ — ZÁPISNÍK NÁJDENÝ";
+    statusLabel.textContent = "ZÁPISNÍK / ZÁZNAM O CHATE";
+  }
+}
+
+interactionButton.addEventListener("click", interactWithNearbyObject);
+
 const batteryPickups = [];
 
 function createBatteryPickup(x, z, index) {
@@ -661,7 +723,8 @@ function onKeyDown(event) {
     toggleFlashlight();
   }
   if (event.code === "KeyE" && !event.repeat) {
-    collectNearbyBattery();
+    if (nearbyInteraction) interactWithNearbyObject();
+    else collectNearbyBattery();
   }
   if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.code)) {
     event.preventDefault();
@@ -897,6 +960,7 @@ renderer.setAnimationLoop(() => {
   updateMovement(delta);
   updateFlashlightBattery(delta, elapsed);
   updateBatteryPickups(elapsed);
+  updateNearbyInteraction(elapsed);
 
   // Subtle environmental motion makes the static first block feel alive.
   stars.rotation.y = Math.sin(elapsed * 0.025) * 0.012;
