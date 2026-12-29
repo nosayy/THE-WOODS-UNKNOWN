@@ -130,6 +130,51 @@ export class ForestAudio {
   }
 
 
+  playDistantMisdirection(kind = "branch") {
+    if (!this.context || this.context.state !== "running" || this.muted || !this.noiseBuffer || !this.master) return false;
+    const now = this.context.currentTime;
+    const panner = this.context.createStereoPanner();
+    const envelope = this.context.createGain();
+    const source = this.context.createBufferSource();
+    const filter = this.context.createBiquadFilter();
+    const pan = (Math.random() * 1.5) - 0.75;
+    panner.pan.setValueAtTime(pan, now);
+    source.buffer = this.noiseBuffer;
+
+    if (kind === "creak") {
+      const tone = this.context.createOscillator();
+      tone.type = "triangle";
+      tone.frequency.setValueAtTime(96 + Math.random() * 34, now);
+      tone.frequency.exponentialRampToValueAtTime(61 + Math.random() * 18, now + 0.72);
+      filter.type = "lowpass";
+      filter.frequency.value = 340;
+      envelope.gain.setValueAtTime(0.0001, now);
+      envelope.gain.exponentialRampToValueAtTime(0.018, now + 0.12);
+      envelope.gain.exponentialRampToValueAtTime(0.0001, now + 0.82);
+      tone.connect(filter);
+      filter.connect(envelope);
+      envelope.connect(panner);
+      tone.start(now);
+      tone.stop(now + 0.84);
+    } else {
+      source.playbackRate.value = kind === "rustle" ? 0.58 + Math.random() * 0.22 : 1.45 + Math.random() * 0.5;
+      filter.type = kind === "rustle" ? "lowpass" : "bandpass";
+      filter.frequency.value = kind === "rustle" ? 920 : 1250 + Math.random() * 500;
+      filter.Q.value = 0.65;
+      envelope.gain.setValueAtTime(0.0001, now);
+      envelope.gain.exponentialRampToValueAtTime(kind === "rustle" ? 0.012 : 0.022, now + 0.035);
+      envelope.gain.exponentialRampToValueAtTime(0.0001, now + (kind === "rustle" ? 0.48 : 0.24));
+      source.connect(filter);
+      filter.connect(envelope);
+      envelope.connect(panner);
+      source.start(now, Math.random() * 2.2, kind === "rustle" ? 0.5 : 0.26);
+      source.stop(now + (kind === "rustle" ? 0.51 : 0.27));
+    }
+
+    panner.connect(this.master);
+    return true;
+  }
+
   updateFootsteps(moving, sprinting, grounded, delta, surface) {
     if (!this.active || this.muted || !this.context || this.context.state !== "running" || !moving || !grounded) {
       this.footstepClock = 0;
