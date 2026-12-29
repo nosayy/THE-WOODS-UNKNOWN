@@ -43,10 +43,10 @@ export function createCoopPuzzleSystem({ role = "host", now = () => Date.now(), 
     if (!validSlot(slot) || typeof commandId !== "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(commandId)
       || !Number.isFinite(nowMs) || nowMs < 0) return { ok: false, reason: "invalid_request" };
     if (processedCommands.has(commandId)) return { ok: false, reason: "duplicate_command" };
-    processedCommands.add(commandId);
-    while (processedCommands.size > 128) processedCommands.delete(processedCommands.values().next().value);
     if (state.solved) return { ok: false, reason: "already_solved" };
     if (!inRange) return { ok: false, reason: "out_of_range" };
+    processedCommands.add(commandId);
+    while (processedCommands.size > 128) processedCommands.delete(processedCommands.values().next().value);
     if (state.activeSlots.includes(slot)) return { ok: false, reason: "already_active" };
     state = { ...state, activeSlots: [...state.activeSlots, slot].sort() };
     if (state.activeSlots.length === 2) state.chargingSince = nowMs;
