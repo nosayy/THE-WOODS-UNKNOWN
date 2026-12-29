@@ -15,7 +15,7 @@ export function createLobbyApi({ baseUrl = "", fetchImpl = globalThis.fetch, bas
         headers: { ...(body === undefined ? {} : { "content-type": "application/json" }), ...headers },
         cache: "no-store",
         credentials: "omit",
-        body: JSON.stringify(body ?? {}),
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       });
     } catch (error) {
       return { ok: false, error: "network_unavailable", cause: error };
