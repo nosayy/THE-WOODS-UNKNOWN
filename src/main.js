@@ -8,6 +8,7 @@ import { createInteractionSystem } from "./interaction-system.js";
 import { createInventory, ITEM_DEFINITIONS } from "./inventory-system.js";
 import { createSaveSystem } from "./save-system.js";
 import { createCabinState } from "./cabin-state.js";
+import { createCaveState } from "./cave-state.js";
 import { createHealthSystem } from "./health-system.js";
 import { createConsumableSystem } from "./consumable-system.js";
 import { createStaminaSystem } from "./stamina-system.js";
@@ -134,6 +135,7 @@ let remotePlayerRoot = null;
 let remoteBody = null;
 const saveSystem = createSaveSystem();
 const cabinState = createCabinState();
+const caveState = createCaveState();
 let journalKind = "field-notebook";
 const audioEngine = new ForestAudio();
 const questManager = createQuestManager({
@@ -697,6 +699,214 @@ for (const x of [-1.65, 1.65]) {
 
 cabin.position.set(0, 0, -37);
 scene.add(cabin);
+
+// Block 47 — a walkable side-cave, built from shared low-poly geometry.
+const cave = new THREE.Group();
+const caveRockMaterial = new THREE.MeshStandardMaterial({ color: 0x343936, roughness: 1 });
+const caveFloorMaterial = new THREE.MeshStandardMaterial({ color: 0x252a27, roughness: 1 });
+const caveWallMaterial = new THREE.MeshStandardMaterial({ color: 0x303632, roughness: 1 });
+const caveFloor = new THREE.Mesh(new THREE.BoxGeometry(21.4, 0.22, 7.6), caveFloorMaterial);
+caveFloor.position.set(-24.4, -0.11, -34.2);
+cave.add(caveFloor);
+for (const z of [-30.45, -37.95]) {
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(21.4, 4.2, 0.58), caveWallMaterial);
+  wall.position.set(-24.4, 2.1, z);
+  wall.receiveShadow = true;
+  cave.add(wall);
+}
+const caveRoof = new THREE.Mesh(new THREE.BoxGeometry(21.4, 0.58, 7.9), caveRockMaterial);
+caveRoof.position.set(-24.4, 4.0, -34.2);
+cave.add(caveRoof);
+
+// A compact chamber sits behind the old stone gate.
+const caveChamberFloor = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.22, 8.6), caveFloorMaterial);
+caveChamberFloor.position.set(-39.4, -0.11, -34.2);
+cave.add(caveChamberFloor);
+for (const z of [-29.85, -38.55]) {
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(9.2, 4.2, 0.58), caveWallMaterial);
+  wall.position.set(-39.4, 2.1, z);
+  cave.add(wall);
+}
+const caveEndWall = new THREE.Mesh(new THREE.BoxGeometry(0.58, 4.2, 8.6), caveWallMaterial);
+caveEndWall.position.set(-44.0, 2.1, -34.2);
+cave.add(caveEndWall);
+const caveChamberRoof = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.58, 8.6), caveRockMaterial);
+caveChamberRoof.position.set(-39.4, 4.0, -34.2);
+cave.add(caveChamberRoof);
+
+// Instancing keeps the cave silhouette detailed without a draw call per rock.
+const caveRockGeometry = new THREE.DodecahedronGeometry(1, 0);
+const caveRockInstances = new THREE.InstancedMesh(caveRockGeometry, caveRockMaterial, 22);
+const caveRockDummy = new THREE.Object3D();
+const caveRockPlacements = [
+  [-15.5, 3.65, -31.4, 1.0, 0.55, 0.72], [-18.1, 3.72, -37.0, 0.85, 0.5, 0.9],
+  [-20.4, 3.7, -31.7, 0.9, 0.55, 0.8], [-23.0, 3.72, -37.0, 1.05, 0.55, 0.85],
+  [-26.0, 3.7, -31.5, 0.9, 0.52, 0.8], [-29.2, 3.7, -37.0, 1.0, 0.55, 0.8],
+  [-32.2, 3.68, -31.5, 0.9, 0.5, 0.75], [-33.4, 3.65, -37.0, 0.9, 0.55, 0.8],
+  [-16.5, 1.4, -31.2, 0.7, 1.0, 0.6], [-19.5, 1.2, -37.1, 0.7, 0.9, 0.7],
+  [-22.2, 1.3, -31.25, 0.8, 0.85, 0.6], [-25.5, 1.2, -37.1, 0.8, 0.9, 0.7],
+  [-28.8, 1.35, -31.25, 0.75, 0.9, 0.65], [-32.5, 1.25, -37.1, 0.8, 0.9, 0.7],
+  [-36.5, 3.65, -30.1, 0.9, 0.55, 0.75], [-39.4, 3.7, -38.0, 1.0, 0.55, 0.8],
+  [-42.8, 3.65, -30.3, 0.9, 0.5, 0.75], [-42.8, 1.2, -38.0, 0.8, 0.9, 0.65],
+  [-36.8, 1.1, -30.2, 0.75, 0.85, 0.6], [-40.4, 1.2, -38.0, 0.8, 0.9, 0.65],
+  [-14.4, 2.8, -31.5, 0.8, 0.9, 0.7], [-14.4, 2.8, -36.9, 0.8, 0.9, 0.7],
+];
+caveRockPlacements.forEach(([x, y, z, sx, sy, sz], index) => {
+  caveRockDummy.position.set(x, y, z);
+  caveRockDummy.scale.set(sx, sy, sz);
+  caveRockDummy.rotation.set(index * 0.17, index * 0.31, index * 0.11);
+  caveRockDummy.updateMatrix();
+  caveRockInstances.setMatrixAt(index, caveRockDummy.matrix);
+});
+caveRockInstances.instanceMatrix.needsUpdate = true;
+cave.add(caveRockInstances);
+
+// A handful of stalactites and stalagmites frame the narrow route.
+const caveSpikeGeometry = new THREE.ConeGeometry(0.2, 0.82, 5);
+const caveSpikeInstances = new THREE.InstancedMesh(caveSpikeGeometry, caveRockMaterial, 12);
+const caveSpikeDummy = new THREE.Object3D();
+const caveSpikePositions = [
+  [-17.2, 3.25, -33.0, Math.PI], [-20.1, 3.25, -35.5, Math.PI],
+  [-23.0, 3.25, -32.9, Math.PI], [-26.5, 3.25, -35.7, Math.PI],
+  [-30.1, 3.25, -33.0, Math.PI], [-32.2, 3.25, -35.5, Math.PI],
+  [-19.4, 0.42, -31.9, 0], [-27.8, 0.42, -36.6, 0],
+  [-31.2, 0.42, -32.0, 0], [-37.0, 0.42, -37.8, 0],
+  [-40.5, 0.42, -30.7, 0], [-42.0, 0.42, -37.8, 0],
+];
+caveSpikePositions.forEach(([x, y, z, tilt], index) => {
+  caveSpikeDummy.position.set(x, y, z);
+  caveSpikeDummy.rotation.set(tilt, index * 0.37, 0);
+  caveSpikeDummy.scale.setScalar(index < 6 ? 1 : 1.12);
+  caveSpikeDummy.updateMatrix();
+  caveSpikeInstances.setMatrixAt(index, caveSpikeDummy.matrix);
+});
+caveSpikeInstances.instanceMatrix.needsUpdate = true;
+cave.add(caveSpikeInstances);
+scene.add(cave);
+
+// The green mineral pocket is a hazard: running the flashlight inside drains it faster.
+const caveSporeMaterial = new THREE.MeshStandardMaterial({
+  color: 0x526d45, emissive: 0x315a26, emissiveIntensity: 1.25, roughness: 0.42,
+});
+const caveSporePocket = new THREE.Group();
+caveSporePocket.position.set(-24.2, 0, -34.2);
+for (const [x, y, z, scale] of [[-0.8, 0.42, -0.65, 0.8], [0.2, 0.58, 0.1, 1.0], [0.9, 0.35, 0.7, 0.65], [-0.15, 0.88, -0.25, 0.55]]) {
+  const mineral = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 0), caveSporeMaterial);
+  mineral.position.set(x, y, z);
+  mineral.scale.set(0.7 * scale, 1.5 * scale, 0.65 * scale);
+  mineral.rotation.set(0.12, x, 0.18);
+  caveSporePocket.add(mineral);
+}
+cave.add(caveSporePocket);
+
+// The old stone gate separates the tunnel from a small crystal chamber.
+const caveGatePivot = new THREE.Group();
+caveGatePivot.position.set(-34.8, 0, -34.2);
+const caveGateSlab = new THREE.Mesh(
+  new THREE.BoxGeometry(0.34, 2.72, 6.05),
+  new THREE.MeshStandardMaterial({ color: 0x4a4b43, roughness: 1 }),
+);
+caveGateSlab.position.y = 1.36;
+caveGateSlab.castShadow = true;
+caveGatePivot.add(caveGateSlab);
+const caveGateRing = new THREE.Mesh(
+  new THREE.TorusGeometry(0.42, 0.075, 6, 12),
+  new THREE.MeshStandardMaterial({ color: 0x77705a, metalness: 0.45, roughness: 0.75 }),
+);
+caveGateRing.position.set(0.2, 1.35, 0);
+caveGateRing.rotation.y = Math.PI / 2;
+caveGatePivot.add(caveGateRing);
+cave.add(caveGatePivot);
+const caveGateCollider = {
+  type: "box", minX: -35.05 - PLAYER_RADIUS, maxX: -34.55 + PLAYER_RADIUS,
+  minZ: -37.25 - PLAYER_RADIUS, maxZ: -31.15 + PLAYER_RADIUS,
+};
+colliders.push(caveGateCollider);
+
+function setCaveGateVisual(open) {
+  caveGatePivot.rotation.y = open ? Math.PI / 2 : 0;
+  if (open && colliders.includes(caveGateCollider)) colliders.splice(colliders.indexOf(caveGateCollider), 1);
+  else if (!open && !colliders.includes(caveGateCollider)) colliders.push(caveGateCollider);
+}
+function setCaveGateOpen(open) {
+  if (open && !caveState.getSnapshot().recordRead) return false;
+  if (caveState.getSnapshot().gateOpen === open) return false;
+  if (coopConnected && coopWorldState) {
+    return commitSharedWorldChange("door_state_changed", "cave-stone-gate", open);
+  }
+  const current = persistedCoopWorldSnapshot ?? {
+    revision: 0, collectedPickups: [], doors: {}, unlockedAreas: ["forest-trail"],
+    mainQuestStage: questManager.getSnapshot().main.stageId,
+    sideQuestProgress: questManager.getSnapshot().side.progress,
+    entityState: entityAI.getSnapshot().state,
+  };
+  current.doors["cave-stone-gate"] = open;
+  persistedCoopWorldSnapshot = current;
+  caveState.setGateOpen(open);
+  setCaveGateVisual(open);
+  statusLabel.textContent = open ? "STAROBYLÁ BRÁNA OTVORENÁ" : "BRÁNA ZATVORENÁ";
+  return true;
+}
+
+// The miner's note, a wall-mounted wheel and the crystal reward are all contextual interactions.
+const caveRecord = new THREE.Group();
+caveRecord.position.set(-17.2, 0.92, -32.45);
+const caveRecordPaper = new THREE.Mesh(
+  new THREE.BoxGeometry(0.46, 0.025, 0.34),
+  new THREE.MeshStandardMaterial({ color: 0xbeb394, roughness: 1 }),
+);
+caveRecord.add(caveRecordPaper);
+const caveRecordInk = new THREE.Mesh(
+  new THREE.BoxGeometry(0.29, 0.008, 0.025),
+  new THREE.MeshBasicMaterial({ color: 0x40382e }),
+);
+caveRecordInk.position.set(-0.02, 0.018, -0.06);
+caveRecord.add(caveRecordInk);
+cave.add(caveRecord);
+
+const caveWheel = new THREE.Group();
+caveWheel.position.set(-32.2, 1.35, -31.85);
+const caveWheelRing = new THREE.Mesh(
+  new THREE.TorusGeometry(0.38, 0.065, 6, 12),
+  new THREE.MeshStandardMaterial({ color: 0x75664c, metalness: 0.62, roughness: 0.55 }),
+);
+caveWheel.add(caveWheelRing);
+const caveWheelHub = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.1, 0.1, 0.18, 8),
+  caveWheelRing.material,
+);
+caveWheelHub.rotation.x = Math.PI / 2;
+caveWheel.add(caveWheelHub);
+const caveWheelHandle = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.62, 0.1), caveWheelRing.material);
+caveWheelHandle.position.y = 0.38;
+caveWheel.add(caveWheelHandle);
+cave.add(caveWheel);
+
+const caveCrystal = new THREE.Group();
+caveCrystal.position.set(-40.2, 0.58, -34.2);
+const caveCrystalMaterial = new THREE.MeshStandardMaterial({
+  color: 0x72a9a4, emissive: 0x246e70, emissiveIntensity: 1.2, roughness: 0.28, metalness: 0.2,
+});
+for (const [x, y, z, scale] of [[0, 0.3, 0, 1.0], [-0.42, 0.1, 0.18, 0.68], [0.38, 0.16, -0.2, 0.78]]) {
+  const shard = new THREE.Mesh(new THREE.OctahedronGeometry(0.38, 0), caveCrystalMaterial);
+  shard.position.set(x, y, z);
+  shard.scale.set(0.65 * scale, 1.7 * scale, 0.65 * scale);
+  caveCrystal.add(shard);
+}
+cave.add(caveCrystal);
+
+// Static collision boundaries keep the player in the carved tunnel and chamber.
+colliders.push(
+  { type: "box", minX: -35.0, maxX: -14.0, minZ: -38.25, maxZ: -37.55 },
+  { type: "box", minX: -35.0, maxX: -14.0, minZ: -30.85, maxZ: -30.15 },
+  { type: "box", minX: -44.3, maxX: -34.5, minZ: -38.85, maxZ: -38.15 },
+  { type: "box", minX: -44.3, maxX: -34.5, minZ: -30.25, maxZ: -29.55 },
+  { type: "box", minX: -44.65, maxX: -44.0, minZ: -38.2, maxZ: -30.2 },
+  { type: "circle", x: -19.4, z: -31.9, radius: 0.62 + PLAYER_RADIUS },
+  { type: "circle", x: -27.8, z: -36.6, radius: 0.62 + PLAYER_RADIUS },
+  { type: "circle", x: -31.2, z: -32.0, radius: 0.58 + PLAYER_RADIUS },
+);
+
 function addCabinCollider(minX, maxX, minZ, maxZ) {
   colliders.push({
     type: "box", minX: minX - PLAYER_RADIUS, maxX: maxX + PLAYER_RADIUS,
@@ -959,7 +1169,10 @@ function updateMovement(delta) {
   }
   staminaSystem.update(delta, { draining: sprinting, recovering: !sprintRequested, active: true });
   updateStaminaHud();
-  const surface = Math.abs(camera.position.x) < 2.1 ? "trail" : "forest";
+  const inCave = camera.position.x <= -14 && camera.position.x >= -45
+    && camera.position.z >= -39 && camera.position.z <= -29;
+  const surface = inCave ? "cave" : Math.abs(camera.position.x) < 2.1 ? "trail" : "forest";
+  audioEngine.setEnvironment(inCave ? "cave" : "forest");
   audioEngine.updateFootsteps(moving, sprinting, isGrounded, delta, surface);
   if (!wasGrounded && isGrounded) {
     audioEngine.playLanding();
@@ -1142,6 +1355,62 @@ interactionSystem.register({
     cabinState.markKeyFound();
     scene.remove(cabinKey);
     statusLabel.textContent = "KĽÚČ OD SKLADU ZÍSKANÝ";
+    return true;
+  },
+});
+
+interactionSystem.register({
+  id: "cave-record", priority: 3, radius: 2.25,
+  getPosition: () => caveRecord.position,
+  isVisible: () => !caveState.getSnapshot().recordRead && !pendingWorldTargets.has("cave-record"),
+  getPrompt: () => ({
+    description: "STARÝ ŤAŽOBNÝ ZÁZNAM",
+    actionLabel: "PREČÍTAŤ ZÁZNAM",
+    disabled: false,
+    ariaLabel: "Prečítať záznam starého baníka",
+  }),
+  action: () => {
+    if (caveState.getSnapshot().recordRead) return false;
+    return showJournalPage("cave-record", {
+      eyebrow: "ŤAŽOBNÝ DENNÍK / ZÁZNAM 12",
+      title: "ZELENÝ PRACH",
+      paragraphs: [
+        "Zelené žily v stene vypúšťajú jemný prach. Keď sa rozvíri, svetlo v baterke slabne dvakrát rýchlejšie. V tej chodbe sa nezdržuj.",
+        "Kamennú bránu ovláda koleso pri severnej stene. Bez tohto záznamu by si ho možno ani neskúsil otočiť. Za bránou je komora, ktorú sme mali nechať zatvorenú.",
+      ],
+      signature: "— zápis baníka, dátum nečitateľný",
+      status: "OBJAVENÝ ŤAŽOBNÝ ZÁZNAM",
+    });
+  },
+});
+interactionSystem.register({
+  id: "cave-wheel", priority: 4, radius: 2.3,
+  getPosition: () => caveWheel.position,
+  getPrompt: () => ({
+    description: "STARÉ OVLÁDACIE KOLESO",
+    actionLabel: caveState.getSnapshot().gateOpen ? "BRÁNA JE OTVORENÁ"
+      : caveState.getSnapshot().recordRead ? "OTOČIŤ KOLESOM" : "ZAMKNUTÉ / PREČÍTAJ ZÁZNAM",
+    disabled: caveState.getSnapshot().gateOpen || !caveState.getSnapshot().recordRead
+      || pendingWorldTargets.has("cave-stone-gate"),
+    ariaLabel: "Otvoriť kamennú bránu ovládacím kolesom",
+  }),
+  action: () => setCaveGateOpen(true),
+});
+interactionSystem.register({
+  id: "cave-crystal", priority: 3, radius: 2.35,
+  getPosition: () => caveCrystal.position,
+  isVisible: () => !caveState.getSnapshot().crystalFound && !pendingWorldTargets.has("cave-crystal"),
+  getPrompt: () => ({
+    description: "NEZNÁMY MODRASTÝ MINERÁL",
+    actionLabel: "ODLOMIŤ VZORKU",
+    disabled: false,
+    ariaLabel: "Zobrať vzorku neznámeho minerálu",
+  }),
+  action: () => {
+    if (coopConnected && coopWorldState) return commitSharedWorldChange("pickup_collected", "cave-crystal");
+    caveState.markCrystalFound();
+    scene.remove(caveCrystal);
+    statusLabel.textContent = "MINERÁLNY VZORKA ZÍSKANÁ";
     return true;
   },
 });
@@ -2000,6 +2269,16 @@ function closeJournal() {
   if (!journalOpen) return;
   journalOpen = false;
   journalOverlay.hidden = true;
+  if (journalKind === "cave-record") {
+    if (coopConnected && coopWorldState) {
+      if (!commitSharedWorldChange("pickup_collected", "cave-record")) statusLabel.textContent = "ZÁZNAM SA NEPODARILO ZDIEĽAŤ. SKÚS ZNOVA.";
+    } else {
+      caveState.markRecordRead();
+      scene.remove(caveRecord);
+      statusLabel.textContent = "ZÁZNAM ULOŽENÝ / BRÁNA ODOMKNUTÁ";
+    }
+    return;
+  }
   if (journalKind === "cabin-record") {
     if (coopConnected && coopWorldState) {
       if (!commitSharedWorldChange("pickup_collected", "cabin-record")) statusLabel.textContent = "ZÁZNAM SA NEPODARILO ZDIEĽAŤ. SKÚS ZNOVA.";
@@ -2180,6 +2459,7 @@ function createWorldSaveSnapshot() {
       entityVisible: entityGroup.visible,
       coopWorldSnapshot: coopWorldState?.getSnapshot() ?? persistedCoopWorldSnapshot,
       cabin: cabinState.getSnapshot(),
+      cave: caveState.getSnapshot(),
     },
     pickups: batteryPickups.map((pickup) => ({
       x: pickup.group.position.x,
@@ -2226,9 +2506,12 @@ function validateCheckpoint(snapshot) {
   if (!["notebookCollected", "footprintsDiscovered", "tracksFollowed", "entitySeen", "entityGone", "stalkStarted", "stalkFinished", "stalkSpawned", "entityFeintUsed", "entityHiddenForReposition", "entityVisible"].every((key) => typeof story[key] === "boolean")) return false;
   if (!["stalkDelay", "entitySwayTime", "entityAwareness", "entityMoveSide", "entitySideClock", "entityReappearDelay", "entityRotationY"].every((key) => Number.isFinite(story[key]))) return false;
   if (story.entityAI !== undefined && !entityAI.validateSnapshot(story.entityAI)) return false;
-  if (world.cabin !== undefined && (!world.cabin || typeof world.cabin.entryDoorOpen !== "boolean"
-    || typeof world.cabin.storeroomDoorOpen !== "boolean" || typeof world.cabin.recordRead !== "boolean"
-    || (world.cabin.storeroomKeyFound !== undefined && typeof world.cabin.storeroomKeyFound !== "boolean"))) return false;
+  if (story.cabin !== undefined && (!story.cabin || typeof story.cabin.entryDoorOpen !== "boolean"
+    || typeof story.cabin.storeroomDoorOpen !== "boolean" || typeof story.cabin.recordRead !== "boolean"
+    || (story.cabin.storeroomKeyFound !== undefined && typeof story.cabin.storeroomKeyFound !== "boolean"))) return false;
+  if (story.cave !== undefined && (!story.cave || typeof story.cave.gateOpen !== "boolean"
+    || typeof story.cave.recordRead !== "boolean" || typeof story.cave.crystalFound !== "boolean"
+    || (story.cave.gateOpen && !story.cave.recordRead))) return false;
   if (story.coopWorldSnapshot !== undefined && story.coopWorldSnapshot !== null) {
     const shared = story.coopWorldSnapshot;
     const validId = (id) => typeof id === "string" && /^[a-z0-9][a-z0-9_-]{0,47}$/.test(id);
@@ -2288,14 +2571,18 @@ function applyCheckpoint(snapshot) {
   }
 
   const story = snapshot.world.story;
-  if (snapshot.world.cabin) {
-    cabinState.restore(snapshot.world.cabin);
-    cabinRecordRead = snapshot.world.cabin.recordRead;
-    setCabinDoorVisual("entry", snapshot.world.cabin.entryDoorOpen);
-    setCabinDoorVisual("storeroom", snapshot.world.cabin.storeroomDoorOpen);
-    if (cabinRecordRead) scene.remove(cabinRecord);
-    if (cabinState.getSnapshot().storeroomKeyFound) scene.remove(cabinKey);
+  if (story.cabin) {
+    cabinState.restore(story.cabin);
+    cabinRecordRead = story.cabin.recordRead;
+    setCabinDoorVisual("entry", story.cabin.entryDoorOpen);
+    setCabinDoorVisual("storeroom", story.cabin.storeroomDoorOpen);
+    if (cabinRecordRead) scene.remove(cabinRecord); else scene.add(cabinRecord);
+    if (cabinState.getSnapshot().storeroomKeyFound) scene.remove(cabinKey); else scene.add(cabinKey);
   }
+  caveState.restore(story.cave ?? { gateOpen: false, recordRead: false, crystalFound: false });
+  setCaveGateVisual(caveState.getSnapshot().gateOpen);
+  if (caveState.getSnapshot().recordRead) scene.remove(caveRecord); else scene.add(caveRecord);
+  if (caveState.getSnapshot().crystalFound) scene.remove(caveCrystal); else scene.add(caveCrystal);
   persistedCoopWorldSnapshot = story.coopWorldSnapshot
     ? JSON.parse(JSON.stringify(story.coopWorldSnapshot)) : null;
   setCoopGateOpen(persistedCoopWorldSnapshot?.doors?.[COOP_PUZZLE_CONFIG.puzzleId] === true);
@@ -2558,7 +2845,10 @@ inventoryDropButton.addEventListener("click", dropSelectedInventoryItem);
 function updateFlashlightBattery(delta, elapsed) {
   const gameIsActive = sceneStarted && (touchPlaying || controls.isLocked) && !document.hidden;
   if (gameIsActive && flashlightOn) {
-    flashlightCharge = Math.max(0, flashlightCharge - FLASHLIGHT_DRAIN_PER_SECOND * delta);
+    const inSporePocket = camera.position.x > -26.6 && camera.position.x < -21.8
+      && camera.position.z > -36.2 && camera.position.z < -32.2;
+    const drainMultiplier = inSporePocket ? 2.15 : 1;
+    flashlightCharge = Math.max(0, flashlightCharge - FLASHLIGHT_DRAIN_PER_SECOND * delta * drainMultiplier);
     if (flashlightCharge === 0) setFlashlightEnabled(false);
   }
 
@@ -2745,6 +3035,9 @@ function createCurrentCoopWorldSnapshot() {
   const quests = questManager.getSnapshot();
   const collectedPickups = [];
   if (cabinRecordRead) collectedPickups.push("cabin-record");
+  const caveSnapshot = caveState.getSnapshot();
+  if (caveSnapshot.recordRead) collectedPickups.push("cave-record");
+  if (caveSnapshot.crystalFound) collectedPickups.push("cave-crystal");
   if (cabinState.getSnapshot().storeroomKeyFound) collectedPickups.push("cabin-key");
   if (notebookCollected) collectedPickups.push("field-notebook");
   batteryPickups.forEach((pickup, index) => { if (pickup.collected) collectedPickups.push(`battery-${index}`); });
@@ -2755,6 +3048,7 @@ function createCurrentCoopWorldSnapshot() {
     doors: { ...(persistedCoopWorldSnapshot?.doors ?? {}),
       "cabin-entry-door": cabinState.getSnapshot().entryDoorOpen,
       "cabin-storeroom-door": cabinState.getSnapshot().storeroomDoorOpen,
+      "cave-stone-gate": caveState.getSnapshot().gateOpen,
     },
     unlockedAreas: persistedCoopWorldSnapshot?.unlockedAreas?.length
       ? [...persistedCoopWorldSnapshot.unlockedAreas] : ["forest-trail"],
@@ -2785,6 +3079,10 @@ function applySharedWorldEvent(event) {
     cabinState.setDoor("storeroom", event.value);
     setCabinDoorVisual("storeroom", event.value);
   }
+  if (event.kind === "door_state_changed" && event.targetId === "cave-stone-gate") {
+    caveState.setGateOpen(event.value);
+    setCaveGateVisual(event.value);
+  }
   if (event.kind === "door_state_changed" && event.targetId === COOP_PUZZLE_CONFIG.puzzleId) {
     setCoopGateOpen(event.value);
   }
@@ -2813,6 +3111,12 @@ function applySharedWorldEvent(event) {
       cabinRecordRead = true;
       cabinState.markRecordRead();
       scene.remove(cabinRecord);
+    } else if (event.targetId === "cave-record") {
+      caveState.markRecordRead();
+      scene.remove(caveRecord);
+    } else if (event.targetId === "cave-crystal") {
+      caveState.markCrystalFound();
+      scene.remove(caveCrystal);
     } else {
       const batteryMatch = /^battery-(\d+)$/.exec(event.targetId);
       const medkitMatch = /^first-aid-(\d+)$/.exec(event.targetId);
@@ -2836,6 +3140,8 @@ function applySharedWorldEvent(event) {
     statusLabel.textContent = event.targetId === "field-notebook" ? "ZÁPISNÍK ZÍSKANÝ / STOPA ODOMKNUTÁ"
       : event.targetId === "cabin-key" ? "KĽÚČ OD SKLADU ZÍSKANÝ"
       : event.targetId === "cabin-record" ? "ZÁZNAM OBJAVENÝ / SIGNÁLNA VEŽA"
+      : event.targetId === "cave-record" ? "ŤAŽOBNÝ ZÁZNAM OBJAVENÝ"
+      : event.targetId === "cave-crystal" ? "MINERÁLNY VZORKA ZÍSKANÁ"
       : event.targetId.startsWith("battery-") ? "BATÉRIA ULOŽENÁ V BATOHU"
       : "LEKÁRNIČKA ULOŽENÁ V BATOHU";
   }
@@ -2845,6 +3151,15 @@ function applySharedWorldSnapshot(snapshot) {
   persistedCoopWorldSnapshot = JSON.parse(JSON.stringify(snapshot));
   pendingWorldTargets.clear();
   cabinRecordRead = snapshot.collectedPickups.includes("cabin-record");
+  const caveCurrent = caveState.getSnapshot();
+  caveState.restore({
+    gateOpen: snapshot.doors["cave-stone-gate"] === true,
+    recordRead: snapshot.collectedPickups.includes("cave-record"),
+    crystalFound: snapshot.collectedPickups.includes("cave-crystal"),
+  });
+  setCaveGateVisual(caveState.getSnapshot().gateOpen);
+  if (caveState.getSnapshot().recordRead) scene.remove(caveRecord); else if (caveCurrent.recordRead) scene.add(caveRecord);
+  if (caveState.getSnapshot().crystalFound) scene.remove(caveCrystal); else scene.add(caveCrystal);
   if (snapshot.collectedPickups.includes("cabin-key")) {
     cabinState.markKeyFound();
     scene.remove(cabinKey);
@@ -2889,6 +3204,8 @@ function applySharedWorldSnapshot(snapshot) {
 }
 
 function commitHostWorldCommand(command, actorSlot) {
+  if (command?.kind === "door_state_changed" && command.targetId === "cave-stone-gate"
+    && command.value === true && !coopWorldState?.getSnapshot().collectedPickups.includes("cave-record")) return false;
   if (command?.kind === "door_state_changed" && command.targetId === "cabin-storeroom-door"
     && command.value === true && !coopWorldState?.getSnapshot().collectedPickups.includes("cabin-key")) return false;
   const result = coopWorldState?.commit(command, actorSlot);
