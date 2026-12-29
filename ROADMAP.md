@@ -220,7 +220,9 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - Stav: základný event/revision systém, pickupy/úlohy a hostiteľská synchronizácia entity implementované; 37 automatických testov prešlo; reálny Android test zostáva odložený až po dokončení hry. P2P hostiteľ je dôveryhodný klient, nie bezpečný server; proti podvádzaniu neposkytuje serverovú ochranu.
 
 ### Blok 43 — pomoc a oživovanie
-- Zranený/neschopný hráč, pomoc druhého hráča, oživovanie a následky zlyhania.
+- [x] Základný doménový model: stav downed/dead, čas na záchranu, časované oživenie, zrušenie a validované obnovenie stavu.
+- [ ] Napojenie na autoritatívne poškodenie hostiteľa, sieťové správy, mobilnú interakciu a UI.
+- [ ] Otestovať celé oživenie v dvoch zariadeniach a následky, keď obaja hráči padnú.
 - Individuálny stav postáv pri zachovaní spoločného postupu sveta.
 
 ### Blok 44 — kooperatívne hádanky
