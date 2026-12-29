@@ -44,12 +44,12 @@ Schválený plán ďalšej výstavby obsahuje bloky 21–60, vrátane online CO-
 - [x] Blok 34 — A* navigácia lesa, cache priechodnosti a obchádzanie prekážok (implementované; čaká na runtime test)
 - [x] Blok 35 — vnímanie entity: zrak, baterka, zvukové podnety a pamäť pozície (implementované; čaká na runtime test)
 - [x] Blok 36 — útoky entity: varovanie, únik, presný zásah a zotavenie (implementované; čaká na runtime test)
-- [x] Blok 37 — sieťový základ: protokol v5, handshake, heartbeat a PeerJS adaptér (automaticky otestované; fyzický test odložený do dokončenia hry)
+- [x] Blok 37 — sieťový základ: protokol v6, handshake, heartbeat a PeerJS adaptér (automaticky otestované; fyzický test odložený do dokončenia hry)
 - [x] Blok 38 — lokálne vytvárané pozvánky s náhodným 256-bitovým tokenom a expiráciou (serverless, automaticky otestované)
 - [x] Blok 39 — klientské lobby, priame PeerJS spojenie, overenie tokenu a pridelenie slotov 1/2 (automaticky otestované)
 - [x] Blok 40 — obnova spojenia po výpadku, 30-sekundové grace period a Android návrat aplikácie (automaticky otestované; fyzický test odložený do dokončenia hry)
 - [x] Blok 41 — 10 Hz hráčske snapshoty, validácia, interpolácia a dočasná 3D silueta vzdialeného hráča (18 automatických testov úspešných; finálne animácie a interakcie zostávajú v ďalších blokoch)
-- [ ] Blok 42 — hostiteľská autorita zdieľaného sveta, synchronizácia pickupov/úloh a lesnej entity cez samostatný realtime kanál (základ implementovaný; 28 automatických testov úspešných; reálny Android test odložený do dokončenia hry)
+- [ ] Blok 42 — hostiteľská autorita sveta, pickupov/úloh a entity; výber cieľa medzi hráčmi a spoľahlivé udalosti poškodenia (základ implementovaný; automatické testy bežia; Android test až po dokončení hry)
 
 ## Spustenie prototypu
 
@@ -471,14 +471,14 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - Varovanie je priamo v hernom svete: pulzujúci kruh pri entite, jasnejšie oči a krátky procedurálny zvuk. Nepribudlo žiadne stále mobilné tlačidlo ani nový HUD panel.
 - Zásah sa vyhodnotí iba raz, ak je hráč v dosahu 1,85 jednotky, v prednom oblúku entity a bez prekážky medzi nimi. Minutý útok nespôsobí poškodenie.
 - Zásah spôsobí 35 bodov poškodenia; pri plnom zdraví sú potrebné tri zásahy na vyradenie hráča. Úspešný aj minutý výpad sa ukončí zotavením a odstupom entity.
-- Damage, kritické zdravie a smrť používajú existujúci health systém. Sieťová synchronizácia a výber cieľa v CO-OP nie sú implementované.
+- Damage, kritické zdravie a vyradenie používajú existujúci health systém. V CO-OP hostiteľ vyberá cieľ medzi hráčmi a posiela validovanú udalosť poškodenia hosťovi cez spoľahlivý control kanál.
 - Statická kontrola a runtime/Android test sú evidované samostatne.
 
 
 ## Blok 37 — sieťová vrstva
 
 - Výskum PeerJS/WebRTC: PeerJS rieši signalizáciu a identifikáciu transportného peeru; dátová komunikácia prebieha cez WebRTC DataChannel. Pri priamom spojení obmedzenom NAT alebo firewallom môže byť potrebný TURN relay.
-- src/network-protocol.js definuje protokol v5, validáciu identifikátorov, sekvencií, payloadov a limit veľkosti správ; spoľahlivý control kanál a samostatný realtime kanál prenášajú hráčske a entity snapshoty.
+- `src/network-protocol.js` definuje protokol v6 vrátane validovanej správy `player_damage`; spoľahlivý control kanál prenáša kritické bojové udalosti a samostatný realtime kanál pohybové/entity snapshoty.
 - src/network-session.js implementuje host/guest handshake, životný cyklus spojenia, heartbeat každé 3 sekundy, timeout 10 sekúnd, handshake timeout 12 sekúnd, kontrolu poradia/duplicitných správ a ochranu pred preplnením odosielacej fronty.
 - src/network-peerjs.js izoluje PeerJS API. Riadiaci kanál používa JSON a spoľahlivý prenos; konštruktor PeerJS a ICE/STUN/TURN konfigurácia sa dodávajú zvonka, aby sieťová vrstva nebola previazaná s herným UI.
 - PeerJS ID slúži iba na smerovanie spojenia; samo osebe nepreukazuje identitu hráča. DTLS chráni WebRTC dátový kanál pri prenose, ale nenahrádza autentifikáciu, autoritu relácie ani serverové overovanie herných akcií.
