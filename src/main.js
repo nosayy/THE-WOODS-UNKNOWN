@@ -869,8 +869,8 @@ let entityHiddenForReposition = false;
 const entityNavigator = createGridNavigator({
   isBlocked,
   worldLimit: WORLD_LIMIT,
-  cellSize: 2,
-  maxExpandedNodes: 2400,
+  cellSize: GAME_CONFIG.ENTITY_NAV_CELL_SIZE,
+  maxExpandedNodes: GAME_CONFIG.ENTITY_NAV_MAX_EXPANDED_NODES,
 });
 let entityPath = [];
 let entityPathIndex = 0;
