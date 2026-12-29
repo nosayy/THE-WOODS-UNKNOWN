@@ -490,7 +490,7 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 - Samostatná Node.js služba v server/ vytvára, uplatňuje a ruší pozvánky. Spustenie a API sú zdokumentované v [server/README.md](./server/README.md).
 - Pozývací kód má 12 znakov z 32-znakovej abecedy (60 bitov), zobrazuje sa v tvare 6–6 a predvolene platí 10 minút. Možný rozsah platnosti je 1 až 60 minút.
 - Kód sa v úložisku neukladá v čitateľnej podobe. Zakladateľ dostane samostatný 256-bitový token na zrušenie pozvánky; server uchováva iba jeho SHA-256 odtlačok.
-- Uplatnenie pozvánky obsadí jediný slot hosťa; opakované použitie vráti chybu session_full. Súčasťou API je aj obmedzenie požiadaviek podľa IP a obmedzenie veľkosti JSON tela.
+- Uplatnenie pozvánky obsadí jediný slot hosťa; opakované použitie vráti chybu session_full. Zakladateľ vie cez bearer owner token získať stav waiting/claimed a overiť PeerJS ID hosťa. Súčasťou API je aj obmedzenie požiadaviek podľa IP a obmedzenie veľkosti JSON tela.
 - Klientsky modul src/lobby-api.js komunikuje so serverom bez ukladania citlivých údajov do URL alebo localStorage.
 - Aktuálne úložisko pozvánok a rate limit sú v pamäti jedného procesu. Reštart servera zruší aktívne pozvánky; viac inštancií zatiaľ nezdieľa stav. Pred verejným nasadením treba atomické zdieľané úložisko a zdieľaný rate limiter.
 - UI lobby, PeerJS pripojenie a synchronizácia hry nie sú v tomto bloku integrované; nadväzujú v bloku 39.
