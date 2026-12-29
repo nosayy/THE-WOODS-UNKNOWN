@@ -1546,7 +1546,7 @@ function renderInventory() {
   inventoryDropButton.disabled = !selected || !definition?.droppable;
   inventoryUseButton.textContent = selected?.itemId === "first-aid-kit"
     ? (healthSystem.getSnapshot().current >= 100 ? "ZDRAVIE JE PLNÉ" : "OŠETRIŤ SA")
-    : flashlightCharge >= 100 ? "BATERKA JE PLNÁ" : "POUŽIŤ";
+    : flashlightCharge >= FLASHLIGHT_MAX_CHARGE ? "BATERKA JE PLNÁ" : "POUŽIŤ";
   if (!inventoryUiReady) inventoryFeedback.textContent = "";
 }
 
