@@ -110,14 +110,14 @@ test("host creates an invite and only accepts the peer that redeemed it", async 
 
   const peer = FakePeer.instances[0];
   const wrong = new FakeConnection("peer-wrong-123456");
+  const guest = new FakeConnection("peer-guest-123456");
   peer.emit("connection", wrong);
-  assert.equal(wrong.closed, false); // queued until invite claim is resolved
+  peer.emit("connection", guest);
+  assert.equal(wrong.closed, false); // bounded queue waits for server-confirmed guest
+  assert.equal(guest.closed, false);
 
   await intervals[0]();
   assert.equal(wrong.closed, true);
-
-  const guest = new FakeConnection("peer-guest-123456");
-  peer.emit("connection", guest);
   guest.openNow();
   assert.equal(guest.sent[0].type, "hello");
   assert.equal(guest.sent[0].payload.playerSlot, "player-1");
