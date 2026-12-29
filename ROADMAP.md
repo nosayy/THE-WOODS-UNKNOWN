@@ -351,6 +351,14 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 
 ## Etapa 9 — grafika, zvuk a UX
 
+### Blok 44 — psychologické správanie entity
+- [x] Pridať časovo riadené pozorovanie: pri dlhšom priamom pohľade sa entita zastaví namiesto neprirodzeného približovania.
+- [x] Po strate priameho pohľadu môže krátko zrýchliť presun k poslednej známej stope; pri strate kontaktu nepoužíva aktuálnu polohu skrytého hráča.
+- [x] Správanie je oddelené do čistého modulu, má ohraničené časovače a resetuje sa pri obnove checkpointu.
+- [x] Zachovať existujúci jednorazový klamlivý ústup; nový systém nepridáva teleportovanie ani nové priame zásahy do AI vnímania.
+- [ ] Overiť načasovanie, čitateľnosť animácie a férovosť pri hraní na Androide aj v CO-OP.
+- Stav: implementované; automatické testy a runtime/Android overenie čakajú.
+
 ### Blok 53 — finálne modely a animácie
 - Produkčné modely postáv, ruky, predmety, entita a prostredia.
 - Optimalizované LOD, materiály, rigy a animácie vhodné pre mobil.
