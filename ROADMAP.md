@@ -215,7 +215,7 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - [x] Zmeny AI stavov sa zapisujú do spoločnej revízie sveta a posielajú ako potvrdené udalosti.
 - [ ] Doplniť spoločné cielenie entity na oboch hráčov, synchronizáciu zásahov, dverí a ďalších príbehových udalostí.
 - [ ] Doplniť testy celej cesty od hernej interakcie cez hostiteľa až po aktualizáciu oboch scén; fyzické Android testy až po dokončení hry.
-- Stav: základný event/revision systém, pickupy/úlohy a hostiteľská synchronizácia entity implementované; automatické testy sa rozširujú. P2P hostiteľ je dôveryhodný klient, nie bezpečný server; proti podvádzaniu neposkytuje serverovú ochranu.
+- Stav: základný event/revision systém, pickupy/úlohy a hostiteľská synchronizácia entity implementované; 28 automatických testov prešlo; reálny Android test zostáva odložený až po dokončení hry. P2P hostiteľ je dôveryhodný klient, nie bezpečný server; proti podvádzaniu neposkytuje serverovú ochranu.
 
 ### Blok 43 — pomoc a oživovanie
 - Zranený/neschopný hráč, pomoc druhého hráča, oživovanie a následky zlyhania.
