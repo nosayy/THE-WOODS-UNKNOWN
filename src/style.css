@@ -1482,3 +1482,20 @@ body.is-playing .stamina-hud.is-visible { opacity: 1; }
   .evidence-archive-list { gap: 6px; margin-bottom: 14px; }
   .evidence-archive-entry { padding: 8px 10px; }
 }
+
+/* Crouch is reachable next to sprint and doesn't move existing touch controls. */
+.mobile-action--crouch {
+  position: absolute;
+  right: calc(100% + 10px);
+  bottom: 0;
+  width: 58px;
+  height: 58px;
+  font-size: 9px;
+}
+.mobile-action--crouch[aria-pressed="true"] {
+  background: rgba(113,132,88,.87);
+  border-color: #b6cba3;
+}
+@media (max-height: 360px) {
+  .mobile-action--crouch { width: 50px; height: 50px; }
+}

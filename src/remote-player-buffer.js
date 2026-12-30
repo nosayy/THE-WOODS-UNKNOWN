@@ -17,7 +17,10 @@ function validSnapshot(snapshot) {
     && Math.abs(snapshot.rotation[1]) <= 1.6
     && typeof snapshot.grounded === "boolean"
     && typeof snapshot.moving === "boolean"
-    && typeof snapshot.sprinting === "boolean";
+    && typeof snapshot.sprinting === "boolean"
+    && (snapshot.crouching === undefined || typeof snapshot.crouching === "boolean")
+    && (snapshot.flashlightOn === undefined || typeof snapshot.flashlightOn === "boolean")
+    && !(snapshot.crouching === true && snapshot.sprinting);
 }
 function shortestAngle(from, to, amount) {
   const difference = Math.atan2(Math.sin(to - from), Math.cos(to - from));
@@ -32,6 +35,8 @@ function copySnapshot(snapshot, receivedAt) {
     grounded: snapshot.grounded,
     moving: snapshot.moving,
     sprinting: snapshot.sprinting,
+    crouching: snapshot.crouching === true,
+    flashlightOn: snapshot.flashlightOn !== false,
     receivedAt,
   };
 }
@@ -77,6 +82,8 @@ export function createRemotePlayerBuffer({
         grounded: amount < 0.5 ? older.grounded : newer.grounded,
         moving: amount < 0.5 ? older.moving : newer.moving,
         sprinting: amount < 0.5 ? older.sprinting : newer.sprinting,
+        crouching: amount < 0.5 ? older.crouching : newer.crouching,
+        flashlightOn: amount < 0.5 ? older.flashlightOn : newer.flashlightOn,
         receivedAt: targetTime,
       };
     }

@@ -52,3 +52,17 @@ test("host interaction checks use the latest accepted transform rather than dela
   assert.equal(b.latest(1100).position[0],10);
   assert.equal(b.latest(2700),null);
 });
+
+test("remote stance and flashlight survive protocol and buffer, legacy snapshots default safely",()=>{
+  const state={...snapshot(1,2),crouching:true,flashlightOn:false};
+  const message=createNetworkMessage({type:"player_snapshot",sessionId,senderId,sequence:0,payload:state});
+  assert.equal(validateNetworkMessage(message).ok,true);
+  const buffer=createRemotePlayerBuffer({interpolationDelayMs:0});
+  assert.ok(buffer.push(state,1000));
+  assert.equal(buffer.sample(1000).crouching,true);
+  assert.equal(buffer.sample(1000).flashlightOn,false);
+  assert.ok(buffer.push(snapshot(2,3),1100));
+  assert.equal(buffer.sample(1100).crouching,false);
+  assert.equal(buffer.sample(1100).flashlightOn,true);
+  assert.equal(validateNetworkMessage({...message,payload:{...state,crouching:"yes"}}).ok,false);
+});

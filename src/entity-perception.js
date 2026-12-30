@@ -1,3 +1,4 @@
+import { stanceProfile } from "./stealth.js";
 // Lightweight, throttled enemy perception. It receives game-world facts, not scene or DOM objects.
 const DEFAULTS = Object.freeze({
   updateInterval: 0.16,
@@ -71,6 +72,7 @@ export function createEntityPerception(options = {}) {
     entity,
     player,
     lineOfSight = () => true,
+    visualLineOfSight = lineOfSight,
     flashlightOnTarget = false,
   } = {}) {
     const safeDelta = Number.isFinite(delta) && delta > 0 ? Math.min(delta, 0.1) : 0;
@@ -98,10 +100,10 @@ export function createEntityPerception(options = {}) {
     const facingDot = facingLength > 0.001 && distance > 0.001
       ? (entity.facingX * dx + entity.facingZ * dz) / (facingLength * distance)
       : 1;
-    const sightRange = flashlightDetected ? config.flashlightSightRange : config.sightRange;
+    const sightRange = (flashlightDetected ? config.flashlightSightRange : config.sightRange)*stanceProfile(player.crouching===true,player.flashlightOn===true||flashlightDetected).sightMultiplier;
     const sightHalfAngle = flashlightDetected ? config.flashlightSightHalfAngle : config.sightHalfAngle;
     const inSightCone = facingDot >= Math.cos(sightHalfAngle);
-    const visibleThroughWorld = Boolean(lineOfSight(entity.x, entity.z, player.x, player.z));
+    const visibleThroughWorld = Boolean(visualLineOfSight(entity.x, entity.z, player.x, player.z));
     canSeePlayer = distance <= sightRange && visibleThroughWorld
       && (inSightCone || flashlightDetected);
 

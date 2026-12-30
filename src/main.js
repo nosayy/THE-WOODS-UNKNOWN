@@ -1,3 +1,4 @@
+import { stanceProfile, stepStanceHeight, lowCoverBlocksSight } from "./stealth.js";
 import { cabinBoardTexture } from "./world-v2/cabin-art.js";
 import { mobileLighting } from "./world-v2/mobile-lighting.js";
 import { soilCanvas } from "./world-v2/ground-detail.js";
@@ -67,6 +68,7 @@ const mobileLook = document.querySelector("#mobile-look");
 const joystick = document.querySelector("#joystick");
 const joystickThumb = document.querySelector("#joystick-thumb");
 const sprintButton = document.querySelector("#sprint-button");
+const crouchButton = document.querySelector("#crouch-button");
 const jumpButton = document.querySelector("#jump-button");
 const pauseButton = document.querySelector("#pause-button");
 const orientationOverlay = document.querySelector("#orientation-overlay");
@@ -419,6 +421,25 @@ const rightDirection = new THREE.Vector3();
 const movementDirection = new THREE.Vector3();
 const entityForwardDirection = new THREE.Vector3(0, 0, 1);
 let playerNoiseClock = 0;
+let remoteNoiseClock=0;
+let crouching=false;
+let stanceEyeHeight=PLAYER_EYE_HEIGHT;
+function setCrouching(enabled, immediate=false){
+  crouching=Boolean(enabled);
+  const target=stanceProfile(crouching).eyeHeight;
+  if(immediate){stanceEyeHeight=target;if(isGrounded)camera.position.y=floorAt(camera.position.x,camera.position.z)+target;}
+  crouchButton.textContent=crouching?"VSTAŇ":"SKRČ SA";
+  crouchButton.setAttribute("aria-label",crouching?"Postaviť sa":"Skrčiť sa");
+  crouchButton.setAttribute("aria-pressed",String(crouching));
+}
+function toggleCrouch(){
+  if(!sceneStarted||coopSessionSuspended||entityCaught||journalOpen||inventoryOpen||evidenceArchiveOpen||consumableSystem.isActive()
+    ||!isGrounded||(!touchPlaying&&!controls.isLocked))return;
+  setCrouching(!crouching);
+}
+crouchButton.addEventListener("pointerdown",event=>{
+  event.preventDefault();event.stopPropagation();toggleCrouch();
+});
 let verticalVelocity = 0;
 let isGrounded = true;
 let sceneStarted = false;
@@ -1189,6 +1210,30 @@ const cabinEntryDoorCollider = { type: "box", minX: -0.68 - PLAYER_RADIUS, maxX:
 const cabinStoreDoorCollider = { type: "box", minX: -0.68 - PLAYER_RADIUS, maxX: 0.68 + PLAYER_RADIUS, minZ: -37.22 - PLAYER_RADIUS, maxZ: -37.02 + PLAYER_RADIUS };
 colliders.push(cabinEntryDoorCollider, cabinStoreDoorCollider);
 placeColliders(houseStart,houseOffset.x,houseOffset.z);
+// The abandoned ranger's storage chest is a real solid obstacle. Its top
+// is low enough to see over standing, but it occludes a crouched player.
+const supplyCoverX=village.x-3.2,supplyCoverZ=village.z+4.7;
+const supplyCoverY=floorAt(supplyCoverX,supplyCoverZ);
+const supplyCover={ minX:supplyCoverX-.69,maxX:supplyCoverX+.69,
+  minZ:supplyCoverZ-.35,maxZ:supplyCoverZ+.35,top:supplyCoverY+1.28 };
+const lowCoverBoxes=[supplyCover];
+const supplyCoverCollider={type:"box",minX:supplyCover.minX-PLAYER_RADIUS,maxX:supplyCover.maxX+PLAYER_RADIUS,
+  minZ:supplyCover.minZ-PLAYER_RADIUS,maxZ:supplyCover.maxZ+PLAYER_RADIUS,lowCover:true};
+colliders.push(supplyCoverCollider);
+const rangerChest=new THREE.Group();
+rangerChest.position.set(supplyCoverX,supplyCoverY,supplyCoverZ);
+const chestWood=new THREE.MeshStandardMaterial({color:0x817767,map:cabinBoardTexture(),roughness:.95});
+const chestIron=new THREE.MeshStandardMaterial({color:0x42413a,metalness:.45,roughness:.82});
+function chestPart(w,h,d,x,y,z,material){
+  const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
+  mesh.position.set(x,y,z);rangerChest.add(mesh);
+}
+chestPart(1.38,1.14,.70,0,.61,0,chestWood);
+chestPart(1.38,.10,.70,0,1.23,0,chestWood);
+for(const x of [-.54,.54])chestPart(.085,1.2,.72,x,.64,0,chestIron);
+chestPart(.22,.15,.025,0,1.13,.365,chestIron);
+scene.add(rangerChest);
+
 
 function setCabinDoorVisual(doorId, open) {
   entityNavigator.invalidate();
@@ -1408,10 +1453,10 @@ function isBlocked(x, z) {
   });
 }
 
-function hasLineOfSightXZ(fromX, fromZ, toX, toZ) {
+function hasLineOfSightXZ(fromX, fromZ, toX, toZ, ignoreLowCover=false) {
   if (onDeck(tower,fromX,fromZ)!==onDeck(tower,toX,toZ)) return false;
   if ((fromZ>400)!==(toZ>400)) return false;
-  if (!clearSight(colliders, PLAYER_RADIUS, fromX, fromZ, toX, toZ)) return false;
+  if (!clearSight(colliders, PLAYER_RADIUS, fromX, fromZ, toX, toZ, c=>!ignoreLowCover||!c.lowCover)) return false;
   const steps = Math.ceil(Math.hypot(toX-fromX,toZ-fromZ) / 0.35);
   const a = floorAt(fromX,fromZ), b = floorAt(toX,toZ);
   for (let i=1; i<steps; i++) {
@@ -1421,6 +1466,15 @@ function hasLineOfSightXZ(fromX, fromZ, toX, toZ) {
   return true;
 }
 
+// Entity visual ray uses eye elevations; movement and attacks still use
+// full-width physical collision. The crate protects only while it lies
+// between the actual positions, not by a global invisibility flag.
+function hasEntityVisualSight(fromX,fromZ,toX,toZ,targetCrouching=false){
+  if(!hasLineOfSightXZ(fromX,fromZ,toX,toZ,true))return false;
+  const source={x:fromX,z:fromZ,y:floorAt(fromX,fromZ)+1.72};
+  const target={x:toX,z:toZ,y:floorAt(toX,toZ)+stanceProfile(targetCrouching).eyeHeight};
+  return !lowCoverBoxes.some(box=>lowCoverBlocksSight(box,source,target));
+}
 function updateMovement(delta) {
   if(coopSessionSuspended)return;
   const localCoopStatus = coopConnected && latestCoopReviveSnapshot
@@ -1455,7 +1509,8 @@ function updateMovement(delta) {
     return true;
   };
 
-  const sprintRequested = pressedKeys.has("ShiftLeft") || pressedKeys.has("ShiftRight");
+  const sprintRequested = !crouching && (pressedKeys.has("ShiftLeft") || pressedKeys.has("ShiftRight"));
+  const stance=stanceProfile(crouching,flashlightOn);
   const forward = (Number(pressedKeys.has("KeyW")) - Number(pressedKeys.has("KeyS"))) - joystickY;
   const sideways = (Number(pressedKeys.has("KeyD")) - Number(pressedKeys.has("KeyA"))) + joystickX;
 
@@ -1478,7 +1533,7 @@ function updateMovement(delta) {
       .normalize();
 
     const isSprinting = sprintRequested && staminaSystem.canSprint();
-    const speed = isSprinting ? 6.1 : 3.65;
+    const speed = isSprinting ? 6.1 : stance.speed;
     const distance = speed * delta;
 
     const nextX = camera.position.x + movementDirection.x * distance;
@@ -1492,9 +1547,10 @@ function updateMovement(delta) {
     }
   }
 
-  const eyeLevel = PLAYER_EYE_HEIGHT + floorAt(camera.position.x, camera.position.z);
+  stanceEyeHeight=stepStanceHeight(stanceEyeHeight,stance.eyeHeight,delta);
+  const eyeLevel = stanceEyeHeight + floorAt(camera.position.x, camera.position.z);
   if (isGrounded) camera.position.y = eyeLevel;
-  if (pressedKeys.has("Space") && isGrounded) {
+  if (pressedKeys.has("Space") && isGrounded && !crouching) {
     audioEngine.playJump();
     entityPerception.emitNoise({ x: camera.position.x, z: camera.position.z, loudness: 0.9, kind: "jump" });
     verticalVelocity = 5.1;
@@ -1515,16 +1571,16 @@ function updateMovement(delta) {
   const actualDistance = Math.hypot(camera.position.x - startX, camera.position.z - startZ);
   const moving = actualDistance > 0.0008;
   const sprinting = sprintRequested && staminaSystem.canSprint() && moving;
-  if (moving) {
+  if (moving && isGrounded) {
     playerNoiseClock += delta;
-    const noiseInterval = sprinting ? 0.34 : 0.52;
+    const noiseInterval = sprinting ? 0.34 : stance.interval;
     if (playerNoiseClock >= noiseInterval) {
       playerNoiseClock %= noiseInterval;
       entityPerception.emitNoise({
         x: camera.position.x,
         z: camera.position.z,
-        loudness: sprinting ? 1 : 0.42,
-        kind: sprinting ? "sprint" : "footstep",
+        loudness: sprinting ? 1 : stance.noise,
+        kind: sprinting ? "sprint" : crouching ? "quiet-step" : "footstep",
       });
     }
   } else {
@@ -1548,7 +1604,7 @@ function updateMovement(delta) {
   camera.getWorldDirection(forwardDirection);
   audioEngine.updateSoundscape(zone, entityGroup.position.x - listenerX, entityGroup.position.z - listenerZ,
     forwardDirection.x, forwardDirection.z);
-  audioEngine.updateFootsteps(moving, sprinting, isGrounded, delta, surface);
+  audioEngine.updateFootsteps(moving, sprinting, isGrounded, delta, surface, crouching);
   if (!wasGrounded && isGrounded) {
     audioEngine.playLanding();
     entityPerception.emitNoise({ x: camera.position.x, z: camera.position.z, loudness: 1.15, kind: "landing" });
@@ -2430,6 +2486,16 @@ function updateEntity(delta, elapsed) {
     : null;
   entityForwardDirection.set(0, 0, 1).applyQuaternion(entityGroup.quaternion);
   const lockedTargetSlot = entityAttackSequence.getSnapshot().phase !== "idle" ? entityTargetSlot : null;
+  if(remotePlayer?.moving && remotePlayer.grounded && remotePlayerHealth>0){
+    remoteNoiseClock+=delta;
+    const profile=stanceProfile(remotePlayer.crouching,remotePlayer.flashlightOn);
+    const interval=remotePlayer.sprinting?.34:profile.interval;
+    if(remoteNoiseClock>=interval){
+      remoteNoiseClock%=interval;
+      entityPerception.emitNoise({x:remotePlayer.position[0],z:remotePlayer.position[2],
+        loudness:remotePlayer.sprinting?1:profile.noise,kind:remotePlayer.crouching?"quiet-step":remotePlayer.sprinting?"sprint":"footstep"});
+    }
+  }else remoteNoiseClock=0;
   const selectedTarget = selectEntityTarget({
     lockedTargetSlot,
     entityPosition: [entityGroup.position.x, entityGroup.position.z],
@@ -2440,14 +2506,19 @@ function updateEntity(delta, elapsed) {
       const facingDot = distance > 0.001
         ? (entityForwardDirection.x * dx + entityForwardDirection.z * dz) / distance
         : 1;
-      const flashlightExposed = slot === "player-1" && flashlightOn
-        && distance <= flashlight.distance
+      const guest=slot==="player-2"&&remotePlayer;
+      const isCrouched=guest?remotePlayer.crouching:crouching;
+      const lit=guest?remotePlayer.flashlightOn:flashlightOn;
+      const flashlightExposed = lit && distance <= flashlight.distance
         && (() => {
-          const direction = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
+          const direction = guest?new THREE.Vector3(-Math.sin(remotePlayer.rotation[0]),0,-Math.cos(remotePlayer.rotation[0]))
+            :camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
           const towardEntity = new THREE.Vector3(-dx, 0, -dz).normalize();
           return direction.dot(towardEntity) > Math.cos(flashlight.angle);
         })();
-      return facingDot >= Math.cos(GAME_CONFIG.ENTITY_SIGHT_HALF_ANGLE) || flashlightExposed;
+      return hasEntityVisualSight(entityGroup.position.x,entityGroup.position.z,position[0],position[1],isCrouched)
+        && (flashlightExposed || distance<=GAME_CONFIG.ENTITY_SIGHT_RANGE*stanceProfile(isCrouched,lit).sightMultiplier
+          && facingDot >= Math.cos(GAME_CONFIG.ENTITY_SIGHT_HALF_ANGLE));
     },
     players: [
       {
@@ -2470,7 +2541,7 @@ function updateEntity(delta, elapsed) {
     currentTargetSlot: entityTargetSlot,
     switchMargin: 1.25,
     threatWeight: 2.5,
-    lineOfSight,
+    lineOfSight: (a,b,c,d)=>hasLineOfSightXZ(a,b,c,d,true),
   });
   if (!selectedTarget && lockedTargetSlot) {
     // The target went down, left the level or lost its live snapshot. Never
@@ -2520,7 +2591,9 @@ function updateEntity(delta, elapsed) {
     entityGroup.position.z - targetZ,
   ).normalize();
   const watched = viewDirection.dot(towardEntity) > 0.68;
-  const flashlightIlluminatesEntity = targetSlot === "player-1" && flashlightOn
+  const targetCrouching=targetSlot==="player-2"&&remotePlayer?remotePlayer.crouching:crouching;
+  const targetFlashlight=targetSlot==="player-2"&&remotePlayer?remotePlayer.flashlightOn:flashlightOn;
+  const flashlightIlluminatesEntity = targetFlashlight
     && chaseDistance <= flashlight.distance
     && viewDirection.dot(towardEntity) > Math.cos(flashlight.angle)
     && lineOfSight(targetX, targetZ, entityGroup.position.x, entityGroup.position.z);
@@ -2532,8 +2605,9 @@ function updateEntity(delta, elapsed) {
       facingX: entityForwardDirection.x,
       facingZ: entityForwardDirection.z,
     },
-    player: { x: targetX, z: targetZ },
+    player: { x: targetX, z: targetZ, crouching:targetCrouching,flashlightOn:targetFlashlight },
     lineOfSight,
+    visualLineOfSight:(a,b,c,d)=>hasEntityVisualSight(a,b,c,d,targetCrouching),
     flashlightOnTarget: flashlightIlluminatesEntity,
   });
   const hasCover = !lineOfSight(
@@ -3594,6 +3668,7 @@ function applyCheckpoint(snapshot) {
   }
 
   camera.position.fromArray(snapshot.player.transform.position);
+  setCrouching(false);stanceEyeHeight=PLAYER_EYE_HEIGHT;
   if (onDeck(tower,camera.position.x,camera.position.z) && camera.position.y<10)
     camera.position.set(tower.x,PLAYER_EYE_HEIGHT,tower.z+4.1);
   if (snapshot.world.layoutVersion !== 2) {
@@ -3605,6 +3680,15 @@ function applyCheckpoint(snapshot) {
   }
   if(inCabinFrontRoom() && isBlocked(camera.position.x,camera.position.z)){
     camera.position.set(village.x,PLAYER_EYE_HEIGHT,village.z+1);
+  }
+  // The chest was added after layout v2 saves existed. If an old checkpoint
+  // occupies its newly-solid footprint, restore on a clear adjacent side.
+  if(camera.position.x>supplyCoverCollider.minX&&camera.position.x<supplyCoverCollider.maxX
+    &&camera.position.z>supplyCoverCollider.minZ&&camera.position.z<supplyCoverCollider.maxZ){
+    const choices=[[supplyCoverX,supplyCoverZ-1.0],[supplyCoverX,supplyCoverZ+1.0],
+      [supplyCoverX-1.3,supplyCoverZ],[supplyCoverX+1.3,supplyCoverZ]];
+    const spot=choices.find(([x,z])=>!isBlocked(x,z));
+    if(spot)camera.position.set(spot[0],floorAt(spot[0],spot[1])+PLAYER_EYE_HEIGHT,spot[1]);
   }
   camera.quaternion.fromArray(snapshot.player.transform.quaternion);
   flashlightCharge = snapshot.player.flashlight.charge;
@@ -3870,7 +3954,7 @@ function updateFlashlightBattery(delta, elapsed) {
     const lowBattery = THREE.MathUtils.clamp((FLASHLIGHT_LOW_THRESHOLD - flashlightCharge) / FLASHLIGHT_LOW_THRESHOLD, 0, 1);
     const normalFlicker = Math.sin(elapsed * 17.3) * 0.55 + Math.sin(elapsed * 6.1) * 0.3;
     const weakFlicker = Math.sin(elapsed * 31) > 0.35 ? 0 : -48 * lowBattery;
-    flashlight.intensity = Math.max(8, 165 + normalFlicker + weakFlicker);
+    flashlight.intensity = Math.max(8, 138 + normalFlicker + weakFlicker);
     flashlightFill.intensity = Math.max(0.12, 1.35 - lowBattery * 0.85);
   }
 }
@@ -3921,6 +4005,7 @@ function onKeyDown(event) {
     openInventory();
     return;
   }
+  if (event.code === "KeyC" && !event.repeat) {toggleCrouch();return;}
   if (event.code === "KeyF" && !event.repeat) {
     toggleFlashlight();
   }
@@ -5132,7 +5217,7 @@ if (entityDebug) {
   const panel = document.createElement("div");
   panel.style.cssText = "position:fixed;top:8px;left:8px;z-index:9999;background:#101812ee;color:white;padding:8px;border:1px solid #769780;border-radius:8px;font:12px system-ui;max-width:230px;max-height:calc(100dvh - 16px);overflow-y:auto;pointer-events:auto";
   const label = document.createElement("div");
-  label.textContent = "ENTITY LAB / 04";
+  label.textContent = "ENTITY LAB / 05";
   panel.append(label);
   const output = document.createElement("div");
   output.textContent = "Spusti novú sólo hru.";
@@ -5146,6 +5231,8 @@ if (entityDebug) {
       return;
     }
     let x = camera.position.x, z = camera.position.z;
+    setCrouching(false,true);
+    const coverScenario=name==="Krytie: stoj"||name==="Krytie: skrčenie";
     const forward = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
     const sign = behind ? -1 : 1;
     let ex = x + forward.x * distance * sign, ez = z + forward.z * distance * sign;
@@ -5154,6 +5241,15 @@ if (entityDebug) {
       camera.position.set(x,floorAt(x,z)+PLAYER_EYE_HEIGHT,z);camera.lookAt(ex,camera.position.y,ez);
       verticalVelocity=0;isGrounded=true;hasPreviousSnapshotPosition=false;
       releaseAllTouchInputs();pressedKeys.clear();
+    }
+    if(coverScenario){
+      x=supplyCoverX;z=supplyCoverZ-.83;ex=supplyCoverX;ez=supplyCoverZ+3.9;
+      verticalVelocity=0;isGrounded=true;hasPreviousSnapshotPosition=false;
+      camera.position.set(x,floorAt(x,z)+PLAYER_EYE_HEIGHT,z);
+      setCrouching(name==="Krytie: skrčenie",true);
+      setFlashlightEnabled(false);
+      camera.lookAt(ex,camera.position.y,ez);releaseAllTouchInputs();pressedKeys.clear();
+      distance=Math.hypot(ex-x,ez-z);
     }
     if (cabinDoor !== null) {
       x=village.x; z=village.z+1.25; ex=village.x; ez=village.z+4.3;
@@ -5165,7 +5261,7 @@ if (entityDebug) {
       releaseAllTouchInputs(); pressedKeys.clear();
       distance=Math.hypot(ex-x,ez-z);
     }
-    if (onDeck(tower,x,z) || isBlocked(ex,ez) || (cabinDoor === null && !hasLineOfSightXZ(ex,ez,x,z))) {
+    if (onDeck(tower,x,z) || isBlocked(ex,ez) || (coverScenario&&isBlocked(x,z)) || (cabinDoor === null && !coverScenario && !hasLineOfSightXZ(ex,ez,x,z))) {
       output.textContent = "Nájdi voľný priestor a skús znova.";
       return;
     }
@@ -5181,7 +5277,7 @@ if (entityDebug) {
     entityPerception.reset(); entityDirector.reset();
     if (cabinDoor !== null) entityPerception.emitNoise({x,z,loudness:1,kind:"sprint"});
     entityAttackSequence.cancel(); entityAttackCue.visible = false;
-    entityAI.restore({state:"chasing",stateTime:0,lostTargetTime:0});
+    entityAI.restore({state:coverScenario?"listening":"chasing",stateTime:0,lostTargetTime:0});
     entityGroup.position.set(ex,floorAt(ex,ez),ez);
     entityGroup.lookAt(x,entityGroup.position.y,z);
     entityGroup.visible = true;
@@ -5191,7 +5287,7 @@ if (entityDebug) {
     }
     scenario = name; observedWindup = observedStrike = false; initialDistance = distance;
   }
-  for (const [name,distance,behind,cabinDoor] of [["Útok zozadu",1.3,true],["Útok spredu",1.3,false],["Pohľad nezastaví hon",5,false],["Prirodzená hliadka",4,false],["Chata: zatvorené dvere",0,false,false],["Chata: otvorené dvere",0,false,true]]) {
+  for (const [name,distance,behind,cabinDoor] of [["Útok zozadu",1.3,true],["Útok spredu",1.3,false],["Pohľad nezastaví hon",5,false],["Prirodzená hliadka",4,false],["Chata: zatvorené dvere",0,false,false],["Chata: otvorené dvere",0,false,true],["Krytie: stoj",0,false],["Krytie: skrčenie",0,false]]) {
     const button = document.createElement("button");
     button.textContent = name;
     button.style.cssText = "display:block;width:100%;margin:4px 0;padding:7px;color:white;background:#253c2e;border:1px solid #769780;border-radius:4px";
@@ -5220,6 +5316,7 @@ if (entityDebug) {
       }
       // Isolated presentation preview; no quest flags, doors, pickups or health edits.
       releaseAllTouchInputs();pressedKeys.clear();
+      setCrouching(false);stanceEyeHeight=PLAYER_EYE_HEIGHT;
       camera.position.set(x,floorAt(x,z)+PLAYER_EYE_HEIGHT,z);
       camera.lookAt(lookX,camera.position.y+(id==="mast-static"?3:id==="lumen-sag"?1:0),lookZ);
       verticalVelocity=0;isGrounded=true;hasPreviousSnapshotPosition=false;
@@ -5260,6 +5357,7 @@ if (entityDebug) {
       + " | varovanie: " + (observedWindup?"ÁNO":"–") + " | úder: " + (observedStrike?"ÁNO":"–")
       + " | vzdialenosť: " + distance.toFixed(2) + " m / štart " + initialDistance
       + " | HP: " + healthSystem.getSnapshot().current
+      + " | postoj: "+(crouching?"SKRČENÝ":"STOJ")+" | vidí: "+(entityPerception.getSnapshot().canSeePlayer?"ÁNO":"NIE")
       + " | animácia: " + (importedEntity?.controller.activeName ?? "procedurálna")
       + " | pokoj: "+encounterPacing.snapshot().remaining.toFixed(1)+" s";
   },100);
@@ -5295,12 +5393,13 @@ renderer.setAnimationLoop(() => {
       coopController.sendRealtime("player_snapshot", {
         tick: localSnapshotTick++,
         position: [camera.position.x, camera.position.y, camera.position.z],
-        rotation: [camera.rotation.y, camera.rotation.x],
+        rotation: [Math.atan2(Math.sin(camera.rotation.y),Math.cos(camera.rotation.y)), camera.rotation.x],
         velocity: [localSnapshotVelocity.x, localSnapshotVelocity.y, localSnapshotVelocity.z],
         grounded: isGrounded,
         moving: Math.hypot(localSnapshotVelocity.x, localSnapshotVelocity.z) > 0.12,
-        sprinting: (pressedKeys.has("ShiftLeft") || pressedKeys.has("ShiftRight"))
+        sprinting: !crouching && staminaSystem.canSprint() && (pressedKeys.has("ShiftLeft") || pressedKeys.has("ShiftRight"))
           && Math.hypot(localSnapshotVelocity.x, localSnapshotVelocity.z) > 0.12,
+        crouching, flashlightOn,
       });
     }
   } else {
@@ -5329,10 +5428,11 @@ renderer.setAnimationLoop(() => {
     remotePlayerRoot.visible = true;
     remotePlayerRoot.position.set(
       remoteState.position[0],
-      remoteState.position[1] - PLAYER_EYE_HEIGHT,
+      remoteState.grounded?floorAt(remoteState.position[0],remoteState.position[2]):remoteState.position[1]-stanceProfile(remoteState.crouching).eyeHeight,
       remoteState.position[2],
     );
     remotePlayerRoot.rotation.y = remoteState.rotation[0];
+    remotePlayerRoot.scale.y=remoteState.crouching?.64:1;
     remoteBody.scale.y = remoteState.moving ? (remoteState.sprinting ? 1.04 : 1.015) : 1;
   } else {
     remotePlayerRoot.visible = false;

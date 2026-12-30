@@ -27,11 +27,39 @@ with sync_playwright() as pw:
         if path == Path("src/main.js").resolve():
             # Step the actual frame callback manually on software WebGL.
             code = path.read_text().replace("renderer.setAnimationLoop(", "window.renderOnce=(")
-            return route.fulfill(content_type="application/javascript",body=code+"\n"+Path("tools/mobile-views.js" if "--mobile" in sys.argv else "tools/check-valley-browser.js").read_text())
+            test_script=Path("tools/mobile-views.js" if "--mobile" in sys.argv else "tools/check-valley-browser.js").read_text()
+            if "--stealth" in sys.argv:
+                test_script+="\n"+Path("tools/check-stealth-browser.js").read_text()
+            return route.fulfill(content_type="application/javascript",body=code+"\n"+test_script)
         route.fulfill(path=path,headers={"Access-Control-Allow-Origin":"*"})
 
     page.route("**/*",serve)
-    page.goto("http://localhost/?debug=entity" if "--debug" in sys.argv else "http://localhost/")
+    page.goto("http://localhost/?debug=entity" if "--debug" in sys.argv or "--stealth" in sys.argv else "http://localhost/")
+    if "--stealth" in sys.argv:
+        page.locator("#enter-button").tap()
+        page.wait_for_function("document.fullscreenElement?.id === 'game'")
+        page.locator("#crouch-button").tap()
+        state=page.evaluate("window.checkStanceMovement()")
+        print("Touch crouch",state,flush=True)
+        assert state["crouching"] and state["grounded"] and abs(state["eye"]-1.02)<.03
+        assert .56<state["distance"]<.70, state
+        page.locator("#crouch-button").tap()
+        rise=page.evaluate("window.checkStanceRise()")
+        print("Rise",rise,flush=True)
+        assert not rise["crouching"] and abs(rise["eye"]-1.68)<.03
+        page.get_by_role("button",name="DEBUG",exact=True).tap()
+        for label,seen in [("Krytie: stoj",True),("Krytie: skrčenie",False)]:
+            page.get_by_role("button",name=label,exact=True).tap()
+            result=page.evaluate("window.checkCoverScenario()")
+            print(label,result,flush=True)
+            assert result["atCover"] and result["solid"] and result["standing"] and result["hidden"] and result["canSeeAfterFlank"],result
+            assert result["perceived"]==seen,result
+        restored=page.evaluate("window.checkCoverRestore()")
+        print("Old checkpoint at new chest",restored,flush=True)
+        assert restored["ok"] and not restored["blocked"] and restored["distance"]<2,restored
+        assert not errors,errors
+        browser.close()
+        sys.exit(0)
     if "--debug" in sys.argv:
         page.locator("#enter-button").click()
         page.wait_for_function("document.fullscreenElement?.id === 'game'")

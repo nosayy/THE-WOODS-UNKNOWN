@@ -1,6 +1,7 @@
 """Two independent mobile Chromium contexts, real PeerJS/WebRTC, local signaling only.
 Usage: python tools/check-coop-browser.py THREE_DIR CHROMIUM NODE_MODULES_DIR
 Install peer@1.0.2 and peerjs@1.5.5 in the test dependency directory.
+--relay uses aiohttp instead (no Node dependencies; use . as dependency dir).
 """
 from pathlib import Path
 from urllib.parse import urlparse
@@ -21,7 +22,9 @@ const peers=new Map(),wss=new WebSocketServer({{noServer:true}});
 server.on('upgrade',(req,socket,head)=>{{if(req.url==='/relay')wss.handleUpgrade(req,socket,head,ws=>wss.emit('connection',ws,req));}});
 wss.on('connection',ws=>{{let id;ws.on('message',raw=>{{const m=JSON.parse(raw.toString());if(m.kind==='register'){{id=m.id;peers.set(id,ws);return;}}if(m.from!==id)return;const target=peers.get(m.to);if(target?.readyState===1)target.send(JSON.stringify(m));}});ws.on('close',()=>peers.delete(id));}});
 """
-signaling=subprocess.Popen(["node","-e",server_code],stdout=subprocess.DEVNULL,stderr=subprocess.PIPE)
+signaling=subprocess.Popen(
+    [sys.executable,str(repo/"tools/coop-relay-server.py"),str(repo),str(port)] if relay else ["node","-e",server_code],
+    stdout=subprocess.DEVNULL,stderr=subprocess.PIPE)
 try:
     for _ in range(60):
         try:
@@ -96,6 +99,14 @@ try:
         def gs(): return guest.evaluate("netState()")
         until(lambda:hs()["remote"] is not None and gs()["remote"] is not None)
         print("Bidirectional player snapshots",flush=True)
+        guest.locator("#crouch-button").tap()
+        guest.locator("#flashlight-button").tap()
+        until(lambda:hs()["remote"] and hs()["remote"]["crouching"] and not hs()["remote"]["flashlightOn"])
+        assert abs(gs()["local"][1]-1.02)<.05,gs()["local"]
+        guest.locator("#crouch-button").tap()
+        guest.locator("#flashlight-button").tap()
+        until(lambda:hs()["remote"] and not hs()["remote"]["crouching"] and hs()["remote"]["flashlightOn"])
+        print("Guest crouch and flashlight reach host via real snapshot protocol",flush=True)
         host.evaluate("netPlace('cabin-out')");host.evaluate("netUse('cabin-entry-door')")
         until(lambda:not hs()["doorBlocked"] and not gs()["doorBlocked"])
         guest.evaluate("netPlace('cabin-record')");guest.evaluate("netUse('cabin-record')")

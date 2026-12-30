@@ -202,26 +202,26 @@ export class ForestAudio {
     return true;
   }
 
-  updateFootsteps(moving, sprinting, grounded, delta, surface) {
+  updateFootsteps(moving, sprinting, grounded, delta, surface, quiet=false) {
     if (!this.active || this.muted || !this.context || this.context.state !== "running" || !moving || !grounded) {
       this.footstepClock = 0;
       return;
     }
     this.footstepClock += delta;
-    const interval = sprinting ? 0.34 : 0.52;
+    const interval = quiet ? .82 : sprinting ? 0.34 : 0.52;
     if (this.footstepClock >= interval) {
       this.footstepClock %= interval;
-      this.playFootstep(surface, sprinting);
+      this.playFootstep(surface, sprinting,quiet);
     }
   }
 
-  playFootstep(surface = "forest", sprinting = false) {
+  playFootstep(surface = "forest", sprinting = false,quiet=false) {
     if (!this.context || this.context.state !== "running" || this.muted) return;
     const now = this.context.currentTime;
     const source = this.context.createBufferSource();
     const filter = this.context.createBiquadFilter();
     const envelope = this.context.createGain();
-    if (surface === "wood") return this.foley.effect("timber", 0, sprinting ? 1.3 : 1);
+    if (surface === "wood") return this.foley.effect("timber", 0, quiet?.33:sprinting ? 1.3 : 1);
     const onTrail = surface === "trail";
     const inCave = surface === "cave";
     const onMetal = surface === "metal";
@@ -233,8 +233,8 @@ export class ForestAudio {
       : onTrail ? 190 + Math.random() * 90 : 420 + Math.random() * 240;
     filter.Q.value = inCave ? 1.05 : onMetal ? 1.2 : onTrail ? 0.7 : 0.48;
     envelope.gain.setValueAtTime(0.0001, now);
-    envelope.gain.exponentialRampToValueAtTime(inCave ? (sprinting ? 0.11 : 0.082)
-      : onMetal ? (sprinting ? 0.12 : 0.09) : sprinting ? 0.105 : 0.072, now + 0.012);
+    envelope.gain.exponentialRampToValueAtTime((quiet?.32:1)*(inCave ? (sprinting ? 0.11 : 0.082)
+      : onMetal ? (sprinting ? 0.12 : 0.09) : sprinting ? 0.105 : 0.072), now + 0.012);
     envelope.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
     source.connect(filter);
     filter.connect(envelope);
@@ -242,7 +242,7 @@ export class ForestAudio {
     source.start(now, Math.random() * 2.5, 0.18);
     source.stop(now + 0.19);
 
-    if (!onTrail && !inCave && !onMetal && Math.random() < 0.72) this.playFoliageRustle();
+    if (!quiet && !onTrail && !inCave && !onMetal && Math.random() < 0.72) this.playFoliageRustle();
   }
 
   playFoliageRustle() {

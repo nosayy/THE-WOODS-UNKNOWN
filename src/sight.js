@@ -1,10 +1,11 @@
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
-export function clearSight(colliders, PLAYER_RADIUS, fromX, fromZ, toX, toZ) {
+export function clearSight(colliders, PLAYER_RADIUS, fromX, fromZ, toX, toZ, include = () => true) {
   const segmentX = toX - fromX;
   const segmentZ = toZ - fromZ;
   const segmentLengthSquared = segmentX * segmentX + segmentZ * segmentZ;
   if (segmentLengthSquared < 0.001) return true;
   return !colliders.some((collider) => {
+    if (!include(collider)) return false;
     if (collider.type === "box") {
       let near = 0;
       let far = 1;

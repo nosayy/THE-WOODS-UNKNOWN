@@ -165,7 +165,7 @@ function validatePayload(type, payload) {
         && Number.isFinite(payload.alertLevel) && payload.alertLevel >= 0 && payload.alertLevel <= 1
         && ["hidden", "watching", "stalking", "attacking"].includes(payload.phase);
     case "player_snapshot":
-      return hasOnlyKeys(payload, ["tick", "position", "rotation", "velocity", "grounded", "moving", "sprinting"])
+      return hasOnlyKeys(payload, ["tick", "position", "rotation", "velocity", "grounded", "moving", "sprinting", "crouching", "flashlightOn"])
         && Number.isSafeInteger(payload.tick) && payload.tick >= 0
         && Array.isArray(payload.position) && payload.position.length === 3
         && payload.position.every((value) => Number.isFinite(value)
@@ -178,7 +178,10 @@ function validatePayload(type, payload) {
           && Math.abs(value) <= NETWORK_LIMITS.maxPlayerSpeed)
         && typeof payload.grounded === "boolean"
         && typeof payload.moving === "boolean"
-        && typeof payload.sprinting === "boolean";
+        && typeof payload.sprinting === "boolean"
+        && (payload.crouching === undefined || typeof payload.crouching === "boolean")
+        && (payload.flashlightOn === undefined || typeof payload.flashlightOn === "boolean")
+        && !(payload.crouching === true && payload.sprinting);
     default:
       return false;
   }
