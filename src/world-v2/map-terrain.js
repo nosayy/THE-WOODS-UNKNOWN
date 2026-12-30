@@ -50,6 +50,12 @@ export const MAP_TERRAIN_FEATURES = Object.freeze([
   hill("darkwood-north-rise", 1220, 360, 17, 150),
   hill("darkwood-south-rise", 1325, 585, 13, 135),
 
+  // Lake basins: lower the terrain beneath the water surfaces so the greybox
+  // does not show solid ground through the flat preview water meshes.
+  hill("silent-lake-basin", 288, 349, -34, 88),
+  hill("twin-lakes-west-basin", 589, 734, -30, 82),
+  hill("twin-lakes-east-basin", 1035, 728, -30, 82),
+
   // Small shoulder above the eastern lake approach.
   hill("fisher-camp-shoulder", 875, 640, 7, 85),
 ]);
