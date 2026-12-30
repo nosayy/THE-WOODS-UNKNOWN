@@ -44,6 +44,16 @@ test("bridge resolves Meshy and Mixamo gerund clip names", () => {
   );
 });
 
+test("bridge maps the Dead clip to the dead gameplay phase", () => {
+  const rig = makeRig(["Idle", "Dead"]);
+  const bridge = createEntityAnimationBridge({ entity: {}, controller: rig, fallback() {} });
+  assert.equal(bridge.update({ phase: "dead", delta: 0.016 }), "rig");
+  assert.deepEqual(
+    rig.calls.filter((call) => call[0] === "play").map((call) => call[1]),
+    ["Dead"],
+  );
+});
+
 test("bridge uses procedural fallback when a required clip is missing", () => {
   const fallbackCalls = [];
   const rig = makeRig(["Idle"]);
