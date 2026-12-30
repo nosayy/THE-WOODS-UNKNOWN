@@ -28,6 +28,8 @@ with sync_playwright() as pw:
             # Step the actual frame callback manually on software WebGL.
             code = path.read_text().replace("renderer.setAnimationLoop(", "window.renderOnce=(")
             test_script=Path("tools/mobile-views.js" if "--mobile" in sys.argv else "tools/check-valley-browser.js").read_text()
+            if "--audio-mix" in sys.argv:
+                test_script+="\n"+Path("tools/check-audio-mix-browser.js").read_text()
             if "--stealth" in sys.argv:
                 test_script+="\n"+Path("tools/check-stealth-browser.js").read_text()
             if "--distraction" in sys.argv:
@@ -39,6 +41,12 @@ with sync_playwright() as pw:
 
     page.route("**/*",serve)
     page.goto("http://localhost/?debug=entity" if "--debug" in sys.argv or "--stealth" in sys.argv or "--distraction" in sys.argv or "--cabin-puzzle" in sys.argv else "http://localhost/")
+    if "--audio-mix" in sys.argv:
+        result=page.evaluate("window.checkAudioMix()")
+        print(result,flush=True)
+        assert not errors,errors
+        browser.close()
+        sys.exit(0)
     if "--cabin-puzzle" in sys.argv:
         page.locator("#enter-button").tap()
         page.wait_for_function("document.fullscreenElement?.id === 'game'")
@@ -135,6 +143,17 @@ with sync_playwright() as pw:
         page.locator("#enter-button").click()
         page.wait_for_function("document.fullscreenElement?.id === 'game'")
         page.get_by_role("button", name="DEBUG", exact=True).tap(timeout=5000)
+        for name in ["Zvuk: kroky monštra","Zvuk: vrčanie monštra","Zvuk: varovanie pred útokom","Zvuk: dvere"]:
+            page.get_by_role("button",name=name,exact=True).tap(timeout=5000)
+        page.get_by_role("button",name="DEBUG ×",exact=True).tap()
+        page.locator("#pause-button").tap()
+        page.locator("#settings-button").tap()
+        page.locator("#master-volume").fill("55")
+        assert page.locator("#master-volume-value").inner_text()=="55 %"
+        assert page.evaluate("localStorage.getItem('woods-audio-volume-v1')")=="0.55"
+        page.locator("#master-volume").fill("100")
+        page.locator("#resume-button").tap()
+        page.get_by_role("button",name="DEBUG",exact=True).tap()
         assert page.get_by_role("button", name="Útok zozadu").is_visible()
         page.get_by_role("button", name="Chata: zatvorené dvere", exact=True).tap(timeout=5000)
         assert page.evaluate("window.debugCabinState()") == {"inCabin":True,"open":False,"entityOutside":True}

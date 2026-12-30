@@ -291,7 +291,7 @@ window.checkSounds = async (preview = false) => {
   for (const kind of ["hinge","timber","ladder","cable","gate","drip","relay","breath","pulse","story-knock","story-steps","story-relay","story-static"]) {
     const rate = 24000;
     const ctx = new OfflineAudioContext(2, 3 * rate, rate);
-    const foley = createValleyAudio(ctx,ctx.destination,audioEngine.noiseBuffer);
+    const foley = createValleyAudio(ctx,ctx.destination,audioEngine.effectNoiseBuffer??audioEngine.noiseBuffer);
     foley.update(["drip","gate"].includes(kind) ? "cave" : "forest",0,0,false);
     foley.effect(kind,kind==="timber" ? 1 : kind==="story-knock" ? -1 : kind==="hinge" ? -.55 : 0);
     const out = await ctx.startRendering();

@@ -185,6 +185,20 @@ const bunkerState = createBunkerState();
 let journalKind = "field-notebook";
 let campaignObjectiveOverride = null;
 const audioEngine = new ForestAudio();
+const masterVolumeInput=document.querySelector("#master-volume");
+const masterVolumeOutput=document.querySelector("#master-volume-value");
+const AUDIO_VOLUME_KEY="woods-audio-volume-v1";
+function syncMasterVolume(value,persist=false){
+  const level=audioEngine.setVolume(value);
+  masterVolumeInput.value=String(Math.round(level*100));
+  masterVolumeOutput.textContent=masterVolumeInput.value+" %";
+  if(persist)try{localStorage.setItem(AUDIO_VOLUME_KEY,String(level));}catch{}
+}
+let savedVolume;
+try{const stored=localStorage.getItem(AUDIO_VOLUME_KEY);if(stored!==null)savedVolume=Number(stored);}catch{}
+syncMasterVolume(savedVolume);
+masterVolumeInput.addEventListener("input",()=>syncMasterVolume(Number(masterVolumeInput.value)/100,true));
+
 const questManager = createQuestManager({
   definitions: QUEST_DEFINITIONS,
   onChange: (snapshot) => {
@@ -5514,6 +5528,28 @@ if (entityDebug) {
     output.textContent="Nájdi poznámku pri rádiu a sprevádzkuj zaseknutý kufrík.";
   });
   panel.append(puzzleButton);
+  const audioHeading=document.createElement("div");
+  audioHeading.textContent="ZVUKOVÝ TEST";
+  audioHeading.style.cssText="margin-top:8px;color:#b6c8b3;font-weight:bold";
+  panel.append(audioHeading);
+  for(const [name,play] of [
+    ["Zvuk: kroky monštra",()=>audioEngine.playEntityStep(.85)],
+    ["Zvuk: vrčanie monštra",()=>audioEngine.playEntityGrowl(.85)],
+    ["Zvuk: varovanie pred útokom",()=>audioEngine.playEntityAttackTell()],
+    ["Zvuk: dvere",()=>audioEngine.playEffect("hinge")]
+  ]){
+    const button=document.createElement("button");
+    button.textContent=name;button.style.cssText="display:block;width:100%;margin:4px 0;padding:7px;color:white;background:#253c2e;border:1px solid #769780;border-radius:4px";
+    button.addEventListener("pointerdown",event=>event.stopPropagation());
+    button.addEventListener("click",event=>{
+      event.stopPropagation();
+      if(audioEngine.muted||audioEngine.volume===0){output.textContent="Zapni zvuk a hlasitosť.";return;}
+      if(audioEngine.context?.state!=="running"||!audioEngine.active){output.textContent="Najprv spusti hru.";return;}
+      const oldPan=audioEngine.entityPan;audioEngine.entityPan=0;
+      play();audioEngine.entityPan=oldPan;
+      output.textContent=name+" / zvukový náhľad";
+    });panel.append(button);
+  }
   const artHeading=document.createElement("div");
   artHeading.textContent="VIZUÁL PODZEMIA";
   artHeading.style.cssText="margin-top:8px;color:#b6c8b3;font-weight:bold";

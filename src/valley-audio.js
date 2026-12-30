@@ -1,3 +1,4 @@
+import {effectBoost} from "./audio-mix.js";
 // Short, non-musical foley. All times are on the AudioContext clock so pause
 // suspends reflections and tails together with the original sound.
 export function relativePan(dx, dz, forwardX, forwardZ) {
@@ -59,7 +60,7 @@ export function createValleyAudio(ctx, master, noise) {
       freq.setValueAtTime(from * jitter, t);
       freq.exponentialRampToValueAtTime(to * jitter, t + duration);
       gain.gain.setValueAtTime(0.00001, t);
-      gain.gain.linearRampToValueAtTime(peak * volume, t + attack);
+      gain.gain.linearRampToValueAtTime(peak * volume * effectBoost(kind), t + attack);
       gain.gain.exponentialRampToValueAtTime(0.00001, t + duration);
       route(gain, pan);
       if (q) source.start(t, Math.random() * 1.8);
@@ -67,6 +68,23 @@ export function createValleyAudio(ctx, master, noise) {
       source.stop(t + duration + 0.01);
     }
     switch (kind) {
+      case "entity-growl":
+        // Unpitched rasp and irregular throat resonance; no repeated musical motif.
+        layer(0,1.08,.14,.17,530,210,1.4);
+        layer(.1,.82,.16,.12,1150,480,2.1);
+        layer(.16,.66,.08,.08,186,123);
+        layer(.62,.44,.07,.07,870,410,3);
+        break;
+      case "entity-warning":
+        layer(0,.66,.055,.23,590,260,1.1);
+        layer(.025,.7,.07,.12,245,135);
+        layer(.09,.47,.045,.18,1480,610,2.2);
+        break;
+      case "entity-impact":
+        layer(0,.18,.006,.23,970,310,1.1);
+        layer(.008,.20,.004,.16,220,72);
+        layer(.023,.16,.008,.18,2350,710,2.6);
+        break;
       case "story-knock":
         // Three irregular knocks on a closed wooden door.
         for (const lag of [0,.28,.91]) {
@@ -135,8 +153,8 @@ export function createValleyAudio(ctx, master, noise) {
         layer(1.03, 1.55, 0.23, 0.16, 980, 240, 1.5);
         break;
       case "pulse":
-        layer(0, 0.28, 0.018, 0.039, 84, 38);
-        layer(0.17, 0.21, 0.014, 0.026, 74, 40);
+        layer(0, 0.28, 0.018, 0.039, 156, 82);
+        layer(0.17, 0.21, 0.014, 0.026, 139, 78);
         break;
       case "ladder":
         for (const lag of [0, 0.19, 0.41]) {
