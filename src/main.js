@@ -1,3 +1,4 @@
+import {subterraneanDetails} from "./world-v2/cavern.js";
 import {onDeck, registerLadder} from "./world-v2/lookout.js";
 import { registerPassages } from "./world-v2/passages.js";
 import * as THREE from "three";
@@ -29,7 +30,7 @@ import { createEntityAnimationBridge } from "./entity-animation-bridge.js";
 import { getAtmosphereProfile, seedMistPositions, updateMistPositions } from "./atmosphere.js";
 import { clearSight } from "./sight.js";
 import { buildValley } from "./world-v2/valley-scene.js";
-import { blocked, floorAt, UNDERGROUND_Z, sites, trailDistance, onBridge } from "./world-v2/valley.js";
+import { inTimberBuilding, blocked, floorAt, UNDERGROUND_Z, sites, trailDistance, onBridge } from "./world-v2/valley.js";
 import { createGridNavigator } from "./entity-navigation.js";
 import { getEntitySearchTarget } from "./entity-search.js";
 import { getEntityStimulusResponse } from "./entity-response.js";
@@ -519,10 +520,6 @@ const wallMaterial = new THREE.MeshStandardMaterial({
   color: 0x40382c,
   roughness: 1,
 });
-const roofMaterial = new THREE.MeshStandardMaterial({
-  color: 0x171b17,
-  roughness: 1,
-});
 const doorMaterial = new THREE.MeshStandardMaterial({
   color: 0x17130f,
   roughness: 1,
@@ -567,24 +564,6 @@ for (const part of [
   wall.castShadow = true;
   cabin.add(wall);
 }
-
-const roofLeft = new THREE.Mesh(
-  new THREE.BoxGeometry(3.35, 0.24, 5.3),
-  roofMaterial,
-);
-roofLeft.position.set(-1.22, 3.45, 0);
-roofLeft.rotation.z = -0.48;
-roofLeft.castShadow = true;
-cabin.add(roofLeft);
-
-const roofRight = new THREE.Mesh(
-  new THREE.BoxGeometry(3.35, 0.24, 5.3),
-  roofMaterial,
-);
-roofRight.position.set(1.22, 3.45, 0);
-roofRight.rotation.z = 0.48;
-roofRight.castShadow = true;
-cabin.add(roofRight);
 
 const cabinEntryDoor = new THREE.Group();
 cabinEntryDoor.position.set(-0.58, 0, 2.28);
@@ -663,19 +642,6 @@ cabinLintel.position.set(0, 3.08, 2.48);
 cabinLintel.castShadow = true;
 cabin.add(cabinLintel);
 
-// A visible ridge beam and uneven roof-edge boards break up the flat roof panels.
-const cabinRidge = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.22, 5.55), cabinTimberMaterial);
-cabinRidge.position.set(0, 4.12, 0);
-cabinRidge.castShadow = true;
-cabin.add(cabinRidge);
-for (const side of [-1, 1]) {
-  const fascia = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.2, 5.48), cabinTrimMaterial);
-  fascia.position.set(side * 2.48, 2.72, 0);
-  fascia.rotation.z = side * 0.48;
-  fascia.castShadow = true;
-  cabin.add(fascia);
-}
-
 // A rough stone skirt anchors the timber shell into the forest floor.
 const cabinFoundationGeometry = new THREE.DodecahedronGeometry(0.5, 0);
 const cabinFoundation = new THREE.InstancedMesh(cabinFoundationGeometry, cabinStoneMaterial, 12);
@@ -684,7 +650,7 @@ const foundationPositions = [
   [-2.35, 0.18, -2.05], [-1.25, 0.16, -2.42], [0.05, 0.18, -2.42],
   [1.35, 0.16, -2.4], [2.35, 0.18, -1.8], [2.42, 0.16, -0.5],
   [2.4, 0.18, 1.0], [1.55, 0.16, 2.32], [-1.55, 0.16, 2.32],
-  [-2.4, 0.18, 1.1], [-2.4, 0.16, -0.45], [-0.05, 0.16, 2.4],
+  [-2.4, 0.18, 1.1], [-2.4, 0.16, -0.45], [-2.35, 0.16, 2.4],
 ];
 foundationPositions.forEach(([x, y, z], index) => {
   cabinFoundationDummy.position.set(x, y, z);
@@ -711,9 +677,9 @@ cabin.add(chimneyCap);
 
 // Broken boards and a low step make the entrance read as an old shelter.
 for (const [x, y, z, width, rotation] of [
-  [-1.55, 0.32, 2.78, 1.35, -0.04],
-  [0.0, 0.3, 2.84, 1.55, 0.025],
-  [1.45, 0.31, 2.76, 1.25, -0.03],
+  [-1.55, 0.05, 2.78, 1.35, -0.04],
+  [0.0, 0.05, 2.84, 1.55, 0.025],
+  [1.45, 0.05, 2.76, 1.25, -0.03],
 ]) {
   const board = new THREE.Mesh(new THREE.BoxGeometry(width, 0.12, 0.42), cabinTrimMaterial);
   board.position.set(x, y, z);
@@ -731,35 +697,12 @@ const cave = new THREE.Group();
 const caveRockMaterial = new THREE.MeshStandardMaterial({ color: 0x343936, roughness: 1 });
 const caveFloorMaterial = new THREE.MeshStandardMaterial({ color: 0x252a27, roughness: 1 });
 const caveWallMaterial = new THREE.MeshStandardMaterial({ color: 0x303632, roughness: 1 });
-const caveFloor = new THREE.Mesh(new THREE.BoxGeometry(21.4, 0.22, 7.6), caveFloorMaterial);
+const caveFloor = new THREE.Mesh(new THREE.BoxGeometry(21.4, 0.22, 9.5), caveFloorMaterial);
 caveFloor.position.set(-24.4, -0.11, -34.2);
 cave.add(caveFloor);
-for (const z of [-30.45, -37.95]) {
-  const wall = new THREE.Mesh(new THREE.BoxGeometry(21.4, 4.2, 0.58), caveWallMaterial);
-  wall.position.set(-24.4, 2.1, z);
-  wall.receiveShadow = true;
-  cave.add(wall);
-}
-const caveRoof = new THREE.Mesh(new THREE.BoxGeometry(21.4, 0.58, 7.9), caveRockMaterial);
-caveRoof.position.set(-24.4, 4.0, -34.2);
-cave.add(caveRoof);
-
-// A compact chamber sits behind the old stone gate.
 const caveChamberFloor = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.22, 8.6), caveFloorMaterial);
 caveChamberFloor.position.set(-39.4, -0.11, -34.2);
 cave.add(caveChamberFloor);
-for (const z of [-29.85, -38.55]) {
-  const wall = new THREE.Mesh(new THREE.BoxGeometry(9.2, 4.2, 0.58), caveWallMaterial);
-  wall.position.set(-39.4, 2.1, z);
-  cave.add(wall);
-}
-const caveEndWall = new THREE.Mesh(new THREE.BoxGeometry(0.58, 4.2, 8.6), caveWallMaterial);
-caveEndWall.position.set(-44.0, 2.1, -34.2);
-// The rock wall is removed here: the tunnel continues into the bunker blockout.
-const caveChamberRoof = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.58, 8.6), caveRockMaterial);
-caveChamberRoof.position.set(-39.4, 4.0, -34.2);
-cave.add(caveChamberRoof);
-
 // Instancing keeps the cave silhouette detailed without a draw call per rock.
 const caveRockGeometry = new THREE.DodecahedronGeometry(1, 0);
 const caveRockInstances = new THREE.InstancedMesh(caveRockGeometry, caveRockMaterial, 22);
@@ -778,7 +721,7 @@ const caveRockPlacements = [
   [-14.4, 2.8, -31.5, 0.8, 0.9, 0.7], [-14.4, 2.8, -36.9, 0.8, 0.9, 0.7],
 ];
 caveRockPlacements.forEach(([x, y, z, sx, sy, sz], index) => {
-  caveRockDummy.position.set(x, y, z);
+  caveRockDummy.position.set(x, y < 2 ? sy * 0.52 : y + 0.36, z);
   caveRockDummy.scale.set(sx, sy, sz);
   caveRockDummy.rotation.set(index * 0.17, index * 0.31, index * 0.11);
   caveRockDummy.updateMatrix();
@@ -787,14 +730,11 @@ caveRockPlacements.forEach(([x, y, z, sx, sy, sz], index) => {
 caveRockInstances.instanceMatrix.needsUpdate = true;
 cave.add(caveRockInstances);
 
-// A handful of stalactites and stalagmites frame the narrow route.
+// A handful of stalagmites frame the narrow route.
 const caveSpikeGeometry = new THREE.ConeGeometry(0.2, 0.82, 5);
-const caveSpikeInstances = new THREE.InstancedMesh(caveSpikeGeometry, caveRockMaterial, 12);
+const caveSpikeInstances = new THREE.InstancedMesh(caveSpikeGeometry, caveRockMaterial, 6);
 const caveSpikeDummy = new THREE.Object3D();
 const caveSpikePositions = [
-  [-17.2, 3.25, -33.0, Math.PI], [-20.1, 3.25, -35.5, Math.PI],
-  [-23.0, 3.25, -32.9, Math.PI], [-26.5, 3.25, -35.7, Math.PI],
-  [-30.1, 3.25, -33.0, Math.PI], [-32.2, 3.25, -35.5, Math.PI],
   [-19.4, 0.42, -31.9, 0], [-27.8, 0.42, -36.6, 0],
   [-31.2, 0.42, -32.0, 0], [-37.0, 0.42, -37.8, 0],
   [-40.5, 0.42, -30.7, 0], [-42.0, 0.42, -37.8, 0],
@@ -802,7 +742,6 @@ const caveSpikePositions = [
 caveSpikePositions.forEach(([x, y, z, tilt], index) => {
   caveSpikeDummy.position.set(x, y, z);
   caveSpikeDummy.rotation.set(tilt, index * 0.37, 0);
-  caveSpikeDummy.scale.setScalar(index < 6 ? 1 : 1.12);
   caveSpikeDummy.updateMatrix();
   caveSpikeInstances.setMatrixAt(index, caveSpikeDummy.matrix);
 });
@@ -911,6 +850,7 @@ function setCaveGateOpen(open) {
   persistedCoopWorldSnapshot = current;
   caveState.setGateOpen(open);
   setCaveGateVisual(open);
+  audioEngine.playEffect("gate");
   statusLabel.textContent = open ? "STAROBYLÁ BRÁNA OTVORENÁ" : "BRÁNA ZATVORENÁ";
   return true;
 }
@@ -1160,6 +1100,7 @@ for (const x of [-54.5, -59.0, -68.0, -73.0]) {
   bunker.add(panel);
   bunkerLightPanels.push(panel);
 }
+subterraneanDetails(cave,bunker);
 scene.add(bunker);
 
 function setBunkerLabDoorVisual(open) {
@@ -1183,6 +1124,7 @@ function setBunkerLabDoorOpen(open) {
   if (coopConnected && coopWorldState) return commitSharedWorldChange("door_state_changed", "bunker-lab-door", open);
   bunkerState.setLabDoorOpen(open);
   setBunkerLabDoorVisual(open);
+  audioEngine.playEffect("gate");
   statusLabel.textContent = open ? "PRÍSTUP POVOLENÝ / LABORATÓRIUM" : "LABORATÓRIUM UZAMKNUTÉ";
   if (open) unlockCampaignMilestone("story-lab-access");
   return true;
@@ -1193,6 +1135,7 @@ function setBunkerPowerRestored() {
   if (coopConnected && coopWorldState) return commitSharedWorldChange("door_state_changed", "bunker-power", true);
   bunkerState.setPowerRestored(true);
   setBunkerPowerVisual(true);
+  audioEngine.playEffect("relay");
   statusLabel.textContent = "NÚDZOVÉ NAPÁJANIE OBNOVENÉ";
   unlockCampaignMilestone("story-power-restored");
   return true;
@@ -1211,7 +1154,7 @@ colliders.push(
 
 // Keep tunnel geometry, interactables and physics on the same isolated level.
 cave.position.z = bunker.position.z = UNDERGROUND_Z;
-const tunnelCap = new THREE.Mesh(new THREE.BoxGeometry(.4,4.4,8),caveWallMaterial);
+const tunnelCap = new THREE.Mesh(new THREE.BoxGeometry(.4,6,9.5),caveWallMaterial);
 tunnelCap.position.set(-13.9,2,-34.2);
 cave.add(tunnelCap);
 placeColliders(tunnelStart,0,UNDERGROUND_Z);
@@ -1266,6 +1209,7 @@ function setCabinDoorOpen(doorId, open) {
   }
   cabinState.setDoor(doorId, open);
   setCabinDoorVisual(doorId, open);
+  audioEngine.playEffect("hinge");
   statusLabel.textContent = open ? "DREVENÉ DVERE OTVORENÉ" : "DREVENÉ DVERE ZATVORENÉ";
   return true;
 }
@@ -1570,8 +1514,17 @@ function updateMovement(delta) {
   const below = camera.position.z > 400;
   const inCave = localSite?.kind==="cave" || below && camera.position.x>=-44;
   const inFacility = localSite?.kind==="facility" || below && camera.position.x< -44;
-  const surface = onPlatform ? "trail" : inFacility ? "metal" : inCave ? "cave" : (trailDistance(camera.position.x,camera.position.z)<2.1 || onBridge(camera.position.x,camera.position.z)) ? "trail" : "forest";
+  const { x: listenerX, z: listenerZ } = camera.position;
+  const cabin = inTimberBuilding(listenerX, listenerZ);
+  const wood = onPlatform || cabin || onBridge(listenerX, listenerZ);
+  const surface = inFacility ? "metal" : inCave ? "cave" : wood ? "wood"
+    : trailDistance(listenerX, listenerZ) < 2.1 ? "trail" : "forest";
+  const zone = inFacility ? "facility" : inCave ? "cave" : onPlatform ? "tower" : cabin ? "cabin"
+    : listenerX > 145 && listenerZ < 158 ? "darkwood" : "forest";
   audioEngine.setEnvironment(inFacility ? "facility" : inCave ? "cave" : "forest");
+  camera.getWorldDirection(forwardDirection);
+  audioEngine.updateSoundscape(zone, entityGroup.position.x - listenerX, entityGroup.position.z - listenerZ,
+    forwardDirection.x, forwardDirection.z);
   audioEngine.updateFootsteps(moving, sprinting, isGrounded, delta, surface);
   if (!wasGrounded && isGrounded) {
     audioEngine.playLanding();
@@ -2355,7 +2308,7 @@ function updateEntity(delta, elapsed) {
     entityEyeMaterial.color.setHex(remoteEntity.phase === "attacking" ? 0xffb36b : 0x9bafa0);
     entityEyeMaterial.opacity = remoteEntity.phase === "attacking" ? 1 : 0.72;
     entityAnimationBridge.update({ elapsed, swayTime: elapsed, phase: remoteEntity.phase === "stalking" && remoteEntity.state === "chasing" ? "chasing" : remoteEntity.phase, delta });
-    audioEngine.updateEntityStalking(22 + (1 - remoteEntity.alertLevel) * 3, remoteEntity.visible, delta);
+    audioEngine.updateEntityStalking(Math.hypot(entityGroup.position.x - camera.position.x, entityGroup.position.z - camera.position.z), remoteEntity.visible, delta);
     return;
   }
   if (entityCaught) {
@@ -2526,7 +2479,8 @@ function updateEntity(delta, elapsed) {
     entityDistance: chaseDistance,
   });
   const threatPresentation = entityAI.getSnapshot();
-  audioEngine.updateEntityStalking(chaseDistance + (1 - threatPresentation.alertLevel) * 3, true, delta);
+  const listenerDistance = Math.hypot(entityGroup.position.x - camera.position.x, entityGroup.position.z - camera.position.z);
+  audioEngine.updateEntityStalking(listenerDistance + (1 - threatPresentation.alertLevel) * 3, true, delta);
 
   // Block 35 — throttled sight, flashlight exposure, footsteps and last-known-position memory.
   const viewDirection = targetViewDirection.clone();
@@ -5235,6 +5189,8 @@ if (performanceDebug) {
   console.info("[THE WOODS performance baseline] Debug sampling enabled; open DevTools console.");
 }
 function moveBetweenLevels(x,z,yaw) {
+    if (onDeck(tower, camera.position.x, camera.position.z) || onDeck(tower, x, z))
+      audioEngine.playEffect("ladder");
     camera.position.set(x,floorAt(x,z)+PLAYER_EYE_HEIGHT,z);
     camera.rotation.set(0,yaw,0,"YXZ");
     verticalVelocity=0;

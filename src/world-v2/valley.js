@@ -33,6 +33,17 @@ for (const [px, py, kind] of [
   sites.push({ ...pixelToWorld(px, py), kind, id: kind + px });
 }
 
+export const villageOffsets = [[-11, 6], [10, 7], [9, -9]];
+const houses = sites.filter(p => p.kind === "hut" || p.kind === "settlement");
+const village = houses.find(p => p.id === "valley-outpost");
+for (const [dx, dz] of villageOffsets) houses.push({ x: village.x + dx, z: village.z + dz });
+
+export function inTimberBuilding(x, z) {
+  return houses.some(p => p === village
+    ? Math.abs(x - p.x) < 2.7 && Math.abs(z - p.z) < 2.5
+    : Math.abs(x - p.x) < 3.4 && Math.abs(z - p.z) < 3);
+}
+
 const clamp = (t) => Math.max(0, Math.min(1, t));
 function distance(lines, x, z) {
   let best = Infinity;

@@ -1,6 +1,6 @@
 # Údolie Smrčiny — audit hrateľnej verzie
 
-Východiskom je commit `0cc6034`. Výsledok je hrateľný prototyp pre Three.js 0.182.0. Nový povrch je zapojený v hlavnej hre. Druhá verzia rozmiestnenia nahrádza pôvodné lesné dávky a rovné pásy ciest spoločným terénom. Chata s rádiom je v Podhorí. Prijímač, vysielač, brána a dvojica tlakových dosiek sú pri strážnej veži. Podzemie má samostatné ohraničené súradnice mimo povrchu. Využíva existujúce modely miestností a predmetov. Prechody vedú cez Jaskyňu tieňov, Banskú jaskyňu a LUMEN. Zápisník, stopy a prvé stretnutie s entitou zostávajú v štartovacej oblasti.
+Východiskom je commit `0cc6034`. Výsledok je hrateľný prototyp pre Three.js 0.182.0. Nový povrch je zapojený v hlavnej hre. Druhá verzia rozmiestnenia nahrádza pôvodné lesné dávky a rovné pásy ciest spoločným terénom. Chata s rádiom je v Podhorí. Prijímač, vysielač, brána a dvojica tlakových dosiek sú pri strážnej veži. Podzemie má samostatné ohraničené súradnice mimo povrchu. Zachováva polohy príbehových predmetov v novom skalnom tuneli a v bunkri. Prechody vedú cez Jaskyňu tieňov, Banskú jaskyňu a LUMEN. Zápisník, stopy a prvé stretnutie s entitou zostávajú v štartovacej oblasti.
 
 ## Mapa a priechodnosť
 
@@ -20,13 +20,21 @@ Podklad [1798619439514.png](1798619439514.png) má 1600 × 1000 px. Mierka 0 až
 | Rybárska osada | Chata s mólom, zásoby a mapa | Detail móla a brehu |
 | Dvojité jazerá | Dve plochy, rieka s odbočkou a dva drevené mosty na hlavnom toku | Kontrola nájazdov na zariadení |
 
+## Budovy, jaskyne a zvuk
+
+Drevené stavby zdieľajú výpočet krovu v `architecture.js`. Kontrola v Chromiu porovnáva výšku oboch strán pri hrebeni, sklon a dosah strešných dielov do stredu stavby. Chaty majú doskové obklady, rámy a podlahy. Rybárske domy majú veslá, vedľajšie domy v osade police so zásobami. Veža má oceľové výstuhy, kovanie a anténu. LUMEN má prístrešok, mreže, rozvody a označenie chodby.
+
+V `cavern.js` vzniká klenba spojením nepravidelných prierezov. Zvislý lúč pri vytvorení scény určí miesto uchytenia kvapľov na trojuholníkoch klenby. Pohyb naďalej vymedzujú herné kolízie. Drobné kamene, kaluže a kvaple sú dekorácie.
+
+Web Audio generuje deväť efektov vrátane pántov, brány, kvapiek, rebríka a dychu. Smer krokov entity závisí od otočenia kamery. Vzdialenosť sa meria od poslucháča aj pri prenasledovaní spoluhráča. Test v Chromiu kontroluje špičky signálu, smer, odrazy, stíšenie, pozastavenie a pokračovanie. Hlasitosť a presvedčivosť zvukov treba posúdiť aj na slúchadlách a mobilných reproduktoroch.
+
 ## Výsledky kontroly
 
-Na pôvodnom stave zlyhalo päť súborov testov. Po úpravách prešlo 204 testov v Node 24.22.3. Testy zahŕňajú aj inventár, výdrž, zdravie, úlohy, rozhodnutia, zvukové podnety, stavy budov, sieťový protokol a obnovu stavu. Pri periférnom zjavení bol opravený aj samotný test. Pri 800 ms čakaní pôvodne kontroloval zjavenie už po prvých 100 ms.
+Na pôvodnom stave zlyhalo päť súborov testov. Po úpravách prešlo 205 testov v Node 24.22.3. Testy zahŕňajú aj inventár, výdrž, zdravie, úlohy, rozhodnutia, zvukové podnety, stavy budov, sieťový protokol a obnovu stavu. Pri periférnom zjavení bol opravený aj samotný test. Pri 800 ms čakaní pôvodne kontroloval zjavenie už po prvých 100 ms.
 
 - **Výhľad a boj.** Pôvodná kontrola vracala pri prekrytí lúča hodnotu true. Po oprave stena a kmeň rušia výhľad. Test zásahu nameral 35 bodov poškodenia raz pri voľnej trase a 0 pri zatvorených dverách.
 - **Entita.** Sledovanie už neprepisuje natočenie tela. Oči sú pripojené k hlave. Pri útoku hostiteľa riadi pohyb rúk časovanie napriahnutia, zásahu a zotavenia. Opravené bolo aj dvojité počítanie času AI, výber miesta za hráčom a obnovenie navigácie po zmene dverí. Hosť rozlišuje beh podľa stavu naháňania. Presná fáza pohybu rúk sa cez sieť neprenáša.
-- **Reálna scéna.** Chromium s WebGL cez SwiftShader vykreslilo úvodnú scénu v dotykovom profile. Kontrola zaznamenala 151 vykresľovacích volaní v jednom zábere. Kontrola na dvojmetrovej mriežke od bodu (0, 10) dosiahla 146 839 buniek a okolie všetkých 11 vstupov a stavieb v zozname sites. Prekážka neblokovala žiadny kontrolovaný predmet ani šesť koncov priechodov. Kontrola po obnovení preverila aj polohy podzemných predmetov a kolíziu zatvoreného aj otvoreného vstupu do chaty, kamennej brány, laboratórnych dverí a brány pri veži. Overený bol výhľad od konca stôp, voľná cesta a zavreté dvere chaty.
+- **Reálna scéna.** Chromium s WebGL cez SwiftShader vykreslilo úvodnú scénu v dotykovom profile. Kontrola zaznamenala 147 vykresľovacích volaní v jednom zábere. Kontrola na dvojmetrovej mriežke od bodu (0, 10) dosiahla 146 747 buniek a okolie všetkých 11 vstupov a stavieb v zozname sites. Prekážka neblokovala žiadny kontrolovaný predmet ani šesť koncov priechodov. Kontrola po obnovení preverila aj polohy podzemných predmetov a kolíziu zatvoreného aj otvoreného vstupu do chaty, kamennej brány, laboratórnych dverí a brány pri veži. Overený bol výhľad od konca stôp, voľná cesta a zavreté dvere chaty.
 - **Animácie.** V živej scéne sa pri sledovaní, zakrádaní, behu a útoku líšila rotácia ramena. Hra používa procedurálnu kostru. Externý animovaný GLB nie je pripojený. Kontrola póz nehodnotí plynulosť celej sekvencie v boji.
 - **Uloženie.** Validácia a obnova čerstvej snímky v pamäti prešli. Pre staršie uloženia sa prepočítava poloha hráča a entity v chate a v podzemí. Zahodené batérie sa presúvajú za pevné sloty novej mapy. Pred vydaním treba otestovať migráciu na kópiách uložených hier.
 

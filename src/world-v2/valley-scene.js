@@ -1,7 +1,10 @@
+import {buildHouse,dressFacility,dressTower,grainTexture} from "./architecture.js";
+import {caveMouth} from "./cavern.js";
 import * as T from "three";
 import { worldToPixel } from "./map-projection.js";
 import {
   bridges,
+  villageOffsets,
   sites,
   terrain,
   floorAt,
@@ -41,7 +44,9 @@ export function buildValley(scene, texture) {
     slate = 0x364043;
   const solid = new T.MeshStandardMaterial({ roughness: 0.93 });
   const light = new T.MeshBasicMaterial();
+  const boards=new T.MeshStandardMaterial({map:grainTexture(),roughness:.91});
   const shapes = {
+    plank:new T.BoxGeometry(),
     beam: new T.BoxGeometry(),
     stone: new T.DodecahedronGeometry(1),
     spruce: spruceTier(),
@@ -250,29 +255,20 @@ export function buildValley(scene, texture) {
     part("beam", x, floorAt(x, z) + 0.56, z, 0.14, 1.3, 0.14, wood);
     part("lamp", x, floorAt(x, z) + 1.08, z, 0.155, 0.095, 0.155, 0xc58244);
   }
-  function cabin(x, z) {
+  function cabin(x, z,id) {
     wall(x, 1.4, z - 3, 7, 3, 0.25);
     for (const side of [-1, 1]) {
       wall(x + side * 3.4, 1.4, z, 0.25, 3, 6);
       wall(x + side * 2.5, 1.4, z + 3, 2, 3, 0.25);
-      part("beam", x + side * 1.98, 3.54, z, 4.52, 0.25, 7.5, slate, 0, -side * 0.41);
-      part("lamp", x + side * 2.5, 1.65, z + 3.14, 1.1, 0.68, 0.04, 0xbb783d);
-      for (const a of [-0.38, 0, 0.38])
-        part("beam", x + side * 2.5 + a, 1.65, z + 3.18, 0.09, 0.83, 0.08, wood);
-      for (let j = 0; j < 9; j++)
-        part("beam", x + side * 2.5, 0.22 + j * 0.33, z + 3.13, 2, 0.035, 0.04, 0x211e19);
     }
-    for (const end of [-3, 3])
-      for (let row = 0; row < 6; row++) {
-        part("beam", x, 3 + row * 0.21, z + end, 6.8 - row * 1.08, 0.23, 0.22, wood);
-      }
-    part("beam", x - 2, 4, z - 1, 0.64, 2.1, 0.65, iron);
+    buildHouse(part,x,z,id);
     wall(x - 2, 0.4, z - 1.6, 2, 0.8, 0.9);
   }
   for (const { x, z, kind, id } of sites) {
     sign(x - 3.5, z + 6.4, labels[id]);
     if (["watchtower", "facility", "settlement"].includes(kind)) board(x + 4.4, z + 6.4);
     if (kind === "watchtower") {
+      dressTower(part,x,z);
       obstacles.add(x + 6, z - 4, 0.65, 0.65);
       for (const dir of [-1, 1]) {
         wall(x + dir * 5.2, 1.1, z + 9, 6.35, 2.2, 0.19, iron);
@@ -326,21 +322,9 @@ export function buildValley(scene, texture) {
       part("lamp", x, 17.64, z, 0.32, 0.5, 0.32, 0xfa3016);
       part("lamp", x, 15.2, z, 0.36, 0.33, 0.36, 0xf2bd67);
     } else if (kind === "cave") {
-      for (let j = 0; j < 6; j++) {
-        for (const side of [-1, 1]) {
-          part("stone", x + side * 4, 1, z - j * 2, 2.4, 3 + rand(), 2.6, slate);
-          wall(x + side * 2, 1.6, z - j * 2, 0.24, 3.4, 0.28);
-        }
-        part("stone", x, 4.7, z - j * 2, 4.6, 1.65, 3, slate);
-        part("beam", x, 3, z - j * 2, 4.6, 0.3, 0.36, wood);
-      }
-      for (const side of [-1, 1]) {
-        obstacles.add(x + side * 4, z - 5, 4.4, 14);
-        if (id === "mine-cavern") part("beam", x + side * 0.65, 0.06, z - 3, 0.14, 0.12, 15, iron);
-      }
-      wall(x, 1.5, z - 11, 6, 4, 0.6, slate);
-      part("lamp", x - 1.7, 2.5, z, 0.26, 0.45, 0.26, 0xfa5623);
+      caveMouth(scene,part,obstacles,x,z,id);
     } else if (kind === "facility") {
+      dressFacility(part,x,z);
       wall(x, 2.5, z - 5, 18, 5, 0.45, iron);
       for (const side of [-1, 1]) {
         wall(x + side * 9, 2.5, z, 0.45, 5, 10, iron);
@@ -363,7 +347,8 @@ export function buildValley(scene, texture) {
       part("beam", x, 5, z, 19, 0.4, 11, slate);
       part("lamp", x, 4.6, z + 5.3, 3, 0.16, 0.2, 0xec4529);
     } else {
-      if (id !== "valley-outpost") cabin(x, z);
+      if (id !== "valley-outpost") cabin(x, z,id);
+      else buildHouse(part,x,z,"story");
       if (id === "valley-outpost") {
         for (const side of [-1, 1]) {
           wall(x + side * 5, 0.65, z + 1, 0.18, 1.3, 7);
@@ -373,12 +358,8 @@ export function buildValley(scene, texture) {
           part("beam", x, 0.027, z + 3 + j * 0.52, 2.3, 0.055, 0.48, wood, 0.04 * Math.sin(j));
       }
       if (id === "valley-outpost")
-        for (const [a, b] of [
-          [-11, 6],
-          [10, 7],
-          [9, -9],
-        ])
-          cabin(x + a, z + b);
+        for (const [a, b] of villageOffsets)
+          cabin(x + a, z + b,id);
       if (id === "fishers-camp") {
         for (let j = 0; j < 22; j++) part("beam", x + 7, 0.04, z + j * 0.5, 2, 0.22, 0.48, wood);
         for (const side of [-1, 1]) part("beam", x + 7 + side * 0.72, 0.45, z + 8, 0.2, 0.65, 4, wood);
@@ -455,7 +436,7 @@ export function buildValley(scene, texture) {
       }
   }
   for (const { type, items } of batches.values()) {
-    const mesh = new T.InstancedMesh(shapes[type], type === "lamp" ? light : solid, items.length);
+    const mesh = new T.InstancedMesh(shapes[type], type==="plank"?boards:type === "lamp" ? light : solid, items.length);
     items.forEach(([matrix, tint], i) => {
       mesh.setMatrixAt(i, matrix);
       mesh.setColorAt(i, color.set(tint));

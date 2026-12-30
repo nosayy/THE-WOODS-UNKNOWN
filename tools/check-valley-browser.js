@@ -187,3 +187,58 @@ window.checkCampaign = () => {
   }
   return events;
 };
+
+window.checkSounds = async (preview = false) => {
+  const {createValleyAudio, relativePan} = await import("./valley-audio.js");
+  if (relativePan(1,0,0,-1) !== 1 || relativePan(1,0,0,1) !== -1)
+    throw Error("Listener orientation reversed");
+  if(!await audioEngine.start()) throw Error("Audio failed to start");
+  const peaks = {}, samples = [];
+  for (const kind of ["hinge","timber","ladder","cable","gate","drip","relay","breath","pulse"]) {
+    const rate = 24000;
+    const ctx = new OfflineAudioContext(2, 3 * rate, rate);
+    const foley = createValleyAudio(ctx,ctx.destination,audioEngine.noiseBuffer);
+    foley.update(["drip","gate"].includes(kind) ? "cave" : "forest",0,0,false);
+    foley.effect(kind,kind==="timber" ? 1 : kind==="hinge" ? -.55 : 0);
+    const out = await ctx.startRendering();
+    const left = out.getChannelData(0), right = out.getChannelData(1);
+    let peak = 0, last = 0;
+    for(let i=0;i<left.length;i++){
+      peak = Math.max(peak,Math.abs(left[i]),Math.abs(right[i]));
+      if(Math.abs(left[i])+Math.abs(right[i])>.0001) last=i;
+    }
+    if(!(peak>.001 && peak<1)) throw Error(kind+" peak "+peak);
+    if(kind==="timber" && left.some(v=>Math.abs(v)>.0001)) throw Error("Stereo leakage");
+    if(kind==="drip" && last<.48*rate) throw Error("Missing cave reflections");
+    peaks[kind] = peak.toFixed(3);
+    if(preview) for(let i=0;i<Math.min(last+.4*rate,left.length);i++)
+      samples.push(left[i], right[i]);
+  }
+  audioEngine.setMuted(true);
+  await new Promise(resolve=>setTimeout(resolve,650));
+  if(audioEngine.master.gain.value>.002) throw Error("Mute failed");
+  await audioEngine.setPaused(true);
+  if(audioEngine.context.state!=="suspended" || audioEngine.active) throw Error("Pause failed");
+  audioEngine.setMuted(false);
+  await audioEngine.setPaused(false);
+  if(audioEngine.context.state!=="running" || !audioEngine.active) throw Error("Resume failed");
+  await audioEngine.setPaused(true);
+  return {peaks,samples};
+};
+
+window.checkRoofs = async () => {
+  const { buildHouse } = await import("./world-v2/architecture.js");
+  for (const kind of ["story", "valley-outpost", "fishers-camp", "hut187"]) {
+    const planes = [];
+    buildHouse((type,x,y,z,width,height,depth,color,yaw,tilt) => {
+      if (type === "plank" && width > 3 && depth > 5 && tilt) {
+        const rise = -Math.sign(x) * Math.sin(tilt) * width / 2;
+        if (rise <= 0 || Math.abs(Math.abs(x) - Math.cos(tilt)*width/2) > .05)
+          throw Error("Inverted or detached roof on " + kind);
+        planes.push(y + rise);
+      }
+    },0,0,kind);
+    if (planes.length !== 2 || Math.abs(planes[0]-planes[1]) > .01)
+      throw Error("Mismatched ridge on " + kind);
+  }
+};

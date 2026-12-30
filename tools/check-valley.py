@@ -7,7 +7,7 @@ root = Path(sys.argv[1]).resolve()
 assert (root / "build/three.module.js").exists()
 errors = []
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path="/usr/bin/chromium", args=["--enable-unsafe-swiftshader"])
+    browser = pw.chromium.launch(executable_path="/usr/bin/chromium", args=["--enable-unsafe-swiftshader","--autoplay-policy=no-user-gesture-required"])
     page = browser.new_page(has_touch=True, viewport={"width": 640, "height": 360})
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
@@ -40,5 +40,7 @@ with sync_playwright() as pw:
     assert result["tracks"] and result["draws"] > 0
     assert len({pose[1] for pose in result["poses"]}) == 4
     print(page.evaluate("window.checkCampaign()"))
+    page.evaluate("window.checkRoofs()")
+    print(page.evaluate("window.checkSounds().then(result => result.peaks)"))
     assert not errors, errors
     browser.close()

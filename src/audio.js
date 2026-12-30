@@ -1,3 +1,4 @@
+import { createValleyAudio, relativePan } from "./valley-audio.js";
 // Block 5 — lightweight procedural forest ambience (no external audio assets).
 export class ForestAudio {
   constructor() {
@@ -18,6 +19,8 @@ export class ForestAudio {
     this.entityStepClock = 0;
     this.entitySnapClock = 0;
     this.entityThreat = 0;
+    this.entityPan = 0;
+    this.zone = "forest";
   }
 
   async start() {
@@ -51,6 +54,7 @@ export class ForestAudio {
     this.master = this.context.createGain();
     this.master.gain.value = this.muted ? 0 : 0.72;
     this.master.connect(this.context.destination);
+    this.foley = createValleyAudio(this.context, this.master, this.noiseBuffer);
 
     this.windSource = this.context.createBufferSource();
     this.windSource.buffer = this.noiseBuffer;
@@ -99,16 +103,30 @@ export class ForestAudio {
     }
   }
 
+  playEffect(kind) {
+    if (this.active && !this.muted && this.context?.state === "running") this.foley.effect(kind);
+  }
+
+  updateSoundscape(zone, dx, dz, fx, fz) {
+    this.zone = zone;
+    this.entityPan = relativePan(dx, dz, fx, fz);
+    if (this.active && !this.muted && this.context?.state === "running")
+      this.foley.update(zone, this.entityThreat, this.entityPan, this.facilityPowered);
+  }
+
   scheduleBranch() {
+    if (this.branchTimer !== null) return;
     if (!this.active || this.muted || this.environment !== "forest" || !this.context || this.context.state !== "running") return;
     const delay = 16000 + Math.random() * 26000;
     this.branchTimer = window.setTimeout(() => {
+      this.branchTimer = null;
       this.playBranchSnap();
       this.scheduleBranch();
     }, delay);
   }
 
   playBranchSnap() {
+    if (this.zone !== "forest" && this.zone !== "darkwood") return;
     if (!this.context || this.context.state !== "running" || this.muted) return;
     const now = this.context.currentTime;
     const source = this.context.createBufferSource();
@@ -194,6 +212,7 @@ export class ForestAudio {
     const source = this.context.createBufferSource();
     const filter = this.context.createBiquadFilter();
     const envelope = this.context.createGain();
+    if (surface === "wood") return this.foley.effect("timber", 0, sprinting ? 1.3 : 1);
     const onTrail = surface === "trail";
     const inCave = surface === "cave";
     const onMetal = surface === "metal";
@@ -210,7 +229,7 @@ export class ForestAudio {
     envelope.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
     source.connect(filter);
     filter.connect(envelope);
-    envelope.connect(this.master);
+    this.foley.route(envelope);
     source.start(now, Math.random() * 2.5, 0.18);
     source.stop(now + 0.19);
 
@@ -246,10 +265,10 @@ export class ForestAudio {
       : 0;
     this.entityThreat += (targetThreat - this.entityThreat) * Math.min(1, delta * 2.4);
     const now = this.context.currentTime;
-    const environmentGain = this.environment === "cave" ? 0.12 : this.environment === "facility" ? 0.075 : 0.24;
+    const environmentGain = this.environment === "cave" ? 0.12 : this.environment === "facility" ? 0.075 : this.zone === "cabin" ? 0.085 : this.zone === "tower" ? 0.34 : 0.24;
     this.windGain.gain.setTargetAtTime(environmentGain + this.entityThreat * 0.18, now, 0.18);
 
-    if (!running) {
+    if (!running || distance > 26) {
       this.entityStepClock = 0;
       this.entitySnapClock = 0;
       return;
@@ -285,7 +304,7 @@ export class ForestAudio {
     envelope.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
     source.connect(filter);
     filter.connect(envelope);
-    envelope.connect(this.master);
+    this.foley.route(envelope, this.entityPan);
     source.start(now, Math.random() * 2.2, 0.26);
     source.stop(now + 0.27);
   }
@@ -306,7 +325,7 @@ export class ForestAudio {
     envelope.gain.exponentialRampToValueAtTime(0.0001, now + 0.72);
     oscillator.connect(filter);
     filter.connect(envelope);
-    envelope.connect(this.master);
+    this.foley.route(envelope, this.entityPan);
     oscillator.start(now);
     oscillator.stop(now + 0.74);
   }
@@ -326,7 +345,7 @@ export class ForestAudio {
     envelope.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
     source.connect(filter);
     filter.connect(envelope);
-    envelope.connect(this.master);
+    this.foley.route(envelope, this.entityPan);
     source.start(now, Math.random() * 1.5, 0.2);
     source.stop(now + 0.21);
   }

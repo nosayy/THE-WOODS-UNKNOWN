@@ -1,0 +1,143 @@
+// Short, non-musical foley. All times are on the AudioContext clock so pause
+// suspends reflections and tails together with the original sound.
+export function relativePan(dx, dz, forwardX, forwardZ) {
+  const size = Math.hypot(dx, dz) * Math.hypot(forwardX, forwardZ);
+  return size < 0.001 ? 0 : Math.max(-1, Math.min(1, (dz * forwardX - dx * forwardZ) / size));
+}
+
+export function createValleyAudio(ctx, master, noise) {
+  const wet = ctx.createGain(),
+    send = ctx.createGain();
+  wet.gain.value = 0.0001;
+  wet.connect(master);
+  // Three reflections arrive from different directions, with the highest
+  // frequencies absorbed first by the tunnel walls.
+  for (const [seconds, pan, hz, gain] of [
+    [0.084, -0.58, 2700, 0.34],
+    [0.163, 0.7, 1550, 0.23],
+    [0.296, -0.2, 820, 0.14],
+  ]) {
+    const delay = ctx.createDelay(0.4),
+      filter = ctx.createBiquadFilter(),
+      level = ctx.createGain(),
+      ear = ctx.createStereoPanner();
+    delay.delayTime.value = seconds;
+    filter.frequency.value = hz;
+    level.gain.value = gain;
+    ear.pan.value = pan;
+    send.connect(delay).connect(filter).connect(level).connect(ear).connect(wet);
+  }
+  let zone = "",
+    next = 0,
+    pulse = 0;
+  function route(node, pan = 0) {
+    const ear = ctx.createStereoPanner();
+    ear.pan.value = pan;
+    node.connect(ear).connect(master);
+    ear.connect(send);
+  }
+  function effect(kind, pan = 0, volume = 1) {
+    const now = ctx.currentTime;
+    const jitter = 0.92 + Math.random() * 0.16;
+    function layer(start, duration, attack, peak, from, to, q = 0) {
+      const t = now + start,
+        gain = ctx.createGain();
+      const source = q ? ctx.createBufferSource() : ctx.createOscillator();
+      const filter = q ? ctx.createBiquadFilter() : null;
+      if (q) {
+        source.buffer = noise;
+        source.loop = true;
+        source.playbackRate.value = jitter;
+        filter.type = "bandpass";
+        filter.Q.value = q;
+        source.connect(filter).connect(gain);
+      } else {
+        source.type = "sine";
+        source.connect(gain);
+      }
+      const freq = (filter ?? source).frequency;
+      freq.setValueAtTime(from * jitter, t);
+      freq.exponentialRampToValueAtTime(to * jitter, t + duration);
+      gain.gain.setValueAtTime(0.00001, t);
+      gain.gain.linearRampToValueAtTime(peak * volume, t + attack);
+      gain.gain.exponentialRampToValueAtTime(0.00001, t + duration);
+      route(gain, pan);
+      if (q) source.start(t, Math.random() * 1.8);
+      else source.start(t);
+      source.stop(t + duration + 0.01);
+    }
+    switch (kind) {
+      case "drip":
+        layer(0, 0.14, 0.003, 0.026, 920, 1840);
+        layer(0.014, 0.22, 0.006, 0.12, 2400, 600, 1.3);
+        layer(0.23, 0.21, 0.005, 0.009, 1240, 1850);
+        break;
+      case "hinge":
+        layer(0, 0.22, 0.01, 0.17, 530, 155, 0.9);
+        for (let i = 0; i < 7; i++) layer(0.07 + i * 0.077, 0.25, 0.02, 0.14, 720 - i * 52, 380 - i * 31, 9);
+        layer(0.78, 0.32, 0.009, 0.054, 123, 42);
+        break;
+      case "timber":
+        layer(0, 0.24, 0.006, 0.034, 133, 67);
+        layer(0.024, 0.43, 0.018, 0.11, 630, 290, 5);
+        break;
+      case "gate":
+        layer(0, 1.35, 0.17, 0.35, 96, 238, 0.64);
+        layer(0.15, 1.1, 0.12, 0.19, 1730, 490, 7);
+        layer(0.8, 0.57, 0.012, 0.075, 109, 33);
+        layer(0.81, 0.43, 0.01, 0.21, 1300, 160, 0.8);
+        break;
+      case "relay":
+        for (const lag of [0, 0.086, 0.36]) layer(lag, 0.13, 0.004, 0.22, 2100, 230, 1.5);
+        layer(0.4, 0.91, 0.06, 0.035, 41, 92);
+        break;
+      case "cable":
+        layer(0, 2.4, 0.51, 0.22, 360, 760, 4);
+        layer(0.12, 1.44, 0.27, 0.013, 237, 204);
+        layer(0.42, 1.73, 0.26, 0.008, 241, 199);
+        break;
+      case "breath":
+        layer(0, 1.1, 0.34, 0.15, 300, 950, 1.25);
+        layer(1.03, 1.55, 0.23, 0.16, 980, 240, 1.5);
+        break;
+      case "pulse":
+        layer(0, 0.28, 0.018, 0.039, 84, 38);
+        layer(0.17, 0.21, 0.014, 0.026, 74, 40);
+        break;
+      case "ladder":
+        for (const lag of [0, 0.19, 0.41]) {
+          layer(lag, 0.26, 0.012, 0.17, 770, 350, 2);
+          layer(lag, 0.34, 0.006, 0.018, 366, 321);
+        }
+        break;
+    }
+  }
+  function update(area, threat, pan, powered) {
+    const now = ctx.currentTime;
+    if (area !== zone) {
+      zone = area;
+      next = now + 1.6 + Math.random() * 2;
+      wet.gain.setTargetAtTime(
+        area === "cave" ? 0.95 : area === "facility" ? 0.57 : area === "cabin" ? 0.18 : 0.0001,
+        now,
+        0.18,
+      );
+    }
+    if (threat > 0.41 && now >= pulse) {
+      effect("pulse", 0, threat);
+      pulse = now + 1.15 - 0.62 * threat;
+    }
+    if (now < next) return;
+    const side = (Math.random() > 0.5 ? 1 : -1) * (0.33 + Math.random() * 0.5);
+    next = now + 6 + Math.random() * 10;
+    if (area === "cave") {
+      effect("drip", side);
+      next = now + 2.6 + Math.random() * 5;
+    } else if (area === "facility") effect(powered ? "relay" : "gate", side, 0.29);
+    else if (area === "cabin") effect("hinge", side, 0.48);
+    else if (area === "tower") effect("cable", side);
+    else if (threat > 0.28) effect("breath", pan, threat);
+    else if (area === "darkwood") effect("timber", side, 0.64);
+  }
+  return { route, effect, update };
+}

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { bridges, blocked, wet, sites, floorAt } from "./valley.js";
+import { bridges, blocked, wet, sites, floorAt, inTimberBuilding, villageOffsets } from "./valley.js";
 import { createGridNavigator } from "../entity-navigation.js";
 import { MAP_WATER_BODIES, MAP_LANDMARKS } from "./map-layout.js";
 import { pixelToWorld } from "./map-projection.js";
@@ -108,4 +108,14 @@ test("lookout deck supports movement up to the rails and has a safe ladder exit"
   obstructed = false;
   assert.ok(interactionSystem.interact());
   assert.equal(floorAt(player.x, player.z), 0);
+});
+
+test("wooden floors cover the village and huts but exclude the approaches", () => {
+  for (const {x, z, kind, id} of sites) {
+    assert.equal(inTimberBuilding(x,z), kind === "settlement" || kind === "hut");
+    if (id === "valley-outpost") {
+      for (const [dx,dz] of villageOffsets) assert.ok(inTimberBuilding(x+dx,z+dz));
+      assert.ok(!inTimberBuilding(x,z+3));
+    }
+  }
 });
