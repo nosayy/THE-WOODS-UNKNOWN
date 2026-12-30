@@ -19,6 +19,7 @@ Existing gameplay systems may be reused only after review. Their old world coord
 - [NEW-WORLD-BUILD-PLAN.md](./NEW-WORLD-BUILD-PLAN.md) is the active production plan.
 - `src/world-v2/map-projection.js` is an isolated coordinate projection foundation. Its calibration remains provisional pending exact pixel measurement of the scale bar and playable frame.
 - `src/world-v2/map-layout.js` contains a first-pass trace of landmark anchors, broad region boundaries, water outlines, route centerlines and bridge anchors in source-image pixels. These traces are design data, not final runtime placements.
+- `src/world-v2/map-terrain.js` turns selected map-pixel landmarks into a first-pass elevation greybox: a northern mountain backbone, rocky uplands, a lower valley corridor and gentle Darkwood relief. Heights are design estimates, not measured elevations.
 - `src/world-v2/terrain-chunks.js` builds indexed Three.js terrain chunk geometry with world-space height samples and matching edge normals. It is an isolated foundation, not yet connected to the playable scene.
 
 ## Coordinate and terrain requirements
@@ -40,4 +41,4 @@ Build the new terrain module in parallel with the legacy scene. Start with a low
 
 ## Current status
 
-The supplied PNG remains the authoritative world map. New chunk geometry, projection utilities and first-pass pixel-traced map layout data exist in isolation. The layout traces have not yet been reviewed against exact pixel measurements. No new playable world terrain or gameplay scene has been implemented yet, and existing runtime world objects have not been relocated.
+The supplied PNG remains the authoritative world map. New chunk geometry, projection utilities, first-pass pixel-traced map layout data and a provisional map-derived elevation profile exist in isolation. The elevation profile is a greybox estimate, not final terrain. No new playable world terrain or gameplay scene has been implemented yet, and existing runtime world objects have not been relocated.
