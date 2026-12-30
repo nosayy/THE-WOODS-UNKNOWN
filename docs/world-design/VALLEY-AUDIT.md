@@ -130,3 +130,25 @@ Test v Chromiu prešiel všetkých 1 073 m, 22 interakcií, sedem dôkazov a vš
 Opakovanie lokálneho testu: nainštaluj `peer@1.0.2`, `peerjs@1.5.5` do samostatného testovacieho adresára; potom spusti
 `python tools/check-coop-browser.py /cesta/three /cesta/chromium /cesta/node_modules --relay`.
 Bez `--relay` skúša reálny PeerJS/WebRTC s lokálnou signalizáciou a bez externého TURN. Test načíta obe originálne herné scény, následne vykonáva herné snímky bez nákladného opakovaného renderovania.
+
+## 30. 12. 2026 — prirodzená AI po hráčskom teste (Entity Lab 04)
+
+Dávid nahlásil príliš časté zjavenia, beh na mieste a nemožnosť pokojne skúmať. Doterajší krátky test úderu neodhalil správanie počas dlhšieho sledovania entity.
+
+### Prieskum a príčina
+- [Granny, DVloper (oficiálny popis)](https://play.google.com/store/apps/details?id=com.dvloper.granny) opisuje nepriateľa reagujúceho na hluk a možnosť skrývania pri úniku.
+- [Ice Scream, Keplerians](https://keplerians.com/ice-scream/) kombinuje reakcie Roda na pohyb hráča, možnosť ukryť sa či ho oklamať a riešenie hádaniek.
+- [Frictional Games, 9 Years, 9 Lessons on Horror](https://frictionalgames.com/2019-10-9-years-9-lessons-on-horror/) opisuje skúsenosť, že väčší odstup medzi strašidelnými momentmi zvýšil napätie.
+- [Gary Napper, lead designer Alien: Isolation, rozhovor](https://videogamesuncovered.com/features/alien-isolation-interview-with-lead-designer-gary-napper/) vysvetľuje význam neprítomnosti nepriateľa a neistoty. [Feral Interactive](https://www.feralinteractive.com/en/news/run-hide-survive-alien-isolation-out-now-on-ios-android/) potvrdzuje mobilný port. Verejné popisy nie sú prístup k ich proprietárnemu kódu; konkrétne časovanie a riešenia nižšie sú vlastné.
+
+Pred zmenou `updateEntityVisibility` prepínal viditeľnosť na základe pohľadu hráča. Prvé stretnutie zmizlo a presunulo entitu za hráča. Po údere sa opakoval presun po 4,5 s a starý feint tiež premiestňoval entitu. Dlhší Chromium test reprodukoval skok o 19,905 m po prvej siluete a 18,3 m po útoku. Gaze hold mohol trvalo zastaviť pohyb; animácia nemala dostatočnú väzbu na jeho skutočnú rýchlosť.
+
+### Implementácia
+- Jedna fyzická entita zostane po prvom stretnutí v priestore; viditeľnosť rieši kamera/prekážky, nie otočenie hráča. Žiadne premiestňovanie za chrbát protivníka ani staré feinty v aktívnom runtime.
+- Makro pacing je oddelený od zmyslov. Po prvom stretnutí 18 s ústupu, pri 16 s nahromadeného blízkeho tlaku 30 s uvoľnenia; po vyriešení útoku 30 s bez ďalšieho lovu. Ústup vyberá fyzicky priechodné lokálne body a zväčšuje vzdialenosť. Po strate stopy vyhľadá posledný vnímaný podnet alebo pokračuje v hliadke. Nič sa neteleportuje na cieľ. Časy sú vlastné počiatočné hodnoty na hráčske ladenie.
+- Zrušené úplné zamrznutie pri pohľade. Chôdza/beh podľa skutočnej rýchlosti transformácie, priebežný playback rate bez resetu klipu, obmedzená rýchlosť otáčania, jednotné YXZ natočenie (oprava reálnej chyby, pri ktorej XYZ lookAt mohol zakódovať otočenie v pitch/roll). Zvuk krokov podľa pohybu, nie iba blízkosti. Ležérna chôdza neprehráva Run. Viditeľná entita má odstup tela približne 0,75 m.
+- V sólo režime čítanie denníka zastaví simuláciu a čas napätia; bezpečnejšie uloženie počas ústupu/hliadky. Checkpoint ukladá pacing a akceptuje staršie formáty.
+- Entity Lab 04 pridáva `Prirodzená hliadka` a odpočet pokojnej fázy. Existujúce testy útoku stále používajú zámerne okamžitú situáciu.
+
+### Overenie
+V bežiacej hre Chromium s GLB rigom: 12 s sledovania entity pri prvom stretnutí, max posun 0,205 m za 50 ms snímku, 43,2 m fyzickej trasy, nula zmiznutí, nula Run bez pohybu, 100 HP. Po jednom útoku ďalších približne 24 s sledovania/ústupu, 90 m fyzickej trasy, bez teleportu či ďalšieho zásahu (65 HP). Zatvorené dvere 100 HP, otvorené dvere jeden zásah 35 HP, únik 100 HP, kontakt tela 0,752 m bez prechodu skrz model. Celá príbehová trasa a štyri udalosti, lokálny dvojhráčový test a fullscreen DEBUG prešli. Nie je to potvrdenie finálnej výtvarnej plynulosti alebo fyzického výkonu na Androide; nutné je hráčske doladenie dĺžky ústupu.

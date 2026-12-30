@@ -337,3 +337,5 @@ window.debugStoryPreview=()=>{
   const after=JSON.stringify({played:storySuspense.snapshot(),areas:getCampaignUnlockedAreas(),health:healthSystem.getSnapshot(),bunker:bunkerState.getSnapshot(),cabin:cabinState.getSnapshot()});
   return {id,started,restored,unchanged:previous===after};
 };
+
+window.debugNaturalPatrol=()=>encounterPacing.snapshot().remaining>=17&&entityAI.getSnapshot().state==="retreating"&&entityGroup.visible;

@@ -45,10 +45,16 @@ with sync_playwright() as pw:
     assert result['draws']>0 and result['triangles']>0 and not errors,errors
     combat=page.evaluate('window.checkCombat()'); print('combat',combat,flush=True)
     by_name={r['scenario']:r for r in combat}
-    assert by_name['no stimulus']['moved']<.001 and by_name['no stimulus']['clip']=='Idle',combat
+    assert by_name['no stimulus']['moved']>.001 and by_name['no stimulus']['clip']=='Walk',combat
     assert by_name['closed cabin']['hp']==100 and by_name['closed cabin']['z']>2.45,combat
     opened=by_name['opened cabin']
     assert opened['firstAttack']['clip']=='Attack' and opened['hit']['hp']==65 and opened['recovery']['clip']=='Attack' and opened['hp']==65,combat
     assert by_name['dodge']['windup'] and by_name['dodge']['hp']==100 and by_name['dodge']['maxDistance']>2,combat
+    follow=by_name["follow after first reveal"]; release=by_name["release after attack"]
+    assert follow["revealed"] and follow["flips"]==0 and follow["maxJump"]<.4 and follow["distanceMoved"]>3 and follow["runInPlace"]==0 and follow["hp"]==100,combat
+    assert release["attacked"] and release["released"] and release["postJump"]<.4 and release["postFlips"]==0 and release["postDamage"]==0 and release["postMoved"]>6 and release["hp"]==65,combat
+    assert by_name["release checkpoint"]["restored"],combat
+    assert by_name["journal pause"]["positionUnchanged"] and by_name["journal pause"]["pacingUnchanged"],combat
+    assert by_name["body clearance"]["bodyDistance"]>=.7 and by_name["body clearance"]["playerZ"]>9.7,combat
     fallback=page.evaluate('window.checkFallback()'); print('fallback',fallback,flush=True); assert fallback=={'mode':'fallback','rig':False,'procedural':True}
     browser.close()

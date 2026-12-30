@@ -9,7 +9,7 @@ export const QUEST_DEFINITIONS = Object.freeze({
       { id: "follow_tracks", objective: "SLEDUJ STOPY DO HLBŠIEHO LESA" },
       { id: "tracks_end", objective: "STOPY KONČIA. POOBZERAJ SA A CHOĎ DO PODHORIA." },
       { id: "entity_encounter", objective: "SILUETA ZMIZLA. DRŽ SA ZNAČIEK DO PODHORIA." },
-      { id: "stalking", objective: "NIEČO JE ZA TEBOU. NÁJDI ÚKRYT V CHATE V PODHORÍ." },
+      { id: "stalking", objective: "ENTITA SA POHYBUJE V LESE. POKRAČUJ DO PODHORIA." },
       { id: "caught", objective: "ENTITA ŤA DOHNALA.", status: "failed" },
     ]),
   }),

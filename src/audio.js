@@ -266,7 +266,7 @@ export class ForestAudio {
   }
 
 
-  updateEntityStalking(distance, active, delta) {
+  updateEntityStalking(distance, active, delta, movementSpeed=1) {
     if (!this.context || !this.master || !this.windGain) return;
     const running = active && this.active && !this.muted && this.context.state === "running";
     const targetThreat = running
@@ -277,7 +277,7 @@ export class ForestAudio {
     const environmentGain = this.environment === "cave" ? 0.12 : this.environment === "facility" ? 0.075 : this.zone === "cabin" ? 0.085 : this.zone === "tower" ? 0.34 : 0.24;
     this.windGain.gain.setTargetAtTime(environmentGain + this.entityThreat * 0.18, now, 0.18);
 
-    if (!running || distance > 26) {
+    if (!running || distance > 26 || movementSpeed<.12) {
       this.entityStepClock = 0;
       this.entitySnapClock = 0;
       return;
@@ -285,7 +285,7 @@ export class ForestAudio {
 
     this.entityStepClock += delta;
     this.entitySnapClock += delta;
-    const stepInterval = 0.92 - this.entityThreat * 0.42;
+    const stepInterval = Math.max(.26,Math.min(1.2,.95/Math.max(.7,movementSpeed)));
     if (this.entityStepClock >= stepInterval) {
       this.entityStepClock %= stepInterval;
       this.playEntityStep(this.entityThreat);

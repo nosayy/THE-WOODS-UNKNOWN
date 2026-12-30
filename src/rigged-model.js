@@ -86,6 +86,12 @@ export function createRiggedModelController({
     return true;
   }
 
+  function setPlaybackRate(rate){
+    const action=activeName?getAction(activeName):null;
+    if(!action||!Number.isFinite(rate)||rate<=0||typeof action.setEffectiveTimeScale!=="function")return false;
+    action.setEffectiveTimeScale(rate);
+    return true;
+  }
   function update(delta) {
     if (disposed || !Number.isFinite(delta) || delta <= 0) return false;
     mixer.update(Math.min(delta, 0.1));
@@ -108,6 +114,7 @@ export function createRiggedModelController({
 
   return Object.freeze({
     play,
+    setPlaybackRate,
     update,
     stop,
     dispose,

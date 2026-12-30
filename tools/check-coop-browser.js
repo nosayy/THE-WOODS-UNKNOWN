@@ -33,13 +33,14 @@ window.netUse=id=>{
 };
 window.netInvalid=()=>commitSharedWorldChange("door_state_changed","bunker-lab-door",true);
 window.netCombat=()=>{
+  encounterPacing.reset();roamWaypoint=null;roamRetry=0;
   sceneStarted=touchPlaying=true;
   tracksFollowed=entitySeen=entityGone=stalkStarted=stalkSpawned=true;
   stalkFinished=entityCaught=entityHiddenForReposition=false;entityFeintUsed=true;
   entityAwareness=.9;entityTargetSlot="player-2";
   entityPath=[];entityPathIndex=0;entityPathTargetX=NaN;entityPathTargetZ=NaN;
   entityPathRetry=0;entityPathBlocked=false;
-  entityPerception.reset();entityDirector.reset();entityWatchBehavior.reset();entityGlimpse.reset();
+  entityPerception.reset();entityDirector.reset();
   entityAttackSequence.cancel();entityAttackCue.visible=false;
   entityAI.restore({state:"chasing",stateTime:0,lostTargetTime:0});
   entityGroup.position.set(0,floorAt(0,12.3),12.3);entityGroup.lookAt(0,0,11);entityGroup.visible=true;

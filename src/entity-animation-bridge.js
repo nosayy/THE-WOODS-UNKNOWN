@@ -37,14 +37,18 @@ export function createEntityAnimationBridge({
     usingRig = false;
   }
 
-  function update({ elapsed, swayTime = 0, phase = "stalking", delta = 0 } = {}) {
+  function update({ elapsed, swayTime = 0, phase = "stalking", delta = 0, speed } = {}) {
+    // Movement speed is measured from the real world transform; a slow
+    // stalk must not play a full-speed running cycle.
+    const locomotion=Number.isFinite(speed)&&(phase==="stalking"||phase==="chasing");
+    const rate=locomotion?Math.max(.35,Math.min(1.65,speed/(phase==="stalking"?1.15:3.2))):phase==="attacking"?2.8/2.13:1;
     const clipName = resolvePhaseClip(rigController?.clipNames, phase);
 
     if (clipName) {
       if (!usingRig || activePhase !== phase || activeClipName !== clipName
         || rigController.activeName !== clipName) {
         const once = phase === "attacking" || phase === "dead";
-        const started = rigController.play(clipName, { loop: !once, clampWhenFinished: once, timeScale: phase === "attacking" ? 2.8 / 2.13 : 1 });
+        const started = rigController.play(clipName, { loop: !once, clampWhenFinished: once, timeScale: rate });
         if (!started) {
           usingRig = false;
           activePhase = null;
@@ -56,6 +60,7 @@ export function createEntityAnimationBridge({
       usingRig = true;
       activePhase = phase;
       activeClipName = clipName;
+      if(locomotion)rigController.setPlaybackRate?.(rate);
       rigController.update(delta);
       return "rig";
     }

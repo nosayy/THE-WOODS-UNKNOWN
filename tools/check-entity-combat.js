@@ -3,6 +3,7 @@ window.checkCombat = () => {
   let elapsed=0;
   const rows=[];
   const place=(px,pz,ex,ez,state="chasing")=>{
+    if(typeof encounterPacing!=="undefined"){encounterPacing.reset();roamWaypoint=null;roamRetry=0;}
     sceneStarted=touchPlaying=true;
     journalOpen=inventoryOpen=false;
     flashlightOn=false;
@@ -13,7 +14,7 @@ window.checkCombat = () => {
     entityAwareness=.9;
     entityPath=[];entityPathIndex=0;entityPathTargetX=NaN;entityPathTargetZ=NaN;
     entityPathRetry=0;entityPathBlocked=false;
-    entityPerception.reset();entityDirector.reset();entityWatchBehavior.reset();entityGlimpse.reset();
+    entityPerception.reset();entityDirector.reset();
     entityAttackSequence.cancel();entityAttackCue.visible=false;
     entityAI.restore({state,stateTime:0,lostTargetTime:0});
     camera.position.set(px,floorAt(px,pz)+PLAYER_EYE_HEIGHT,pz);
@@ -50,7 +51,7 @@ window.checkCombat = () => {
     if(!firstAttack&&r.phase==="windup")firstAttack=r;
     if(!hit&&r.hp<100)hit=r;
     if(!recovery&&r.phase==="recovery")recovery=r;
-    if(hit&&!stalkStarted)break;
+    if(hit&&(entityAI.getSnapshot().state==="retreating"||!stalkStarted))break;
   }
   rows.push({scenario:"opened cabin",firstAttack,hit,recovery,hp:healthSystem.getSnapshot().current});
   // Player physically backs away during the warning window.
@@ -66,5 +67,59 @@ window.checkCombat = () => {
     if(windup&&!stalkStarted)break;
   }
   rows.push({scenario:"dodge",windup,hp:healthSystem.getSnapshot().current,maxDistance});
+  // Reproduce the reported issue: follow a monster instead of fleeing it.
+  place(0,11,0,7,"dormant");
+  tracksFollowed=true;entitySeen=entityGone=stalkStarted=stalkSpawned=false;
+  entityGroup.visible=false;entitySwayTime=0;
+  let revealed=false,flips=0,maxJump=0,distanceMoved=0,previousVisible=false,runInPlace=0;
+  for(let i=0;i<240;i++){
+    const before=entityGroup.position.clone();
+    camera.lookAt(entityGroup.position.x,camera.position.y,entityGroup.position.z);
+    const r=step();
+    const moved=Math.hypot(entityGroup.position.x-before.x,entityGroup.position.z-before.z);
+    maxJump=Math.max(maxJump,moved);distanceMoved+=moved;
+    if(entityGroup.visible)revealed=true;
+    if(revealed&&previousVisible&&!entityGroup.visible)flips++;
+    if(r.clip==="Run"&&moved<.001)runInPlace++;
+    previousVisible=entityGroup.visible;
+    if(Math.hypot(camera.position.x-entityGroup.position.x,camera.position.z-entityGroup.position.z)>3){
+      pressedKeys.add("KeyW");updateMovement(.05);pressedKeys.clear();
+    }
+  }
+  rows.push({scenario:"follow after first reveal",revealed,flips,maxJump,distanceMoved,runInPlace,hp:healthSystem.getSnapshot().current});
+  const pausePosition=entityGroup.position.clone(),pauseRemaining=encounterPacing.snapshot().remaining;
+  journalOpen=true;
+  for(let i=0;i<60;i++)step();
+  journalOpen=false;
+  rows.push({scenario:"journal pause",positionUnchanged:pausePosition.distanceTo(entityGroup.position)<.001,pacingUnchanged:pauseRemaining===encounterPacing.snapshot().remaining});
+  place(0,11,0,9.7);
+  let attacked=false,released=false,postJump=0,postFlips=0,postDamage=0,postMoved=0,prevVisible=true;
+  for(let i=0;i<520;i++){
+    const before=entityGroup.position.clone(), hp=healthSystem.getSnapshot().current;
+    camera.lookAt(entityGroup.position.x,camera.position.y,entityGroup.position.z);
+    const r=step();
+    if(r.hp<100)attacked=true;
+    if(attacked&&(r.state==="retreating"||!stalkStarted))released=true;
+    if(released){
+      const moved=Math.hypot(entityGroup.position.x-before.x,entityGroup.position.z-before.z);
+      postJump=Math.max(postJump,moved);postMoved+=moved;
+      if(prevVisible&&!entityGroup.visible)postFlips++;
+      if(r.hp<hp)postDamage+=hp-r.hp;
+      if(Math.hypot(camera.position.x-entityGroup.position.x,camera.position.z-entityGroup.position.z)>3){
+        pressedKeys.add("KeyW");updateMovement(.05);pressedKeys.clear();
+      }
+    }
+    prevVisible=entityGroup.visible;
+  }
+  rows.push({scenario:"release after attack",attacked,released,postJump,postFlips,postDamage,postMoved,hp:healthSystem.getSnapshot().current});
+  const checkpoint=JSON.parse(JSON.stringify({world:createWorldSaveSnapshot(),player:createPlayerSaveSnapshot()}));
+  const remain=encounterPacing.snapshot().remaining;
+  encounterPacing.reset();
+  rows.push({scenario:"release checkpoint",restored:applyCheckpoint(checkpoint)&&Math.abs(encounterPacing.snapshot().remaining-remain)<1e-8});
+  place(0,11,0,9.7,"listening");
+  camera.lookAt(0,camera.position.y,9.7);
+  for(let i=0;i<20;i++){pressedKeys.add("KeyW");updateMovement(.05);pressedKeys.clear();}
+  const bodyDistance=Math.hypot(camera.position.x-entityGroup.position.x,camera.position.z-entityGroup.position.z);
+  rows.push({scenario:"body clearance",bodyDistance,playerZ:camera.position.z});
   return rows;
 };

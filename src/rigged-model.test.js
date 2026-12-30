@@ -89,3 +89,13 @@ test("GLB loader rejects invalid scenes and missing loader inputs", async () => 
   await assert.rejects(loadRiggedAsset(null, "/models/entity.glb"), TypeError);
   await assert.rejects(loadRiggedAsset({ load(_url, done) { done({ animations: [] }); } }, "/bad.glb"), TypeError);
 });
+
+test("locomotion playback rate can change without restarting the current clip",()=>{
+  const {controller,actions}=makeController();
+  controller.play("walk");
+  assert.equal(controller.setPlaybackRate(.62),true);
+  assert.equal(controller.setPlaybackRate(1.2),true);
+  assert.equal(actions.get("walk").calls.filter(c=>c==="reset").length,1);
+  assert.deepEqual(actions.get("walk").calls.at(-1),["timeScale",1.2]);
+  assert.equal(controller.setPlaybackRate(NaN),false);
+});

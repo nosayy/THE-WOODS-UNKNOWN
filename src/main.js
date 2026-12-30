@@ -25,9 +25,10 @@ import { createHealthSystem } from "./health-system.js";
 import { createConsumableSystem } from "./consumable-system.js";
 import { createStaminaSystem } from "./stamina-system.js";
 import { createEntityAI } from "./entity-ai.js";
+import { createEncounterPacing, chooseRoamWaypoint, locomotionPhase, turnTowardYaw } from "./entity-encounter.js";
 import { createEntityDirector } from "./entity-director.js";
 import { moveEntityTowardTarget } from "./entity-movement.js";
-import { updateEntityAnimation, updateEntityVisibility } from "./entity-presentation.js";
+import { updateEntityAnimation } from "./entity-presentation.js";
 import { createEntityAnimationBridge } from "./entity-animation-bridge.js";
 import { loadForestEntityModel } from "./entity-model.js";
 import { getAtmosphereProfile, seedMistPositions, updateMistPositions } from "./atmosphere.js";
@@ -37,10 +38,8 @@ import { inTimberBuilding, blocked, floorAt, UNDERGROUND_Z, sites, trailDistance
 import { createGridNavigator } from "./entity-navigation.js";
 import { getEntitySearchTarget } from "./entity-search.js";
 import { getEntityStimulusResponse } from "./entity-response.js";
-import { createEntityWatchBehavior } from "./entity-watch.js";
 import { createStorySuspense, selectStoryCue, storyCueDim } from "./story-suspense.js";
 import { createForestMisdirection } from "./forest-misdirection.js";
-import { createEntityGlimpse } from "./entity-glimpse.js";
 import { getEntityCoverWaypoint } from "./entity-cover-behavior.js";
 import { createEntityPerception } from "./entity-perception.js";
 import { createEntityAttack } from "./entity-attack.js";
@@ -1406,6 +1405,7 @@ function hasLineOfSightXZ(fromX, fromZ, toX, toZ) {
 }
 
 function updateMovement(delta) {
+  if(coopSessionSuspended)return;
   const localCoopStatus = coopConnected && latestCoopReviveSnapshot
     ? latestCoopReviveSnapshot.players.find((player) => player.slot === coopController?.getSnapshot().localPlayerSlot)?.status
     : "active";
@@ -1425,7 +1425,18 @@ function updateMovement(delta) {
   const startZ = camera.position.z;
   const wasGrounded = isGrounded;
   const onPlatform = onDeck(tower,startX,startZ);
-  const canStep = (x,z) => onPlatform ? onDeck(tower,x,z) : !isBlocked(x,z);
+  const canStep = (x,z) => {
+    if(onPlatform)return onDeck(tower,x,z);
+    if(isBlocked(x,z))return false;
+    if(entityGroup.visible&&!entityCaught
+      &&((z>400)===(entityGroup.position.z>400))
+      &&Math.abs(floorAt(x,z)-entityGroup.position.y)<1.5){
+      const next=Math.hypot(x-entityGroup.position.x,z-entityGroup.position.z);
+      const current=Math.hypot(camera.position.x-entityGroup.position.x,camera.position.z-entityGroup.position.z);
+      if(next<.75&&next<=current)return false;
+    }
+    return true;
+  };
 
   const sprintRequested = pressedKeys.has("ShiftLeft") || pressedKeys.has("ShiftRight");
   const forward = (Number(pressedKeys.has("KeyW")) - Number(pressedKeys.has("KeyS"))) - joystickY;
@@ -2124,6 +2135,9 @@ const tracksEnd = new THREE.Vector2(14, -47.2);
 
 // Block 13 — a distant entity appears only after the player follows the tracks.
 const entityGroup = new THREE.Group();
+// Horizontal yaw must remain a real yaw even when facing south. Default XYZ
+// Euler decomposition of lookAt can encode a 180° turn in pitch and roll.
+entityGroup.rotation.order="YXZ";
 const entityMaterial = new THREE.MeshStandardMaterial({
   color: 0x080b09,
   roughness: 1,
@@ -2281,10 +2295,11 @@ const entityAttackSequence = createEntityAttack({
   damage: GAME_CONFIG.ENTITY_ATTACK_DAMAGE,
 });
 const entityDirector = createEntityDirector();
+const encounterPacing=createEncounterPacing();
+let roamWaypoint=null,roamRetry=0,roamRetreating=false;
+let remoteVisualSpeed=0;
 const storySuspense = createStorySuspense();
-const entityWatchBehavior = createEntityWatchBehavior();
 const forestMisdirection = createForestMisdirection();
-const entityGlimpse = createEntityGlimpse();
 const entityAI = createEntityAI({
   onTransition: ({ state }) => {
     if (coopConnected && coopController?.getSnapshot().role === "host" && coopWorldState) {
@@ -2297,18 +2312,6 @@ const entityAI = createEntityAI({
   },
 });
 
-function findStalkSpawn(origin, direction) {
-  const yaw = Math.atan2(direction.x,direction.z);
-  for (const distance of [17,13,10]) {
-    for (const offset of [0,.38,-.38,.8,-.8,1.3,-1.3]) {
-      const x = origin.x - distance*Math.sin(yaw+offset);
-      const z = origin.z - distance*Math.cos(yaw+offset);
-      if (!isBlocked(x,z)) return {x,z};
-    }
-  }
-  return null;
-}
-
 function updateEntity(delta, elapsed) {
   if (coopSessionSuspended) return;
   if (coopConnected && coopController?.getSnapshot().role === "guest") {
@@ -2318,14 +2321,18 @@ function updateEntity(delta, elapsed) {
       audioEngine.updateEntityStalking(22, false, delta);
       return;
     }
+    const remoteDistanceMoved=Math.hypot(entityGroup.position.x-remoteEntity.position[0],entityGroup.position.z-remoteEntity.position[2]);
+    const measuredSpeed=delta>0&&remoteDistanceMoved<.5?remoteDistanceMoved/delta:0;
+    remoteVisualSpeed+=(measuredSpeed-remoteVisualSpeed)*Math.min(1,delta*8);
     entityGroup.position.set(remoteEntity.position[0], remoteEntity.position[1], remoteEntity.position[2]);
     entityGroup.rotation.y = remoteEntity.rotation[0];
     entityGroup.visible = remoteEntity.visible;
     entityAttackCue.visible = remoteEntity.phase === "attacking";
     entityEyeMaterial.color.setHex(remoteEntity.phase === "attacking" ? 0xffb36b : 0x9bafa0);
     entityEyeMaterial.opacity = remoteEntity.phase === "attacking" ? 1 : 0.72;
-    updateEntityVisual({ elapsed, swayTime: elapsed, phase: remoteEntity.state === "attacking" ? "attacking" : remoteEntity.phase === "stalking" && remoteEntity.state === "chasing" ? "chasing" : remoteEntity.phase, delta });
-    audioEngine.updateEntityStalking(Math.hypot(entityGroup.position.x - camera.position.x, entityGroup.position.z - camera.position.z), remoteEntity.visible, delta);
+    const phase=remoteEntity.state==="attacking"?"attacking":remoteEntity.phase==="stalking"?locomotionPhase(remoteVisualSpeed):"watching";
+    updateEntityVisual({elapsed,swayTime:elapsed,phase,delta,speed:remoteVisualSpeed});
+    audioEngine.updateEntityStalking(Math.hypot(entityGroup.position.x-camera.position.x,entityGroup.position.z-camera.position.z),remoteEntity.visible,delta,remoteVisualSpeed);
     return;
   }
   if (entityCaught) {
@@ -2342,7 +2349,8 @@ function updateEntity(delta, elapsed) {
     }
     return;
   }
-  const gameActive = sceneStarted && (touchPlaying || controls.isLocked) && !document.hidden;
+  const gameActive = sceneStarted && (touchPlaying || controls.isLocked) && !document.hidden
+    && (coopConnected || !journalOpen&&!inventoryOpen&&!evidenceArchiveOpen);
   const misdirection = forestMisdirection.update(delta, {
     active: gameActive && !stalkStarted && !stalkFinished && !entityCaught && !storySuspense.isBusy() && ["forest","darkwood"].includes(audioEngine.zone),
     environment: audioEngine.environment,
@@ -2378,46 +2386,26 @@ function updateEntity(delta, elapsed) {
   }
 
   if (entitySeen && !entityGone) {
-    entitySwayTime += delta;
-    updateEntityVisual({ elapsed, swayTime: entitySwayTime, phase: "watching", delta });
-
-    if (distance < 7.5) {
-      entityGone = true;
-      entityGroup.visible = false;
-      stalkDelay = 3.2;
-      advanceMainQuest("entity_encounter");
-      statusLabel.textContent = "SILUETA ZMIZLA / LES JE OPÄŤ TICHÝ";
-    }
-    return;
+    entitySwayTime+=delta;
+    entityGroup.visible=true;
+    updateEntityVisual({elapsed,swayTime:entitySwayTime,phase:"watching",delta});
+    if(entitySwayTime<1.1)return;
+    entityGone=true; // Legacy flag now means the first reveal has finished.
+    advanceMainQuest("entity_encounter");
   }
-
-  // Block 14 — after a short silence, the entity begins stalking from behind.
-  if (!entityGone) return;
-  if (!stalkStarted) {
-    stalkDelay -= delta;
-    if (stalkDelay > 0) return;
-
-    const forward = camera.getWorldDirection(new THREE.Vector3());
-    forward.y = 0;
-    forward.normalize();
-    const spawn = findStalkSpawn(camera.position, forward);
-    if (!spawn) return;
-    entityGroup.position.set(spawn.x, floorAt(spawn.x,spawn.z), spawn.z);
-    entityGroup.lookAt(camera.position.x,entityGroup.position.y,camera.position.z);
-    entityGroup.visible = false;
-    stalkStarted = true;
-    stalkSpawned = true;
-    entityPerception.reset();
-    entityAttackSequence.cancel();
-    entityAttackCue.visible = false;
-    entityEyeMaterial.color.setHex(0x9bafa0);
-    entityEyeMaterial.opacity = 0.72;
-    playerNoiseClock = 0;
-    entityAI.update(0, { enabled: true, retreatComplete: true });
+  if(!entityGone)return;
+  if(!stalkStarted){
+    // Continue from the existing world position, even for an older checkpoint.
+    // The entity physically withdraws; it never respawns behind the player.
+    stalkStarted=stalkSpawned=true;
+    entityGroup.visible=true;
+    entityFeintUsed=true;entityHiddenForReposition=false;entityReappearDelay=0;
+    entityPerception.reset();entityAttackSequence.cancel();entityAttackCue.visible=false;
+    roamWaypoint=null;roamRetry=0;
+    encounterPacing.release(18);
+    entityAI.update(0,{enabled:true,withdraw:true});
     advanceMainQuest("stalking");
-    statusLabel.textContent = "POČUŤ KROKY V DIAĽKE / UTEKAJ";
   }
-
   if (!stalkSpawned) return;
   const lineOfSight = (fromX, fromZ, toX, toZ) => hasLineOfSightXZ(fromX, fromZ, toX, toZ);
   const remotePlayer = coopConnected && coopController?.getSnapshot().role === "host"
@@ -2471,6 +2459,7 @@ function updateEntity(delta, elapsed) {
     // The target went down, left the level or lost its live snapshot. Never
     // redirect an already-telegraphed strike to the other player.
     entityAttackSequence.cancel();entityAttackCue.visible=false;
+    encounterPacing.release(18);
     entityAI.update(0,{enabled:true,attackResolved:true});
     entityAI.update(0,{enabled:true,retreatComplete:true});
     updateEntityVisual({elapsed,phase:"watching",delta});
@@ -2490,9 +2479,6 @@ function updateEntity(delta, elapsed) {
   const targetSlot = selectedTarget?.slot ?? "player-1";
   const targetX = selectedTarget?.position[0] ?? camera.position.x;
   const targetZ = selectedTarget?.position[1] ?? camera.position.z;
-  const targetY = targetSlot === "player-2" && remotePlayer
-    ? remotePlayer.position[1]
-    : camera.position.y;
   const targetViewDirection = targetSlot === "player-2" && remotePlayer
     ? new THREE.Vector3(-Math.sin(remotePlayer.rotation[0]), 0, -Math.cos(remotePlayer.rotation[0])).normalize()
     : camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
@@ -2506,9 +2492,8 @@ function updateEntity(delta, elapsed) {
     active: stalkStarted && !stalkFinished,
     entityDistance: chaseDistance,
   });
-  const threatPresentation = entityAI.getSnapshot();
   const listenerDistance = Math.hypot(entityGroup.position.x - camera.position.x, entityGroup.position.z - camera.position.z);
-  audioEngine.updateEntityStalking(listenerDistance + (1 - threatPresentation.alertLevel) * 3, true, delta);
+
 
   // Block 35 — throttled sight, flashlight exposure, footsteps and last-known-position memory.
   const viewDirection = targetViewDirection.clone();
@@ -2538,84 +2523,25 @@ function updateEntity(delta, elapsed) {
     targetX, targetZ,
     entityGroup.position.x, entityGroup.position.z,
   );
-  entityAI.update(delta, {
-    enabled: true,
-    heardNoise: perception.heardNoise,
-    playerVisible: perception.canSeePlayer,
+  const priorState=entityAI.getSnapshot().state;
+  const pace=encounterPacing.update(delta,{
+    active:true,engaged:chaseDistance<=18&&(priorState==="chasing"||priorState==="investigating"),
+    attackBusy:priorState==="attacking",
   });
-
-  // Block 18 — a one-time feint, followed by a hidden reposition in the forest.
-  if (!entityFeintUsed && watched && chaseDistance > 8.5 && chaseDistance < 14) {
-    entityFeintUsed = true;
-    entityHiddenForReposition = true;
-    entityReappearDelay = 1.65;
-    entityGroup.visible = false;
-    // Keep the last walkable position until a new hiding place is found.
-    statusLabel.textContent = "SILUETA USTÚPILA / KDE SA STRATILA?";
-  }
-
-  if (entityHiddenForReposition) {
-    entityReappearDelay -= delta;
-    if (entityReappearDelay > 0) return;
-
-    const forward = targetViewDirection.clone();
-    forward.y = 0;
-    forward.normalize();
-    const right = new THREE.Vector3().crossVectors(forward, worldUp).normalize();
-    const targetOrigin = new THREE.Vector3(targetX, targetY, targetZ);
-    const candidates = [
-      targetOrigin.clone().addScaledVector(forward, -13).addScaledVector(right, 7),
-      targetOrigin.clone().addScaledVector(forward, -15).addScaledVector(right, -8),
-      targetOrigin.clone().addScaledVector(forward, -19).addScaledVector(right, 3),
-      targetOrigin.clone().addScaledVector(forward, -11).addScaledVector(right, -11),
-    ];
-    const safeSpot = candidates.find((point) => {
-      if (isBlocked(point.x, point.z)) return false;
-      const toPoint = new THREE.Vector3(
-        point.x - targetX,
-        0,
-        point.z - targetZ,
-      ).normalize();
-      return viewDirection.dot(toPoint) < 0.18;
-    });
-
-    if (safeSpot) {
-      entityGroup.position.set(safeSpot.x, 0, safeSpot.z);
-      entityGroup.lookAt(targetX, entityGroup.position.y, targetZ);
-      statusLabel.textContent = "POHYB MEDZI STROMAMI / ZNOVA ŤA SLEDUJE";
-    }
-    entityHiddenForReposition = false;
-    entityPath = [];
-    entityPathIndex = 0;
-    entityPathTargetX = Number.NaN;
-    entityPathTargetZ = Number.NaN;
-    entityPathRetry = 0;
-    entityPathBlocked = false;
-    return;
-  }
-
-  const stimulusResponse = getEntityStimulusResponse(perception);
-  const watchBehavior = entityWatchBehavior.update(delta, {
-    watched: watched && !hasCover,
-    hasCover,
-    canSeePlayer: perception.canSeePlayer,
+  const withdrawing=pace.releasing&&priorState!=="attacking";
+  entityAI.update(delta,{
+    enabled:true,heardNoise:perception.heardNoise,playerVisible:perception.canSeePlayer,
+    withdraw:withdrawing,retreatComplete:!pace.releasing,
   });
-  entityAwareness += (stimulusResponse.awareness - entityAwareness) * Math.min(1, delta * stimulusResponse.responseRate);
-  const radioOutcome = getRadioChoiceOutcome(getCampaignUnlockedAreas());
-  const choicePressure = getRadioChoiceEntityPressure(radioOutcome);
-  const aiState = entityAI.getSnapshot().state;
-  // Observing the entity slows stalking, but cannot freeze an active pursuit.
-  const aggressive = aiState === "chasing" && perception.canSeePlayer
-    && (entityAwareness >= 0.55 || chaseDistance <= GAME_CONFIG.ENTITY_ATTACK_RANGE * 2);
-  const approachSpeed = aggressive
-    ? (0.82 + entityAwareness * 1.05) * choicePressure
-      * directorPresentation.speedMultiplier * stimulusResponse.approachMultiplier
-      * (watched && !hasCover ? 0.72 : 1)
-    : (watched && !hasCover ? 0.18 : (0.82 + entityAwareness * 1.05) * choicePressure
-      * directorPresentation.speedMultiplier * stimulusResponse.approachMultiplier)
-      * watchBehavior.speedMultiplier;
-  const stateSpeedMultiplier = aiState === "listening" ? 0.72 : aiState === "investigating" ? 0.9 : 1;
-
+  // Unscripted gaze no longer hides or freezes the creature. A light beam
+  // still slows an approach; the entity can continue moving and react.
+  const stimulusResponse=getEntityStimulusResponse(perception);
+  entityAwareness+=(stimulusResponse.awareness-entityAwareness)*Math.min(1,delta*stimulusResponse.responseRate);
+  const choicePressure=getRadioChoiceEntityPressure(getRadioChoiceOutcome(getCampaignUnlockedAreas()));
+  const aiState=entityAI.getSnapshot().state;
+  const approachSpeed=aiState==="chasing"
+    ? (2.4+entityAwareness*1.35)*choicePressure*directorPresentation.speedMultiplier*stimulusResponse.approachMultiplier*(watched?.85:1)
+    : (1.05+entityAwareness*.55)*choicePressure*stimulusResponse.approachMultiplier;
   const knownTarget = perception.canSeePlayer ? null : perception.lastKnownPosition;
   const searchTarget = knownTarget
     ? getEntitySearchTarget({
@@ -2649,6 +2575,23 @@ function updateEntity(delta, elapsed) {
     }
   }
   const hasPerceptionTarget = perception.canSeePlayer || Boolean(searchTarget ?? knownTarget);
+  const roaming=withdrawing||!hasPerceptionTarget;
+  const flee=withdrawing&&chaseDistance<22;
+  if(roaming){
+    roamRetry=Math.max(0,roamRetry-delta);
+    if(roamRetreating!==flee){roamWaypoint=null;roamRetry=0;roamRetreating=flee;}
+    if(roamWaypoint&&Math.hypot(roamWaypoint.x-entityGroup.position.x,roamWaypoint.z-entityGroup.position.z)<.7)roamWaypoint=null;
+    if(flee&&roamWaypoint&&Math.hypot(roamWaypoint.x-targetX,roamWaypoint.z-targetZ)<chaseDistance+1)roamWaypoint=null;
+    if(!roamWaypoint&&roamRetry<=0){
+      roamWaypoint=chooseRoamWaypoint({
+        x:entityGroup.position.x,z:entityGroup.position.z,heading:entityGroup.rotation.y,
+        awayFrom:flee?{x:targetX,z:targetZ}:null,
+        isBlocked,hasClearPath:entityNavigator.hasClearPath,
+      });
+      if(!roamWaypoint)roamRetry=.6;
+    }
+    if(roamWaypoint){navigationTargetX=roamWaypoint.x;navigationTargetZ=roamWaypoint.z;}
+  }else{roamWaypoint=null;roamRetry=0;}
   let actualEntitySpeed = 0;
   const nearbyMemory = knownTarget && perception.memoryAge <= 1.4 && Math.hypot(
     knownTarget.x-entityGroup.position.x, knownTarget.z-entityGroup.position.z
@@ -2657,12 +2600,13 @@ function updateEntity(delta, elapsed) {
   );
   // A sidestep around the door may leave the body facing away from a nearby
   // sound. Turn toward the sensed position before trying to squeeze closer.
-  if (aiState !== "attacking" && nearbyMemory) {
-    entityGroup.lookAt(knownTarget.x,entityGroup.position.y,knownTarget.z);
+  if (aiState !== "attacking" && nearbyMemory&&!roaming) {
+    entityGroup.rotation.set(0,turnTowardYaw(entityGroup.rotation.y,Math.atan2(knownTarget.x-entityGroup.position.x,knownTarget.z-entityGroup.position.z),delta),0,"YXZ");
   }
   const inStrikeRange = perception.canSeePlayer && !hasCover
     && chaseDistance <= GAME_CONFIG.ENTITY_ATTACK_RANGE;
-  if (aiState !== "attacking" && !inStrikeRange && !nearbyMemory && chaseDistance > .8 && hasPerceptionTarget) {
+  const shouldMove=roaming?Boolean(roamWaypoint):!inStrikeRange&&!nearbyMemory&&chaseDistance>.8&&hasPerceptionTarget;
+  if (aiState !== "attacking" && shouldMove) {
     entityPathRetry = Math.max(0, entityPathRetry - delta);
     const targetMoved = !Number.isFinite(entityPathTargetX)
       || Math.hypot(navigationTargetX - entityPathTargetX, navigationTargetZ - entityPathTargetZ) > GAME_CONFIG.ENTITY_NAV_TARGET_REPATH_DISTANCE;
@@ -2709,8 +2653,8 @@ function updateEntity(delta, elapsed) {
       targetX: movementTarget.x,
       targetZ: movementTarget.z,
       delta,
-      speed: approachSpeed * stateSpeedMultiplier,
-      isBlocked: (x,z) => isBlocked(x,z) || Math.hypot(x-targetX,z-targetZ)<.8,
+      speed: roaming?(flee?(chaseDistance<6?4.1:2.6):1.15):approachSpeed,
+      isBlocked: (x,z) => isBlocked(x,z) || (Math.hypot(x-targetX,z-targetZ)<.8&&Math.hypot(x-targetX,z-targetZ)<=chaseDistance),
       moveSide: entityMoveSide,
       sideClock: entitySideClock,
     });
@@ -2721,30 +2665,22 @@ function updateEntity(delta, elapsed) {
     const movedX = movement.x - previousEntityX;
     const movedZ = movement.z - previousEntityZ;
     actualEntitySpeed = delta > 0 ? Math.hypot(movedX,movedZ)/delta : 0;
+    if(roaming&&actualEntitySpeed<.05){roamWaypoint=null;roamRetry=.35;}
     if (movement.moved && Math.hypot(movedX, movedZ) > 0.0001) {
-      entityGroup.rotation.y = Math.atan2(movedX, movedZ);
+      entityGroup.rotation.set(0,turnTowardYaw(entityGroup.rotation.y,Math.atan2(movedX,movedZ),delta),0,"YXZ");
     }
   }
 
-  const entityFacing = viewDirection.dot(towardEntity);
-  const attackState = entityAI.getSnapshot().state === "attacking";
-  const glimpse = entityGlimpse.update(delta, {
-    active: stalkStarted && !stalkFinished && !entityCaught && !attackState,
-    facing: entityFacing,
-    hasCover,
-    distance: chaseDistance,
-  });
-  updateEntityVisibility(entityGroup, {
-    facing: entityFacing,
-    hasCover,
-    forceVisible: attackState || glimpse.visible,
-  });
+  // The world geometry and camera frustum provide occlusion. Looking away
+  // does not change existence, including for the other CO-OP player.
+  entityGroup.visible=true;
+  audioEngine.updateEntityStalking(listenerDistance+(withdrawing?5:0),true,delta,actualEntitySpeed);
   const remainingDistance = Math.hypot(
     entityGroup.position.x - targetX,
     entityGroup.position.z - targetZ,
   );
   const currentAiState = entityAI.getSnapshot().state;
-  if (currentAiState === "chasing"
+  if (currentAiState === "chasing" && !pace.releasing
     && remainingDistance <= GAME_CONFIG.ENTITY_ATTACK_RANGE
     && !hasCover && perception.canSeePlayer) {
     if (remainingDistance > .001) entityGroup.lookAt(targetX, entityGroup.position.y, targetZ);
@@ -2846,30 +2782,17 @@ function updateEntity(delta, elapsed) {
     }
 
     if (attack.resolved && !entityCaught) {
-      entityAI.update(0, { enabled: true, attackResolved: true });
-      // A missed or successful lunge is followed by a visible recovery window,
-      // then the entity withdraws before it can begin another attack.
-      entityGone = true;
-      entitySeen = true;
-      entityGroup.visible = false;
-      entityAttackCue.visible = false;
-      entityEyeMaterial.color.setHex(0x9bafa0);
-      entityEyeMaterial.opacity = 0.72;
-      stalkStarted = false;
-      stalkSpawned = false;
-      stalkDelay = 4.5;
-      entityPerception.reset();
-      entityDirector.reset();
-      playerNoiseClock = 0;
-      entityPath = [];
-      entityPathIndex = 0;
-      entityPathTargetX = Number.NaN;
-      entityPathTargetZ = Number.NaN;
-      entityPathRetry = 0;
-      entityPathBlocked = false;
-      entityAwareness = 0;
-      entityReappearDelay = 0;
-      entityHiddenForReposition = false;
+      entityAI.update(0,{enabled:true,attackResolved:true});
+      encounterPacing.release();
+      entityGone=entitySeen=stalkStarted=stalkSpawned=true;
+      entityGroup.visible=true;
+      entityAttackCue.visible=false;
+      entityEyeMaterial.color.setHex(0x9bafa0);entityEyeMaterial.opacity=.72;
+      entityPerception.reset();entityDirector.reset();
+      entityPath=[];entityPathIndex=0;entityPathTargetX=NaN;entityPathTargetZ=NaN;
+      entityPathRetry=0;entityPathBlocked=false;
+      roamWaypoint=null;roamRetry=0;entityAwareness=0;
+      entityReappearDelay=0;entityHiddenForReposition=false;
       if (attack.hit) {
         const condition = targetSlot === "player-2"
           ? (remotePlayerHealth <= 30 ? "critical" : remotePlayerHealth <= 65 ? "injured" : "healthy")
@@ -2883,9 +2806,8 @@ function updateEntity(delta, elapsed) {
       entityAttackSequence.cancel();
     }
   } else {
-    const phase = actualEntitySpeed < .08 ? "watching"
-      : entityAI.getSnapshot().state === "chasing" ? "chasing" : "stalking";
-    updateEntityVisual({elapsed,phase,delta});
+    const phase=locomotionPhase(actualEntitySpeed);
+    updateEntityVisual({elapsed,phase,delta,speed:actualEntitySpeed});
     entityAttackCue.visible = false;
     entityEyeMaterial.color.setHex(0x9bafa0);
     entityEyeMaterial.opacity = 0.72;
@@ -3349,6 +3271,7 @@ function createWorldSaveSnapshot() {
       entityReappearDelay,
       entityHiddenForReposition,
       entityAI: entityAI.getSnapshot(),
+      encounterPacing: encounterPacing.snapshot(),
       entityPosition: entityGroup.position.toArray(),
       entityRotationY: entityGroup.rotation.y,
       entityVisible: entityGroup.visible,
@@ -3404,6 +3327,7 @@ function validateCheckpoint(snapshot) {
   if (!["notebookCollected", "footprintsDiscovered", "tracksFollowed", "entitySeen", "entityGone", "stalkStarted", "stalkFinished", "stalkSpawned", "entityFeintUsed", "entityHiddenForReposition", "entityVisible"].every((key) => typeof story[key] === "boolean")) return false;
   if (!["stalkDelay", "entitySwayTime", "entityAwareness", "entityMoveSide", "entitySideClock", "entityReappearDelay", "entityRotationY"].every((key) => Number.isFinite(story[key]))) return false;
   if (story.entityAI !== undefined && !entityAI.validateSnapshot(story.entityAI)) return false;
+  if (!encounterPacing.validate(story.encounterPacing)) return false;
   if (story.cabin !== undefined && (!story.cabin || typeof story.cabin.entryDoorOpen !== "boolean"
     || typeof story.cabin.storeroomDoorOpen !== "boolean" || typeof story.cabin.recordRead !== "boolean"
     || (story.cabin.storeroomKeyFound !== undefined && typeof story.cabin.storeroomKeyFound !== "boolean"))) return false;
@@ -3574,7 +3498,10 @@ function applyCheckpoint(snapshot) {
   entitySideClock = story.entitySideClock;
   entityFeintUsed = story.entityFeintUsed;
   entityReappearDelay = story.entityReappearDelay;
-  entityHiddenForReposition = story.entityHiddenForReposition;
+  entityHiddenForReposition = false;
+  encounterPacing.restore(story.encounterPacing);
+  roamWaypoint=null;roamRetry=0;
+  if(!story.encounterPacing&&story.entitySeen)encounterPacing.release(18);
   entityPath = [];
   entityPathIndex = 0;
   entityPathTargetX = Number.NaN;
@@ -3583,8 +3510,6 @@ function applyCheckpoint(snapshot) {
   entityPathBlocked = false;
   entityPerception.reset();
   entityDirector.reset();
-  entityWatchBehavior.reset();
-  entityGlimpse.reset();
   entityAttackSequence.cancel();
   entityAttackCue.visible = false;
   entityEyeMaterial.color.setHex(0x9bafa0);
@@ -3675,7 +3600,8 @@ function applyCheckpoint(snapshot) {
 async function saveCheckpoint() {
   if (coopSessionSuspended || new URLSearchParams(window.location.search).get("debug") === "entity") return;
   if (!sceneStarted || pauseMenu.hidden || inventoryOpen || entityCaught) return;
-  if (stalkStarted && !stalkFinished) {
+  if (stalkStarted && !stalkFinished && ["chasing","attacking"].includes(entityAI.getSnapshot().state)
+    && Math.hypot(camera.position.x-entityGroup.position.x,camera.position.z-entityGroup.position.z)<24) {
     pauseCheckpointStatus.textContent = "POČAS PRENASLEDOVANIA SA CHECKPOINT NEDÁ ULOŽIŤ.";
     return;
   }
@@ -5189,7 +5115,7 @@ if (entityDebug) {
   const panel = document.createElement("div");
   panel.style.cssText = "position:fixed;top:8px;left:8px;z-index:9999;background:#101812ee;color:white;padding:8px;border:1px solid #769780;border-radius:8px;font:12px system-ui;max-width:230px;max-height:calc(100dvh - 16px);overflow-y:auto;pointer-events:auto";
   const label = document.createElement("div");
-  label.textContent = "ENTITY LAB / 03";
+  label.textContent = "ENTITY LAB / 04";
   panel.append(label);
   const output = document.createElement("div");
   output.textContent = "Spusti novú sólo hru.";
@@ -5206,6 +5132,12 @@ if (entityDebug) {
     const forward = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
     const sign = behind ? -1 : 1;
     let ex = x + forward.x * distance * sign, ez = z + forward.z * distance * sign;
+    if(name==="Prirodzená hliadka"){
+      x=0;z=11;ex=0;ez=7;distance=4;
+      camera.position.set(x,floorAt(x,z)+PLAYER_EYE_HEIGHT,z);camera.lookAt(ex,camera.position.y,ez);
+      verticalVelocity=0;isGrounded=true;hasPreviousSnapshotPosition=false;
+      releaseAllTouchInputs();pressedKeys.clear();
+    }
     if (cabinDoor !== null) {
       x=village.x; z=village.z+1.25; ex=village.x; ez=village.z+4.3;
       setCabinDoorOpen("entry",cabinDoor);
@@ -5221,6 +5153,7 @@ if (entityDebug) {
       return;
     }
     storyPreview=null;
+    encounterPacing.reset();roamWaypoint=null;roamRetry=0;
     healthSystem.restore({current:100,max:100});
     tracksFollowed = entitySeen = entityGone = stalkStarted = stalkSpawned = true;
     stalkFinished = entityCaught = entityHiddenForReposition = false;
@@ -5228,16 +5161,20 @@ if (entityDebug) {
     entityAwareness = 0.9;
     entityPath = []; entityPathIndex = 0; entityPathTargetX = NaN; entityPathTargetZ = NaN;
     entityPathRetry = 0; entityPathBlocked = false;
-    entityPerception.reset(); entityDirector.reset(); entityWatchBehavior.reset(); entityGlimpse.reset();
+    entityPerception.reset(); entityDirector.reset();
     if (cabinDoor !== null) entityPerception.emitNoise({x,z,loudness:1,kind:"sprint"});
     entityAttackSequence.cancel(); entityAttackCue.visible = false;
     entityAI.restore({state:"chasing",stateTime:0,lostTargetTime:0});
     entityGroup.position.set(ex,floorAt(ex,ez),ez);
     entityGroup.lookAt(x,entityGroup.position.y,z);
     entityGroup.visible = true;
+    if(name==="Prirodzená hliadka"){
+      encounterPacing.release(18);
+      entityAI.update(0,{enabled:true,withdraw:true});
+    }
     scenario = name; observedWindup = observedStrike = false; initialDistance = distance;
   }
-  for (const [name,distance,behind,cabinDoor] of [["Útok zozadu",1.3,true],["Útok spredu",1.3,false],["Pohľad nezastaví hon",5,false],["Chata: zatvorené dvere",0,false,false],["Chata: otvorené dvere",0,false,true]]) {
+  for (const [name,distance,behind,cabinDoor] of [["Útok zozadu",1.3,true],["Útok spredu",1.3,false],["Pohľad nezastaví hon",5,false],["Prirodzená hliadka",4,false],["Chata: zatvorené dvere",0,false,false],["Chata: otvorené dvere",0,false,true]]) {
     const button = document.createElement("button");
     button.textContent = name;
     button.style.cssText = "display:block;width:100%;margin:4px 0;padding:7px;color:white;background:#253c2e;border:1px solid #769780;border-radius:4px";
@@ -5306,7 +5243,8 @@ if (entityDebug) {
       + " | varovanie: " + (observedWindup?"ÁNO":"–") + " | úder: " + (observedStrike?"ÁNO":"–")
       + " | vzdialenosť: " + distance.toFixed(2) + " m / štart " + initialDistance
       + " | HP: " + healthSystem.getSnapshot().current
-      + " | animácia: " + (importedEntity?.controller.activeName ?? "procedurálna");
+      + " | animácia: " + (importedEntity?.controller.activeName ?? "procedurálna")
+      + " | pokoj: "+encounterPacing.snapshot().remaining.toFixed(1)+" s";
   },100);
 }
 

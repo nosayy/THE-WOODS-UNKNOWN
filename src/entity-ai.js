@@ -59,6 +59,7 @@ export function createEntityAI({ onTransition = () => {} } = {}) {
     attackResolved = false,
     playerDown = false,
     retreatComplete = false,
+    withdraw = false,
   } = {}) {
     const safeDelta = Number.isFinite(delta) && delta > 0 ? Math.min(delta, 0.25) : 0;
     stateTime += safeDelta;
@@ -69,6 +70,10 @@ export function createEntityAI({ onTransition = () => {} } = {}) {
       return getSnapshot();
     }
 
+    if (withdraw && state!=="attacking" && state!=="retreating") {
+      transition("retreating","pacing-release");
+      return getSnapshot();
+    }
     if (state === "dormant") {
       if (enabled) transition("roaming", "encounter-enabled");
       return getSnapshot();
