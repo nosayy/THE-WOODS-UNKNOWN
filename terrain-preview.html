@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#11170f"><title>THE WOODS: UNKNOWN — 3D greybox Smrčiny</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10160f;color:#eee9d9;font-family:system-ui,sans-serif}
+#view{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}
+.panel{position:fixed;z-index:2;left:12px;top:12px;max-width:min(440px,calc(100vw - 24px));padding:12px 14px;border:1px solid #82764e;border-radius:12px;background:#11180fd9;backdrop-filter:blur(8px)}
+h1{font-size:clamp(16px,3vw,21px);margin:0 0 5px}.sub{font-size:12px;color:#c9c1a8;line-height:1.45}
+.status{display:inline-block;margin-top:8px;padding:4px 8px;border:1px solid #a68e4d;border-radius:20px;font-size:10px;letter-spacing:.08em;color:#e8d18c}
+#stats{position:fixed;right:12px;top:12px;background:#11180fd9;border:1px solid #5b6548;border-radius:8px;padding:8px 10px;font-size:11px;color:#d4d7c4}
+#help{position:fixed;left:12px;bottom:12px;padding:8px 11px;background:#11180fd9;border-radius:8px;font-size:11px;color:#d4d7c4}
+#error{display:none;position:fixed;inset:auto 12px 55px;padding:12px;background:#481e1e;color:white;border-radius:8px;z-index:4}
+</style></head>
+<body>
+<div id="view"></div>
+<div class="panel"><h1>ÚDOLIE SMRČINY — 3D NÁHĽAD</h1><div class="sub">Prvý terénny greybox z mapových dát. Severné vrchy, údolie, skalnaté vyvýšeniny a mierne zvlnený hvozd. Výšky aj mierka sú zatiaľ pracovné odhady.</div><span class="status">PROTOTYP • NIE FINÁLNA HERNÁ SCÉNA</span></div>
+<div id="stats">Načítavam terén…</div><div id="help">Dotykom otáčaj · dvoma prstami približuj · potiahni dvoma prstami pre posun</div><div id="error"></div>
+<script type="module">
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js";
+import { OrbitControls } from "https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/controls/OrbitControls.js";
+import { getMapFrameWorldBounds, pixelToWorld } from "./src/world-v2/map-projection.js";
+import { createMapTerrainHeightField } from "./src/world-v2/map-terrain.js";
+import { createTerrainChunkGeometry } from "./src/world-v2/terrain-chunks.js";
+import { MAP_LANDMARKS, MAP_WATER_BODIES } from "./src/world-v2/map-layout.js";
+
+const host=document.querySelector("#view"), stats=document.querySelector("#stats"), error=document.querySelector("#error");
+try {
+ const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:"low-power"});
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+ renderer.setSize(innerWidth,innerHeight);
+ renderer.outputColorSpace=THREE.SRGBColorSpace;
+ renderer.setClearColor(0x9aa69a,1);
+ host.appendChild(renderer.domElement);
+ const scene=new THREE.Scene();scene.background=new THREE.Color(0x9aa69a);scene.fog=new THREE.Fog(0x9aa69a,850,1800);
+ const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.5,2500);
+ camera.position.set(650,520,760);
+ const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,12,0);controls.enableDamping=true;controls.dampingFactor=.07;controls.maxPolarAngle=Math.PI*.48;controls.minDistance=100;controls.maxDistance=1700;
+ scene.add(new THREE.HemisphereLight(0xdce7ed,0x596044,2.0));
+ const sun=new THREE.DirectionalLight(0xffedce,2.2);sun.position.set(-350,700,-250);scene.add(sun);
+ const bounds=getMapFrameWorldBounds(), heightAt=createMapTerrainHeightField(), chunkSize=128, segments=24;
+ const minCX=Math.floor(bounds.minX/chunkSize),maxCX=Math.ceil(bounds.maxX/chunkSize)-1;
+ const minCZ=Math.floor(bounds.minZ/chunkSize),maxCZ=Math.ceil(bounds.maxZ/chunkSize)-1;
+ const terrainMaterial=new THREE.MeshStandardMaterial({color:0x657b52,roughness:1,metalness:0,flatShading:false});
+ let chunkCount=0;
+ for(let cz=minCZ;cz<=maxCZ;cz++)for(let cx=minCX;cx<=maxCX;cx++){
+   const geometry=createTerrainChunkGeometry(THREE,{chunkX:cx,chunkZ:cz,chunkSize,segments,heightAt});
+   const mesh=new THREE.Mesh(geometry,terrainMaterial);mesh.position.set(cx*chunkSize,0,cz*chunkSize);scene.add(mesh);chunkCount++;
+ }
+ // Flat water previews follow traced lake outlines; intentionally not terrain carving.
+ const waterMat=new THREE.MeshStandardMaterial({color:0x4c9fa7,roughness:.35,metalness:.05,transparent:true,opacity:.88,side:THREE.DoubleSide});
+ for(const lake of MAP_WATER_BODIES){
+   const pts=lake.outline.map(p=>{const w=pixelToWorld(p.x,p.y);return new THREE.Vector2(w.x,w.z)});
+   const shape=new THREE.Shape(pts);const geo=new THREE.ShapeGeometry(shape,2);
+   const mesh=new THREE.Mesh(geo,waterMat);mesh.rotation.x=-Math.PI/2;mesh.position.y=1.2;scene.add(mesh);
+ }
+ const markerMat=new THREE.MeshStandardMaterial({color:0xe5c66f,roughness:.7});
+ for(const landmark of MAP_LANDMARKS){
+   const p=pixelToWorld(landmark.anchor.x,landmark.anchor.y);
+   const y=heightAt(p.x,p.z);
+   const marker=new THREE.Mesh(new THREE.ConeGeometry(5,16,6),markerMat);
+   marker.position.set(p.x,y+9,p.z);scene.add(marker);
+ }
+ const grid=new THREE.GridHelper(Math.max(bounds.width,bounds.depth),20,0x65745a,0x7d8b72);grid.position.y=-1;scene.add(grid);
+ function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5))}
+ addEventListener("resize",resize);
+ renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera);stats.textContent=chunkCount+" terénnych chunkov · "+renderer.info.render.triangles.toLocaleString("sk-SK")+" trojuholníkov"});
+} catch(e){error.style.display="block";error.textContent="3D náhľad sa nepodarilo spustiť: "+e.message;console.error(e)}
+</script></body></html>
