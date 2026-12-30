@@ -33,7 +33,7 @@ test("a flashlight exposure changes the entity's response while illuminated", ()
     canSeePlayer: true, flashlightDetected: true,
   });
   assert.equal(response.kind, "light");
-  assert.equal(response.approachMultiplier, 0.42);
+  assert.equal(response.approachMultiplier, 0.88);
   assert.ok(response.awareness > 0.5);
 });
 

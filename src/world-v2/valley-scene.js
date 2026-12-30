@@ -268,7 +268,6 @@ export function buildValley(scene, texture, mobile = false) {
       part("sprig", x, floorAt(x, z) + h * .43, z, .40, h, .40, i%3?0x4c5c37:0x697044,yaw,tilt*.3);
     else if(i%5===0) part("stone",x,floorAt(x,z)+.02,z,.22,.11,.15,0x53594e,yaw);
   }
-  for (let i = 0; i < 4; i++) part("beam", 2.35, 0.06 + i * 0.095, -26.5, 1.1, 0.09, 0.7, wood);
   for (let i = 0; i < 12; i++) {
     const x = -19 - i * 2.6,
       z = -36 - i * 1.9;

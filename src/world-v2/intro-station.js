@@ -1,0 +1,94 @@
+import * as T from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { cabinBoardTexture } from "./cabin-art.js";
+
+// Fixed physical stations; coordinates intentionally unchanged for saves/CO-OP.
+export const INTRO_STATIONS = Object.freeze([
+  Object.freeze({id:"notebook",x:2.35,z:-26.5,width:1.04,depth:.76,top:1.03,title:"RÁZCESTIE",subtitle:"POĽNÝ ZÁPISNÍK",serial:"04"}),
+  Object.freeze({id:"recording",x:4.65,z:-31.4,width:.90,depth:.72,top:.97,title:"SEVERNÝ CHODNÍK",subtitle:"KAZETOVÝ ZÁZNAM",serial:"03"}),
+]);
+
+export function introStationCollider(s, radius) {
+  return {type:"box",minX:s.x-s.width/2-radius,maxX:s.x+s.width/2+radius,minZ:s.z-s.depth/2-radius,maxZ:s.z+s.depth/2+radius};
+}
+
+function canvasTexture(draw,w=512,h=256){
+  const c=document.createElement("canvas");c.width=w;c.height=h;
+  const g=c.getContext("2d");draw(g,w,h);
+  const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;
+  texture.anisotropy=4;return texture;
+}
+function labelTexture(s){
+  return canvasTexture((g,w,h)=>{
+    g.fillStyle="#474032";g.fillRect(0,0,w,h);
+    g.strokeStyle="#2b2921";g.lineWidth=7;g.strokeRect(9,9,w-18,h-18);
+    for(let i=0;i<130;i++){
+      const x=(i*173.7)%w,y=(i*97.1)%h,r=4+(i*19.7)%36;
+      const d=g.createRadialGradient(x,y,0,x,y,r);d.addColorStop(0,i%3?"#2d2b2238":"#b3a68a45");d.addColorStop(1,"#68553a00");g.fillStyle=d;g.fillRect(x-r,y-r,r*2,r*2);
+    }
+    g.fillStyle="#ae9a70";g.fillRect(24,33,w-48,57);
+    g.fillStyle="#241e17";g.textAlign="center";g.font="bold 34px monospace";g.fillText(s.title,w/2,73,w-65);
+    g.fillStyle="#d0bb92";g.font="bold 30px monospace";g.fillText(s.subtitle,w/2,137,w-45);
+    g.font="23px monospace";g.fillText("LESNÁ HLIADKA / "+s.serial,w/2,184);
+    g.fillStyle="#bca264";g.fillRect(30,h-42,w-60,8);
+  });
+}
+export function notebookPageTexture(){
+  return canvasTexture((g,w,h)=>{
+    g.fillStyle="#948269";g.fillRect(0,0,w,h);
+    g.fillStyle="#695d43";g.fillRect(w/2-3,0,6,h);
+    g.strokeStyle="#75694a77";g.lineWidth=1.5;
+    for(let y=42;y<h-12;y+=18){g.beginPath();g.moveTo(13,y);g.lineTo(w/2-10,y);g.moveTo(w/2+10,y);g.lineTo(w-13,y);g.stroke();}
+    g.fillStyle="#30291f";g.font="bold 20px serif";g.fillText("ZÁZNAM 04",14,29);g.fillText("STOPY",w/2+12,29);
+    g.font="italic 15px serif";
+    ["Tretia noc...","Kroky pri chate.","Podhorie / rádio.","Nechoď za hlasom."].forEach((line,i)=>g.fillText(line,17+(i%2)*4,60+i*26));
+    g.strokeStyle="#4a3d2c";g.lineWidth=2;
+    for(let i=0;i<4;i++){const x=w/2+50+i*25,y=65+i*30;g.beginPath();g.ellipse(x,y,8,15,.2,0,Math.PI*2);g.stroke();}
+  });
+}
+
+// Batched world geometry: one timber mesh and one iron mesh per station;
+// the label is its own atlas. No per-plank render calls.
+export function createIntroStation(s,floor){
+  const root=new T.Group();root.position.set(s.x,floor,s.z);
+  const woodMaterial=new T.MeshStandardMaterial({map:cabinBoardTexture(),color:0x675844,roughness:.96});
+  const ironMaterial=new T.MeshStandardMaterial({color:0x48483e,metalness:.45,roughness:.9});
+  const woods=[],irons=[];
+  function box(list,w,h,d,x,y,z,rz=0){
+    const geometry=new T.BoxGeometry(w,h,d);if(rz)geometry.rotateZ(rz);
+    geometry.translate(x,y,z);list.push(geometry);
+  }
+  for(const x of [-s.width*.36,s.width*.36])for(const z of [-s.depth*.34,s.depth*.34]){
+    box(woods,.11,s.top-.09,.11,x,(s.top-.09)/2,z);
+    box(irons,.13,.06,.13,x,.08,z);
+  }
+  box(woods,s.width,.10,s.depth,0,s.top-.05,0);
+  box(woods,s.width*.92,.25,s.depth*.78,0,s.top-.23,0);
+  box(irons,.17,.05,.024,0,s.top-.19,s.depth*.395);
+  box(woods,s.width*.83,.09,.08,0,.33,-s.depth*.36);
+  // Raised backplate faces the incoming route; the station is visibly a work/record point.
+  const backZ=-s.depth*.38;
+  for(const x of [-s.width*.36,s.width*.36]){
+    box(woods,.095,.85,.11,x,s.top+.35,backZ);
+    box(irons,.12,.08,.14,x,s.top-.12,backZ);
+  }
+  box(woods,s.width,.46,.075,0,s.top+.40,backZ);
+  const label=new T.Mesh(new T.PlaneGeometry(s.width*.93,.40),new T.MeshStandardMaterial({
+    map:labelTexture(s),color:0x77705e,roughness:.98,emissive:0x5b4b2d,emissiveIntensity:.15
+  }));
+  label.position.set(0,s.top+.40,backZ+.041);root.add(label);
+  // A low-output caged marker lamp: light guides the eye without changing the night's palette.
+  const lampX=-s.width*.36,lampY=s.top+.77;
+  box(irons,.16,.09,.15,lampX,lampY-.13,backZ);
+  box(irons,.16,.065,.15,lampX,lampY+.12,backZ);
+  for(const side of [-1,1])box(irons,.019,.24,.14,lampX+side*.065,lampY,backZ);
+  const lamp=new T.Mesh(new T.BoxGeometry(.115,.19,.105),new T.MeshBasicMaterial({color:0xcdab69}));
+  lamp.position.set(lampX,lampY,backZ+.025);root.add(lamp);
+  const light=new T.PointLight(0xffcb83,1.3,7,2);light.position.set(lampX,lampY,backZ+.23);root.add(light);
+  for(const [list,material] of [[woods,woodMaterial],[irons,ironMaterial]]){
+    const merged=mergeGeometries(list);
+    const mesh=new T.Mesh(merged,material);mesh.receiveShadow=true;root.add(mesh);
+    list.forEach(geo=>geo.dispose());
+  }
+  return root;
+}

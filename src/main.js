@@ -1,6 +1,7 @@
 import { createStoneAuthority, validStoneSnapshot, stonePositionAt, STONE_COOLDOWN_MS, STONE_IMPACT_LOUDNESS } from "./distraction.js";
 import { stanceProfile, stepStanceHeight, lowCoverBlocksSight } from "./stealth.js";
 import { cabinBoardTexture } from "./world-v2/cabin-art.js";
+import {INTRO_STATIONS,introStationCollider,createIntroStation,notebookPageTexture} from "./world-v2/intro-station.js";
 import { mobileLighting } from "./world-v2/mobile-lighting.js";
 import { soilCanvas } from "./world-v2/ground-detail.js";
 import {subterraneanDetails} from "./world-v2/cavern.js";
@@ -30,7 +31,7 @@ import { createHealthSystem } from "./health-system.js";
 import { createConsumableSystem } from "./consumable-system.js";
 import { createStaminaSystem } from "./stamina-system.js";
 import { createEntityAI } from "./entity-ai.js";
-import { createEncounterPacing, chooseRoamWaypoint, locomotionPhase, turnTowardYaw } from "./entity-encounter.js";
+import { createEncounterPacing, chooseRoamWaypoint, locomotionPhase, turnTowardYaw, provokedAtCloseRange, entityApproachSpeed } from "./entity-encounter.js";
 import { createEntityDirector } from "./entity-director.js";
 import { moveEntityTowardTarget } from "./entity-movement.js";
 import { updateEntityAnimation } from "./entity-presentation.js";
@@ -1852,37 +1853,45 @@ cabinRecordInk.position.set(-0.015, 0.018, -0.055);
 cabinRecord.add(cabinRecordInk);
 cabinRecord.position.add(houseOffset);
 scene.add(cabinRecord);
+// Two recognizable raised field stations guide the player along the original route.
+const [notebookStation,recordingStation]=INTRO_STATIONS;
+const introStationArt=INTRO_STATIONS.map(s=>{
+  const art=createIntroStation(s,floorAt(s.x,s.z));
+  art.visible=false;scene.add(art);return art;
+});
+const introStationColliders=INTRO_STATIONS.map(s=>introStationCollider(s,PLAYER_RADIUS));
+colliders.push(...introStationColliders);
 const notebook = new THREE.Group();
-notebook.position.set(2.35, 0.46, -26.5);
+notebook.position.set(notebookStation.x,floorAt(notebookStation.x,notebookStation.z)+notebookStation.top+.037,notebookStation.z+.02);
 const notebookCover = new THREE.Mesh(
-  new THREE.BoxGeometry(0.52, 0.13, 0.38),
+  new THREE.BoxGeometry(0.69, 0.07, 0.43),
   new THREE.MeshStandardMaterial({ color: 0x59402a, roughness: 0.88 }),
 );
 notebook.add(notebookCover);
 const notebookPages = new THREE.Mesh(
-  new THREE.BoxGeometry(0.46, 0.035, 0.34),
-  new THREE.MeshStandardMaterial({ color: 0xc7b995, roughness: 1 }),
+  new THREE.BoxGeometry(0.64, 0.032, 0.39),
+  new THREE.MeshStandardMaterial({ color: 0xbfb195, roughness: 1 }),
 );
-notebookPages.position.y = 0.083;
+notebookPages.position.y = 0.044;
 notebook.add(notebookPages);
+const notebookSheet=new THREE.Mesh(new THREE.PlaneGeometry(.638,.389),new THREE.MeshStandardMaterial({
+  map:notebookPageTexture(),color:0x60533e,roughness:1,emissive:0x5b4b2d,emissiveIntensity:.10
+}));
+notebookSheet.position.y=.061;notebookSheet.rotation.x=-Math.PI/2;notebook.add(notebookSheet);
 const notebookSpine = new THREE.Mesh(
-  new THREE.BoxGeometry(0.055, 0.15, 0.4),
+  new THREE.BoxGeometry(0.038, 0.075, 0.43),
   new THREE.MeshStandardMaterial({ color: 0x302319, roughness: 0.9 }),
 );
-notebookSpine.position.x = -0.24;
+notebookSpine.position.x = -0.33;
 notebook.add(notebookSpine);
-const notebookGlow = new THREE.PointLight(0xd0b77a, 0.85, 3.2, 2);
-notebookGlow.position.y = 0.42;
-notebook.add(notebookGlow);
-notebook.userData.baseY = notebook.position.y;
 scene.add(notebook);
 
 // A battered microcassette recorder left beside the first trail marks.
 const fieldRecording = new THREE.Group();
-fieldRecording.position.set(4.65, 0.22, -31.4);
+fieldRecording.position.set(recordingStation.x,floorAt(recordingStation.x,recordingStation.z)+recordingStation.top+.085,recordingStation.z);
 fieldRecording.rotation.y = -0.42;
-const recorderBodyMaterial = new THREE.MeshStandardMaterial({ color: 0x343b35, roughness: 0.82, metalness: 0.22 });
-const recorderFaceMaterial = new THREE.MeshStandardMaterial({ color: 0x777362, roughness: 0.74, metalness: 0.28 });
+const recorderBodyMaterial = new THREE.MeshStandardMaterial({ color: 0x222923, roughness: 0.82, metalness: 0.22 });
+const recorderFaceMaterial = new THREE.MeshStandardMaterial({ color: 0x4a463d, roughness: 0.74, metalness: 0.28 });
 const recorderBody = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.17, 0.34), recorderBodyMaterial);
 fieldRecording.add(recorderBody);
 const recorderFace = new THREE.Mesh(new THREE.BoxGeometry(0.39, 0.018, 0.22), recorderFaceMaterial);
@@ -1894,7 +1903,6 @@ fieldRecording.add(recorderWindow);
 const reelMaterial = new THREE.MeshStandardMaterial({ color: 0xb9b19a, metalness: 0.55, roughness: 0.42 });
 for (const x of [-0.055, 0.055]) {
   const reel = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.014, 10), reelMaterial);
-  reel.rotation.x = Math.PI / 2;
   reel.position.set(x, 0.12, -0.025);
   fieldRecording.add(reel);
 }
@@ -1905,19 +1913,24 @@ const recorderAntenna = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.012, 
 recorderAntenna.position.set(0.19, 0.19, -0.12);
 recorderAntenna.rotation.z = -0.58;
 fieldRecording.add(recorderAntenna);
-const recorderSignal = new THREE.PointLight(0xb7a77b, 0.18, 1.8, 2);
-recorderSignal.position.set(0, 0.2, 0);
-fieldRecording.add(recorderSignal);
+// Black speaker slots and a tiny real record indicator make the recorder identifiable.
+const recorderVents=new THREE.InstancedMesh(new THREE.BoxGeometry(.025,.008,.075),
+  new THREE.MeshStandardMaterial({color:0x0d110e,roughness:.88}),5);
+const recorderVentMatrix=new THREE.Matrix4();
+for(let i=0;i<5;i++)recorderVents.setMatrixAt(i,recorderVentMatrix.makeTranslation(-.065+i*.032,.102,.069));
+fieldRecording.add(recorderVents);
+const recorderLed=new THREE.Mesh(new THREE.SphereGeometry(.014,6,4),new THREE.MeshBasicMaterial({color:0xa96639}));
+recorderLed.position.set(.17,.11,.08);fieldRecording.add(recorderLed);
 scene.add(fieldRecording);
 
-const unregisterNotebookInteraction = interactionSystem.register({
+interactionSystem.register({
   id: "field-notebook",
   priority: 2,
   radius: 2.7,
   getPosition: () => notebook.position,
   isVisible: () => !notebookCollected && !pendingWorldTargets.has("field-notebook"),
   getPrompt: () => ({
-    description: "STARÝ POĽNÝ ZÁPISNÍK",
+    description: "POĽNÝ ZÁPISNÍK NA LESNOM STANOVIŠTI",
     actionLabel: "OTVORIŤ ZÁPISNÍK",
     disabled: false,
     ariaLabel: "Otvoriť starý poľný zápisník",
@@ -1959,7 +1972,7 @@ interactionSystem.register({
   isVisible: () => !evidenceArchive.getSnapshot().discoveredEvidence.includes("field-recording-01")
     && !pendingWorldTargets.has("field-recording-01"),
   getPrompt: () => ({
-    description: "POŠKODENÝ KAZETOVÝ ZÁZNAMNÍK",
+    description: "KAZETOVÝ ZÁZNAMNÍK NA STANOVIŠTI",
     actionLabel: "PREHRAŤ NAHRÁVKU",
     disabled: false,
     ariaLabel: "Prehrať nájdenú kazetovú nahrávku",
@@ -2525,7 +2538,8 @@ const entityAttackSequence = createEntityAttack({
 const entityDirector = createEntityDirector();
 const encounterPacing=createEncounterPacing();
 let roamWaypoint=null,roamRetry=0,roamRetreating=false;
-let remoteVisualSpeed=0;
+let entityBlockedSeconds=0,retreatBlockedSeconds=0;
+let remoteVisualSpeed=0,remoteAttackAudible=false;
 const storySuspense = createStorySuspense();
 const forestMisdirection = createForestMisdirection();
 const entityAI = createEntityAI({
@@ -2545,7 +2559,7 @@ function updateEntity(delta, elapsed) {
   if (coopConnected && coopController?.getSnapshot().role === "guest") {
     const remoteEntity = remoteEntityBuffer.sample();
     if (!remoteEntity) {
-      entityGroup.visible = false;
+      entityGroup.visible = false;remoteAttackAudible=false;
       audioEngine.updateEntityStalking(22, false, delta);
       return;
     }
@@ -2556,6 +2570,9 @@ function updateEntity(delta, elapsed) {
     entityGroup.rotation.y = remoteEntity.rotation[0];
     entityGroup.visible = remoteEntity.visible;
     entityAttackCue.visible = remoteEntity.phase === "attacking";
+    const audibleAttack=remoteEntity.visible&&remoteEntity.phase==="attacking"&&Math.hypot(entityGroup.position.x-camera.position.x,entityGroup.position.z-camera.position.z)<14;
+    if(audibleAttack&&!remoteAttackAudible)audioEngine.playEntityAttackTell();
+    remoteAttackAudible=audibleAttack;
     entityEyeMaterial.color.setHex(remoteEntity.phase === "attacking" ? 0xffb36b : 0x9bafa0);
     entityEyeMaterial.opacity = remoteEntity.phase === "attacking" ? 1 : 0.72;
     const phase=remoteEntity.state==="attacking"?"attacking":remoteEntity.phase==="stalking"?locomotionPhase(remoteVisualSpeed):"watching";
@@ -2745,7 +2762,6 @@ function updateEntity(delta, elapsed) {
     0,
     entityGroup.position.z - targetZ,
   ).normalize();
-  const watched = viewDirection.dot(towardEntity) > 0.68;
   const targetCrouching=targetSlot==="player-2"&&remotePlayer?remotePlayer.crouching:crouching;
   const targetFlashlight=targetSlot==="player-2"&&remotePlayer?remotePlayer.flashlightOn:flashlightOn;
   const flashlightIlluminatesEntity = targetFlashlight
@@ -2770,16 +2786,23 @@ function updateEntity(delta, elapsed) {
     entityGroup.position.x, entityGroup.position.z,
   );
   const priorState=entityAI.getSnapshot().state;
+  const targetVelocity=targetSlot==="player-2"&&remotePlayer?remotePlayer.velocity:[localSnapshotVelocity.x,0,localSnapshotVelocity.z];
+  const towardSpeed=chaseDistance>.001&&targetVelocity?-(targetVelocity[0]*chaseVector.x+targetVelocity[2]*chaseVector.z)/chaseDistance:0;
+  // A quiet interval is an opportunity to leave, not temporary invulnerability
+  // to someone deliberately closing on the monster. Require clear senses.
+  const provoked=provokedAtCloseRange({distance:chaseDistance,visible:!hasCover&&
+    hasEntityVisualSight(entityGroup.position.x,entityGroup.position.z,targetX,targetZ,targetCrouching),
+    approachSpeed:towardSpeed,crouching:targetCrouching,cornered:retreatBlockedSeconds>.8});
   const pace=encounterPacing.update(delta,{
     active:true,engaged:chaseDistance<=18&&(priorState==="chasing"||priorState==="investigating"),
-    attackBusy:priorState==="attacking",
+    attackBusy:priorState==="attacking",provoked,
   });
   const withdrawing=pace.releasing&&priorState!=="attacking";
   entityAI.update(delta,{
     enabled:true,heardNoise:perception.heardNoise,playerVisible:perception.canSeePlayer,
     hasInvestigationTarget:perception.lastKnownSource==="impact"&&Boolean(perception.lastKnownPosition)
       &&Math.hypot(entityGroup.position.x-perception.lastKnownPosition.x,entityGroup.position.z-perception.lastKnownPosition.z)>1.2,
-    withdraw:withdrawing,retreatComplete:!pace.releasing,
+    withdraw:withdrawing,retreatComplete:!pace.releasing,provoked:provoked&&!pace.releasing,
   });
   // Unscripted gaze no longer hides or freezes the creature. A light beam
   // still slows an approach; the entity can continue moving and react.
@@ -2787,9 +2810,12 @@ function updateEntity(delta, elapsed) {
   entityAwareness+=(stimulusResponse.awareness-entityAwareness)*Math.min(1,delta*stimulusResponse.responseRate);
   const choicePressure=getRadioChoiceEntityPressure(getRadioChoiceOutcome(getCampaignUnlockedAreas()));
   const aiState=entityAI.getSnapshot().state;
-  const approachSpeed=aiState==="chasing"
-    ? (2.4+entityAwareness*1.35)*choicePressure*directorPresentation.speedMultiplier*stimulusResponse.approachMultiplier*(watched?.85:1)
-    : (1.05+entityAwareness*.55)*choicePressure*stimulusResponse.approachMultiplier;
+  const approachSpeed=entityApproachSpeed({state:aiState,awareness:entityAwareness,
+    director:directorPresentation.speedMultiplier,flashlight:flashlightIlluminatesEntity,
+    choicePressure,stimulusMultiplier:stimulusResponse.approachMultiplier});
+  if(provoked&&!pace.releasing&&aiState!=="attacking"){
+    entityGroup.rotation.set(0,turnTowardYaw(entityGroup.rotation.y,Math.atan2(chaseVector.x,chaseVector.z),delta),0,"YXZ");
+  }
   const knownTarget = perception.canSeePlayer ? null : perception.lastKnownPosition;
   const searchTarget = knownTarget
     ? getEntitySearchTarget({
@@ -2829,7 +2855,7 @@ function updateEntity(delta, elapsed) {
     roamRetry=Math.max(0,roamRetry-delta);
     if(roamRetreating!==flee){roamWaypoint=null;roamRetry=0;roamRetreating=flee;}
     if(roamWaypoint&&Math.hypot(roamWaypoint.x-entityGroup.position.x,roamWaypoint.z-entityGroup.position.z)<.7)roamWaypoint=null;
-    if(flee&&roamWaypoint&&Math.hypot(roamWaypoint.x-targetX,roamWaypoint.z-targetZ)<chaseDistance+1)roamWaypoint=null;
+    if(flee&&roamWaypoint&&Math.hypot(roamWaypoint.x-targetX,roamWaypoint.z-targetZ)<chaseDistance-.3)roamWaypoint=null;
     if(!roamWaypoint&&roamRetry<=0){
       roamWaypoint=chooseRoamWaypoint({
         x:entityGroup.position.x,z:entityGroup.position.z,heading:entityGroup.rotation.y,
@@ -2853,7 +2879,8 @@ function updateEntity(delta, elapsed) {
   }
   const inStrikeRange = perception.canSeePlayer && !hasCover
     && chaseDistance <= GAME_CONFIG.ENTITY_ATTACK_RANGE;
-  const shouldMove=roaming?Boolean(roamWaypoint):!inStrikeRange&&!nearbyMemory&&chaseDistance>.8&&hasPerceptionTarget;
+  const navDistance=Math.hypot(navigationTargetX-entityGroup.position.x,navigationTargetZ-entityGroup.position.z);
+  const shouldMove=roaming?Boolean(roamWaypoint):!inStrikeRange&&!nearbyMemory&&navDistance>.18&&hasPerceptionTarget;
   if (aiState !== "attacking" && shouldMove) {
     entityPathRetry = Math.max(0, entityPathRetry - delta);
     const targetMoved = !Number.isFinite(entityPathTargetX)
@@ -2913,12 +2940,23 @@ function updateEntity(delta, elapsed) {
     const movedX = movement.x - previousEntityX;
     const movedZ = movement.z - previousEntityZ;
     actualEntitySpeed = delta > 0 ? Math.hypot(movedX,movedZ)/delta : 0;
-    if(roaming&&actualEntitySpeed<.05){roamWaypoint=null;roamRetry=.35;}
+    if(actualEntitySpeed<.08){
+      entityBlockedSeconds+=delta;
+      if(roaming){roamWaypoint=null;roamRetry=.22;}
+      if(entityBlockedSeconds>.65){
+        // Re-evaluate the blocked route rather than running in place against
+        // a door jamb or cached path. Real collision still governs movement.
+        entityPath=[];entityPathIndex=0;entityPathTargetX=NaN;entityPathTargetZ=NaN;
+        entityPathBlocked=true;entityPathRetry=0;entityBlockedSeconds=0;
+      }
+    }else entityBlockedSeconds=0;
     if (movement.moved && Math.hypot(movedX, movedZ) > 0.0001) {
       entityGroup.rotation.set(0,turnTowardYaw(entityGroup.rotation.y,Math.atan2(movedX,movedZ),delta),0,"YXZ");
     }
   }
 
+  retreatBlockedSeconds=withdrawing&&flee&&actualEntitySpeed<.08?retreatBlockedSeconds+delta:0;
+  if(!shouldMove)entityBlockedSeconds=0;
   // The world geometry and camera frustum provide occlusion. Looking away
   // does not change existence, including for the other CO-OP player.
   entityGroup.visible=true;
@@ -3039,7 +3077,7 @@ function updateEntity(delta, elapsed) {
       entityPerception.reset();entityDirector.reset();
       entityPath=[];entityPathIndex=0;entityPathTargetX=NaN;entityPathTargetZ=NaN;
       entityPathRetry=0;entityPathBlocked=false;
-      roamWaypoint=null;roamRetry=0;entityAwareness=0;
+      roamWaypoint=null;roamRetry=0;entityAwareness=0;entityBlockedSeconds=retreatBlockedSeconds=0;
       entityReappearDelay=0;entityHiddenForReposition=false;
       if (attack.hit) {
         const condition = targetSlot === "player-2"
@@ -3140,9 +3178,12 @@ function updateFootprints(elapsed) {
 }
 
 function updateNearbyInteraction(elapsed) {
-  if (!notebookCollected) {
-    notebook.rotation.y = Math.sin(elapsed * 0.8) * 0.035;
-    notebook.position.y = notebook.userData.baseY + Math.sin(elapsed * 1.4) * 0.025;
+  // Cull the two small prop batches at long distance; keep their reflective
+  // signs visible well before the player reaches the interaction radius.
+  for(let i=0;i<INTRO_STATIONS.length;i++){
+    const s=INTRO_STATIONS[i],near=Math.hypot(camera.position.x-s.x,camera.position.z-s.z)<24;
+    introStationArt[i].visible=near;
+    (i===0?notebook:fieldRecording).visible=near;
   }
   const active = sceneStarted && (touchPlaying || controls.isLocked) && !document.hidden && !journalOpen && !inventoryOpen && !evidenceArchiveOpen && !consumableSystem.isActive();
   interactionSystem.update(camera.position, active);
@@ -3349,7 +3390,6 @@ function closeJournal() {
   } else {
     notebookCollected = true;
     scene.remove(notebook);
-    unregisterNotebookInteraction();
     footprintsDiscovered = true;
     footprintsGroup.visible = true;
     questManager.setStage("main", "follow_tracks");
@@ -3738,7 +3778,6 @@ function applyCheckpoint(snapshot) {
   notebookCollected = story.notebookCollected;
   if (notebookCollected) {
     scene.remove(notebook);
-    unregisterNotebookInteraction();
   } else {
     scene.add(notebook);
   }
@@ -3758,7 +3797,7 @@ function applyCheckpoint(snapshot) {
   entityFeintUsed = story.entityFeintUsed;
   entityReappearDelay = story.entityReappearDelay;
   entityHiddenForReposition = false;
-  encounterPacing.restore(story.encounterPacing);
+  encounterPacing.restore(story.encounterPacing);entityBlockedSeconds=retreatBlockedSeconds=0;
   roamWaypoint=null;roamRetry=0;
   if(!story.encounterPacing&&story.entitySeen)encounterPacing.release(18);
   entityPath = [];
@@ -3867,6 +3906,16 @@ function applyCheckpoint(snapshot) {
       if(!isBlocked(x,z))pos.set(x,floorAt(x,z)+(pos===camera.position?PLAYER_EYE_HEIGHT:0),z);
     }
   }
+  // Legacy saves may have been taken directly on the old ground props.
+  // Move only occupants of the newly solid station footprints to a clear side.
+  for(const pos of [camera.position,entityGroup.position])for(let i=0;i<INTRO_STATIONS.length;i++){
+    const s=INTRO_STATIONS[i],c=introStationColliders[i];
+    if(pos.x>c.minX&&pos.x<c.maxX&&pos.z>c.minZ&&pos.z<c.maxZ){
+      const choices=[[s.x,s.z+1.15],[s.x,s.z-1.15],[s.x-1.4,s.z],[s.x+1.4,s.z]];
+      const spot=choices.find(([x,z])=>!isBlocked(x,z));
+      if(spot)pos.set(spot[0],floorAt(...spot)+(pos===camera.position?PLAYER_EYE_HEIGHT:0),spot[1]);
+    }
+  }
   camera.quaternion.fromArray(snapshot.player.transform.quaternion);
   flashlightCharge = snapshot.player.flashlight.charge;
   setFlashlightEnabled(snapshot.player.flashlight.enabled);
@@ -3928,8 +3977,8 @@ function updateFirstAidPickups(elapsed) {
 }
 
 const EVIDENCE_ARCHIVE_ENTRIES = Object.freeze([
-  { id: "field-notebook", title: "Poľný zápisník", location: "LESNÁ HRANICA", summary: "Osobné poznámky pri lesnej závore na rázcestí." },
-  { id: "field-recording-01", title: "Kazeta: Lesný okruh 03", location: "SEVERNÝ CHODNÍK", summary: "Poškodená nahrávka zachytáva kroky a hlas, ktorý nemal byť na druhej strane lesa." },
+  { id: "field-notebook", title: "Poľný zápisník", location: "LESNÁ HRANICA", summary: "Osobné poznámky na osvetlenom stanovišti pri rázcestí." },
+  { id: "field-recording-01", title: "Kazeta: Lesný okruh 03", location: "SEVERNÝ CHODNÍK", summary: "Nahrávka na druhom stanovišti zachytáva kroky a hlas, ktorý nemal byť na druhej strane lesa." },
   { id: "cabin-record", title: "Nočná služba", location: "OPUSTENÁ CHATA", summary: "Záznam správcu o signálnej veži a zvláštnom hlase z vysielačky." },
   { id: "cabin-route-map", title: "Mapa správcu", location: "SKLAD V PODHORÍ", summary: "Západný most vedie k starej ťažobnej trase a Jaskyni tieňov." },
   { id: "cave-record", title: "Zelený prach", location: "ZATOPENÉ KATAKOMBY", summary: "Ťažobný denník opisuje minerálne žily a ich vplyv na baterku." },
@@ -4435,7 +4484,6 @@ function applySharedWorldEvent(event) {
         notebookCollected = true;
         footprintsDiscovered = true;
         scene.remove(notebook);
-        unregisterNotebookInteraction();
         footprintsGroup.visible = true;
       }
     } else if (["cabin-tool","cabin-key","cabin-route-map"].includes(event.targetId)) {
@@ -4551,7 +4599,6 @@ function applySharedWorldSnapshot(snapshot) {
   if (snapshot.collectedPickups.includes("field-notebook") && !notebookCollected) {
     notebookCollected = true;
     scene.remove(notebook);
-    unregisterNotebookInteraction();
     footprintsDiscovered = true;
     footprintsGroup.visible = true;
   }
@@ -4831,6 +4878,7 @@ function handleCoopMessage(message) {
     processedCombatEvents.add(message.payload.eventId);
     while (processedCombatEvents.size > 256) processedCombatEvents.delete(processedCombatEvents.values().next().value);
     healthSystem.restore({ current: message.payload.currentHealth, max: 100 });
+    audioEngine.playEntityAttackImpact();audioEngine.playLanding();
     statusLabel.textContent = message.payload.currentHealth <= 0
       ? "ENTITA ŤA VYRADILA / ČAKAJ NA POMOC"
       : "ZASIAHNUTÝ / USTÚP OD ENTITY";
@@ -5438,6 +5486,7 @@ if (entityDebug) {
     setCrouching(false,true);
     const coverScenario=name==="Krytie: stoj"||name==="Krytie: skrčenie";
     const stoneScenario=name==="Odlákanie kameňom";
+    const provocationScenario=name==="Priblíženie k ustupujúcej entite";
     const forward = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
     const sign = behind ? -1 : 1;
     let ex = x + forward.x * distance * sign, ez = z + forward.z * distance * sign;
@@ -5446,6 +5495,12 @@ if (entityDebug) {
       camera.position.set(x,floorAt(x,z)+PLAYER_EYE_HEIGHT,z);camera.lookAt(ex,camera.position.y,ez);
       verticalVelocity=0;isGrounded=true;hasPreviousSnapshotPosition=false;
       releaseAllTouchInputs();pressedKeys.clear();
+    }
+    if(provocationScenario){
+      x=0;z=11;ex=0;ez=7;distance=4;
+      camera.position.set(x,floorAt(x,z)+PLAYER_EYE_HEIGHT,z);camera.lookAt(ex,camera.position.y,ez);
+      verticalVelocity=0;isGrounded=true;hasPreviousSnapshotPosition=false;
+      releaseAllTouchInputs();pressedKeys.clear();setCrouching(false,true);
     }
     if(stoneScenario){
       x=0;z=11;ex=2;ez=6.5;distance=Math.hypot(ex-x,ez-z);
@@ -5478,7 +5533,7 @@ if (entityDebug) {
       return;
     }
     storyPreview=null;
-    encounterPacing.reset();roamWaypoint=null;roamRetry=0;
+    encounterPacing.reset();roamWaypoint=null;roamRetry=0;entityBlockedSeconds=retreatBlockedSeconds=0;
     healthSystem.restore({current:100,max:100});
     tracksFollowed = entitySeen = entityGone = stalkStarted = stalkSpawned = true;
     stalkFinished = entityCaught = entityHiddenForReposition = false;
@@ -5493,13 +5548,13 @@ if (entityDebug) {
     entityGroup.position.set(ex,floorAt(ex,ez),ez);
     entityGroup.lookAt(x,entityGroup.position.y,stoneScenario?ez-5:z);
     entityGroup.visible = true;
-    if(name==="Prirodzená hliadka"){
-      encounterPacing.release(18);
+    if(name==="Prirodzená hliadka"||provocationScenario){
+      encounterPacing.release(provocationScenario?30:18);
       entityAI.update(0,{enabled:true,withdraw:true});
     }
     scenario = name; observedWindup = observedStrike = false; initialDistance = distance;
   }
-  for (const [name,distance,behind,cabinDoor] of [["Útok zozadu",1.3,true],["Útok spredu",1.3,false],["Pohľad nezastaví hon",5,false],["Prirodzená hliadka",4,false],["Chata: zatvorené dvere",0,false,false],["Chata: otvorené dvere",0,false,true],["Krytie: stoj",0,false],["Krytie: skrčenie",0,false],["Odlákanie kameňom",0,false]]) {
+  for (const [name,distance,behind,cabinDoor] of [["Útok zozadu",1.3,true],["Útok spredu",1.3,false],["Pohľad nezastaví hon",5,false],["Prirodzená hliadka",4,false],["Priblíženie k ustupujúcej entite",4,false],["Chata: zatvorené dvere",0,false,false],["Chata: otvorené dvere",0,false,true],["Krytie: stoj",0,false],["Krytie: skrčenie",0,false],["Odlákanie kameňom",0,false]]) {
     const button = document.createElement("button");
     button.textContent = name;
     button.style.cssText = "display:block;width:100%;margin:4px 0;padding:7px;color:white;background:#253c2e;border:1px solid #769780;border-radius:4px";
@@ -5621,6 +5676,7 @@ if (entityDebug) {
   close.onclick = () => { window.location.href = window.location.pathname; };
   panel.append(close);
   const toggle = document.createElement("button");
+  toggle.className = "entity-debug-toggle";
   toggle.textContent = "DEBUG";
   toggle.style.cssText = "position:fixed;top:8px;right:8px;z-index:10000;padding:9px 14px;background:#253c2e;color:white;border:1px solid #769780;border-radius:6px;pointer-events:auto;font:bold 12px system-ui";
   toggle.addEventListener("pointerdown",event=>event.stopPropagation());

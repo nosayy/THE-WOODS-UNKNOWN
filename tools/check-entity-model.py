@@ -53,6 +53,10 @@ with sync_playwright() as pw:
     follow=by_name["follow after first reveal"]; release=by_name["release after attack"]
     assert follow["revealed"] and follow["flips"]==0 and follow["maxJump"]<.4 and follow["distanceMoved"]>3 and follow["runInPlace"]==0 and follow["hp"]==100,combat
     assert release["attacked"] and release["released"] and release["postJump"]<.4 and release["postFlips"]==0 and release["postDamage"]==0 and release["postMoved"]>6 and release["hp"]==65,combat
+    light=by_name["flashlight pursuit"]
+    assert light["lightWindup"] and light["maxChaseSpeed"]>3.65 and light["minChase"]<1.85,combat
+    provoked=by_name["provoked during retreat"]
+    assert provoked["provokedWindup"] and provoked["provokedDamage"] and provoked["hp"]==65,combat
     assert by_name["release checkpoint"]["restored"],combat
     assert by_name["journal pause"]["positionUnchanged"] and by_name["journal pause"]["pacingUnchanged"],combat
     assert by_name["body clearance"]["bodyDistance"]>=.7 and by_name["body clearance"]["playerZ"]>9.7,combat

@@ -6,7 +6,7 @@ const RESPONSES = Object.freeze({
   landing: Object.freeze({ awareness: 1, approachMultiplier: 1.16, responseRate: 4.2 }),
   impact: Object.freeze({ awareness: 1, approachMultiplier: 1.18, responseRate: 4.2 }),
   sight: Object.freeze({ awareness: 0.58, approachMultiplier: 1, responseRate: 2.6 }),
-  light: Object.freeze({ awareness: 0.82, approachMultiplier: 0.42, responseRate: 4 }),
+  light: Object.freeze({ awareness: 0.82, approachMultiplier: 0.88, responseRate: 4 }),
 });
 
 const NEUTRAL = Object.freeze({

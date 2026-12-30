@@ -52,7 +52,7 @@ window.checkValley = () => {
     if (Math.abs(y-floorAt(x,z)) > .04 || isBlocked(x,z)) throw Error("Track placement invalid "+[x,y,z]);
   }
   for(const [object,minHeight,maxHeight] of [
-    [notebook,.1,.8],[fieldRecording,0,.7],[cabinRecord,.5,1.4],[cabinKey,.5,1.4],
+    [notebook,.95,1.30],[fieldRecording,.9,1.30],[cabinRecord,.5,1.4],[cabinKey,.5,1.4],
     [mastReceiver,-.05,.2],[caveRecord,.5,1.4],[caveWheel,.8,1.8],
     [caveCrystal,.1,1.2],[bunkerKeycard,.5,1.6],[bunkerRecord,.5,1.6],[labReport,.5,1.6],
     [bunkerPowerConsole,.5,1.8],[lumenTerminal,.5,1.8],
@@ -62,6 +62,15 @@ window.checkValley = () => {
   }
   const save = { world: createWorldSaveSnapshot(), player: createPlayerSaveSnapshot() };
   if (!applyCheckpoint(save)) throw Error("Restore failed");
+  // A pre-station checkpoint could contain the player at the old ground prop.
+  for(const s of INTRO_STATIONS){
+    const legacy={world:structuredClone(save.world),player:structuredClone(save.player)};
+    legacy.player.transform.position=[s.x,floorAt(s.x,s.z)+1.68,s.z];
+    if(!applyCheckpoint(legacy)||isBlocked(camera.position.x,camera.position.z)||
+      Math.hypot(camera.position.x-s.x,camera.position.z-s.z)>1.5)
+      throw Error("Intro station legacy checkpoint not resolved "+s.id);
+  }
+  if(!applyCheckpoint(save))throw Error("Restore failed after intro regression");
   for (const item of [
     caveRecord,
     caveWheel,
@@ -181,8 +190,17 @@ window.checkCampaign = async () => {
     if (journalOpen && id !== "cabin-radio-choice") closeJournal();
   }
   hint("RÁZCESTÍ");
-  use("field-notebook", 2.35, -26);
-  use("field-recording-01",4.65,-30.8);
+  const beforeIntro={world:structuredClone(createWorldSaveSnapshot()),player:structuredClone(createPlayerSaveSnapshot())};
+  use("field-notebook",2.35,-25.35);
+  use("field-recording-01",4.65,-30.25);
+  if(notebook.parent||fieldRecording.parent)throw Error("Collected field evidence still visible");
+  // Restoring an earlier checkpoint must re-enable the notebook interaction.
+  if(!applyCheckpoint(beforeIntro)||notebook.parent!==scene||fieldRecording.parent!==scene)
+    throw Error("Field evidence did not restore");
+  use("field-notebook",2.35,-25.35);
+  use("field-recording-01",4.65,-30.25);
+  if(notebook.parent||fieldRecording.parent)throw Error("Restored field evidence not collectible");
+  events.splice(0,2);
   for (const [x,z] of footprintPairs) travel(x,z);
   travel(tracksEnd.x,tracksEnd.y);
   updateFootprints(1);
@@ -304,11 +322,24 @@ window.checkSounds = async (preview = false) => {
     if(!(peak>.001 && peak<1)) throw Error(kind+" peak "+peak);
     if(kind==="timber" && left.some(v=>Math.abs(v)>.0001)) throw Error("Stereo leakage");
     if(kind==="story-knock" && right.some(v=>Math.abs(v)>.0001)) throw Error("Story cue pan reversed");
-    if(kind==="drip" && last<.48*rate) throw Error("Missing cave reflections");
+
     peaks[kind] = peak.toFixed(3);
     if(preview) for(let i=0;i<Math.min(last+.4*rate,left.length);i++)
       samples.push(left[i], right[i]);
   }
+  // Measure the actual delayed wet send with a repeatable, short input.
+  // Random-drip length is not a reliable echo detector near the noise floor.
+  const echoCtx=new OfflineAudioContext(2,24000,24000);
+  const echoFoley=createValleyAudio(echoCtx,echoCtx.destination,audioEngine.effectNoiseBuffer??audioEngine.noiseBuffer);
+  echoFoley.update("cave",0,0,false);
+  const pulse=echoCtx.createOscillator(),pulseGain=echoCtx.createGain();
+  pulse.frequency.value=900;pulseGain.gain.setValueAtTime(0,0);pulseGain.gain.setValueAtTime(.18,.35);pulseGain.gain.setValueAtTime(0,.38);pulse.connect(pulseGain);echoFoley.route(pulseGain);
+  pulse.start(0);pulse.stop(.99);
+  const echo=await echoCtx.startRendering(),leftEcho=echo.getChannelData(0),rightEcho=echo.getChannelData(1);
+  let echoPeak=0;
+  for(let i=Math.round(.43*24000);i<Math.round(.72*24000);i++)echoPeak=Math.max(echoPeak,Math.abs(leftEcho[i]),Math.abs(rightEcho[i]));
+  if(!(echoPeak>.001&&echoPeak<.18))throw Error("Cave reflection missing: "+echoPeak);
+  peaks.echo=echoPeak.toFixed(3);
   audioEngine.setMuted(true);
   await new Promise(resolve=>setTimeout(resolve,650));
   if(audioEngine.master.gain.value>.002) throw Error("Mute failed");

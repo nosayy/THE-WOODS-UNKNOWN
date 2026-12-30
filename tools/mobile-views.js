@@ -3,6 +3,9 @@ window.measureValley = (capture = false) => {
   const results = [];
   for (const [view, x, z, dx, dz, dy] of [
     ["trail", 0, 11, 0, -12, -1],
+    ["intro-fork", 1.4, -19.5, 1, -8, 0],
+    ["intro-notebook", 2.35, -24.4, 0, -2.1, -.33],
+    ["intro-recorder", 4.65, -28.9, 0, -2.5, -.33],
     ["forest", 216, 34, 4, -12, -1],
     ["village", village.x, village.z + 12, 0, -12, 0],
     ["tower", tower.x, tower.z, 0, 12, -4],

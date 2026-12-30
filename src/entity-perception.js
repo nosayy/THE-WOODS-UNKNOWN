@@ -106,7 +106,7 @@ export function createEntityPerception(options = {}) {
     const inSightCone = facingDot >= Math.cos(sightHalfAngle);
     const visibleThroughWorld = Boolean(visualLineOfSight(entity.x, entity.z, player.x, player.z));
     canSeePlayer = distance <= sightRange && visibleThroughWorld
-      && (inSightCone || flashlightDetected);
+      && (inSightCone || flashlightDetected || distance<=(player.crouching?1.6:2.8));
 
     if (canSeePlayer) remember(player.x, player.z, "sight", config.sightMemory);
 

@@ -65,7 +65,10 @@ export function createValleyAudio(ctx, master, noise) {
       route(gain, pan);
       if (q) source.start(t, Math.random() * 1.8);
       else source.start(t);
-      source.stop(t + duration + 0.01);
+      // Keep the source alive at its inaudible envelope floor while the
+      // longest 296ms reflection drains (some Chromium audio graphs otherwise
+      // prune the DelayNode branch when the short source stops).
+      source.stop(t + duration + .34);
     }
     switch (kind) {
       case "entity-growl":

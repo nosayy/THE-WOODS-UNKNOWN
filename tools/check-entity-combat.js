@@ -12,6 +12,7 @@ window.checkCombat = () => {
     stalkFinished=entityCaught=entityHiddenForReposition=false;
     entityFeintUsed=true;
     entityAwareness=.9;
+    localSnapshotVelocity.set(0,0,0);
     entityPath=[];entityPathIndex=0;entityPathTargetX=NaN;entityPathTargetZ=NaN;
     entityPathRetry=0;entityPathBlocked=false;
     entityPerception.reset();entityDirector.reset();
@@ -116,6 +117,35 @@ window.checkCombat = () => {
   const remain=encounterPacing.snapshot().remaining;
   encounterPacing.reset();
   rows.push({scenario:"release checkpoint",restored:applyCheckpoint(checkpoint)&&Math.abs(encounterPacing.snapshot().remaining-remain)<1e-8});
+  // The torch and staring cannot reduce chase to a harmless idle shuffle.
+  place(0,11,0,4,"chasing");setFlashlightEnabled(true);
+  camera.lookAt(0,camera.position.y,4);
+  let minChase=99,maxChaseSpeed=0,lightWindup=false;
+  for(let i=0;i<80;i++){
+    const r=step();maxChaseSpeed=Math.max(maxChaseSpeed,r.moved/.05);
+    minChase=Math.min(minChase,Math.hypot(camera.position.x-entityGroup.position.x,camera.position.z-entityGroup.position.z));
+    if(r.phase==="windup"){lightWindup=true;break;}
+  }
+  rows.push({scenario:"flashlight pursuit",minChase,maxChaseSpeed,lightWindup});
+  // Deliberately close in during a quiet window: an exposed player cannot
+  // walk into the creature and exploit a forced retreat forever.
+  place(0,11,0,7,"retreating");encounterPacing.release(30);
+  let provokedWindup=false,provokedDamage=false,minDistance=99,provokedMotion=0;
+  for(let i=0;i<170;i++){
+    camera.lookAt(entityGroup.position.x,camera.position.y,entityGroup.position.z);
+    const previous=camera.position.clone();
+    if(Math.hypot(previous.x-entityGroup.position.x,previous.z-entityGroup.position.z)>1.65){
+      pressedKeys.add("KeyW");pressedKeys.add("ShiftLeft");updateMovement(.05);
+      pressedKeys.clear();
+    }
+    localSnapshotVelocity.copy(camera.position).sub(previous).multiplyScalar(20);
+    const r=step();provokedMotion+=r.moved;
+    minDistance=Math.min(minDistance,Math.hypot(camera.position.x-entityGroup.position.x,camera.position.z-entityGroup.position.z));
+    if(r.phase==="windup")provokedWindup=true;
+    if(r.hp<100){provokedDamage=true;break;}
+  }
+  localSnapshotVelocity.set(0,0,0);
+  rows.push({scenario:"provoked during retreat",provokedWindup,provokedDamage,minDistance,provokedMotion,hp:healthSystem.getSnapshot().current});
   place(0,11,0,9.7,"listening");
   camera.lookAt(0,camera.position.y,9.7);
   for(let i=0;i<20;i++){pressedKeys.add("KeyW");updateMovement(.05);pressedKeys.clear();}

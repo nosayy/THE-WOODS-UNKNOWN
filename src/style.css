@@ -1506,3 +1506,332 @@ body.is-playing .stamina-hud.is-visible { opacity: 1; }
 }
 .mobile-action--stone:disabled{opacity:.42}
 @media (max-height:360px){.mobile-action--stone{width:50px;height:50px}}
+
+/* HUD pass — flow-based groups, dedicated thumb zones and context lane.
+   Keep the existing IDs/state classes; no gameplay rules live here. */
+.top-hud {
+  position: absolute;
+  z-index: 3;
+  top: 52px;
+  left: 24px;
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  width: min(320px, 46vw);
+  pointer-events: none;
+}
+.vitals-hud {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 6px;
+}
+.top-hud .health-hud,
+.top-hud .battery-hud,
+.top-hud .stamina-hud {
+  position: relative;
+  inset: auto;
+  width: auto;
+  min-width: 0;
+  padding: 6px 7px;
+  border-radius: 4px;
+  background: rgba(8, 15, 11, .56);
+}
+.top-hud .health-hud__top,
+.top-hud .battery-hud__top,
+.top-hud .stamina-hud__top {
+  gap: 3px;
+  margin-bottom: 4px;
+  font-size: 9px;
+  line-height: 1.15;
+  letter-spacing: .025em;
+}
+.top-hud .health-hud__track,
+.top-hud .battery-hud__track,
+.top-hud .stamina-hud__track { height: 3px; border-radius: 2px; }
+.top-hud .battery-hud__warning { font-size: 8px; line-height: 1.18; letter-spacing: .01em; }
+.top-hud .objective-hud {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  max-width: none;
+  padding: 7px 9px;
+  gap: 3px;
+  border-radius: 0 4px 4px 0;
+  background: rgba(8, 15, 11, .46);
+}
+.objective-hud__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+#objective-details-toggle { display: none; }
+.side-objective-panel { display: grid; gap: 3px; }
+.context-hud { display: contents; }
+
+@media (orientation: landscape) {
+  body.is-touch-playing #game {
+    --hud-left: max(10px, calc(env(safe-area-inset-left) + 6px));
+    --hud-right: max(10px, calc(env(safe-area-inset-right) + 6px));
+    --hud-top: max(8px, calc(env(safe-area-inset-top) + 5px));
+    --hud-bottom: max(10px, calc(env(safe-area-inset-bottom) + 6px));
+    --hud-joy: clamp(92px, 29vh, 118px);
+    --hud-thumb: clamp(34px, 12vh, 46px);
+    --hud-action: clamp(46px, 13.8vh, 55px);
+    --hud-action-gap: 6px;
+    --hud-right-cluster: calc(var(--hud-action) * 3 + var(--hud-action-gap) * 2);
+    --hud-useful-width: calc(100% - var(--hud-left) - var(--hud-right));
+  }
+
+  /* First row: vitals/goal to the left, utility controls to the right. */
+  body.is-touch-playing .top-hud {
+    top: var(--hud-top);
+    left: var(--hud-left);
+    width: min(328px, calc(var(--hud-useful-width) * .54));
+    gap: 5px;
+  }
+  body.is-touch-playing .vitals-hud {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+  }
+  body.is-touch-playing .top-hud .health-hud,
+  body.is-touch-playing .top-hud .battery-hud,
+  body.is-touch-playing .top-hud .stamina-hud {
+    padding: 5px 6px;
+  }
+  body.is-touch-playing .top-hud .health-hud__top,
+  body.is-touch-playing .top-hud .battery-hud__top,
+  body.is-touch-playing .top-hud .stamina-hud__top {
+    margin-bottom: 3px;
+    font-size: 10px;
+  }
+  body.is-touch-playing .top-hud .objective-hud {
+    padding: 5px 7px 7px;
+    gap: 3px;
+    background: linear-gradient(90deg, rgba(6, 12, 8, .68), rgba(6, 12, 8, .25));
+  }
+  body.is-touch-playing .objective-hud__header span {
+    font-size: 9px;
+    letter-spacing: .09em;
+  }
+  body.is-touch-playing .objective-hud strong {
+    font-size: 11px;
+    line-height: 1.32;
+    letter-spacing: .025em;
+    text-wrap: pretty;
+  }
+  body.is-touch-playing #objective-details-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 30px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 3px;
+    background: rgba(181, 176, 138, .13);
+    color: #e2d9bd;
+    font: 700 10px/1 system-ui, sans-serif;
+    letter-spacing: .035em;
+    pointer-events: auto;
+    touch-action: manipulation;
+  }
+  body.is-touch-playing #objective-details-toggle[aria-expanded="true"] span { transform: rotate(180deg); }
+  body.is-touch-playing .objective-hud:not(.is-expanded) .side-objective-panel { display: none; }
+  body.is-touch-playing .objective-hud .side-objective-label {
+    display: block;
+    margin-top: 1px;
+    padding-top: 4px;
+    font-size: 9px;
+  }
+  body.is-touch-playing .objective-hud #side-objective-text { font-size: 10px; }
+  body.is-touch-playing .hud { display: none; }
+
+  body.is-touch-playing .audio-toggle {
+    top: var(--hud-top);
+    right: calc(var(--hud-right) + 51px);
+    min-height: 44px;
+    max-width: 124px;
+    padding: 0 8px;
+    border-radius: 6px;
+    font-size: 10px;
+    letter-spacing: .02em;
+    background: rgba(8, 16, 11, .55);
+  }
+  body.is-touch-playing .mobile-action--pause {
+    position: absolute;
+    top: var(--hud-top);
+    right: var(--hud-right);
+    width: 44px;
+    height: 44px;
+    border-radius: 6px;
+    font-size: 18px;
+    background: rgba(8, 16, 11, .55);
+  }
+
+  /* Status notifications are transient; layout never covers the objective. */
+  body.is-touch-playing .scene-status {
+    top: calc(var(--hud-top) + 51px);
+    bottom: auto;
+    left: auto;
+    right: var(--hud-right);
+    width: min(275px, calc(var(--hud-useful-width) * .39));
+    padding: 6px 7px;
+    border-radius: 4px;
+    background: rgba(8, 15, 11, .64);
+    color: #e2e8de;
+    font-size: 10px;
+    line-height: 1.35;
+    text-align: right;
+    letter-spacing: .035em;
+    opacity: 0;
+    transition: opacity .22s ease;
+  }
+  body.is-touch-playing .scene-status.is-current { opacity: 1; }
+  body.is-touch-playing .scene-status.is-urgent {
+    background: rgba(45, 14, 11, .80);
+    border-right: 2px solid #d87c65;
+    color: #ffe2d4;
+  }
+
+  /* Stable lower controls: full thumb targets, no stray absolute buttons. */
+  body.is-touch-playing .mobile-look { top: 0; bottom: 0; left: 37%; }
+  body.is-touch-playing .mobile-look-hint { display: none; }
+  body.is-touch-playing .joystick {
+    width: var(--hud-joy);
+    height: var(--hud-joy);
+    left: var(--hud-left);
+    bottom: var(--hud-bottom);
+  }
+  body.is-touch-playing .joystick__ring {
+    border-color: rgba(220, 232, 210, .4);
+    background: rgba(6, 15, 10, .25);
+    box-shadow: none;
+  }
+  body.is-touch-playing .joystick__thumb {
+    width: var(--hud-thumb);
+    height: var(--hud-thumb);
+    left: calc(50% - var(--hud-thumb) / 2);
+    top: calc(50% - var(--hud-thumb) / 2);
+    transform: translate(0, 0);
+    background: rgba(132, 156, 117, .55);
+  }
+  body.is-touch-playing .mobile-actions {
+    right: var(--hud-right);
+    bottom: var(--hud-bottom);
+    grid-template: repeat(2, var(--hud-action)) / repeat(3, var(--hud-action));
+    gap: var(--hud-action-gap);
+  }
+  body.is-touch-playing .mobile-actions .mobile-action {
+    position: relative;
+    inset: auto;
+    width: var(--hud-action);
+    height: var(--hud-action);
+    min-width: 44px;
+    min-height: 44px;
+    padding: 2px;
+    border-radius: 10px;
+    font-size: 10px;
+    line-height: 1.1;
+    letter-spacing: .01em;
+    background: rgba(8, 18, 12, .43);
+    box-shadow: 0 1px 5px rgba(0, 0, 0, .23);
+  }
+  body.is-touch-playing .mobile-action--stone { grid-area: 1 / 1; }
+  body.is-touch-playing .mobile-action--flashlight { grid-area: 1 / 2; }
+  body.is-touch-playing .mobile-action--jump {
+    grid-area: 2 / 3;
+    background: rgba(43, 62, 35, .63) !important;
+  }
+  body.is-touch-playing .mobile-action--crouch { grid-area: 2 / 1; }
+  body.is-touch-playing .mobile-action--sprint { grid-area: 2 / 2; }
+  body.is-touch-playing .mobile-actions .mobile-action.is-pressed,
+  body.is-touch-playing .mobile-actions .mobile-action[aria-pressed="true"] { background: rgba(109, 133, 86, .78); }
+  body.is-touch-playing .mobile-actions .mobile-action--flashlight[aria-pressed="true"] {
+    background: rgba(124, 101, 51, .67);
+    box-shadow: none;
+  }
+  body.is-touch-playing .mobile-action--stone:disabled { opacity: .35; }
+
+  /* Interact and revive can coexist; neither steals the camera/joystick zone.
+     Heal is a single progress strip. Hidden contexts occupy no layout space. */
+  body.is-touch-playing .context-hud {
+    position: absolute;
+    z-index: 6;
+    left: calc(var(--hud-left) + var(--hud-joy) + 9px);
+    right: calc(var(--hud-right) + var(--hud-right-cluster) + 9px);
+    bottom: var(--hud-bottom);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+    max-width: 320px;
+    margin: 0 auto;
+    pointer-events: none;
+  }
+  body.is-touch-playing .context-hud:has(.revive-prompt:not([hidden])):has(.interaction-prompt:not([hidden])) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  body.is-touch-playing .context-hud > :not([hidden]) {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    padding: 4px;
+    transform: none;
+    border-radius: 5px;
+    gap: 4px;
+    background: rgba(10, 12, 8, .67);
+  }
+  body.is-touch-playing .context-hud .interaction-prompt span,
+  body.is-touch-playing .context-hud .revive-prompt span {
+    min-width: 0;
+    font-size: 10px;
+    line-height: 1.24;
+    text-align: center;
+    letter-spacing: .035em;
+    overflow-wrap: anywhere;
+  }
+  body.is-touch-playing .context-hud .interaction-prompt button,
+  body.is-touch-playing .context-hud .revive-prompt button {
+    pointer-events: auto;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 4px 5px;
+    border-radius: 4px;
+    font-size: 11px;
+    line-height: 1.2;
+    letter-spacing: .025em;
+    overflow-wrap: anywhere;
+  }
+  body.is-touch-playing .context-hud .healing-overlay {
+    grid-column: 1 / -1;
+    padding: 0;
+    border: none;
+    background: none;
+  }
+  body.is-touch-playing .healing-overlay__panel {
+    width: 100%;
+    padding: 6px 7px;
+    font-size: 10px;
+    line-height: 1.25;
+    letter-spacing: .035em;
+  }
+  body.is-touch-playing .healing-overlay__track { margin-top: 4px; }
+
+  body.is-touch-playing .entity-debug-toggle {
+    top: auto !important;
+    right: auto !important;
+    bottom: calc(var(--hud-bottom) + var(--hud-joy) + 8px) !important;
+    left: var(--hud-left) !important;
+    min-height: 32px;
+    padding: 6px 10px !important;
+  }
+  /* The visual is permitted to breathe around the action areas. */
+  body.is-touch-playing #game::after {
+    background:
+      linear-gradient(180deg, rgba(2, 5, 4, .18), transparent 22%, transparent 76%, rgba(2, 5, 4, .39)),
+      radial-gradient(ellipse at center, transparent 40%, rgba(0, 0, 0, .34) 100%);
+  }
+}

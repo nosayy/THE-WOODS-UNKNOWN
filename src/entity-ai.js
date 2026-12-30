@@ -61,6 +61,7 @@ export function createEntityAI({ onTransition = () => {} } = {}) {
     playerDown = false,
     retreatComplete = false,
     withdraw = false,
+    provoked = false,
   } = {}) {
     const safeDelta = Number.isFinite(delta) && delta > 0 ? Math.min(delta, 0.25) : 0;
     stateTime += safeDelta;
@@ -81,13 +82,16 @@ export function createEntityAI({ onTransition = () => {} } = {}) {
     }
 
     if (state === "roaming") {
-      if (playerSeen) transition("listening", "player-spotted-entity");
+      if(playerVisible)transition("chasing","target-visible");
+      else if(heardNoise)transition("investigating","noise-heard");
+      else if(playerSeen)transition("listening","player-spotted-entity");
       return getSnapshot();
     }
 
     if (state === "listening") {
       if (playerVisible) transition("chasing", "target-visible");
       else if (heardNoise) transition("investigating", "noise-heard");
+      else if(stateTime>=3)transition("roaming","resume-patrol");
       return getSnapshot();
     }
 
@@ -121,8 +125,11 @@ export function createEntityAI({ onTransition = () => {} } = {}) {
       return getSnapshot();
     }
 
-    if (state === "retreating" && retreatComplete) {
-      transition("listening", "retreat-complete");
+    if(state==="retreating"&&retreatComplete){
+      if(playerVisible&&(provoked||playerSeen))transition("chasing","provoked-at-close-range");
+      else if(playerVisible)transition("chasing","target-reacquired");
+      else if(heardNoise)transition("investigating","noise-heard");
+      else transition("roaming","retreat-complete");
     }
 
     return getSnapshot();

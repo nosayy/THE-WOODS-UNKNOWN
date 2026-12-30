@@ -19,6 +19,7 @@
       }
     </script>
     <script type="module" src="./src/main.js"></script>
+    <script type="module" src="./src/hud-layout.js"></script>
   </head>
   <body>
     <main id="game" aria-label="Herná scéna THE WOODS: UNKNOWN">
@@ -31,12 +32,8 @@
       </div>
       <div id="scene-status" class="scene-status" role="status" aria-live="polite">NAČÍTAVAM LES…</div>
       <div id="damage-flash" class="damage-flash" aria-hidden="true"></div>
-      <div id="healing-overlay" class="healing-overlay" role="status" aria-live="polite" hidden>
-        <div class="healing-overlay__panel">
-          <span id="healing-status">OŠETRUJEŠ SA</span>
-          <div id="healing-track" class="healing-overlay__track" role="progressbar" aria-label="Priebeh ošetrovania" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="healing-fill" class="healing-overlay__fill"></div></div>
-        </div>
-      </div>
+      <div class="top-hud">
+        <div class="vitals-hud">
       <div id="health-hud" class="health-hud" role="progressbar" aria-label="Zdravie hráča" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
         <div class="health-hud__top"><span>ZDRAVIE</span><strong id="health-value">100%</strong></div>
         <div class="health-hud__track"><div id="health-fill" class="health-hud__fill"></div></div>
@@ -50,6 +47,26 @@
         <div class="stamina-hud__top"><span>VÝDRŽ</span><strong id="stamina-value">100%</strong></div>
         <div class="stamina-hud__track"><div id="stamina-fill" class="stamina-hud__fill"></div></div>
       </div>
+        </div>
+      <div id="objective-hud" class="objective-hud">
+        <div class="objective-hud__header">
+          <span>AKTUÁLNA ÚLOHA</span>
+          <button id="objective-details-toggle" type="button" aria-expanded="false" aria-controls="side-objective-panel">CIELE <span aria-hidden="true">⌄</span></button>
+        </div>
+        <strong id="objective-text" aria-live="polite">NÁJDI ZÁPISNÍK NA DREVENÝCH DOSKÁCH ZA RÁZCESTÍM</strong>
+        <div id="side-objective-panel" class="side-objective-panel">
+          <span class="side-objective-label">VEDĽAJŠIA ÚLOHA</span>
+          <strong id="side-objective-text" aria-live="polite">NÁJDI NÁHRADNÉ BATÉRIE 0/3</strong>
+        </div>
+      </div>
+      </div>
+      <div class="context-hud">
+      <div id="healing-overlay" class="healing-overlay" role="status" aria-live="polite" hidden>
+        <div class="healing-overlay__panel">
+          <span id="healing-status">OŠETRUJEŠ SA</span>
+          <div id="healing-track" class="healing-overlay__track" role="progressbar" aria-label="Priebeh ošetrovania" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="healing-fill" class="healing-overlay__fill"></div></div>
+        </div>
+      </div>
       <div id="revive-prompt" class="revive-prompt" hidden>
         <span id="revive-hint">SPOLUHRÁČ POTREBUJE POMOC</span>
         <button id="revive-button" type="button" aria-label="Začať oživovanie spoluhráča">OŽIVIŤ SPOLUHRÁČA</button>
@@ -59,11 +76,6 @@
         <span>STARÝ POĽNÝ ZÁPISNÍK</span>
         <button id="interaction-button" type="button">OTVORIŤ ZÁPISNÍK</button>
       </div>
-      <div id="objective-hud" class="objective-hud">
-        <span>AKTUÁLNA ÚLOHA</span>
-        <strong id="objective-text" aria-live="polite">NÁJDI ZÁPISNÍK NA DREVENÝCH DOSKÁCH ZA RÁZCESTÍM</strong>
-        <span class="side-objective-label">VEDĽAJŠIA ÚLOHA</span>
-        <strong id="side-objective-text" aria-live="polite">NÁJDI NÁHRADNÉ BATÉRIE 0/3</strong>
       </div>
       <section id="journal-overlay" class="journal-overlay" aria-labelledby="journal-title" aria-modal="true" role="dialog" hidden>
         <article class="journal-page">
@@ -130,7 +142,7 @@
         <button id="coop-open-button" class="settings-button" type="button">ONLINE CO-OP · 2 HRÁČI</button>
         <p id="checkpoint-status" class="checkpoint-status" role="status" aria-live="polite"></p>
         <p class="intro__note">
-          VÝVOJOVÁ VERZIA / AUDIO PASS 06 / HRA NA ŠÍRKU
+          VÝVOJOVÁ VERZIA / HUNT & HUD PASS 07 / HRA NA ŠÍRKU
         </p>
       </section>
 
@@ -210,8 +222,8 @@
           <button id="sprint-button" class="mobile-action mobile-action--sprint" type="button">BEH</button>
           <button id="jump-button" class="mobile-action mobile-action--jump" type="button">SKOK</button>
           <button id="flashlight-button" class="mobile-action mobile-action--flashlight is-pressed" type="button" aria-label="Vypnúť baterku" aria-pressed="true">SVETLO</button>
-          <button id="pause-button" class="mobile-action mobile-action--pause" type="button" aria-label="Pauza">Ⅱ</button>
         </div>
+        <button id="pause-button" class="mobile-action mobile-action--pause" type="button" aria-label="Pauza">Ⅱ</button>
         <div class="mobile-look-hint">ŤAHOM ROZHLIADAJ</div>
       </div>
       <div class="crosshair" aria-hidden="true"></div>

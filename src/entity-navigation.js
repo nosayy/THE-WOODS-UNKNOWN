@@ -74,8 +74,8 @@ export function createGridNavigator({
 
   function hasClearPath(startX, startZ, targetX, targetZ) {
     const distance = Math.hypot(targetX - startX, targetZ - startZ);
-    const samples = Math.max(1, Math.ceil(distance / (cellSize * 0.35)));
-    for (let index = 1; index < samples; index += 1) {
+    const samples = Math.max(1, Math.ceil(distance / Math.min(.32,cellSize*.24)));
+    for (let index = 1; index <= samples; index += 1) {
       const t = index / samples;
       if (isBlocked(
         startX + (targetX - startX) * t,
