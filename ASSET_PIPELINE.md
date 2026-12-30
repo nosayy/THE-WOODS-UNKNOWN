@@ -79,3 +79,7 @@ This supersedes the earlier geometry-only review of the separately supplied `whi
 ## Current status
 
 The repository currently has no GLB/GLTF/FBX production assets. The GLB loader and animation controller are implemented, but no final character or creature is integrated. The procedural forest entity is still a temporary placeholder.
+
+## Consolidated runtime candidate
+
+The five original user uploads are retained unchanged. `python tools/merge-entity-glb.py` consolidates their clips against the identical node hierarchy into `assets/entities/forest-entity.glb`, with one skinned mesh and canonical `Idle`, `Walk`, `Run`, `Attack`, `Death` clips. The runtime loads this file asynchronously; the procedural rig stays available if loading or validation fails. Movement, height, collision, and attack damage remain governed by the existing gameplay code; `Death` is supplied for future presentation, not a new mechanic that kills the entity. The original source has no material, so a dark neutral runtime material is supplied. Visual acceptance and physical Android testing remain separate.
