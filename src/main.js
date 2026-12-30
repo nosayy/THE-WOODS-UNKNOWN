@@ -25,6 +25,7 @@ import { moveEntityTowardTarget } from "./entity-movement.js";
 import { updateEntityAnimation, updateEntityVisibility } from "./entity-presentation.js";
 import { createEntityAnimationBridge } from "./entity-animation-bridge.js";
 import { getAtmosphereProfile, seedMistPositions, updateMistPositions } from "./atmosphere.js";
+import { createForestTerrainGeometry } from "./world-terrain.js";
 import { createGridNavigator } from "./entity-navigation.js";
 import { getEntitySearchTarget } from "./entity-search.js";
 import { getEntityStimulusResponse } from "./entity-response.js";
@@ -438,11 +439,12 @@ floorTexture.colorSpace = THREE.SRGBColorSpace;
 materials.ground.map = floorTexture;
 materials.ground.color.set(0xb9c6b8);
 
+// Block 61 — low-resolution heightfield introduces natural forest relief
+// while protected story routes and structure footprints remain level.
 const ground = new THREE.Mesh(
-  new THREE.PlaneGeometry(180, 180),
+  createForestTerrainGeometry(THREE, { size: 180, segments: isTouchDevice ? 112 : 144 }),
   materials.ground,
 );
-ground.rotation.x = -Math.PI / 2;
 ground.position.y = -0.04;
 ground.receiveShadow = true;
 scene.add(ground);
