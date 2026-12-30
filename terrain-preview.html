@@ -15,7 +15,7 @@ h1{font-size:clamp(16px,3vw,21px);margin:0 0 5px}.sub{font-size:12px;color:#c9c1
 </style></head>
 <body>
 <div id="view"></div>
-<div class="panel"><h1>ÚDOLIE SMRČINY — 3D NÁHĽAD</h1><div class="sub">Makroterén celej mapy: pohoria, predhoria, údolie, skalnaté oblasti a nížiny. Bez vegetácie a dekorácií. Výšky aj mierka sú zatiaľ pracovné odhady.</div><span class="status">PROTOTYP • NIE FINÁLNA HERNÁ SCÉNA</span></div>
+<div class="panel"><h1>ÚDOLIE SMRČINY — 3D NÁHĽAD</h1><div class="sub">Makroterén celej mapy: pohoria, predhoria, údolie, skalnaté oblasti a nížiny. Zatiaľ bez vody, ciest, lokalít, vegetácie a dekorácií.</div><span class="status">PROTOTYP • NIE FINÁLNA HERNÁ SCÉNA</span></div>
 <div id="stats">Načítavam terén…</div><div id="help">Dotykom otáčaj · dvoma prstami približuj · potiahni dvoma prstami pre posun</div><div id="error"></div>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js"}}
@@ -23,10 +23,9 @@ h1{font-size:clamp(16px,3vw,21px);margin:0 0 5px}.sub{font-size:12px;color:#c9c1
 <script type="module">
 import * as THREE from "three";
 import { OrbitControls } from "https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/controls/OrbitControls.js";
-import { getMapFrameWorldBounds, pixelToWorld } from "./src/world-v2/map-projection.js";
+import { getMapFrameWorldBounds } from "./src/world-v2/map-projection.js";
 import { createMapTerrainHeightField } from "./src/world-v2/map-terrain.js";
 import { createTerrainChunkGeometry } from "./src/world-v2/terrain-chunks.js";
-import { MAP_LANDMARKS, MAP_WATER_BODIES } from "./src/world-v2/map-layout.js";
 
 const host=document.querySelector("#view"), stats=document.querySelector("#stats"), error=document.querySelector("#error");
 try {
@@ -61,20 +60,6 @@ try {
    }
    geometry.setAttribute("color",new THREE.BufferAttribute(colors,3));
    const mesh=new THREE.Mesh(geometry,terrainMaterial);mesh.position.set(cx*chunkSize,0,cz*chunkSize);scene.add(mesh);chunkCount++;
- }
- // Flat water previews follow traced lake outlines; intentionally not terrain carving.
- const waterMat=new THREE.MeshStandardMaterial({color:0x4c9fa7,roughness:.35,metalness:.05,transparent:true,opacity:.88,side:THREE.DoubleSide});
- for(const lake of MAP_WATER_BODIES){
-   const pts=lake.outline.map(p=>{const w=pixelToWorld(p.x,p.y);return new THREE.Vector2(w.x,w.z)});
-   const shape=new THREE.Shape(pts);const geo=new THREE.ShapeGeometry(shape,2);
-   const mesh=new THREE.Mesh(geo,waterMat);mesh.rotation.x=Math.PI/2;mesh.position.y=1.2;scene.add(mesh);
- }
- const markerMat=new THREE.MeshStandardMaterial({color:0xe5c66f,roughness:.7});
- for(const landmark of MAP_LANDMARKS){
-   const p=pixelToWorld(landmark.anchor.x,landmark.anchor.y);
-   const y=heightAt(p.x,p.z);
-   const marker=new THREE.Mesh(new THREE.ConeGeometry(5,16,6),markerMat);
-   marker.position.set(p.x,y+9,p.z);scene.add(marker);
  }
  const grid=new THREE.GridHelper(Math.max(bounds.width,bounds.depth),20,0x65745a,0x7d8b72);grid.position.y=-1;scene.add(grid);
  function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();const fit=Math.max(bounds.width/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*camera.aspect),bounds.depth/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))))*1.25;camera.position.set(0,fit*.68,fit*.92);controls.target.set(0,0,0);renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5))}
