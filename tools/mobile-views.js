@@ -6,7 +6,12 @@ window.measureValley = (capture = false) => {
     ["forest", 216, 34, 4, -12, -1],
     ["village", village.x, village.z + 12, 0, -12, 0],
     ["tower", tower.x, tower.z, 0, 12, -4],
-    ["cave", -18, 485.8, -12, 0, 0],
+    ["cave", -18, 485.8, -12, 0, -0.5],
+    ["mineral", -21, 485.8, -6, 0, -1.1],
+    ["sample", -37.5, 485.8, -4, 0, -1.1],
+    ["miner-record", -17.2, 486.6, 0, 3, -1.3],
+    ["shadow-mouth", sites.find(s=>s.id==="shadow-cave").x, sites.find(s=>s.id==="shadow-cave").z+8, 0,-12,0],
+    ["mine-mouth", sites.find(s=>s.id==="mine-cavern").x, sites.find(s=>s.id==="mine-cavern").z+8, 0,-12,0],
   ]) {
     const y = floorAt(x, z) + 1.68;
     camera.position.set(x, y, z);

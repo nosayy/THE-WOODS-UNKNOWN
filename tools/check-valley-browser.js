@@ -216,7 +216,13 @@ window.checkCampaign = async () => {
   use("shadow-cave-in", caveMouth.x, caveMouth.z - 9);
   if (camera.position.z < 400) throw Error("Cave transition failed");
   const below = (id, x, z) => use(id, x, UNDERGROUND_Z + z);
-  below("cave-record", -17.2, -33);
+  // Simulate a v2 checkpoint saved before the mining log had a physical stand.
+  const oldStandSave=JSON.parse(JSON.stringify({world:createWorldSaveSnapshot(),player:createPlayerSaveSnapshot()}));
+  oldStandSave.player.transform.position=[-17.2,PLAYER_EYE_HEIGHT,UNDERGROUND_Z-32.45];
+  if(!applyCheckpoint(oldStandSave)||isBlocked(camera.position.x,camera.position.z)||
+      Math.hypot(camera.position.x+17.2,camera.position.z-UNDERGROUND_Z+32.45)>1.5)
+    throw Error("Old checkpoint at mining stand not relocated safely");
+  below("cave-record", -17.2, -33.25);
   walk(-32.2, UNDERGROUND_Z - 34.2);
   expectCue("cave-steps");
   below("cave-wheel", -32.2, -32.6);
@@ -348,3 +354,5 @@ window.debugStoryPreview=()=>{
 };
 
 window.debugNaturalPatrol=()=>encounterPacing.snapshot().remaining>=17&&entityAI.getSnapshot().state==="retreating"&&entityGroup.visible;
+
+window.debugCaveArt=()=>({x:camera.position.x,z:camera.position.z,blocked:isBlocked(camera.position.x,camera.position.z),flashlight:flashlightOn,cave:caveState.getSnapshot(),bunker:bunkerState.getSnapshot(),areas:getCampaignUnlockedAreas()});

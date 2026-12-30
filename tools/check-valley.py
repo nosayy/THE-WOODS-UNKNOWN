@@ -146,6 +146,14 @@ with sync_playwright() as pw:
             page.get_by_role("button", name=label, exact=True).tap(timeout=5000)
             result=page.evaluate("window.debugStoryPreview()")
             assert result["id"]==cue and result["started"] and result["restored"] and result["unchanged"],result
+        before=page.evaluate("window.debugCaveArt()")
+        for label in ["Vstup: Jaskyňa tieňov","Vstup: Banská jaskyňa","Podzemie: minerálna žila"]:
+            page.get_by_role("button",name=label,exact=True).tap(timeout=5000)
+            after=page.evaluate("window.debugCaveArt()")
+            assert not after["blocked"] and after["flashlight"] and (after["x"],after["z"])!=(before["x"],before["z"]), after
+            assert all(after[k]==before[k] for k in ["cave","bunker","areas"]),after
+            before=after
+        assert abs(after["x"]+21)<.01 and abs(after["z"]-485.8)<.01,after
         page.get_by_role("button", name="DEBUG ×", exact=True).tap()
         assert not page.get_by_role("button", name="Útok zozadu").is_visible()
         print("Fullscreen mobile debug tap passed")

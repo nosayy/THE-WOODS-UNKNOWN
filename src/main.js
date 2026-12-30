@@ -4,6 +4,7 @@ import { cabinBoardTexture } from "./world-v2/cabin-art.js";
 import { mobileLighting } from "./world-v2/mobile-lighting.js";
 import { soilCanvas } from "./world-v2/ground-detail.js";
 import {subterraneanDetails} from "./world-v2/cavern.js";
+import {caveStoneMaterial,stoneMassGeometry,dripstoneGeometry,addMineralDeposit,miningLogTexture} from "./world-v2/cave-art.js";
 import {onDeck, registerLadder} from "./world-v2/lookout.js";
 import { registerPassages } from "./world-v2/passages.js";
 import * as THREE from "three";
@@ -832,17 +833,22 @@ scene.add(cabin);
 // Block 47 — a walkable side-cave, built from shared low-poly geometry.
 const tunnelStart = colliders.length;
 const cave = new THREE.Group();
-const caveRockMaterial = new THREE.MeshStandardMaterial({ color: 0x343936, roughness: 1 });
-const caveFloorMaterial = new THREE.MeshStandardMaterial({ color: 0x252a27, roughness: 1 });
-const caveWallMaterial = new THREE.MeshStandardMaterial({ color: 0x303632, roughness: 1 });
-const caveFloor = new THREE.Mesh(new THREE.BoxGeometry(21.4, 0.22, 9.5), caveFloorMaterial);
+const caveRockMaterial = caveStoneMaterial({color:0x9ca39a,roughness:.88});
+const caveFloorMaterial = caveStoneMaterial({color:0x858d83,roughness:.90});
+function caveFloorGeometry(w,d){
+  const geo=new THREE.BoxGeometry(w,.22,d),uv=geo.attributes.uv;
+  for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*w/2.5,uv.getY(i)*d/2.5);
+  return geo;
+}
+const caveWallMaterial = caveStoneMaterial({color:0x91968c,roughness:.95});
+const caveFloor = new THREE.Mesh(caveFloorGeometry(21.4,9.5), caveFloorMaterial);
 caveFloor.position.set(-24.4, -0.11, -34.2);
 cave.add(caveFloor);
-const caveChamberFloor = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.22, 8.6), caveFloorMaterial);
+const caveChamberFloor = new THREE.Mesh(caveFloorGeometry(9.2,8.6), caveFloorMaterial);
 caveChamberFloor.position.set(-39.4, -0.11, -34.2);
 cave.add(caveChamberFloor);
 // Instancing keeps the cave silhouette detailed without a draw call per rock.
-const caveRockGeometry = new THREE.DodecahedronGeometry(1, 0);
+const caveRockGeometry = stoneMassGeometry();
 const caveRockInstances = new THREE.InstancedMesh(caveRockGeometry, caveRockMaterial, 22);
 const caveRockDummy = new THREE.Object3D();
 const caveRockPlacements = [
@@ -869,7 +875,7 @@ caveRockInstances.instanceMatrix.needsUpdate = true;
 cave.add(caveRockInstances);
 
 // A handful of stalagmites frame the narrow route.
-const caveSpikeGeometry = new THREE.ConeGeometry(0.2, 0.82, 5);
+const caveSpikeGeometry = dripstoneGeometry().scale(.73,.82,.73);
 const caveSpikeInstances = new THREE.InstancedMesh(caveSpikeGeometry, caveRockMaterial, 6);
 const caveSpikeDummy = new THREE.Object3D();
 const caveSpikePositions = [
@@ -888,12 +894,8 @@ cave.add(caveSpikeInstances);
 
 // Natural entrance rim: broken rock masses replace the hard rectangular silhouette.
 // The central opening stays clear so the existing tunnel and its gameplay route remain intact.
-const caveEntranceGeometry = new THREE.DodecahedronGeometry(1, 1);
-const caveEntranceMaterial = new THREE.MeshStandardMaterial({
-  color: 0x292f2c,
-  roughness: 1,
-  flatShading: true,
-});
+const caveEntranceGeometry = stoneMassGeometry();
+const caveEntranceMaterial = caveStoneMaterial({color:0x939b91,roughness:.93});
 const caveEntranceInstances = new THREE.InstancedMesh(caveEntranceGeometry, caveEntranceMaterial, 14);
 const caveEntranceDummy = new THREE.Object3D();
 const caveEntranceRim = [
@@ -927,26 +929,23 @@ cave.add(caveEntranceInstances);
 scene.add(cave);
 
 // The green mineral pocket is a hazard: running the flashlight inside drains it faster.
-const caveSporeMaterial = new THREE.MeshStandardMaterial({
-  color: 0x526d45, emissive: 0x315a26, emissiveIntensity: 1.25, roughness: 0.42,
-});
 const caveSporePocket = new THREE.Group();
 caveSporePocket.position.set(-24.2, 0, -34.2);
-for (const [x, y, z, scale] of [[-0.8, 0.42, -0.65, 0.8], [0.2, 0.58, 0.1, 1.0], [0.9, 0.35, 0.7, 0.65], [-0.15, 0.88, -0.25, 0.55]]) {
-  const mineral = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 0), caveSporeMaterial);
-  mineral.position.set(x, y, z);
-  mineral.scale.set(0.7 * scale, 1.5 * scale, 0.65 * scale);
-  mineral.rotation.set(0.12, x, 0.18);
-  caveSporePocket.add(mineral);
-}
+addMineralDeposit(caveSporePocket,"spore");
 cave.add(caveSporePocket);
+for(const side of [-1,1]){
+  const vein=new THREE.Group();
+  vein.position.set(-24.2,.04,-34.2+side*3.1);
+  vein.scale.set(.73,.65,.36);vein.rotation.y=side*.16;
+  addMineralDeposit(vein,"spore");cave.add(vein);
+}
 
 // The old stone gate separates the tunnel from a small crystal chamber.
 const caveGatePivot = new THREE.Group();
 caveGatePivot.position.set(-34.8, 0, -34.2);
 const caveGateSlab = new THREE.Mesh(
   new THREE.BoxGeometry(0.34, 2.72, 6.05),
-  new THREE.MeshStandardMaterial({ color: 0x4a4b43, roughness: 1 }),
+  caveStoneMaterial({color:0xaaa79a,roughness:.95}),
 );
 caveGateSlab.position.y = 1.36;
 caveGateSlab.castShadow = true;
@@ -958,6 +957,15 @@ const caveGateRing = new THREE.Mesh(
 caveGateRing.position.set(0.2, 1.35, 0);
 caveGateRing.rotation.y = Math.PI / 2;
 caveGatePivot.add(caveGateRing);
+const gateIron=new THREE.MeshStandardMaterial({color:0x4a402f,metalness:.32,roughness:.79});
+for(const y of [.27,2.43]){
+  const strap=new THREE.Mesh(new THREE.BoxGeometry(.045,.15,5.82),gateIron);
+  strap.position.set(.194,y,0);caveGatePivot.add(strap);
+}
+for(const z of [-2.77,2.77]){
+  const strap=new THREE.Mesh(new THREE.BoxGeometry(.055,2.46,.14),gateIron);
+  strap.position.set(.194,1.36,z);caveGatePivot.add(strap);
+}
 cave.add(caveGatePivot);
 const caveGateCollider = {
   type: "box", minX: -35.05 - PLAYER_RADIUS, maxX: -34.55 + PLAYER_RADIUS,
@@ -996,18 +1004,18 @@ function setCaveGateOpen(open) {
 // The miner's note, a wall-mounted wheel and the crystal reward are all contextual interactions.
 const caveRecord = new THREE.Group();
 caveRecord.position.set(-17.2, 0.92, -32.45);
-const caveRecordPaper = new THREE.Mesh(
-  new THREE.BoxGeometry(0.46, 0.025, 0.34),
-  new THREE.MeshStandardMaterial({ color: 0xbeb394, roughness: 1 }),
+const caveRecordPaper=new THREE.Mesh(
+  new THREE.BoxGeometry(.46,.025,.34),
+  new THREE.MeshStandardMaterial({map:miningLogTexture(),color:0x71664f,roughness:1})
 );
 caveRecord.add(caveRecordPaper);
-const caveRecordInk = new THREE.Mesh(
-  new THREE.BoxGeometry(0.29, 0.008, 0.025),
-  new THREE.MeshBasicMaterial({ color: 0x40382e }),
-);
-caveRecordInk.position.set(-0.02, 0.018, -0.06);
-caveRecord.add(caveRecordInk);
 cave.add(caveRecord);
+const mineTimber=new THREE.MeshStandardMaterial({map:cabinBoardTexture(),roughness:.96,color:0x85745a});
+const recordStand=new THREE.Mesh(new THREE.BoxGeometry(.64,.90,.36),mineTimber);
+recordStand.position.set(-17.2,.45,-32.45);
+cave.add(recordStand);
+const caveRecordStandCollider={type:"box",minX:-17.52-PLAYER_RADIUS,maxX:-16.88+PLAYER_RADIUS,minZ:-32.63-PLAYER_RADIUS,maxZ:-32.27+PLAYER_RADIUS};
+colliders.push(caveRecordStandCollider);
 
 const caveWheel = new THREE.Group();
 caveWheel.position.set(-32.2, 1.35, -31.85);
@@ -1026,18 +1034,12 @@ const caveWheelHandle = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.62, 0.1), c
 caveWheelHandle.position.y = 0.38;
 caveWheel.add(caveWheelHandle);
 cave.add(caveWheel);
+const wheelMount=new THREE.Mesh(new THREE.BoxGeometry(.62,.67,.91),caveStoneMaterial({color:0x8a9289}));
+wheelMount.position.set(-32.2,1.35,-31.37);cave.add(wheelMount);
 
 const caveCrystal = new THREE.Group();
 caveCrystal.position.set(-40.2, 0.58, -34.2);
-const caveCrystalMaterial = new THREE.MeshStandardMaterial({
-  color: 0x72a9a4, emissive: 0x246e70, emissiveIntensity: 1.2, roughness: 0.28, metalness: 0.2,
-});
-for (const [x, y, z, scale] of [[0, 0.3, 0, 1.0], [-0.42, 0.1, 0.18, 0.68], [0.38, 0.16, -0.2, 0.78]]) {
-  const shard = new THREE.Mesh(new THREE.OctahedronGeometry(0.38, 0), caveCrystalMaterial);
-  shard.position.set(x, y, z);
-  shard.scale.set(0.65 * scale, 1.7 * scale, 0.65 * scale);
-  caveCrystal.add(shard);
-}
+addMineralDeposit(caveCrystal,"sample");
 cave.add(caveCrystal);
 
 // Static collision boundaries keep the player in the carved tunnel and chamber.
@@ -3842,6 +3844,15 @@ function applyCheckpoint(snapshot) {
     const spot=choices.find(([x,z])=>!isBlocked(x,z));
     if(spot)camera.position.set(spot[0],floorAt(spot[0],spot[1])+PLAYER_EYE_HEIGHT,spot[1]);
   }
+  // Layout v2 checkpoints may predate the solid mining-log stand. Keep
+  // both saved actors underground and resolve only the new footprint.
+  for(const pos of [camera.position,entityGroup.position]){
+    const c=caveRecordStandCollider;
+    if(pos.x>c.minX&&pos.x<c.maxX&&pos.z>c.minZ&&pos.z<c.maxZ){
+      const x=-17.2,z=UNDERGROUND_Z-33.4;
+      if(!isBlocked(x,z))pos.set(x,floorAt(x,z)+(pos===camera.position?PLAYER_EYE_HEIGHT:0),z);
+    }
+  }
   camera.quaternion.fromArray(snapshot.player.transform.quaternion);
   flashlightCharge = snapshot.player.flashlight.charge;
   setFlashlightEnabled(snapshot.player.flashlight.enabled);
@@ -5503,6 +5514,37 @@ if (entityDebug) {
     output.textContent="Nájdi poznámku pri rádiu a sprevádzkuj zaseknutý kufrík.";
   });
   panel.append(puzzleButton);
+  const artHeading=document.createElement("div");
+  artHeading.textContent="VIZUÁL PODZEMIA";
+  artHeading.style.cssText="margin-top:8px;color:#b6c8b3;font-weight:bold";
+  panel.append(artHeading);
+  const shadowSite=sites.find(p=>p.id==="shadow-cave"),mineSite=sites.find(p=>p.id==="mine-cavern");
+  for(const [name,x,z,lookX,lookZ] of [
+    ["Vstup: Jaskyňa tieňov",shadowSite.x,shadowSite.z+8,shadowSite.x,shadowSite.z],
+    ["Vstup: Banská jaskyňa",mineSite.x,mineSite.z+8,mineSite.x,mineSite.z],
+    ["Podzemie: minerálna žila",-21,UNDERGROUND_Z-34.2,-26,UNDERGROUND_Z-34.2],
+  ]){
+    const button=document.createElement("button");
+    button.textContent=name;button.style.cssText="display:block;width:100%;margin:4px 0;padding:7px;color:white;background:#253c2e;border:1px solid #769780;border-radius:4px";
+    button.addEventListener("pointerdown",event=>event.stopPropagation());
+    button.addEventListener("click",event=>{
+      event.stopPropagation();
+      if(!sceneStarted||coopConnected||!touchPlaying&&!controls.isLocked||isBlocked(x,z)){
+        output.textContent="Najprv spusti novú sólo hru.";return;
+      }
+      releaseAllTouchInputs();pressedKeys.clear();setCrouching(false);stanceEyeHeight=PLAYER_EYE_HEIGHT;
+      camera.position.set(x,floorAt(x,z)+PLAYER_EYE_HEIGHT,z);
+      camera.lookAt(lookX,camera.position.y-(z>400?.65:0),lookZ);
+      verticalVelocity=0;isGrounded=true;hasPreviousSnapshotPosition=false;
+      stalkFinished=true;stalkStarted=stalkSpawned=false;entityGroup.visible=false;
+      entityAttackSequence.cancel();entityAttackCue.visible=false;
+      entityAI.restore({state:"dormant",stateTime:0,lostTargetTime:0});
+      audioEngine.updateEntityStalking(22,false,.1);
+      scenario="";storyPreview=null;setFlashlightEnabled(true);
+      output.textContent=name+" / náhľad bez zmeny príbehu";
+    });
+    panel.append(button);
+  }
   const storyHeading=document.createElement("div");
   storyHeading.textContent="PRÍBEHOVÉ UDALOSTI";
   storyHeading.style.cssText="margin-top:8px;color:#b6c8b3;font-weight:bold";

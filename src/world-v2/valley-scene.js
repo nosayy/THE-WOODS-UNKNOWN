@@ -2,6 +2,7 @@ import { createForest } from "./forest-lod.js";
 import { distantIndices } from "./ground-detail.js";
 import { buildHouse, dressFacility, dressTower, grainTexture } from "./architecture.js";
 import { caveMouth } from "./cavern.js";
+import {caveStoneMaterial,stoneMassGeometry,dripstoneGeometry} from "./cave-art.js";
 import * as T from "three";
 import { worldToPixel } from "./map-projection.js";
 import {
@@ -49,7 +50,10 @@ export function buildValley(scene, texture, mobile = false) {
   sprig.setAttribute("position",new T.Float32BufferAttribute(leaves,3));
   sprig.computeVertexNormals();
   const undergrowth = new T.MeshStandardMaterial({ side: T.DoubleSide });
+  const caveStone=caveStoneMaterial({roughness:.93});
   const shapes = {
+    "cave-stone":stoneMassGeometry(),
+    "cave-drip":dripstoneGeometry(),
     sprig,
     plank: new T.BoxGeometry(),
     beam: new T.BoxGeometry(),
@@ -448,7 +452,7 @@ export function buildValley(scene, texture, mobile = false) {
   for (const { type, items } of batches.values()) {
     const mesh = new T.InstancedMesh(
       shapes[type],
-      type === "sprig" ? undergrowth : type === "plank" ? boards : type === "lamp" ? light : solid,
+      type === "sprig" ? undergrowth : type === "plank" ? boards : type === "lamp" ? light : type.startsWith("cave-") ? caveStone : solid,
       items.length,
     );
     items.forEach(([matrix, tint], i) => {
