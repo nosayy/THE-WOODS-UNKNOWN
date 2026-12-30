@@ -2754,9 +2754,10 @@ function updateEntity(delta, elapsed) {
     hasCover,
     forceVisible: attackState || glimpse.visible,
   });
+  const chaseActive = entityAI.getSnapshot().state === "chasing";
   entityAnimationBridge.update({
     elapsed,
-    phase: attackState ? "attacking" : glimpse.visible ? "watching" : "stalking",
+    phase: attackState ? "attacking" : chaseActive ? "chasing" : glimpse.visible ? "watching" : "stalking",
     delta,
   });
 
