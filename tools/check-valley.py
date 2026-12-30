@@ -1,13 +1,14 @@
 """Run from repo root with Python Playwright, Chromium and a local three@0.182.0 directory."""
 from pathlib import Path
 import sys
+from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright
 
 root = Path(sys.argv[1]).resolve()
 assert (root / "build/three.module.js").exists()
 errors = []
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path="/usr/bin/chromium", args=["--enable-unsafe-swiftshader","--autoplay-policy=no-user-gesture-required"])
+    browser = pw.chromium.launch(executable_path=sys.argv[2] if len(sys.argv)>2 and not sys.argv[2].startswith("--") else "/usr/bin/chromium", args=["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader","--no-sandbox","--autoplay-policy=no-user-gesture-required"])
     page = browser.new_page(has_touch=True, viewport={"width": 640, "height": 360})
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
@@ -17,7 +18,7 @@ with sync_playwright() as pw:
         if url.startswith("https://cdn.jsdelivr.net/npm/three@0.182.0/"):
             folder, relative = root, url.split("0.182.0/")[1]
         elif url.startswith("http://localhost/"):
-            folder, relative = Path.cwd(), url.split("localhost/")[1] or "index.html"
+            folder, relative = Path.cwd(), urlparse(url).path.lstrip("/") or "index.html"
         else:
             return route.abort()
         path = (folder / relative).resolve()
@@ -30,7 +31,18 @@ with sync_playwright() as pw:
         route.fulfill(path=path,headers={"Access-Control-Allow-Origin":"*"})
 
     page.route("**/*",serve)
-    page.goto("http://localhost/")
+    page.goto("http://localhost/?debug=entity" if "--debug" in sys.argv else "http://localhost/")
+    if "--debug" in sys.argv:
+        page.locator("#enter-button").click()
+        page.wait_for_function("document.fullscreenElement?.id === 'game'")
+        page.get_by_role("button", name="DEBUG", exact=True).tap(timeout=5000)
+        assert page.get_by_role("button", name="Útok zozadu").is_visible()
+        page.get_by_role("button", name="DEBUG ×", exact=True).tap()
+        assert not page.get_by_role("button", name="Útok zozadu").is_visible()
+        print("Fullscreen mobile debug tap passed")
+        assert not errors, errors
+        browser.close()
+        sys.exit(0)
     assert not errors, errors
     if "--mobile" in sys.argv:
         # Keep each view in the real renderer and capture before WebGL clears the frame.

@@ -78,3 +78,18 @@ Z koreňa repozitára spusti `node --test --test-isolation=none`. Test scény po
 - [Frictional Games — 9 Years, 9 Lessons on Horror](https://frictionalgames.com/2019-10-9-years-9-lessons-on-horror/) inšpirovali prácu s neistotou, zakrytým výhľadom a krátkym zjavením.
 - [The Level Design Book — Layout](https://book.leveldesignbook.com/process/layout) a [Flow](https://book.leveldesignbook.com/process/layout/flow) viedli k návrhu trás od pôdorysu cez úzke prechody až po kontrolu dosiahnuteľnosti.
 - [Three.js — InstancedMesh](https://threejs.org/docs/pages/InstancedMesh.html) opisuje zdieľanie geometrie a materiálov. Les, skaly a opakované stavebné diely sa vykresľujú v priestorových skupinách.
+
+## 30. 12. 2026 — súvislá kontrola príbehu a mobilný DEBUG
+
+Po integrácii GLB entity (main dd846e3) bol test príbehu rozšírený:
+- 1 073 metrov pohybu cez skutočný ovládač pohybu, vrátane západného mosta, vstupu do Podhoria a návratu od veže. Medzi povrchovými lokalitami už test nenastavuje polohu priamo; prechody do podzemia a výstup na rebrík vykonáva hra. Obnova checkpointu na veži je samostatný test.
+- 22 úspešných interakcií vrátane oboch rádiových volieb, kazety a minerálu. Všetkých sedem dôkazov je v archíve. Výška 13 príbehových objektov a 14 odtlačkov sú v očakávanom rozsahu; odtlačky neležia v kolízii.
+- Kontrola 146 747 buniek, prístupov k 11 lokalitám, štyroch brán, strechy a zvuku opäť prešla.
+- Opravené zavádzajúce úlohy: zápisník je za rázcestím, stopy smerujú hráča do Podhoria, zápis v chate odkazuje na Jaskyňu tieňov cez západný most.
+- Mobilný DEBUG bol mimo fullscreen kontajnera; reálny dotyk zlyhal, pretože ho zachytil canvas. Po presune do #game funguje otvorenie aj zatvorenie v celoobrazovkovom dotykovom režime.
+
+Opakovanie s voliteľnou cestou k Chromiu:
+`python tools/check-valley.py /cesta/three /cesta/chromium`
+`python tools/check-valley.py /cesta/three /cesta/chromium --debug`
+
+Test trasy overuje kolízie a príbeh oddelene od živej AI, nie kompletne načasovanú hru s prenasledovaním. Fyzický Android a skutočný dvojhráčový CO-OP stále čakajú na overenie.

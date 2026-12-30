@@ -47,6 +47,19 @@ window.checkValley = () => {
   ];
   for (const { x, z, y } of destinations)
     if (!queue.some(([a, b]) => (x - a) ** 2 + ((z ?? y) - b) ** 2 < 6)) missed.push({ x, z, y });
+  for (const track of footprintsGroup.children) {
+    const {x,y,z}=track.position;
+    if (Math.abs(y-floorAt(x,z)) > .04 || isBlocked(x,z)) throw Error("Track placement invalid "+[x,y,z]);
+  }
+  for(const [object,minHeight,maxHeight] of [
+    [notebook,.1,.8],[fieldRecording,0,.7],[cabinRecord,.5,1.4],[cabinKey,.5,1.4],
+    [mastReceiver,-.05,.2],[caveRecord,.5,1.4],[caveWheel,.8,1.8],
+    [caveCrystal,.1,1.2],[bunkerKeycard,.5,1.6],[bunkerRecord,.5,1.6],[labReport,.5,1.6],
+    [bunkerPowerConsole,.5,1.8],[lumenTerminal,.5,1.8],
+  ]) {
+    const {x,y,z}=object.getWorldPosition(new THREE.Vector3()), height=y-floorAt(x,z);
+    if(height<minHeight || height>maxHeight) throw Error("Story object elevated/buried "+[x,y,z,height]);
+  }
   const save = { world: createWorldSaveSnapshot(), player: createPlayerSaveSnapshot() };
   if (!applyCheckpoint(save)) throw Error("Restore failed");
   for (const item of [
@@ -91,8 +104,20 @@ window.checkValley = () => {
   };
 };
 
-// Exercise proximity selection and real actions, skipping walks between landmarks.
-window.checkCampaign = () => {
+// Exercise real movement and interaction through the entire campaign.
+window.checkCampaign = async () => {
+  const {createGridNavigator} = await import("./entity-navigation.js");
+  const {bridges} = await import("./world-v2/valley.js");
+  const navigationBlocked=(x,z)=>[[0,0],[.22,0],[-.22,0],[0,.22],[0,-.22]].some(([dx,dz])=>isBlocked(x+dx,z+dz));
+  const nav = createGridNavigator({isBlocked:navigationBlocked,worldLimit:540,cellSize:.75,maxExpandedNodes:500000});
+  let walkedMeters=0;
+  let crossings=0;
+  const storyHints = [];
+  function hint(expected) {
+    const actual=objectiveText.textContent;
+    if (!actual.includes(expected)) throw Error("Story guidance missing " + expected + ": " + actual);
+    storyHints.push(actual);
+  }
   const events = [];
   function walk(x, z) {
     touchPlaying = true;
@@ -109,24 +134,40 @@ window.checkCampaign = () => {
     for (let i = 0; i < steps; i++) updateMovement(distance / steps / 3.65);
     pressedKeys.clear();
     touchPlaying = false;
+    walkedMeters += distance;
     if (Math.hypot(x - start.x, z - start.z) > 0.01)
       throw Error("Walk blocked at " + [start.x, start.z] + " toward " + [x, z]);
+  }
+  function travel(x,z) {
+    const start=camera.position;
+    if (!nav.hasClearPath(start.x,start.z,x,z)) {
+      nav.invalidate();
+      const path=nav.findPath(start.x,start.z,x,z);
+      if (!path.length) throw Error("No campaign route "+[start.x,start.z,x,z]);
+      for(const point of path) walk(point.x,point.z);
+    }
+    walk(x,z);
   }
   function use(id, x, z) {
     if (isBlocked(x, z)) throw Error(id + " standing point blocked");
     if (z > 400 || (id.startsWith("cabin-") && id !== "cabin-entry-door")) walk(x, z);
-    else camera.position.set(x, floorAt(x, z) + PLAYER_EYE_HEIGHT, z);
+    else travel(x,z);
     const target = interactionSystem.update(camera.position, true);
     if (target?.id !== id || !interactionSystem.interact())
       throw Error(id + " selected " + target?.id + " " + target?.getPrompt().actionLabel);
     events.push(id);
     if (journalOpen && id !== "cabin-radio-choice") closeJournal();
   }
+  hint("RÁZCESTÍ");
   use("field-notebook", 2.35, -26);
-  camera.position.set(tracksEnd.x, PLAYER_EYE_HEIGHT, tracksEnd.y);
+  use("field-recording-01",4.65,-30.8);
+  for (const [x,z] of footprintPairs) travel(x,z);
+  travel(tracksEnd.x,tracksEnd.y);
   updateFootprints(1);
   if (!tracksFollowed) throw Error("Tracks not followed");
+  hint("PODHOR");
   const home = (id, x, z) => use(id, village.x + x, village.z + z);
+  travel(village.x,village.z+3.4);
   home("cabin-entry-door", 0, 3.2);
   walk(village.x, village.z + 0.75);
   home("cabin-record", 1.1, 0.75);
@@ -135,6 +176,11 @@ window.checkCampaign = () => {
   walk(village.x, village.z - 1);
   walk(village.x, village.z + 3.4);
   const caveMouth = sites.find((p) => p.id === "shadow-cave");
+  const bridge=bridges[0], dx=Math.sin(bridge.angle), dz=-Math.cos(bridge.angle);
+  travel(bridge.x+14*dx,bridge.z+14*dz);
+  walk(bridge.x-14*dx,bridge.z-14*dz);
+  crossings++;
+  hint("JASKYNE TIEŇOV");
   use("shadow-cave-in", caveMouth.x, caveMouth.z - 9);
   if (camera.position.z < 400) throw Error("Cave transition failed");
   const below = (id, x, z) => use(id, x, UNDERGROUND_Z + z);
@@ -142,6 +188,7 @@ window.checkCampaign = () => {
   walk(-32.2, UNDERGROUND_Z - 34.2);
   below("cave-wheel", -32.2, -32.6);
   walk(-32.2, UNDERGROUND_Z - 34.2);
+  below("cave-crystal",-40.2,-34.2);
   walk(-53, UNDERGROUND_Z - 34.2);
   below("bunker-record", -56.3, -36);
   below("bunker-keycard", -56.3, -33.5);
@@ -169,7 +216,7 @@ window.checkCampaign = () => {
   if (ladder?.id !== "watchtower-ladder" || !interactionSystem.interact() || camera.position.y > 2)
     throw Error("Descent failed");
   use("signal-mast-return", tower.x + 6, tower.z - 1);
-  camera.position.set(village.x, PLAYER_EYE_HEIGHT, village.z + 3.4);
+  travel(village.x, village.z + 3.4);
   walk(village.x, village.z + 1.2);
   home("cabin-radio-return", 1.1, 1.2);
   home("cabin-radio-choice", 1.1, 1.2);
@@ -186,7 +233,10 @@ window.checkCampaign = () => {
     )
       throw Error("Missing " + choice);
   }
-  return events;
+  const evidence=evidenceArchive.getSnapshot().discoveredEvidence;
+  if (!EVIDENCE_IDS.every(id=>evidence.includes(id))) throw Error("Missing archive evidence "+EVIDENCE_IDS.filter(id=>!evidence.includes(id)));
+  if (!caveState.getSnapshot().crystalFound) throw Error("Mineral not collected");
+  return {events,walkedMeters:Math.round(walkedMeters),crossings,storyHints,evidence};
 };
 
 window.checkSounds = async (preview = false) => {

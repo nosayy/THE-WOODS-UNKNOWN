@@ -2989,7 +2989,7 @@ function openCabinRecord() {
     eyebrow: "ZÁZNAM Z CHATY / 17. OKTÓBER", title: "NOČNÁ SLUŽBA",
     paragraphs: [
       "Signálna veža sa včera v noci sama rozsvietila. Z vysielačky sa ozýval môj hlas, hoci som vtedy spal.",
-      "Kľúč od zadnej miestnosti leží pri rádiu. Ak sa ozve klopanie, neotváraj. Najprv sa pozri cez škáru pod dverami.",
+      "Kľúč od zadnej miestnosti leží pri rádiu. Hľadaj staré ťažobné záznamy v Jaskyni tieňov: z Podhoria sa vydaj na juhozápad cez západný most. Ak sa ozve klopanie, neotváraj.",
     ],
     signature: "— správca chaty", status: "NAŠIEL SI STARÝ ZÁZNAM / NOVÁ STOPA",
   });
@@ -3064,7 +3064,7 @@ function closeJournal() {
       cabinRecordRead = true;
       cabinState.markRecordRead();
       scene.remove(cabinRecord);
-      statusLabel.textContent = "ZÁZNAM ULOŽENÝ / SIGNÁLNA VEŽA";
+      statusLabel.textContent = "ZÁZNAM ULOŽENÝ / STOPA VEDIE DO JASKYNE TIEŇOV";
       unlockCampaignMilestone("story-cabin-record");
       recordArchiveEvidence("cabin-record");
     }
@@ -5110,7 +5110,7 @@ if (entityDebug) {
   });
   panel.hidden = true;
   panel.style.display = "none";
-  document.body.append(panel,toggle);
+  gameRoot.append(panel,toggle);
   setInterval(()=>{
     if (!scenario) return;
     const phase = entityAttackSequence.getSnapshot().phase;
