@@ -34,4 +34,20 @@
 <rect x="0" y="0" width="360" height="38" rx="8" fill="#fff" fill-opacity=".92" stroke="#222"/>
 <text x="14" y="25" fill="#111">FIRST-PASS TRACE — NOT FINAL GAME MAP</text>
 </g>
+
+<g fill="none" stroke="#7b4b22" stroke-width="2.5" stroke-dasharray="9 7" opacity=".8">
+<path d="M75 252 C180 180 260 195 350 245 S520 205 625 250 S780 190 900 245 S1110 205 1225 255 S1390 220 1470 270"/>
+<path d="M95 267 C190 207 270 220 350 263 S520 225 625 270 S780 212 900 265 S1110 228 1225 275 S1390 245 1465 285"/>
+<path d="M120 282 C220 240 285 250 360 282 S525 255 625 290 S790 240 900 285 S1100 260 1225 294"/>
+<path d="M85 480 C155 450 220 478 280 510 S355 560 390 615"/>
+<path d="M100 500 C165 475 220 500 270 530 S340 580 365 625"/>
+<path d="M1110 345 C1200 315 1310 350 1410 400"/>
+<path d="M1090 375 C1200 345 1310 380 1415 430"/>
+<path d="M1120 600 C1210 560 1320 585 1435 650"/>
+</g>
+<g font-family="Arial,sans-serif" font-size="15" font-weight="bold" fill="#57391f" paint-order="stroke" stroke="#f4ead1" stroke-width="4">
+<text x="765" y="215">HORSKÝ CHRBÁT — výškový greybox</text>
+<text x="145" y="475">SKALNATÁ VYVÝŠENINA</text>
+<text x="1210" y="460">MIERNE VLNITÝ TERÉN</text>
+</g>
 </svg>
