@@ -5078,7 +5078,19 @@ if (entityDebug) {
   close.textContent = "Ukončiť lab";
   close.onclick = () => { window.location.href = window.location.pathname; };
   panel.append(close);
-  document.body.append(panel);
+  const toggle = document.createElement("button");
+  toggle.textContent = "DEBUG";
+  toggle.style.cssText = "position:fixed;top:8px;right:8px;z-index:10000;padding:9px 14px;background:#253c2e;color:white;border:1px solid #769780;border-radius:6px;pointer-events:auto;font:bold 12px system-ui";
+  toggle.addEventListener("pointerdown",event=>event.stopPropagation());
+  toggle.addEventListener("click",event=>{
+    event.stopPropagation();
+    panel.hidden = !panel.hidden;
+    panel.style.display = panel.hidden ? "none" : "block";
+    toggle.textContent = panel.hidden ? "DEBUG" : "DEBUG ×";
+  });
+  panel.hidden = true;
+  panel.style.display = "none";
+  document.body.append(panel,toggle);
   setInterval(()=>{
     if (!scenario) return;
     const phase = entityAttackSequence.getSnapshot().phase;
