@@ -38,3 +38,11 @@ test("map terrain height samples are deterministic and finite", () => {
     assert.equal(first(x, z), second(x, z));
   }
 });
+
+test("lake basin centers sit below the provisional water plane", () => {
+  const heightAt = createMapTerrainHeightField();
+  for (const [px, py] of [[288, 349], [589, 734], [1035, 728]]) {
+    const { x, z } = pixelToWorld(px, py);
+    assert.ok(heightAt(x, z) < -15);
+  }
+});
