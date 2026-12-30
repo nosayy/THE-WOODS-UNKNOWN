@@ -53,7 +53,7 @@ try {
  for(const lake of MAP_WATER_BODIES){
    const pts=lake.outline.map(p=>{const w=pixelToWorld(p.x,p.y);return new THREE.Vector2(w.x,w.z)});
    const shape=new THREE.Shape(pts);const geo=new THREE.ShapeGeometry(shape,2);
-   const mesh=new THREE.Mesh(geo,waterMat);mesh.rotation.x=-Math.PI/2;mesh.position.y=1.2;scene.add(mesh);
+   const mesh=new THREE.Mesh(geo,waterMat);mesh.rotation.x=Math.PI/2;mesh.position.y=1.2;scene.add(mesh);
  }
  const markerMat=new THREE.MeshStandardMaterial({color:0xe5c66f,roughness:.7});
  for(const landmark of MAP_LANDMARKS){
