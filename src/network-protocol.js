@@ -1,3 +1,4 @@
+import { validStoneSnapshot, validStoneFlight } from "./distraction.js";
 // Versioned, size-limited message contract shared by both co-op clients.
 export const NETWORK_PROTOCOL_VERSION = 7;
 export const NETWORK_MESSAGE_TYPES = Object.freeze([
@@ -16,6 +17,8 @@ export const NETWORK_MESSAGE_TYPES = Object.freeze([
   "world_snapshot",
   "puzzle_request",
   "puzzle_state",
+  "distraction_request",
+  "distraction_state",
 ]);
 export const NETWORK_LIMITS = Object.freeze({
   maxSessionIdLength: 64,
@@ -153,6 +156,16 @@ function validatePayload(type, payload) {
         && typeof payload.solved === "boolean"
         && (payload.solvedAt === null || Number.isFinite(payload.solvedAt) && payload.solvedAt >= 0)
         && (!payload.solved || payload.activeSlots.length === 2 && payload.solvedAt !== null);
+    case "distraction_request":
+      return hasOnlyKeys(payload,["requestId"])
+        && typeof payload.requestId==="string"&&/^[A-Za-z0-9_-]{1,64}$/.test(payload.requestId);
+    case "distraction_state":
+      return hasOnlyKeys(payload,["state","flight","requestId","reason"])
+        && hasOnlyKeys(payload.state,["revision","remaining"])&&validStoneSnapshot(payload.state)
+        && (payload.requestId===null||typeof payload.requestId==="string"&&/^[A-Za-z0-9_-]{1,64}$/.test(payload.requestId))
+        && (payload.reason===null||["blocked","empty","cooldown","duplicate","unavailable","invalid"].includes(payload.reason))
+        && (payload.flight===null||(hasOnlyKeys(payload.flight,["slot","from","to","duration"])
+          && ["player-1","player-2"].includes(payload.flight.slot)&&validStoneFlight(payload.flight)));
     case "entity_snapshot":
       return hasOnlyKeys(payload, ["tick", "position", "rotation", "visible", "state", "alertLevel", "phase"])
         && Number.isSafeInteger(payload.tick) && payload.tick >= 0

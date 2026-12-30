@@ -3,7 +3,7 @@ window.netState=()=>({
   connected:coopConnected,started:sceneStarted,playing:touchPlaying,paused:!pauseMenu.hidden,
   role:coopController?.getSnapshot().role,session:coopController?.getSnapshot().session?.state,
   world:coopWorldState?.getSnapshot(),pending:[...pendingWorldTargets],remote:remoteSnapshotBuffer.sample(),latest:remoteSnapshotBuffer.latest(),
-  remoteVisible:remotePlayerRoot.visible,puzzle:latestCoopPuzzleSnapshot,revive:latestCoopReviveSnapshot,
+  stones:getStoneState(),stoneSynced:!isStoneGuest()||guestStoneState!==null,stoneGuestFlight:stoneFlights[1].flight,remoteVisible:remotePlayerRoot.visible,puzzle:latestCoopPuzzleSnapshot,revive:latestCoopReviveSnapshot,
   hp:healthSystem.getSnapshot().current,local:camera.position.toArray(),attack:entityAttackSequence.getSnapshot().phase,entityTargetSlot,entityRemote:remoteEntityBuffer.sample(),
   doorBlocked:isBlocked(village.x,village.z+2.45),gateBlocked:isBlocked(tower.x,tower.z+9),
 });

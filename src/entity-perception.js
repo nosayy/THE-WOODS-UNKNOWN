@@ -1,5 +1,6 @@
 import { stanceProfile } from "./stealth.js";
 // Lightweight, throttled enemy perception. It receives game-world facts, not scene or DOM objects.
+const IMPACT_MEMORY=9;
 const DEFAULTS = Object.freeze({
   updateInterval: 0.16,
   sightRange: 18,
@@ -61,7 +62,7 @@ export function createEntityPerception(options = {}) {
 
   function remember(x, z, source, duration) {
     if (![x, z, duration].every(Number.isFinite)) return;
-    const currentMemoryDuration = lastKnownSource === "sight" ? config.sightMemory : config.soundMemory;
+    const currentMemoryDuration = lastKnownSource === "sight" ? config.sightMemory : lastKnownSource==="impact"?IMPACT_MEMORY:config.soundMemory;
     if (lastKnownPosition && memoryAge < currentMemoryDuration && source !== "sight" && lastKnownSource === "sight") return;
     lastKnownPosition = { x, z };
     lastKnownSource = source;
@@ -139,7 +140,7 @@ export function createEntityPerception(options = {}) {
 
     const memoryDuration = lastKnownSource === "sight"
       ? Math.min(config.sightMemory, config.forgetAfter)
-      : Math.min(config.soundMemory, config.forgetAfter);
+      : lastKnownSource==="impact"?IMPACT_MEMORY:Math.min(config.soundMemory, config.forgetAfter);
     if (memoryAge > memoryDuration) {
       lastKnownPosition = null;
       lastKnownSource = null;

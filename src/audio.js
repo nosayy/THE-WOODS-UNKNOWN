@@ -107,6 +107,14 @@ export class ForestAudio {
     if (this.active && !this.muted && this.context?.state === "running") this.foley.effect(kind);
   }
 
+  playStoneImpact(dx,dz,fx,fz){
+    if(!this.active||this.muted||this.context?.state!=="running")return false;
+    const distance=Math.hypot(dx,dz);
+    if(distance>24)return false;
+    this.foley.effect("stone-impact",relativePan(dx,dz,fx,fz),Math.max(.05,1-distance/24));
+    return true;
+  }
+
   playStoryCue(id, dx, dz, fx, fz) {
     if (!this.active || this.muted || this.context?.state !== "running") return false;
     const kind = {"cabin-knock":"story-knock","cave-steps":"story-steps","lumen-sag":"story-relay","mast-static":"story-static"}[id];

@@ -30,11 +30,47 @@ with sync_playwright() as pw:
             test_script=Path("tools/mobile-views.js" if "--mobile" in sys.argv else "tools/check-valley-browser.js").read_text()
             if "--stealth" in sys.argv:
                 test_script+="\n"+Path("tools/check-stealth-browser.js").read_text()
+            if "--distraction" in sys.argv:
+                test_script+="\n"+Path("tools/check-distraction-browser.js").read_text()
             return route.fulfill(content_type="application/javascript",body=code+"\n"+test_script)
         route.fulfill(path=path,headers={"Access-Control-Allow-Origin":"*"})
 
     page.route("**/*",serve)
-    page.goto("http://localhost/?debug=entity" if "--debug" in sys.argv or "--stealth" in sys.argv else "http://localhost/")
+    page.goto("http://localhost/?debug=entity" if "--debug" in sys.argv or "--stealth" in sys.argv or "--distraction" in sys.argv else "http://localhost/")
+    if "--distraction" in sys.argv:
+        page.locator("#enter-button").tap()
+        page.wait_for_function("document.fullscreenElement?.id === 'game'")
+        page.get_by_role("button",name="DEBUG",exact=True).tap()
+        page.get_by_role("button",name="Odlákanie kameňom",exact=True).tap()
+        page.get_by_role("button",name="DEBUG ×",exact=True).tap()
+        before=page.evaluate("window.stoneFacts()")
+        assert before["count"]==3 and before["state"]=="listening",before
+        page.locator("#stone-button").tap()
+        thrown=page.evaluate("window.stoneFacts()")
+        print("Throw accepted",thrown,flush=True)
+        assert thrown["count"]==2 and thrown["flight"] and not thrown["impacted"],thrown
+        early=page.evaluate("window.stoneFrames(4)")
+        assert early["visible"] and not early["impacted"] and early["mesh"]!=thrown["mesh"] and early["source"]!="impact",early
+        landed=page.evaluate("window.stoneFrames(16)")
+        print("Landed + entity",landed,flush=True)
+        assert landed["impacted"] and landed["source"]=="impact" and landed["state"]=="investigating",landed
+        target=thrown["flight"]["to"]
+        assert abs(landed["memory"]["x"]-target[0])<.01 and abs(landed["memory"]["z"]-target[2])<.01,landed
+        later=page.evaluate("window.stoneFrames(40)")
+        print("Investigation movement",later,flush=True)
+        assert (later["entity"][0]-target[0])**2+(later["entity"][2]-target[2])**2 < (landed["entity"][0]-target[0])**2+(landed["entity"][2]-target[2])**2,later
+        assert later["source"]=="impact" and later["state"]=="investigating", later
+        restored=page.evaluate("window.stoneRestore()")
+        assert restored["ok"] and restored["saved"]==restored["restored"] and restored["restored"]["remaining"]==[2,3] and not restored["visible"],restored
+        print("Stone stock survives checkpoint",restored,flush=True)
+        guest=page.evaluate("window.stoneGuestRestore()")
+        assert guest["ok"] and guest["restored"]["remaining"]==[1,3],guest
+        sound=page.evaluate("window.stoneSound()")
+        print("Spatial stone sound",sound,flush=True)
+        assert .001<sound["right"]<1 and sound["left"]<sound["right"]*.1,sound
+        assert not errors,errors
+        browser.close()
+        sys.exit(0)
     if "--stealth" in sys.argv:
         page.locator("#enter-button").tap()
         page.wait_for_function("document.fullscreenElement?.id === 'game'")
@@ -105,6 +141,7 @@ with sync_playwright() as pw:
     assert len({pose[1] for pose in result["poses"]}) == 4
     print(page.evaluate("window.checkCampaign()"))
     page.evaluate("window.checkRoofs()")
-    print(page.evaluate("window.checkSounds().then(result => result.peaks)"))
+    if "--campaign-only" not in sys.argv:
+        print(page.evaluate("window.checkSounds().then(result => result.peaks)"))
     assert not errors, errors
     browser.close()

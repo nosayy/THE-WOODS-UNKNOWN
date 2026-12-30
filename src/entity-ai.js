@@ -54,6 +54,7 @@ export function createEntityAI({ onTransition = () => {} } = {}) {
     enabled = false,
     playerSeen = false,
     heardNoise = false,
+    hasInvestigationTarget = false,
     playerVisible = false,
     attackRange = false,
     attackResolved = false,
@@ -95,7 +96,7 @@ export function createEntityAI({ onTransition = () => {} } = {}) {
         transition("chasing", "target-acquired");
       } else if (heardNoise) {
         stateTime = 0;
-      } else if (stateTime >= INVESTIGATION_TIMEOUT) {
+      } else if (stateTime >= INVESTIGATION_TIMEOUT && !hasInvestigationTarget) {
         transition("listening", "investigation-expired");
       }
       return getSnapshot();

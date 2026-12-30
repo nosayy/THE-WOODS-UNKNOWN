@@ -1,3 +1,4 @@
+import { createStoneAuthority, validStoneSnapshot, stonePositionAt, STONE_COOLDOWN_MS, STONE_IMPACT_LOUDNESS } from "./distraction.js";
 import { stanceProfile, stepStanceHeight, lowCoverBlocksSight } from "./stealth.js";
 import { cabinBoardTexture } from "./world-v2/cabin-art.js";
 import { mobileLighting } from "./world-v2/mobile-lighting.js";
@@ -69,6 +70,7 @@ const joystick = document.querySelector("#joystick");
 const joystickThumb = document.querySelector("#joystick-thumb");
 const sprintButton = document.querySelector("#sprint-button");
 const crouchButton = document.querySelector("#crouch-button");
+const stoneButton=document.querySelector("#stone-button");
 const jumpButton = document.querySelector("#jump-button");
 const pauseButton = document.querySelector("#pause-button");
 const orientationOverlay = document.querySelector("#orientation-overlay");
@@ -422,6 +424,108 @@ const movementDirection = new THREE.Vector3();
 const entityForwardDirection = new THREE.Vector3(0, 0, 1);
 let playerNoiseClock = 0;
 let remoteNoiseClock=0;
+const stoneAuthority=createStoneAuthority();
+let guestStoneState=null, pendingStoneRequest=null, presentedStoneRevision=-1, localStoneCooldown=0, stoneRequestSerial=0;
+const stoneMeshGeometry=new THREE.DodecahedronGeometry(.09,0);
+const stoneMeshMaterial=new THREE.MeshStandardMaterial({color:0x9a9585,roughness:.96});
+const stoneFlights=["player-1","player-2"].map(slot=>{
+  const mesh=new THREE.Mesh(stoneMeshGeometry,stoneMeshMaterial);
+  mesh.scale.set(1,.73,.86);mesh.visible=false;scene.add(mesh);
+  return {slot,mesh,flight:null,elapsed:0,impacted:false};
+});
+function isStoneGuest(){return coopConnected&&coopController?.getSnapshot().role==="guest";}
+function getStoneState(){return isStoneGuest()?(guestStoneState??stoneAuthority.snapshot()):stoneAuthority.snapshot();}
+function refreshStoneButton(){
+  const guest=isStoneGuest(),state=guest?guestStoneState:stoneAuthority.snapshot();
+  const amount=state?.remaining[guest?1:0];
+  const pending=pendingStoneRequest&&performance.now()-pendingStoneRequest.at<2500;
+  if(pendingStoneRequest&&!pending)pendingStoneRequest=null;
+  const label="KAMEŇ "+(amount??"…"), disabled=amount===0||Boolean(pending)||performance.now()<localStoneCooldown;
+  const aria=amount===0?"Žiadne kamene":"Hodiť kameň, zostáva "+(amount??"neznáme");
+  if(stoneButton.textContent!==label)stoneButton.textContent=label;
+  if(stoneButton.disabled!==disabled)stoneButton.disabled=disabled;
+  if(stoneButton.getAttribute("aria-label")!==aria)stoneButton.setAttribute("aria-label",aria);
+}
+function playStoneFlight(flight){
+  const item=stoneFlights.find(p=>p.slot===flight.slot);
+  if(!item)return;
+  item.flight=flight;item.elapsed=0;item.impacted=false;
+  item.mesh.position.fromArray(flight.from);item.mesh.visible=true;
+}
+function clearStoneFlights(){
+  for(const item of stoneFlights){item.flight=null;item.mesh.visible=false;}
+}
+function broadcastStoneState(flight=null,requestId=null,reason=null){
+  if(coopConnected&&coopController?.getSnapshot().role==="host")
+    coopController.send("distraction_state",{state:stoneAuthority.snapshot(),flight,requestId,reason});
+}
+function acceptStoneThrow(slot,requestId){
+  const guest=slot==="player-2";
+  const remote=guest?remoteSnapshotBuffer.latest():null;
+  const localActive=sceneStarted&&(touchPlaying||controls.isLocked)&&!journalOpen&&!inventoryOpen&&!evidenceArchiveOpen&&!consumableSystem.isActive()
+    &&!entityCaught&&isGrounded&&healthSystem.getSnapshot().current>0;
+  if(coopSessionSuspended||!sceneStarted||(guest?(!coopConnected||!remote||!remote.grounded||remotePlayerHealth<=0):!localActive)){
+    if(guest)broadcastStoneState(null,requestId,"unavailable");
+    return false;
+  }
+  const pos=guest?{x:remote.position[0],z:remote.position[2],y:floorAt(remote.position[0],remote.position[2])+stanceProfile(remote.crouching).eyeHeight}:camera.position;
+  const dir=guest?{x:-Math.sin(remote.rotation[0]),z:-Math.cos(remote.rotation[0])}:camera.getWorldDirection(new THREE.Vector3()).setY(0);
+  const result=stoneAuthority.throwStone(slot,requestId,Date.now(),pos,dir,{floorAt,isBlocked});
+  if(!result.ok){
+    if(guest)broadcastStoneState(null,requestId,result.reason);
+    else if(result.reason==="blocked")statusLabel.textContent="KAMEŇ / NEMÁŠ VOĽNÚ DRÁHU";
+    refreshStoneButton();return false;
+  }
+  playStoneFlight(result.flight);
+  if(!guest)localStoneCooldown=performance.now()+STONE_COOLDOWN_MS;
+  broadcastStoneState(result.flight,guest?requestId:null,null);
+  refreshStoneButton();return true;
+}
+function handleLocalStoneThrow(){
+  if(!sceneStarted||coopSessionSuspended||entityCaught||journalOpen||inventoryOpen||evidenceArchiveOpen||consumableSystem.isActive()
+    ||(!touchPlaying&&!controls.isLocked)||!isGrounded||healthSystem.getSnapshot().current<=0)return false;
+  refreshStoneButton();if(stoneButton.disabled)return false;
+  const id="stone-"+Date.now().toString(36)+"-"+(++stoneRequestSerial).toString(36);
+  if(isStoneGuest()){
+    if(!coopController.send("distraction_request",{requestId:id}))return false;
+    pendingStoneRequest={id,at:performance.now()};refreshStoneButton();return true;
+  }
+  return acceptStoneThrow("player-1",id);
+}
+function applyGuestStoneState(payload){
+  if(!validStoneSnapshot(payload.state)||guestStoneState&&payload.state.revision<guestStoneState.revision)return;
+  guestStoneState={revision:payload.state.revision,remaining:[...payload.state.remaining]};
+  if(payload.requestId===pendingStoneRequest?.id){
+    pendingStoneRequest=null;
+    if(!payload.reason)localStoneCooldown=performance.now()+STONE_COOLDOWN_MS;
+    if(payload.reason==="blocked")statusLabel.textContent="KAMEŇ / NEMÁŠ VOĽNÚ DRÁHU";
+  }
+  if(payload.flight&&payload.state.revision>presentedStoneRevision)playStoneFlight(payload.flight);
+  presentedStoneRevision=Math.max(presentedStoneRevision,payload.state.revision);
+  refreshStoneButton();
+}
+function updateStoneFlights(delta){
+  refreshStoneButton();
+  if(!sceneStarted||coopSessionSuspended||document.hidden||(!coopConnected&&(!touchPlaying&&!controls.isLocked||journalOpen||inventoryOpen||evidenceArchiveOpen)))return;
+  for(const item of stoneFlights){
+    if(!item.flight)continue;
+    item.elapsed+=delta;const flight=item.flight;
+    item.mesh.position.fromArray(stonePositionAt(flight,item.elapsed));
+    item.mesh.rotation.x+=delta*7;item.mesh.rotation.z+=delta*4;
+    if(!item.impacted&&item.elapsed>=flight.duration){
+      item.impacted=true;
+      const [x,,z]=flight.to;
+      const look=camera.getWorldDirection(new THREE.Vector3());
+      audioEngine.playStoneImpact(x-camera.position.x,z-camera.position.z,look.x,look.z);
+      if(!isStoneGuest()&&stalkStarted&&!stalkFinished)
+        entityPerception.emitNoise({x,z,loudness:STONE_IMPACT_LOUDNESS,kind:"impact"});
+    }
+    if(item.elapsed>=flight.duration+.65){item.mesh.visible=false;item.flight=null;}
+  }
+}
+stoneButton.addEventListener("pointerdown",event=>{
+  event.preventDefault();event.stopPropagation();handleLocalStoneThrow();
+});
 let crouching=false;
 let stanceEyeHeight=PLAYER_EYE_HEIGHT;
 function setCrouching(enabled, immediate=false){
@@ -2622,6 +2726,8 @@ function updateEntity(delta, elapsed) {
   const withdrawing=pace.releasing&&priorState!=="attacking";
   entityAI.update(delta,{
     enabled:true,heardNoise:perception.heardNoise,playerVisible:perception.canSeePlayer,
+    hasInvestigationTarget:perception.lastKnownSource==="impact"&&Boolean(perception.lastKnownPosition)
+      &&Math.hypot(entityGroup.position.x-perception.lastKnownPosition.x,entityGroup.position.z-perception.lastKnownPosition.z)>1.2,
     withdraw:withdrawing,retreatComplete:!pace.releasing,
   });
   // Unscripted gaze no longer hides or freezes the creature. A light beam
@@ -3363,6 +3469,8 @@ function createWorldSaveSnapshot() {
       entityHiddenForReposition,
       entityAI: entityAI.getSnapshot(),
       encounterPacing: encounterPacing.snapshot(),
+      stones:getStoneState(),
+      stoneOwnerSlot:isStoneGuest()?"player-2":"player-1",
       entityPosition: entityGroup.position.toArray(),
       entityRotationY: entityGroup.rotation.y,
       entityVisible: entityGroup.visible,
@@ -3419,6 +3527,8 @@ function validateCheckpoint(snapshot) {
   if (!["stalkDelay", "entitySwayTime", "entityAwareness", "entityMoveSide", "entitySideClock", "entityReappearDelay", "entityRotationY"].every((key) => Number.isFinite(story[key]))) return false;
   if (story.entityAI !== undefined && !entityAI.validateSnapshot(story.entityAI)) return false;
   if (!encounterPacing.validate(story.encounterPacing)) return false;
+  if(story.stones!==undefined&&!validStoneSnapshot(story.stones))return false;
+  if(story.stoneOwnerSlot!==undefined&&!["player-1","player-2"].includes(story.stoneOwnerSlot))return false;
   if (story.cabin !== undefined && (!story.cabin || typeof story.cabin.entryDoorOpen !== "boolean"
     || typeof story.cabin.storeroomDoorOpen !== "boolean" || typeof story.cabin.recordRead !== "boolean"
     || (story.cabin.storeroomKeyFound !== undefined && typeof story.cabin.storeroomKeyFound !== "boolean"))) return false;
@@ -3695,12 +3805,22 @@ function applyCheckpoint(snapshot) {
   setFlashlightEnabled(snapshot.player.flashlight.enabled);
   updateBatteryHud();
   inventoryFeedback.textContent = "";
+  const storedStones=story.stones??{revision:0,remaining:[3,3]};
+  // A guest's personal checkpoint becomes the local player when continued
+  // solo. Preserve their spent stones, rather than inheriting the host count.
+  const ownerAdjusted=story.stoneOwnerSlot==="player-2"&&!isStoneGuest()
+    ?{revision:storedStones.revision,remaining:[storedStones.remaining[1],storedStones.remaining[0]]}:storedStones;
+  stoneAuthority.restore(ownerAdjusted);clearStoneFlights();
+  localStoneCooldown=0;pendingStoneRequest=null;refreshStoneButton();
   return true;
 }
 
 async function saveCheckpoint() {
   if (coopSessionSuspended || new URLSearchParams(window.location.search).get("debug") === "entity") return;
   if (!sceneStarted || pauseMenu.hidden || inventoryOpen || entityCaught) return;
+  if(isStoneGuest()&&(!guestStoneState||pendingStoneRequest)){
+    pauseCheckpointStatus.textContent="ČAKÁM NA POTVRDENIE STAVU KAMEŇOV OD HOSTITEĽA.";return;
+  }
   if (stalkStarted && !stalkFinished && ["chasing","attacking"].includes(entityAI.getSnapshot().state)
     && Math.hypot(camera.position.x-entityGroup.position.x,camera.position.z-entityGroup.position.z)<24) {
     pauseCheckpointStatus.textContent = "POČAS PRENASLEDOVANIA SA CHECKPOINT NEDÁ ULOŽIŤ.";
@@ -4006,6 +4126,7 @@ function onKeyDown(event) {
     return;
   }
   if (event.code === "KeyC" && !event.repeat) {toggleCrouch();return;}
+  if(event.code==="KeyG"&&!event.repeat){handleLocalStoneThrow();return;}
   if (event.code === "KeyF" && !event.repeat) {
     toggleFlashlight();
   }
@@ -4623,7 +4744,11 @@ function handleRealtimeMessage(message) {
 
 function handleCoopMessage(message) {
   const role = coopController?.getSnapshot().role;
-  if (message.type === "player_damage" && role === "guest"
+  if(message.type==="distraction_request"&&role==="host"){
+    acceptStoneThrow("player-2",message.payload.requestId);
+  }else if(message.type==="distraction_state"&&role==="guest"){
+    applyGuestStoneState(message.payload);
+  }else if (message.type === "player_damage" && role === "guest"
     && message.payload.targetSlot === coopController?.getSnapshot().localPlayerSlot
     && !processedCombatEvents.has(message.payload.eventId)) {
     processedCombatEvents.add(message.payload.eventId);
@@ -4699,6 +4824,7 @@ function renderCoopStatus(snapshot) {
     hasPreviousSnapshotPosition = false;
     snapshotSendClock = 0;
     if (snapshot.state === "idle" || snapshot.state === "closed") {
+      guestStoneState=null;presentedStoneRevision=-1;pendingStoneRequest=null;clearStoneFlights();
       remotePlayerHealth = 100;
       entityTargetSlot = "player-1";
       processedCombatEvents.clear();
@@ -4779,6 +4905,7 @@ function renderCoopStatus(snapshot) {
   }
   if (coopConnected && snapshot.role === "host" && coopWorldState) {
     coopController?.send("world_snapshot", coopWorldState.getSnapshot());
+    broadcastStoneState();
   } else if (coopConnected && snapshot.role === "guest" && coopWorldState && pendingWorldSnapshot) {
     if (coopWorldState.restoreSnapshot(pendingWorldSnapshot)) applySharedWorldSnapshot(pendingWorldSnapshot);
     pendingWorldSnapshot = null;
@@ -5217,7 +5344,7 @@ if (entityDebug) {
   const panel = document.createElement("div");
   panel.style.cssText = "position:fixed;top:8px;left:8px;z-index:9999;background:#101812ee;color:white;padding:8px;border:1px solid #769780;border-radius:8px;font:12px system-ui;max-width:230px;max-height:calc(100dvh - 16px);overflow-y:auto;pointer-events:auto";
   const label = document.createElement("div");
-  label.textContent = "ENTITY LAB / 05";
+  label.textContent = "ENTITY LAB / 06";
   panel.append(label);
   const output = document.createElement("div");
   output.textContent = "Spusti novú sólo hru.";
@@ -5233,6 +5360,7 @@ if (entityDebug) {
     let x = camera.position.x, z = camera.position.z;
     setCrouching(false,true);
     const coverScenario=name==="Krytie: stoj"||name==="Krytie: skrčenie";
+    const stoneScenario=name==="Odlákanie kameňom";
     const forward = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
     const sign = behind ? -1 : 1;
     let ex = x + forward.x * distance * sign, ez = z + forward.z * distance * sign;
@@ -5241,6 +5369,13 @@ if (entityDebug) {
       camera.position.set(x,floorAt(x,z)+PLAYER_EYE_HEIGHT,z);camera.lookAt(ex,camera.position.y,ez);
       verticalVelocity=0;isGrounded=true;hasPreviousSnapshotPosition=false;
       releaseAllTouchInputs();pressedKeys.clear();
+    }
+    if(stoneScenario){
+      x=0;z=11;ex=2;ez=6.5;distance=Math.hypot(ex-x,ez-z);
+      verticalVelocity=0;isGrounded=true;hasPreviousSnapshotPosition=false;
+      camera.position.set(x,floorAt(x,z)+PLAYER_EYE_HEIGHT,z);camera.lookAt(x,camera.position.y,z-9);
+      setCrouching(true,true);setFlashlightEnabled(false);releaseAllTouchInputs();pressedKeys.clear();
+      stoneAuthority.restore({revision:0,remaining:[3,3]});clearStoneFlights();localStoneCooldown=0;refreshStoneButton();
     }
     if(coverScenario){
       x=supplyCoverX;z=supplyCoverZ-.83;ex=supplyCoverX;ez=supplyCoverZ+3.9;
@@ -5261,7 +5396,7 @@ if (entityDebug) {
       releaseAllTouchInputs(); pressedKeys.clear();
       distance=Math.hypot(ex-x,ez-z);
     }
-    if (onDeck(tower,x,z) || isBlocked(ex,ez) || (coverScenario&&isBlocked(x,z)) || (cabinDoor === null && !coverScenario && !hasLineOfSightXZ(ex,ez,x,z))) {
+    if (onDeck(tower,x,z) || isBlocked(ex,ez) || (coverScenario&&isBlocked(x,z)) || (cabinDoor === null && !coverScenario && !stoneScenario && !hasLineOfSightXZ(ex,ez,x,z))) {
       output.textContent = "Nájdi voľný priestor a skús znova.";
       return;
     }
@@ -5277,9 +5412,9 @@ if (entityDebug) {
     entityPerception.reset(); entityDirector.reset();
     if (cabinDoor !== null) entityPerception.emitNoise({x,z,loudness:1,kind:"sprint"});
     entityAttackSequence.cancel(); entityAttackCue.visible = false;
-    entityAI.restore({state:coverScenario?"listening":"chasing",stateTime:0,lostTargetTime:0});
+    entityAI.restore({state:coverScenario||stoneScenario?"listening":"chasing",stateTime:0,lostTargetTime:0});
     entityGroup.position.set(ex,floorAt(ex,ez),ez);
-    entityGroup.lookAt(x,entityGroup.position.y,z);
+    entityGroup.lookAt(x,entityGroup.position.y,stoneScenario?ez-5:z);
     entityGroup.visible = true;
     if(name==="Prirodzená hliadka"){
       encounterPacing.release(18);
@@ -5287,7 +5422,7 @@ if (entityDebug) {
     }
     scenario = name; observedWindup = observedStrike = false; initialDistance = distance;
   }
-  for (const [name,distance,behind,cabinDoor] of [["Útok zozadu",1.3,true],["Útok spredu",1.3,false],["Pohľad nezastaví hon",5,false],["Prirodzená hliadka",4,false],["Chata: zatvorené dvere",0,false,false],["Chata: otvorené dvere",0,false,true],["Krytie: stoj",0,false],["Krytie: skrčenie",0,false]]) {
+  for (const [name,distance,behind,cabinDoor] of [["Útok zozadu",1.3,true],["Útok spredu",1.3,false],["Pohľad nezastaví hon",5,false],["Prirodzená hliadka",4,false],["Chata: zatvorené dvere",0,false,false],["Chata: otvorené dvere",0,false,true],["Krytie: stoj",0,false],["Krytie: skrčenie",0,false],["Odlákanie kameňom",0,false]]) {
     const button = document.createElement("button");
     button.textContent = name;
     button.style.cssText = "display:block;width:100%;margin:4px 0;padding:7px;color:white;background:#253c2e;border:1px solid #769780;border-radius:4px";
@@ -5357,7 +5492,7 @@ if (entityDebug) {
       + " | varovanie: " + (observedWindup?"ÁNO":"–") + " | úder: " + (observedStrike?"ÁNO":"–")
       + " | vzdialenosť: " + distance.toFixed(2) + " m / štart " + initialDistance
       + " | HP: " + healthSystem.getSnapshot().current
-      + " | postoj: "+(crouching?"SKRČENÝ":"STOJ")+" | vidí: "+(entityPerception.getSnapshot().canSeePlayer?"ÁNO":"NIE")
+      + " | postoj: "+(crouching?"SKRČENÝ":"STOJ")+" | vidí: "+(entityPerception.getSnapshot().canSeePlayer?"ÁNO":"NIE")+" | zvuk: "+(entityPerception.getSnapshot().lastKnownSource??"–")+" | kamene: "+getStoneState().remaining[0]
       + " | animácia: " + (importedEntity?.controller.activeName ?? "procedurálna")
       + " | pokoj: "+encounterPacing.snapshot().remaining.toFixed(1)+" s";
   },100);
@@ -5452,6 +5587,7 @@ renderer.setAnimationLoop(() => {
   consumableSystem.update(delta);
   updateNearbyInteraction(elapsed);
   updateFootprints(elapsed);
+  updateStoneFlights(delta);
   updateEntity(delta, elapsed);
   mistField.position.set(camera.position.x, camera.position.y - 0.7, camera.position.z);
   if (updateMistPositions(mistPositions, delta, isTouchDevice ? 0.08 : 0.12)) mistPositionAttribute.needsUpdate = true;

@@ -1499,3 +1499,10 @@ body.is-playing .stamina-hud.is-visible { opacity: 1; }
 @media (max-height: 360px) {
   .mobile-action--crouch { width: 50px; height: 50px; }
 }
+
+.mobile-action--stone {
+  position:absolute;right:calc(100% + 10px);top:0;width:58px;height:58px;
+  font-size:9px;white-space:normal;
+}
+.mobile-action--stone:disabled{opacity:.42}
+@media (max-height:360px){.mobile-action--stone{width:50px;height:50px}}

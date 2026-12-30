@@ -107,6 +107,11 @@ try:
         guest.locator("#flashlight-button").tap()
         until(lambda:hs()["remote"] and not hs()["remote"]["crouching"] and hs()["remote"]["flashlightOn"])
         print("Guest crouch and flashlight reach host via real snapshot protocol",flush=True)
+        until(lambda:gs()["stoneSynced"] and hs()["stones"]["remaining"]==[3,3] and gs()["stones"]==hs()["stones"])
+        guest.locator("#stone-button").tap()
+        until(lambda:hs()["stones"]["remaining"]==[3,2] and gs()["stones"]==hs()["stones"])
+        assert hs()["stoneGuestFlight"] and gs()["stoneGuestFlight"] and hs()["stoneGuestFlight"]==gs()["stoneGuestFlight"],(hs(),gs())
+        print("Guest throws; host validates and spends one stone, both see same flight",flush=True)
         host.evaluate("netPlace('cabin-out')");host.evaluate("netUse('cabin-entry-door')")
         until(lambda:not hs()["doorBlocked"] and not gs()["doorBlocked"])
         guest.evaluate("netPlace('cabin-record')");guest.evaluate("netUse('cabin-record')")
@@ -150,6 +155,7 @@ try:
         assert not guest.evaluate("netState().playing")
         until(lambda:hs()["connected"] and gs()["connected"] and hs()["world"]==gs()["world"],timeout=20)
         assert hs()["paused"] and gs()["paused"] and not hs()["playing"] and not gs()["playing"]
+        assert hs()["stones"]["remaining"]==[3,2] and gs()["stones"]==hs()["stones"]
         assert not host.locator("#resume-button").is_disabled() and not guest.locator("#resume-button").is_disabled()
         print("Control channel reconnected, world retained; explicit resume available",flush=True)
         browser.close()
