@@ -27,6 +27,15 @@ test("stalking animation drives opposing arm and leg motion", () => {
   assert.ok(Number.isFinite(entity.position.y));
 });
 
+test("chasing animation uses a stronger, faster gait than stalking", () => {
+  const stalking = makeRig();
+  const chasing = makeRig();
+  updateEntityAnimation(stalking, { elapsed: 0.5, phase: "stalking" });
+  updateEntityAnimation(chasing, { elapsed: 0.5, phase: "chasing" });
+  assert.notEqual(chasing.userData.animationRig.legs[0].pivot.rotation.x, stalking.userData.animationRig.legs[0].pivot.rotation.x);
+  assert.ok(Number.isFinite(chasing.position.y));
+});
+
 test("watching animation stays subtle and does not advance entity yaw cumulatively", () => {
   const entity = makeRig();
   updateEntityAnimation(entity, { elapsed: 2, swayTime: 3, phase: "watching" });
