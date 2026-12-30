@@ -7,6 +7,7 @@ const PHASE_CLIP_CANDIDATES = Object.freeze({
   stalking: Object.freeze(["Walk", "Walking", "Walk Forward"]),
   chasing: Object.freeze(["Run", "Running", "Run Forward", "Sprint"]),
   attacking: Object.freeze(["Attack", "Attacking", "Punch", "Claw Attack"]),
+  dead: Object.freeze(["Dead", "Death", "Dying"]),
 });
 
 function resolvePhaseClip(clipNames, phase) {
