@@ -71,11 +71,11 @@ export function createForestTerrainGeometry(THREE, { size = 180, segments = 144 
       const c = b + 1;
       const d = a + 1;
       indices[index++] = a;
-      indices[index++] = b;
       indices[index++] = d;
       indices[index++] = b;
+      indices[index++] = b;
+      indices[index++] = d;
       indices[index++] = c;
-      indices[index++] = d;
     }
   }
 
