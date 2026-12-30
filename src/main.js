@@ -925,14 +925,6 @@ caveEntranceInstances.castShadow = true;
 caveEntranceInstances.receiveShadow = true;
 cave.add(caveEntranceInstances);
 
-// Darken the threshold without sealing it; the tunnel remains open and traversable.
-const caveMouthShade = new THREE.Mesh(
-  new THREE.SphereGeometry(1, 12, 8),
-  new THREE.MeshBasicMaterial({ color: 0x080b0a }),
-);
-caveMouthShade.position.set(-13.78, 2.0, -34.2);
-caveMouthShade.scale.set(0.055, 1.72, 2.82);
-cave.add(caveMouthShade);
 scene.add(cave);
 
 // The green mineral pocket is a hazard: running the flashlight inside drains it faster.
