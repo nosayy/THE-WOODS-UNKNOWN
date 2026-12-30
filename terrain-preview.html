@@ -17,8 +17,11 @@ h1{font-size:clamp(16px,3vw,21px);margin:0 0 5px}.sub{font-size:12px;color:#c9c1
 <div id="view"></div>
 <div class="panel"><h1>ÚDOLIE SMRČINY — 3D NÁHĽAD</h1><div class="sub">Prvý terénny greybox z mapových dát. Severné vrchy, údolie, skalnaté vyvýšeniny a mierne zvlnený hvozd. Výšky aj mierka sú zatiaľ pracovné odhady.</div><span class="status">PROTOTYP • NIE FINÁLNA HERNÁ SCÉNA</span></div>
 <div id="stats">Načítavam terén…</div><div id="help">Dotykom otáčaj · dvoma prstami približuj · potiahni dvoma prstami pre posun</div><div id="error"></div>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js"}}
+</script>
 <script type="module">
-import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js";
+import * as THREE from "three";
 import { OrbitControls } from "https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/controls/OrbitControls.js";
 import { getMapFrameWorldBounds, pixelToWorld } from "./src/world-v2/map-projection.js";
 import { createMapTerrainHeightField } from "./src/world-v2/map-terrain.js";
