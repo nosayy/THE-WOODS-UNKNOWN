@@ -67,3 +67,15 @@ References: [BufferGeometry](https://threejs.org/docs/pages/BufferGeometry.html)
 The illustration is now the target geography. Existing runtime locations are legacy placements and will be moved in a staged migration. The printed scale bar indicates about 0.7317 m per pixel; the framed image is roughly 1,052 m × 629 m, so the former 600 × 600 m assumption must not be used without resolving this discrepancy.
 
 See [WORLD-MIGRATION-PLAN.md](./WORLD-MIGRATION-PLAN.md) for the audited runtime clusters, staged migration gates, checkpoint/CO-OP compatibility rules and acceptance tests. The plan is intentionally not a runtime implementation: no current structures, terrain, collision or save positions have been changed.
+
+
+## Tracing pass — roads, water and crossings
+
+The first reference-image tracing pass now records approximate pixel/world control points for the main west-to-outpost road, the outpost-to-fisher route, the Darkwood trail, the Rocky Barrens trail, Silent Lake's outflow, the southern lake connector, all three lake outlines and three bridge centers. These remain hand-traced planning geometry, not final walkable paths or collision.
+
+Implementation guidance checked against current official Three.js documentation:
+- Use typed-array-backed indexed `BufferGeometry` for static terrain and traced mesh output; compute and maintain bounds when positions change: [BufferGeometry](https://threejs.org/docs/pages/BufferGeometry.html).
+- Use `InstancedMesh` for repeated tree/rock variants sharing geometry/material to reduce draw calls; update instance matrices and bounds correctly: [InstancedMesh](https://threejs.org/docs/pages/InstancedMesh.html).
+- Keep static transforms stable and avoid resizing rendered geometry buffers; Three.js recommends preallocated typed arrays for updates: [How to update things](https://threejs.org/manual/pages/how-to-update-things.html).
+
+Mobile constraint: preserve the existing Android-first renderer budget. Build terrain and scenery in bounded chunks; do not generate one huge monolithic mesh or spawn every decorative object as a separate draw call. Bridge collision, water traversal and navigation remain explicit gameplay data, not inferred from painted lines.
