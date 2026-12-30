@@ -60,16 +60,21 @@ Before an asset is accepted:
 6. Verify fallback behavior if loading fails; never block the game loop on an asset request.
 7. Profile on Android and test both CO-OP roles before marking the asset complete.
 
-## Candidate mesh review (not integrated)
+## Candidate entity animation pack (reviewed, not integrated)
 
-A user-supplied file named `white_mesh.glb` was inspected locally during development. It is a geometry-only candidate, not a production entity asset:
+The follow-up user-supplied archive `Meshy_AI_white_mesh_20261230_animated_mixamo.zip` contains five separate binary GLB exports:
 
-- 1 mesh, 2 nodes, approximately 19,752 vertices and 40,000 triangles.
-- 0 skins / armatures and 0 animation clips.
-- 0 materials; appearance must be authored or assigned in Blender.
-- The file has not been committed to the repository or loaded by the game.
+| Export | Clip name | Duration (approx.) |
+|---|---|---:|
+| `..._Idle.glb` | `Idle` | 4.00 s |
+| `..._Walking.glb` | `Walking` | 1.03 s |
+| `..._Running.glb` | `Running` | 0.63 s |
+| `..._Attack.glb` | `Attack` | 2.80 s |
+| `..._Dead.glb` | `Dead` | 2.97 s |
 
-Do not rename this file to `forest-entity.glb` or treat it as rigged. Before runtime integration, review its silhouette, orientation, scale and topology in Blender, add a deform armature and weights, author the required actions, assign optimized materials, and export a reviewed GLB. The existing procedural entity remains the runtime presentation until that complete asset is available.
+Structural inspection confirms that all five exports share the same mesh data and the same 52-joint Mixamo skeleton. Each contains one skinned mesh, one animation clip, and approximately 40,000 triangles. Each export is about 5.6–5.8 MB. No materials are embedded, so the final appearance still needs material work in Blender or the runtime.
+
+This supersedes the earlier geometry-only review of the separately supplied `white_mesh.glb`: that earlier file had no skin or animation, while the newer archive contains rigged exports. The five files are still separate and have not yet been committed or integrated. Do not copy all five unchanged into the runtime bundle: that would duplicate the same mesh and skeleton five times. The next asset step is to consolidate the five clips onto one shared rig/mesh in Blender, export one reviewed GLB, and visually validate pose, scale, facing direction, root motion and material appearance before runtime integration. The procedural forest entity remains the safe runtime fallback until that consolidated asset is accepted.
 
 ## Current status
 
