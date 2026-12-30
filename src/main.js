@@ -569,20 +569,6 @@ function createPine(x, z, scale, colorIndex) {
     tree.add(crown);
   });
 
-  // Short, uneven lower boughs break up the bare trunk-to-canopy transition.
-  for (let branch = 0; branch < 3; branch += 1) {
-    const angle = tree.rotation.y + branch * (Math.PI * 2 / 3) + random() * 0.35;
-    const bough = new THREE.Mesh(
-      new THREE.ConeGeometry(0.82 + random() * 0.18, 1.5, 6),
-      materials.foliage[(colorIndex + branch + 1) % materials.foliage.length],
-    );
-    bough.position.set(Math.cos(angle) * 0.42, 1.55 + random() * 0.22, Math.sin(angle) * 0.42);
-    bough.rotation.z = Math.cos(angle) * 0.16;
-    bough.rotation.x = -Math.sin(angle) * 0.16;
-    bough.castShadow = true;
-    tree.add(bough);
-  }
-
   scene.add(tree);
 }
 
