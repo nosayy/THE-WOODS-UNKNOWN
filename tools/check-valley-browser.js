@@ -293,3 +293,5 @@ window.checkRoofs = async () => {
       throw Error("Mismatched ridge on " + kind);
   }
 };
+
+window.debugCabinState=()=>({inCabin:inCabinFrontRoom(),open:cabinState.getSnapshot().entryDoorOpen,entityOutside:entityGroup.position.z>village.z+3});

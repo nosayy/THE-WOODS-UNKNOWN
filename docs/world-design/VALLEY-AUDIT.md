@@ -93,3 +93,14 @@ Opakovanie s voliteľnou cestou k Chromiu:
 `python tools/check-valley.py /cesta/three /cesta/chromium --debug`
 
 Test trasy overuje kolízie a príbeh oddelene od živej AI, nie kompletne načasovanú hru s prenasledovaním. Fyzický Android a skutočný dvojhráčový CO-OP stále čakajú na overenie.
+
+## 30. 12. 2026 — AI a útok pri chate (Entity Lab 02)
+
+Skutočná herná simulácia v Chromium/SwiftShader s originálnym GLB modelom:
+- Reprodukcia poruchy po otvorení dverí: entita došla presne na súradnice hráča, AI prešla do attacking, ale útok odmietol nulový smer, takže zostal v idle. Oprava drží odstup približne 0,8 m, pri dosiahnutí dosahu nepokračuje v chôdzi a pri prekrytí polôh použije aktuálne natočenie. Blízky zapamätaný zvuk môže nasmerovať entitu pred ďalšou kontrolou zraku.
+- Zatvorené dvere: 100 HP, žiadna kolízia; otvorenie tých istých dverí: varovanie, jediný zásah 35 HP, zotavenie a ústup. Únik skutočným pohybom počas varovania: 100 HP.
+- Nehybná entita bez podnetu prešla z Walk na Idle; Attack sa prehráva od prvého snímku varovania až do zotavenia. Hostiteľ posiela prezentáciu státia a hosť zachováva Attack počas celého stavu attacking; reálne dvojzariadenie nebolo testované.
+- Entity Lab 02 pridáva dve tlačidlá pre zatvorené/otvorené dvere chaty a názov aktuálneho animačného klipu. Obe tlačidlá overené dotykom vo fullscreen. Režim neukladá checkpointy.
+- Node testy: 209 úspešných. CI spúšťa všetky testy v src, vrátane regresie prekrytia hráča s entitou.
+
+Opakovanie: `python tools/check-entity-model.py /cesta/three /cesta/chromium` a `python tools/check-valley.py /cesta/three /cesta/chromium --debug`. Kontroluje výber animačných klipov, stav/damage a pohyb, nie presný kontakt rúk s modelom ani výkon fyzického Androidu.

@@ -36,12 +36,19 @@ with sync_playwright() as pw:
         else: return r.abort()
         p=(folder/rel).resolve()
         if not p.is_relative_to(folder) or not p.is_file(): return r.abort()
-        if p==repo/'src/main.js': return r.fulfill(content_type='application/javascript',body=p.read_text().replace('renderer.setAnimationLoop(','window.renderOnce=(')+extra)
+        if p==repo/'src/main.js': return r.fulfill(content_type='application/javascript',body=p.read_text().replace('renderer.setAnimationLoop(','window.renderOnce=(')+extra+'\n'+(repo/'tools/check-entity-combat.js').read_text())
         return r.fulfill(path=p,headers={'Access-Control-Allow-Origin':'*'})
     page.route('**/*',serve); page.goto('http://localhost/'); page.wait_for_function('window.modelLoaded?.()',timeout=25000)
     result=page.evaluate('window.checkRig()'); print(result,flush=True)
     assert [r['clip'] for r in result['checks']]==['Idle','Walk','Run','Attack','Death']
     assert all(r['mode']=='rig' and r['animated'] and r['visible'] and not r['fallback'] for r in result['checks'])
     assert result['draws']>0 and result['triangles']>0 and not errors,errors
+    combat=page.evaluate('window.checkCombat()'); print('combat',combat,flush=True)
+    by_name={r['scenario']:r for r in combat}
+    assert by_name['no stimulus']['moved']<.001 and by_name['no stimulus']['clip']=='Idle',combat
+    assert by_name['closed cabin']['hp']==100 and by_name['closed cabin']['z']>2.45,combat
+    opened=by_name['opened cabin']
+    assert opened['firstAttack']['clip']=='Attack' and opened['hit']['hp']==65 and opened['recovery']['clip']=='Attack' and opened['hp']==65,combat
+    assert by_name['dodge']['windup'] and by_name['dodge']['hp']==100 and by_name['dodge']['maxDistance']>2,combat
     fallback=page.evaluate('window.checkFallback()'); print('fallback',fallback,flush=True); assert fallback=={'mode':'fallback','rig':False,'procedural':True}
     browser.close()

@@ -2217,7 +2217,9 @@ loadForestEntityModel().then(model => {
   entityAnimationBridge.setController(model.controller);
 }).catch(error => console.warn("Entity model unavailable; using procedural fallback.", error));
 
+let entityVisualPhase = "watching";
 function updateEntityVisual(parameters) {
+  entityVisualPhase = parameters.phase;
   const mode = entityAnimationBridge.update(parameters);
   const rigVisible = mode === "rig" && importedEntity !== null;
   for (const part of proceduralEntityParts) part.visible = !rigVisible;
@@ -2317,7 +2319,7 @@ function updateEntity(delta, elapsed) {
     entityAttackCue.visible = remoteEntity.phase === "attacking";
     entityEyeMaterial.color.setHex(remoteEntity.phase === "attacking" ? 0xffb36b : 0x9bafa0);
     entityEyeMaterial.opacity = remoteEntity.phase === "attacking" ? 1 : 0.72;
-    updateEntityVisual({ elapsed, swayTime: elapsed, phase: remoteEntity.phase === "stalking" && remoteEntity.state === "chasing" ? "chasing" : remoteEntity.phase, delta });
+    updateEntityVisual({ elapsed, swayTime: elapsed, phase: remoteEntity.state === "attacking" ? "attacking" : remoteEntity.phase === "stalking" && remoteEntity.state === "chasing" ? "chasing" : remoteEntity.phase, delta });
     audioEngine.updateEntityStalking(Math.hypot(entityGroup.position.x - camera.position.x, entityGroup.position.z - camera.position.z), remoteEntity.visible, delta);
     return;
   }
@@ -2631,7 +2633,20 @@ function updateEntity(delta, elapsed) {
     }
   }
   const hasPerceptionTarget = perception.canSeePlayer || Boolean(searchTarget ?? knownTarget);
-  if (aiState !== "attacking" && chaseDistance > 0.001 && hasPerceptionTarget) {
+  let actualEntitySpeed = 0;
+  const nearbyMemory = knownTarget && perception.memoryAge <= 1.4 && Math.hypot(
+    knownTarget.x-entityGroup.position.x, knownTarget.z-entityGroup.position.z
+  ) <= GAME_CONFIG.ENTITY_ATTACK_RANGE && lineOfSight(
+    entityGroup.position.x, entityGroup.position.z, knownTarget.x, knownTarget.z
+  );
+  // A sidestep around the door may leave the body facing away from a nearby
+  // sound. Turn toward the sensed position before trying to squeeze closer.
+  if (aiState !== "attacking" && nearbyMemory) {
+    entityGroup.lookAt(knownTarget.x,entityGroup.position.y,knownTarget.z);
+  }
+  const inStrikeRange = perception.canSeePlayer && !hasCover
+    && chaseDistance <= GAME_CONFIG.ENTITY_ATTACK_RANGE;
+  if (aiState !== "attacking" && !inStrikeRange && !nearbyMemory && chaseDistance > .8 && hasPerceptionTarget) {
     entityPathRetry = Math.max(0, entityPathRetry - delta);
     const targetMoved = !Number.isFinite(entityPathTargetX)
       || Math.hypot(navigationTargetX - entityPathTargetX, navigationTargetZ - entityPathTargetZ) > GAME_CONFIG.ENTITY_NAV_TARGET_REPATH_DISTANCE;
@@ -2679,7 +2694,7 @@ function updateEntity(delta, elapsed) {
       targetZ: movementTarget.z,
       delta,
       speed: approachSpeed * stateSpeedMultiplier,
-      isBlocked,
+      isBlocked: (x,z) => isBlocked(x,z) || Math.hypot(x-targetX,z-targetZ)<.8,
       moveSide: entityMoveSide,
       sideClock: entitySideClock,
     });
@@ -2689,6 +2704,7 @@ function updateEntity(delta, elapsed) {
     entitySideClock = movement.sideClock;
     const movedX = movement.x - previousEntityX;
     const movedZ = movement.z - previousEntityZ;
+    actualEntitySpeed = delta > 0 ? Math.hypot(movedX,movedZ)/delta : 0;
     if (movement.moved && Math.hypot(movedX, movedZ) > 0.0001) {
       entityGroup.rotation.y = Math.atan2(movedX, movedZ);
     }
@@ -2707,13 +2723,6 @@ function updateEntity(delta, elapsed) {
     hasCover,
     forceVisible: attackState || glimpse.visible,
   });
-  const chaseActive = entityAI.getSnapshot().state === "chasing";
-  updateEntityVisual({
-    elapsed,
-    phase: attackState ? "attacking" : chaseActive ? "chasing" : glimpse.visible ? "watching" : "stalking",
-    delta,
-  });
-
   const remainingDistance = Math.hypot(
     entityGroup.position.x - targetX,
     entityGroup.position.z - targetZ,
@@ -2722,7 +2731,7 @@ function updateEntity(delta, elapsed) {
   if (currentAiState === "chasing"
     && remainingDistance <= GAME_CONFIG.ENTITY_ATTACK_RANGE
     && !hasCover && perception.canSeePlayer) {
-    entityGroup.lookAt(targetX, entityGroup.position.y, targetZ);
+    if (remainingDistance > .001) entityGroup.lookAt(targetX, entityGroup.position.y, targetZ);
     entityAI.update(0, { enabled: true, attackRange: true });
   }
 
@@ -2730,12 +2739,14 @@ function updateEntity(delta, elapsed) {
   if (attackStateNow) {
     entityGroup.visible = true;
     if (entityAttackSequence.getSnapshot().phase === "idle") {
-      entityGroup.lookAt(targetX, entityGroup.position.y, targetZ);
+      if (remainingDistance > .001) entityGroup.lookAt(targetX, entityGroup.position.y, targetZ);
       if (entityAttackSequence.start({
         entityX: entityGroup.position.x,
         entityZ: entityGroup.position.z,
         targetX: targetX,
         targetZ: targetZ,
+        facingX: Math.sin(entityGroup.rotation.y),
+        facingZ: Math.cos(entityGroup.rotation.y),
       })) {
         audioEngine.playEntityAttackTell();
         statusLabel.textContent = "ENTITA SA NAPRIAHLA / UHNI!";
@@ -2749,6 +2760,7 @@ function updateEntity(delta, elapsed) {
       playerZ: targetZ,
       lineOfSight: hasLineOfSightXZ,
     });
+    updateEntityVisual({ elapsed, phase:"attacking", delta });
     const attackIsTelegraphed = attack.phase === "windup" || attack.phase === "strike";
     entityAttackCue.visible = attackIsTelegraphed;
     entityAttackCueMaterial.opacity = attack.phase === "strike"
@@ -2855,6 +2867,9 @@ function updateEntity(delta, elapsed) {
       entityAttackSequence.cancel();
     }
   } else {
+    const phase = actualEntitySpeed < .08 ? "watching"
+      : entityAI.getSnapshot().state === "chasing" ? "chasing" : "stalking";
+    updateEntityVisual({elapsed,phase,delta});
     entityAttackCue.visible = false;
     entityEyeMaterial.color.setHex(0x9bafa0);
     entityEyeMaterial.opacity = 0.72;
@@ -5047,9 +5062,9 @@ const performanceDebug = new URLSearchParams(window.location.search).get("debug"
 const entityDebug = new URLSearchParams(window.location.search).get("debug") === "entity";
 if (entityDebug) {
   const panel = document.createElement("div");
-  panel.style.cssText = "position:fixed;top:8px;left:8px;z-index:9999;background:#101812ee;color:white;padding:8px;border:1px solid #769780;border-radius:8px;font:12px system-ui;max-width:230px;pointer-events:auto";
+  panel.style.cssText = "position:fixed;top:8px;left:8px;z-index:9999;background:#101812ee;color:white;padding:8px;border:1px solid #769780;border-radius:8px;font:12px system-ui;max-width:230px;max-height:calc(100dvh - 16px);overflow-y:auto;pointer-events:auto";
   const label = document.createElement("div");
-  label.textContent = "ENTITY LAB / 01";
+  label.textContent = "ENTITY LAB / 02";
   panel.append(label);
   const output = document.createElement("div");
   output.textContent = "Spusti novú sólo hru.";
@@ -5057,16 +5072,26 @@ if (entityDebug) {
   let observedWindup = false;
   let observedStrike = false;
   let initialDistance = 0;
-  function launch(name, distance, behind) {
+  function launch(name, distance, behind, cabinDoor = null) {
     if (!sceneStarted || coopConnected || !touchPlaying && !controls.isLocked) {
       output.textContent = "Najprv spusti sólo hru a pokračuj z pauzy.";
       return;
     }
-    const x = camera.position.x, z = camera.position.z;
+    let x = camera.position.x, z = camera.position.z;
     const forward = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
     const sign = behind ? -1 : 1;
-    const ex = x + forward.x * distance * sign, ez = z + forward.z * distance * sign;
-    if (onDeck(tower,x,z) || isBlocked(ex,ez) || !hasLineOfSightXZ(ex,ez,x,z)) {
+    let ex = x + forward.x * distance * sign, ez = z + forward.z * distance * sign;
+    if (cabinDoor !== null) {
+      x=village.x; z=village.z+1.25; ex=village.x; ez=village.z+4.3;
+      setCabinDoorOpen("entry",cabinDoor);
+      camera.position.set(x,floorAt(x,z)+PLAYER_EYE_HEIGHT,z);
+      camera.lookAt(ex,camera.position.y,ez);
+      verticalVelocity=0; isGrounded=true;
+      hasPreviousSnapshotPosition=false;
+      releaseAllTouchInputs(); pressedKeys.clear();
+      distance=Math.hypot(ex-x,ez-z);
+    }
+    if (onDeck(tower,x,z) || isBlocked(ex,ez) || (cabinDoor === null && !hasLineOfSightXZ(ex,ez,x,z))) {
       output.textContent = "Nájdi voľný priestor a skús znova.";
       return;
     }
@@ -5078,6 +5103,7 @@ if (entityDebug) {
     entityPath = []; entityPathIndex = 0; entityPathTargetX = NaN; entityPathTargetZ = NaN;
     entityPathRetry = 0; entityPathBlocked = false;
     entityPerception.reset(); entityDirector.reset(); entityWatchBehavior.reset(); entityGlimpse.reset();
+    if (cabinDoor !== null) entityPerception.emitNoise({x,z,loudness:1,kind:"sprint"});
     entityAttackSequence.cancel(); entityAttackCue.visible = false;
     entityAI.restore({state:"chasing",stateTime:0,lostTargetTime:0});
     entityGroup.position.set(ex,floorAt(ex,ez),ez);
@@ -5085,12 +5111,12 @@ if (entityDebug) {
     entityGroup.visible = true;
     scenario = name; observedWindup = observedStrike = false; initialDistance = distance;
   }
-  for (const [name,distance,behind] of [["Útok zozadu",1.3,true],["Útok spredu",1.3,false],["Pohľad nezastaví hon",5,false]]) {
+  for (const [name,distance,behind,cabinDoor] of [["Útok zozadu",1.3,true],["Útok spredu",1.3,false],["Pohľad nezastaví hon",5,false],["Chata: zatvorené dvere",0,false,false],["Chata: otvorené dvere",0,false,true]]) {
     const button = document.createElement("button");
     button.textContent = name;
     button.style.cssText = "display:block;width:100%;margin:4px 0;padding:7px;color:white;background:#253c2e;border:1px solid #769780;border-radius:4px";
     button.addEventListener("pointerdown",event=>event.stopPropagation());
-    button.addEventListener("click",event=>{event.stopPropagation();launch(name,distance,behind);});
+    button.addEventListener("click",event=>{event.stopPropagation();launch(name,distance,behind,cabinDoor ?? null);});
     panel.append(button);
   }
   panel.append(output);
@@ -5120,7 +5146,8 @@ if (entityDebug) {
     output.textContent = scenario + " | AI: " + entityAI.getSnapshot().state + " | fáza: " + phase
       + " | varovanie: " + (observedWindup?"ÁNO":"–") + " | úder: " + (observedStrike?"ÁNO":"–")
       + " | vzdialenosť: " + distance.toFixed(2) + " m / štart " + initialDistance
-      + " | HP: " + healthSystem.getSnapshot().current;
+      + " | HP: " + healthSystem.getSnapshot().current
+      + " | animácia: " + (importedEntity?.controller.activeName ?? "procedurálna");
   },100);
 }
 
@@ -5221,7 +5248,8 @@ renderer.setAnimationLoop(() => {
       const ai = entityAI.getSnapshot();
       const attackPhase = entityAttackSequence.getSnapshot().phase;
       const phase = attackPhase === "windup" || attackPhase === "strike" ? "attacking"
-        : entitySeen && !entityGone ? "watching" : stalkStarted ? "stalking" : "hidden";
+        : entitySeen && !entityGone ? "watching" : stalkStarted
+          ? entityVisualPhase === "watching" ? "watching" : "stalking" : "hidden";
       coopController.sendRealtime("entity_snapshot", {
         tick: entitySnapshotTick++,
         position: [entityGroup.position.x, entityGroup.position.y, entityGroup.position.z],

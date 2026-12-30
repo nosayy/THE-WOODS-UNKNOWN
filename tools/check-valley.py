@@ -37,6 +37,10 @@ with sync_playwright() as pw:
         page.wait_for_function("document.fullscreenElement?.id === 'game'")
         page.get_by_role("button", name="DEBUG", exact=True).tap(timeout=5000)
         assert page.get_by_role("button", name="Útok zozadu").is_visible()
+        page.get_by_role("button", name="Chata: zatvorené dvere", exact=True).tap(timeout=5000)
+        assert page.evaluate("window.debugCabinState()") == {"inCabin":True,"open":False,"entityOutside":True}
+        page.get_by_role("button", name="Chata: otvorené dvere", exact=True).tap(timeout=5000)
+        assert page.evaluate("window.debugCabinState()") == {"inCabin":True,"open":True,"entityOutside":True}
         page.get_by_role("button", name="DEBUG ×", exact=True).tap()
         assert not page.get_by_role("button", name="Útok zozadu").is_visible()
         print("Fullscreen mobile debug tap passed")

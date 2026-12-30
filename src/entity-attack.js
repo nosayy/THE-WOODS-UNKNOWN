@@ -27,15 +27,27 @@ export function createEntityAttack(options = {}) {
   let contactResolved = false;
   let hit = false;
 
-  function start({ entityX, entityZ, targetX, targetZ } = {}) {
+  function start({ entityX, entityZ, targetX, targetZ, facingX: fallbackX = 0, facingZ: fallbackZ = 1 } = {}) {
     if (phase !== "idle"
       || ![entityX, entityZ, targetX, targetZ].every(Number.isFinite)) return false;
     const dx = targetX - entityX;
     const dz = targetZ - entityZ;
     const length = Math.hypot(dx, dz);
-    if (length < 0.001) return false;
-    facingX = dx / length;
-    facingZ = dz / length;
+    if (length >= 0.001) {
+      facingX = dx / length;
+      facingZ = dz / length;
+    } else {
+      // A player can step into the entity or a legacy checkpoint can overlap.
+      // Keep the existing facing instead of leaving the AI stuck in attacking/idle.
+      const fallbackLength = Math.hypot(fallbackX, fallbackZ);
+      if (Number.isFinite(fallbackLength) && fallbackLength >= .001) {
+        facingX = fallbackX / fallbackLength;
+        facingZ = fallbackZ / fallbackLength;
+      } else {
+        facingX = 0;
+        facingZ = 1;
+      }
+    }
     phase = "windup";
     phaseTime = 0;
     contactResolved = false;
