@@ -117,6 +117,25 @@ try:
         guest.evaluate("netPlace('cabin-record')");guest.evaluate("netUse('cabin-record')")
         until(lambda:"story-cabin-record" in hs()["world"]["unlockedAreas"] and hs()["world"]==gs()["world"])
         print("Door + guest story evidence synchronized",flush=True)
+        assert guest.evaluate("netInvalidCase()")
+        until(lambda:not gs()["pending"])
+        assert "cabin-key" not in hs()["world"]["collectedPickups"],hs()["world"]
+        def guest_at(where):
+            guest.evaluate(f"netPlace('{where}')")
+            until(lambda:hs()["latest"] and abs(hs()["latest"]["position"][0]-gs()["local"][0])<.2 and abs(hs()["latest"]["position"][2]-gs()["local"][2])<.2)
+        guest_at("cabin-tool");guest.evaluate("netUse('cabin-tool')")
+        until(lambda:hs()["cabin"]["toolFound"] and gs()["cabin"]["toolFound"])
+        host.evaluate("netPlace('cabin-case')");host.evaluate("netUse('cabin-case-latch')")
+        until(lambda:hs()["cabin"]["caseUnlatched"] and gs()["cabin"]["caseUnlatched"])
+        host.evaluate("netUse('cabin-case-lid')")
+        until(lambda:hs()["caseLidReady"] and gs()["caseLidReady"])
+        guest_at("cabin-key");guest.evaluate("netUse('cabin-key')")
+        until(lambda:hs()["cabin"]["storeroomKeyFound"] and gs()["cabin"]["storeroomKeyFound"])
+        guest_at("cabin-store");guest.evaluate("netUse('cabin-storeroom-door')")
+        until(lambda:hs()["cabin"]["storeroomDoorOpen"] and gs()["cabin"]["storeroomDoorOpen"])
+        guest_at("cabin-route");guest.evaluate("netUse('cabin-route-map')")
+        until(lambda:hs()["cabin"]["routeRead"] and gs()["cabin"]["routeRead"] and hs()["world"]==gs()["world"])
+        print("Guest tool, host latch/lid, guest key and map synchronized; premature key rejected",flush=True)
         assert guest.evaluate("netInvalid()")
         until(lambda:not gs()["pending"])
         assert not gs()["world"]["doors"]["bunker-lab-door"]
@@ -156,6 +175,7 @@ try:
         until(lambda:hs()["connected"] and gs()["connected"] and hs()["world"]==gs()["world"],timeout=20)
         assert hs()["paused"] and gs()["paused"] and not hs()["playing"] and not gs()["playing"]
         assert hs()["stones"]["remaining"]==[3,2] and gs()["stones"]==hs()["stones"]
+        assert hs()["cabin"]["routeRead"] and gs()["cabin"]["routeRead"]
         assert not host.locator("#resume-button").is_disabled() and not guest.locator("#resume-button").is_disabled()
         print("Control channel reconnected, world retained; explicit resume available",flush=True)
         browser.close()

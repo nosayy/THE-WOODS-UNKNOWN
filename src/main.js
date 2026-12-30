@@ -15,7 +15,8 @@ import { createQuestManager, QUEST_DEFINITIONS } from "./quest-system.js";
 import { createInteractionSystem } from "./interaction-system.js";
 import { createInventory, ITEM_DEFINITIONS } from "./inventory-system.js";
 import { createSaveSystem } from "./save-system.js";
-import { createCabinState } from "./cabin-state.js";
+import { createCabinState,validCabinSnapshot,CABIN_PUZZLE_TARGETS,canCabinPuzzleAction,cabinPuzzleObjective,cabinStateFromWorld } from "./cabin-state.js";
+import { createCabinPuzzleArt } from "./world-v2/cabin-puzzle-art.js";
 import { createCaveState } from "./cave-state.js";
 import { createBunkerState } from "./bunker-state.js";
 import { createEvidenceArchive } from "./evidence-system.js";
@@ -219,6 +220,7 @@ const inventory = createInventory({
 const EVIDENCE_IDS = Object.freeze([
   "field-notebook",
   "cabin-record",
+  "cabin-route-map",
   "cave-record",
   "bunker-record",
   "lab-report",
@@ -1369,6 +1371,7 @@ function setCabinDoorOpen(doorId, open) {
   }
   cabinState.setDoor(doorId, open);
   setCabinDoorVisual(doorId, open);
+  refreshCampaignObjective();
   audioEngine.playEffect("hinge");
   statusLabel.textContent = open ? "DREVENÉ DVERE OTVORENÉ" : "DREVENÉ DVERE ZATVORENÉ";
   return true;
@@ -1779,7 +1782,8 @@ function addFlashlightCharge(amount = FLASHLIGHT_BATTERY_RESTORE) {
 let notebookCollected = false;
 let cabinRecordRead = false;
 const cabinKey = new THREE.Group();
-cabinKey.position.set(1.94, 0.94, -35.24);
+cabinKey.position.set(2.03, 0.965, -35.24);
+cabinKey.scale.setScalar(.71);
 const cabinKeyMaterial = new THREE.MeshStandardMaterial({ color: 0xb58a43, metalness: 0.78, roughness: 0.3 });
 const keyShaft = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.045, 0.055), cabinKeyMaterial);
 cabinKey.add(keyShaft);
@@ -1790,7 +1794,39 @@ const keyTooth = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.09, 0.055), cabinK
 keyTooth.position.set(0.13, -0.045, 0);
 cabinKey.add(keyTooth);
 cabinKey.position.add(houseOffset);
-scene.add(cabinKey);
+scene.add(cabinKey);cabinKey.visible=false;
+const cabinPuzzleArt=createCabinPuzzleArt(village);cabinPuzzleArt.root.visible=false;scene.add(cabinPuzzleArt.root);
+const cabinPuzzlePositions=Object.fromEntries(Object.entries(CABIN_PUZZLE_TARGETS).map(([id,t])=>[id,new THREE.Vector3(village.x+t.x,t.y,village.z+t.z)]));
+function updateCabinPuzzleVisual(delta=0,snap=false){
+  const state=cabinState.getSnapshot();
+  const near=Math.hypot(camera.position.x-village.x,camera.position.z-village.z)<34;
+  cabinPuzzleArt.update(state,delta,{snap,visible:near});
+  cabinKey.visible=near&&state.caseOpen&&!state.storeroomKeyFound&&cabinPuzzleArt.lidReady();
+}
+function cabinPuzzleLocalSound(id){
+  const position=cabinPuzzlePositions[id];
+  if(!position)return;
+  const near=Math.hypot(camera.position.x-position.x,camera.position.z-position.z)<9;
+  if(near&&(id==="cabin-case-latch"||id==="cabin-case-lid"))audioEngine.playEffect(id==="cabin-case-latch"?"case-latch":"hinge");
+  if((!coopConnected||coopController?.getSnapshot().role==="host")&&stalkStarted&&!stalkFinished
+    &&(id==="cabin-case-latch"||id==="cabin-case-lid"))entityPerception.emitNoise({x:position.x,z:position.z,loudness:.44,kind:"interaction"});
+}
+function applyCabinPuzzleAction(id){
+  const actions={"cabin-tool":()=>cabinState.markToolFound(),"cabin-case-latch":()=>cabinState.unlatchCase(),
+    "cabin-case-lid":()=>cabinState.openCase(),"cabin-key":()=>cabinState.markKeyFound(),"cabin-route-map":()=>cabinState.markRouteRead()};
+  if(!actions[id]?.())return false;
+  updateCabinPuzzleVisual();cabinPuzzleLocalSound(id);refreshCampaignObjective();return true;
+}
+function performCabinPuzzleAction(id){
+  if(!canCabinPuzzleAction(cabinState.getSnapshot(),id,camera.position,village))return false;
+  const mechanism=id==="cabin-case-latch"||id==="cabin-case-lid";
+  if(coopConnected&&coopWorldState)return commitSharedWorldChange(mechanism?"door_state_changed":"pickup_collected",id,mechanism?true:undefined);
+  if(!applyCabinPuzzleAction(id))return false;
+  if(id==="cabin-route-map")recordArchiveEvidence(id);
+  statusLabel.textContent={"cabin-tool":"SERVISNÝ NÁSTROJ ZÍSKANÝ","cabin-case-latch":"ZÁPADKA UVOLNENÁ",
+    "cabin-case-lid":"VEKO OTVORENÉ","cabin-key":"KĽÚČ OD SKLADU ZÍSKANÝ","cabin-route-map":"MAPA PREČÍTANÁ / ZÁPADNÝ MOST"}[id];
+  return true;
+}
 const cabinRecord = new THREE.Group();
 cabinRecord.position.set(1.94, 0.94, -36.38);
 const cabinRecordPaper = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.025, 0.3), new THREE.MeshStandardMaterial({ color: 0xc8bea0, roughness: 1 }));
@@ -1926,24 +1962,23 @@ interactionSystem.register({
   }),
   action: openCabinRecord,
 });
-interactionSystem.register({
-  id: "cabin-key", priority: 3, radius: 2.1,
-  getPosition: () => cabinKey.position,
-  isVisible: () => inCabinFrontRoom() && !cabinState.getSnapshot().storeroomKeyFound && !pendingWorldTargets.has("cabin-key"),
-  getPrompt: () => ({
-    description: "STARÝ MOSADZNÝ KĽÚČ PRI RÁDIU",
-    actionLabel: "ZOBRAŤ KĽÚČ OD SKLADU",
-    disabled: false,
-    ariaLabel: "Zobrať mosadzný kľúč od zadnej miestnosti",
-  }),
-  action: () => {
-    if (coopConnected && coopWorldState) return commitSharedWorldChange("pickup_collected", "cabin-key");
-    cabinState.markKeyFound();
-    scene.remove(cabinKey);
-    statusLabel.textContent = "KĽÚČ OD SKLADU ZÍSKANÝ";
-    return true;
-  },
-});
+// All five actions use the existing single contextual interaction button.
+// The case's actual latch and lid are shown in 3D and move with their state.
+for(const [id,description,label] of [
+  ["cabin-tool","SERVISNÝ NÁSTROJ NA HÁKU","ZOBRAŤ NÁSTROJ"],
+  ["cabin-case-latch","ZASEKNUTÁ KOVOVÁ ZÁPADKA","UVOĽNIŤ NÁSTROJOM"],
+  ["cabin-case-lid","ODISTENÝ SERVISNÝ KUFRÍK","ODKLOPIŤ VEKO"],
+  ["cabin-key","MOSADZNÝ KĽÚČ V KUFRÍKU","ZOBRAŤ KĽÚČ OD SKLADU"],
+  ["cabin-route-map","MAPA TRASY NA POLICI","PREČÍTAŤ MAPU"],
+]){
+  interactionSystem.register({id,priority:5,radius:CABIN_PUZZLE_TARGETS[id].radius,
+    getPosition:()=>cabinPuzzlePositions[id],
+    isVisible:()=>canCabinPuzzleAction(cabinState.getSnapshot(),id,camera.position,village)
+      &&!pendingWorldTargets.has(id)&&(id!=="cabin-key"||cabinPuzzleArt.lidReady()),
+    getPrompt:()=>({description,actionLabel:label,disabled:false,ariaLabel:label}),
+    action:()=>id==="cabin-route-map"?openCabinRouteMap():performCabinPuzzleAction(id),
+  });
+}
 
 interactionSystem.register({
   id: "cave-record", priority: 3, radius: 2.25,
@@ -3204,17 +3239,25 @@ function openCabinRecord() {
     eyebrow: "ZÁZNAM Z CHATY / 17. OKTÓBER", title: "NOČNÁ SLUŽBA",
     paragraphs: [
       "Signálna veža sa včera v noci sama rozsvietila. Z vysielačky sa ozýval môj hlas, hoci som vtedy spal.",
-      "Kľúč od zadnej miestnosti leží pri rádiu. Hľadaj staré ťažobné záznamy v Jaskyni tieňov: z Podhoria sa vydaj na juhozápad cez západný most. Ak sa ozve klopanie, neotváraj.",
+      "Kľúč od skladu som zamkol do servisného kufríka pri rádiu. Západka sa zasekla. Na stene oproti visí plochý servisný nástroj, ktorým ju odistíš. V sklade som nechal mapu starej lesnej trasy. Ak sa ozve klopanie, neotváraj.",
     ],
     signature: "— správca chaty", status: "NAŠIEL SI STARÝ ZÁZNAM / NOVÁ STOPA",
   });
 }
 
+function openCabinRouteMap(){
+  if(!canCabinPuzzleAction(cabinState.getSnapshot(),"cabin-route-map",camera.position,village))return false;
+  return showJournalPage("cabin-route-map",{eyebrow:"MAPA SPRÁVCU / ZÁPADNÁ TRASA",title:"CESTA K JASKYNI",
+    paragraphs:["Zo zadnej police visí vyblednutý poľný plán. Červenou ceruzkou je vyznačený západný most a Jaskyňa tieňov.",
+      "Z Podhoria sa vydaj na juhozápad. Prejdi západným mostom a sleduj starú značku ťažby. Pri vstupe do jaskyne je záznam, ktorý som tam nemohol nechať na očiach."],
+    signature:"— správca chaty",status:"MAPA LESNEJ TRASY / STARÁ BAŇA"});
+}
 function closeJournal() {
   if (!journalOpen) return;
   journalOpen = false;
   journalOverlay.hidden = true;
   if (journalKind === "radio-choice") return;
+  if(journalKind==="cabin-route-map"){performCabinPuzzleAction("cabin-route-map");return;}
   if (journalKind === "field-recording-01") {
     if (coopConnected && coopWorldState) {
       if (!commitSharedWorldChange("pickup_collected", "field-recording-01")) {
@@ -3529,9 +3572,7 @@ function validateCheckpoint(snapshot) {
   if (!encounterPacing.validate(story.encounterPacing)) return false;
   if(story.stones!==undefined&&!validStoneSnapshot(story.stones))return false;
   if(story.stoneOwnerSlot!==undefined&&!["player-1","player-2"].includes(story.stoneOwnerSlot))return false;
-  if (story.cabin !== undefined && (!story.cabin || typeof story.cabin.entryDoorOpen !== "boolean"
-    || typeof story.cabin.storeroomDoorOpen !== "boolean" || typeof story.cabin.recordRead !== "boolean"
-    || (story.cabin.storeroomKeyFound !== undefined && typeof story.cabin.storeroomKeyFound !== "boolean"))) return false;
+  if(story.cabin!==undefined&&!validCabinSnapshot(story.cabin))return false;
   if (story.cave !== undefined && (!story.cave || typeof story.cave.gateOpen !== "boolean"
     || typeof story.cave.recordRead !== "boolean" || typeof story.cave.crystalFound !== "boolean"
     || (story.cave.gateOpen && !story.cave.recordRead))) return false;
@@ -3617,6 +3658,7 @@ function applyCheckpoint(snapshot) {
     const legacyEvidence = [
       ["field-notebook", story.notebookCollected || legacyPickups.has("field-notebook")],
       ["cabin-record", story.cabin?.recordRead || legacyPickups.has("cabin-record")],
+      ["cabin-route-map", story.cabin?.routeRead || legacyPickups.has("cabin-route-map")],
       ["cave-record", story.cave?.recordRead || legacyPickups.has("cave-record")],
       ["bunker-record", story.bunker?.bunkerRecordRead || legacyPickups.has("bunker-record")],
       ["lab-report", story.bunker?.reportRead || legacyPickups.has("lab-report")],
@@ -3637,7 +3679,7 @@ function applyCheckpoint(snapshot) {
   setCabinDoorVisual("entry", cabinState.getSnapshot().entryDoorOpen);
   setCabinDoorVisual("storeroom", cabinState.getSnapshot().storeroomDoorOpen);
   if (cabinRecordRead) scene.remove(cabinRecord); else scene.add(cabinRecord);
-  if (cabinState.getSnapshot().storeroomKeyFound) scene.remove(cabinKey); else scene.add(cabinKey);
+  updateCabinPuzzleVisual(0,true);
   caveState.restore(story.cave ?? { gateOpen: false, recordRead: false, crystalFound: false });
   setCaveGateVisual(caveState.getSnapshot().gateOpen);
   if (caveState.getSnapshot().recordRead) cave.remove(caveRecord); else cave.add(caveRecord);
@@ -3812,6 +3854,7 @@ function applyCheckpoint(snapshot) {
     ?{revision:storedStones.revision,remaining:[storedStones.remaining[1],storedStones.remaining[0]]}:storedStones;
   stoneAuthority.restore(ownerAdjusted);clearStoneFlights();
   localStoneCooldown=0;pendingStoneRequest=null;refreshStoneButton();
+  updateCabinPuzzleVisual(0,true);refreshCampaignObjective();
   return true;
 }
 
@@ -3863,6 +3906,7 @@ const EVIDENCE_ARCHIVE_ENTRIES = Object.freeze([
   { id: "field-notebook", title: "Poľný zápisník", location: "LESNÁ HRANICA", summary: "Osobné poznámky pri lesnej závore na rázcestí." },
   { id: "field-recording-01", title: "Kazeta: Lesný okruh 03", location: "SEVERNÝ CHODNÍK", summary: "Poškodená nahrávka zachytáva kroky a hlas, ktorý nemal byť na druhej strane lesa." },
   { id: "cabin-record", title: "Nočná služba", location: "OPUSTENÁ CHATA", summary: "Záznam správcu o signálnej veži a zvláštnom hlase z vysielačky." },
+  { id: "cabin-route-map", title: "Mapa správcu", location: "SKLAD V PODHORÍ", summary: "Západný most vedie k starej ťažobnej trase a Jaskyni tieňov." },
   { id: "cave-record", title: "Zelený prach", location: "ZATOPENÉ KATAKOMBY", summary: "Ťažobný denník opisuje minerálne žily a ich vplyv na baterku." },
   { id: "bunker-record", title: "Evakuácia sektora", location: "BUNKER", summary: "Interné oznámenie o evakuácii a opakujúcom sa rádiovom signáli." },
   { id: "lab-report", title: "Výskumná správa", location: "LABORATÓRIUM", summary: "Technický dokument z výskumného komplexu." },
@@ -4251,6 +4295,8 @@ function createCurrentCoopWorldSnapshot() {
   const quests = questManager.getSnapshot();
   const collectedPickups = [];
   if (cabinRecordRead) collectedPickups.push("cabin-record");
+  if(cabinState.getSnapshot().toolFound)collectedPickups.push("cabin-tool");
+  if(cabinState.getSnapshot().routeRead)collectedPickups.push("cabin-route-map");
   const caveSnapshot = caveState.getSnapshot();
   if (caveSnapshot.recordRead) collectedPickups.push("cave-record");
   if (caveSnapshot.crystalFound) collectedPickups.push("cave-crystal");
@@ -4272,6 +4318,8 @@ function createCurrentCoopWorldSnapshot() {
     doors: { ...(persistedCoopWorldSnapshot?.doors ?? {}),
       "cabin-entry-door": cabinState.getSnapshot().entryDoorOpen,
       "cabin-storeroom-door": cabinState.getSnapshot().storeroomDoorOpen,
+      "cabin-case-latch":cabinState.getSnapshot().caseUnlatched,
+      "cabin-case-lid":cabinState.getSnapshot().caseOpen,
       "cave-stone-gate": caveState.getSnapshot().gateOpen,
       "bunker-lab-door": bunkerState.getSnapshot().labDoorOpen,
       "bunker-power": bunkerState.getSnapshot().powerRestored,
@@ -4298,6 +4346,9 @@ function applySharedWorldEvent(event) {
   if (coopWorldState) persistedCoopWorldSnapshot = coopWorldState.getSnapshot();
   pendingWorldTargets.delete(event.targetId);
   const localSlot = coopController?.getSnapshot().localPlayerSlot;
+  if(event.kind==="door_state_changed"&&["cabin-case-latch","cabin-case-lid"].includes(event.targetId)&&event.value===true){
+    applyCabinPuzzleAction(event.targetId);
+  }
   if (event.kind === "door_state_changed" && event.targetId === "cabin-entry-door") {
     cabinState.setDoor("entry", event.value);
     setCabinDoorVisual("entry", event.value);
@@ -4305,6 +4356,7 @@ function applySharedWorldEvent(event) {
   if (event.kind === "door_state_changed" && event.targetId === "cabin-storeroom-door") {
     cabinState.setDoor("storeroom", event.value);
     setCabinDoorVisual("storeroom", event.value);
+    refreshCampaignObjective();
   }
   if (event.kind === "door_state_changed" && event.targetId === "cave-stone-gate") {
     caveState.setGateOpen(event.value);
@@ -4361,9 +4413,8 @@ function applySharedWorldEvent(event) {
         unregisterNotebookInteraction();
         footprintsGroup.visible = true;
       }
-    } else if (event.targetId === "cabin-key") {
-      cabinState.markKeyFound();
-      scene.remove(cabinKey);
+    } else if (["cabin-tool","cabin-key","cabin-route-map"].includes(event.targetId)) {
+      applyCabinPuzzleAction(event.targetId);
     } else if (event.targetId === "cabin-record") {
       cabinRecordRead = true;
       cabinState.markRecordRead();
@@ -4406,6 +4457,8 @@ function applySharedWorldEvent(event) {
   }
   if (event.kind === "pickup_collected" && event.actorSlot === localSlot) {
     statusLabel.textContent = event.targetId === "field-notebook" ? "ZÁPISNÍK ZÍSKANÝ / STOPA ODOMKNUTÁ"
+      : event.targetId === "cabin-tool" ? "SERVISNÝ NÁSTROJ ZÍSKANÝ"
+      : event.targetId === "cabin-route-map" ? "MAPA PREČÍTANÁ / ZÁPADNÝ MOST"
       : event.targetId === "cabin-key" ? "KĽÚČ OD SKLADU ZÍSKANÝ"
       : event.targetId === "cabin-record" ? "ZÁZNAM OBJAVENÝ / SIGNÁLNA VEŽA"
       : event.targetId === "cave-record" ? "ŤAŽOBNÝ ZÁZNAM OBJAVENÝ"
@@ -4460,19 +4513,10 @@ function applySharedWorldSnapshot(snapshot) {
   if (sharedBunker.keycardFound) bunker.remove(bunkerKeycard); else bunker.add(bunkerKeycard);
   if (sharedBunker.bunkerRecordRead) bunker.remove(bunkerRecord); else if (currentBunker.bunkerRecordRead) bunker.add(bunkerRecord);
   if (sharedBunker.reportRead) bunker.remove(labReport); else bunker.add(labReport);
-  if (snapshot.collectedPickups.includes("cabin-key")) {
-    cabinState.markKeyFound();
-    scene.remove(cabinKey);
-  }
-  const currentCabin = cabinState.getSnapshot();
-  cabinState.restore({
-    entryDoorOpen: snapshot.doors["cabin-entry-door"] === true,
-    storeroomDoorOpen: snapshot.doors["cabin-storeroom-door"] === true,
-    recordRead: cabinRecordRead,
-    storeroomKeyFound: snapshot.collectedPickups.includes("cabin-key"),
-  });
-  if (cabinState.getSnapshot().storeroomKeyFound) scene.remove(cabinKey);
-  else scene.add(cabinKey);
+  const currentCabin=cabinState.getSnapshot();
+  cabinState.restore(cabinStateFromWorld(snapshot));
+  updateCabinPuzzleVisual(0,true);
+  refreshCampaignObjective();
   setCabinDoorVisual("entry", cabinState.getSnapshot().entryDoorOpen);
   setCabinDoorVisual("storeroom", cabinState.getSnapshot().storeroomDoorOpen);
   if (cabinRecordRead) scene.remove(cabinRecord);
@@ -4507,6 +4551,14 @@ function applySharedWorldSnapshot(snapshot) {
 }
 
 function commitHostWorldCommand(command, actorSlot) {
+  if(command&&Object.prototype.hasOwnProperty.call(CABIN_PUZZLE_TARGETS,command.targetId)){
+    const mechanism=command.targetId==="cabin-case-latch"||command.targetId==="cabin-case-lid";
+    const remote=actorSlot==="player-2"?remoteSnapshotBuffer.latest():null;
+    const pos=actorSlot==="player-2"?(remote?{x:remote.position[0],z:remote.position[2]}:null):camera.position;
+    if(command.kind!==(mechanism?"door_state_changed":"pickup_collected")||(mechanism&&command.value!==true)
+      ||(actorSlot==="player-2"?remotePlayerHealth<=0:healthSystem.getSnapshot().current<=0)
+      ||!canCabinPuzzleAction(cabinState.getSnapshot(),command.targetId,pos,village))return false;
+  }
   const sharedPickups = coopWorldState?.getSnapshot().collectedPickups ?? [];
   const sharedDoors = coopWorldState?.getSnapshot().doors ?? {};
   if (command?.kind === "area_unlocked" && command.targetId === "story-cabin-record"
@@ -4620,7 +4672,7 @@ function getCampaignUnlockedAreas() {
 }
 
 function refreshCampaignObjective() {
-  campaignObjectiveOverride = getCampaignObjective(getCampaignUnlockedAreas());
+  campaignObjectiveOverride = cabinPuzzleObjective(cabinState.getSnapshot(),getCampaignUnlockedAreas())??getCampaignObjective(getCampaignUnlockedAreas());
   objectiveText.textContent = campaignObjectiveOverride ?? questManager.getSnapshot().main.objective;
 }
 
@@ -5344,7 +5396,7 @@ if (entityDebug) {
   const panel = document.createElement("div");
   panel.style.cssText = "position:fixed;top:8px;left:8px;z-index:9999;background:#101812ee;color:white;padding:8px;border:1px solid #769780;border-radius:8px;font:12px system-ui;max-width:230px;max-height:calc(100dvh - 16px);overflow-y:auto;pointer-events:auto";
   const label = document.createElement("div");
-  label.textContent = "ENTITY LAB / 06";
+  label.textContent = "ENTITY LAB / 07";
   panel.append(label);
   const output = document.createElement("div");
   output.textContent = "Spusti novú sólo hru.";
@@ -5430,6 +5482,27 @@ if (entityDebug) {
     button.addEventListener("click",event=>{event.stopPropagation();launch(name,distance,behind,cabinDoor ?? null);});
     panel.append(button);
   }
+  const puzzleButton=document.createElement("button");
+  puzzleButton.textContent="Kufrík správcu / hádanka";
+  puzzleButton.style.cssText="display:block;width:100%;margin:4px 0;padding:7px;color:white;background:#253c2e;border:1px solid #769780;border-radius:4px";
+  puzzleButton.addEventListener("pointerdown",event=>event.stopPropagation());
+  puzzleButton.addEventListener("click",event=>{
+    event.stopPropagation();
+    if(!sceneStarted||coopConnected||!touchPlaying&&!controls.isLocked)return;
+    releaseAllTouchInputs();pressedKeys.clear();setCrouching(false);stanceEyeHeight=PLAYER_EYE_HEIGHT;
+    cabinState.restore({entryDoorOpen:true,storeroomDoorOpen:false,recordRead:false,storeroomKeyFound:false,
+      toolFound:false,caseUnlatched:false,caseOpen:false,routeRead:false});
+    cabinRecordRead=false;scene.add(cabinRecord);setCabinDoorVisual("entry",true);setCabinDoorVisual("storeroom",false);
+    camera.position.set(village.x,floorAt(village.x,village.z+1.1)+PLAYER_EYE_HEIGHT,village.z+1.1);
+    camera.lookAt(cabinRecord.position.x,cabinRecord.position.y,cabinRecord.position.z);
+    verticalVelocity=0;isGrounded=true;hasPreviousSnapshotPosition=false;
+    stalkFinished=true;stalkStarted=stalkSpawned=false;entityGroup.visible=false;
+    entityAttackSequence.cancel();entityAttackCue.visible=false;
+    entityAI.restore({state:"dormant",stateTime:0,lostTargetTime:0});
+    storyPreview=null;scenario="";updateCabinPuzzleVisual(0,true);
+    output.textContent="Nájdi poznámku pri rádiu a sprevádzkuj zaseknutý kufrík.";
+  });
+  panel.append(puzzleButton);
   const storyHeading=document.createElement("div");
   storyHeading.textContent="PRÍBEHOVÉ UDALOSTI";
   storyHeading.style.cssText="margin-top:8px;color:#b6c8b3;font-weight:bold";
@@ -5585,6 +5658,7 @@ renderer.setAnimationLoop(() => {
   updateBatteryPickups(elapsed);
   updateFirstAidPickups(elapsed);
   consumableSystem.update(delta);
+  updateCabinPuzzleVisual(delta);
   updateNearbyInteraction(elapsed);
   updateFootprints(elapsed);
   updateStoneFlights(delta);

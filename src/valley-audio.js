@@ -92,6 +92,10 @@ export function createValleyAudio(ctx, master, noise) {
         layer(.32,1.13,.09,.13,1150,1950,2);
         layer(1.55,.29,.02,.1,2200,430,2);
         break;
+      case "case-latch":
+        layer(0,.12,.012,.085,750,390,3);
+        layer(.10,.075,.003,.15,1650,420,2.1);
+        break;
       case "stone-impact":
         layer(0,.085,.003,.19,210,85);
         layer(.005,.15,.003,.25,2200,520,2.4);

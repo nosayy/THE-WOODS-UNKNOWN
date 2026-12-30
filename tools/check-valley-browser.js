@@ -194,8 +194,17 @@ window.checkCampaign = async () => {
   walk(village.x, village.z + 0.75);
   home("cabin-record", 1.1, 0.75);
   expectCue("cabin-knock");
+  hint("NÁSTROJ");
+  home("cabin-tool",-1.7,.75);
+  hint("ZÁPADKU");
+  home("cabin-case-latch",1.1,1.7);
+  home("cabin-case-lid",1.1,1.7);
+  for(let i=0;i<8;i++)updateCabinPuzzleVisual(.1);
   home("cabin-key", 1.1, 1.7);
   home("cabin-storeroom-door", 0, 0.65);
+  walk(village.x, village.z - 1);
+  home("cabin-route-map",-1.5,-.72);
+  hint("ZÁPADNÝ MOST");
   walk(village.x, village.z - 1);
   walk(village.x, village.z + 3.4);
   const caveMouth = sites.find((p) => p.id === "shadow-cave");

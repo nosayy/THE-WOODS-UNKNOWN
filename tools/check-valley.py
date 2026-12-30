@@ -32,11 +32,46 @@ with sync_playwright() as pw:
                 test_script+="\n"+Path("tools/check-stealth-browser.js").read_text()
             if "--distraction" in sys.argv:
                 test_script+="\n"+Path("tools/check-distraction-browser.js").read_text()
+            if "--cabin-puzzle" in sys.argv:
+                test_script+="\n"+Path("tools/check-cabin-puzzle-browser.js").read_text()
             return route.fulfill(content_type="application/javascript",body=code+"\n"+test_script)
         route.fulfill(path=path,headers={"Access-Control-Allow-Origin":"*"})
 
     page.route("**/*",serve)
-    page.goto("http://localhost/?debug=entity" if "--debug" in sys.argv or "--stealth" in sys.argv or "--distraction" in sys.argv else "http://localhost/")
+    page.goto("http://localhost/?debug=entity" if "--debug" in sys.argv or "--stealth" in sys.argv or "--distraction" in sys.argv or "--cabin-puzzle" in sys.argv else "http://localhost/")
+    if "--cabin-puzzle" in sys.argv:
+        page.locator("#enter-button").tap()
+        page.wait_for_function("document.fullscreenElement?.id === 'game'")
+        page.get_by_role("button",name="DEBUG",exact=True).tap()
+        page.get_by_role("button",name="Kufrík správcu / hádanka",exact=True).tap()
+        page.get_by_role("button",name="DEBUG ×",exact=True).tap()
+        def use(id):
+            selected=page.evaluate("window.cabinPuzzlePlace",id)
+            assert selected==id,(id,selected,page.evaluate("window.cabinPuzzleFacts()"))
+            page.locator("#interaction-button").tap()
+            if id in ["cabin-record","cabin-route-map"]:
+                page.locator("#journal-close-button").tap()
+            return page.evaluate("window.cabinPuzzleFacts()")
+        record=use("cabin-record")
+        assert "NÁSTROJ" in record["objective"] and not record["keyVisible"] and record["toolVisible"],record
+        tool=use("cabin-tool")
+        assert tool["state"]["toolFound"] and not tool["toolVisible"] and not tool["keyVisible"],tool
+        latch=use("cabin-case-latch");assert latch["state"]["caseUnlatched"] and not latch["state"]["caseOpen"],latch
+        lid=use("cabin-case-lid");assert lid["state"]["caseOpen"],lid
+        assert page.evaluate("window.cabinPuzzlePlace","cabin-key")=="cabin-key"
+        visual=page.evaluate("window.cabinPuzzleFacts()")
+        assert visual["keyVisible"] and visual["angles"]["lid"]<-1.1 and visual["angles"]["latch"]>1,visual
+        if "--screenshots" in sys.argv:
+            target=Path(sys.argv[sys.argv.index("--screenshots")+1]);target.mkdir(exist_ok=True,parents=True)
+            page.screenshot(path=str(target/"case-open.png"))
+        restore=page.evaluate("window.cabinPuzzleCheckpoint()");assert restore["ok"] and restore["state"]["caseOpen"] and restore["keyVisible"],restore
+        key=use("cabin-key");assert key["state"]["storeroomKeyFound"] and not key["keyVisible"],key
+        door=use("cabin-storeroom-door");assert door["state"]["storeroomDoorOpen"],door
+        route=use("cabin-route-map");assert route["state"]["routeRead"] and not route["mapVisible"] and "cabin-route-map" in route["evidence"] and "ZÁPADNÝ MOST" in route["objective"],route
+        print("Full touch case puzzle and mid-puzzle checkpoint passed",route,flush=True)
+        assert not errors,errors
+        browser.close()
+        sys.exit(0)
     if "--distraction" in sys.argv:
         page.locator("#enter-button").tap()
         page.wait_for_function("document.fullscreenElement?.id === 'game'")

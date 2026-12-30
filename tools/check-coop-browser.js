@@ -3,7 +3,7 @@ window.netState=()=>({
   connected:coopConnected,started:sceneStarted,playing:touchPlaying,paused:!pauseMenu.hidden,
   role:coopController?.getSnapshot().role,session:coopController?.getSnapshot().session?.state,
   world:coopWorldState?.getSnapshot(),pending:[...pendingWorldTargets],remote:remoteSnapshotBuffer.sample(),latest:remoteSnapshotBuffer.latest(),
-  stones:getStoneState(),stoneSynced:!isStoneGuest()||guestStoneState!==null,stoneGuestFlight:stoneFlights[1].flight,remoteVisible:remotePlayerRoot.visible,puzzle:latestCoopPuzzleSnapshot,revive:latestCoopReviveSnapshot,
+  cabin:cabinState.getSnapshot(),caseLidReady:cabinPuzzleArt.lidReady(),stones:getStoneState(),stoneSynced:!isStoneGuest()||guestStoneState!==null,stoneGuestFlight:stoneFlights[1].flight,remoteVisible:remotePlayerRoot.visible,puzzle:latestCoopPuzzleSnapshot,revive:latestCoopReviveSnapshot,
   hp:healthSystem.getSnapshot().current,local:camera.position.toArray(),attack:entityAttackSequence.getSnapshot().phase,entityTargetSlot,entityRemote:remoteEntityBuffer.sample(),
   doorBlocked:isBlocked(village.x,village.z+2.45),gateBlocked:isBlocked(tower.x,tower.z+9),
 });
@@ -16,7 +16,10 @@ window.netPlace=(location)=>{
   let x,z;
   if(location==="cabin-out"){x=village.x;z=village.z+3.2;}
   else if(location==="cabin-record"){x=village.x+1.1;z=village.z+.75;}
-  else if(location==="cabin-key"){x=village.x+1.1;z=village.z+1.7;}
+  else if(location==="cabin-key"||location==="cabin-case"){x=village.x+1.1;z=village.z+1.7;}
+  else if(location==="cabin-tool"){x=village.x-1.7;z=village.z+.75;}
+  else if(location==="cabin-store"){x=village.x;z=village.z+.65;}
+  else if(location==="cabin-route"){x=village.x-1.5;z=village.z-.72;}
   else if(location==="plate"){const p=coopPuzzlePlates.get(coopController.getSnapshot().localPlayerSlot).group.position;x=p.x;z=p.z;}
   else if(location==="combat"){x=0;z=coopController.getSnapshot().role==="guest"?11:5;}
   else if(location==="swap"){x=0;z=coopController.getSnapshot().role==="guest"?5:11;}
@@ -31,6 +34,7 @@ window.netUse=id=>{
   if(target?.id!==id||!interactionSystem.interact())throw Error("Interaction "+id+" selected "+target?.id);
   if(journalOpen)closeJournal();
 };
+window.netInvalidCase=()=>commitSharedWorldChange("pickup_collected","cabin-key");
 window.netInvalid=()=>commitSharedWorldChange("door_state_changed","bunker-lab-door",true);
 window.netCombat=()=>{
   encounterPacing.reset();roamWaypoint=null;roamRetry=0;
