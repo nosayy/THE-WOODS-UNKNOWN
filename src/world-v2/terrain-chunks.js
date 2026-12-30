@@ -51,7 +51,11 @@ export function createTerrainChunkGeometry(
   const side = segments + 1;
   const vertexCount = side * side;
   const positions = new Float32Array(vertexCount * 3);
+  const normals = new Float32Array(vertexCount * 3);
   const uvs = new Float32Array(vertexCount * 2);
+  // A fixed world-space finite-difference interval makes normals identical
+  // on chunk borders; per-chunk averaged normals would create visible seams.
+  const normalStep = chunkSize / segments;
   const IndexArray = vertexCount <= 65535 ? Uint16Array : Uint32Array;
   const indices = new IndexArray(segments * segments * 6);
   let p = 0;
@@ -70,6 +74,22 @@ export function createTerrainChunkGeometry(
       positions[p++] = localX;
       positions[p++] = height;
       positions[p++] = localZ;
+
+      const left = heightAt(worldX - normalStep, worldZ);
+      const right = heightAt(worldX + normalStep, worldZ);
+      const north = heightAt(worldX, worldZ - normalStep);
+      const south = heightAt(worldX, worldZ + normalStep);
+      if (![left, right, north, south].every(Number.isFinite)) {
+        throw new TypeError(`heightAt returned a non-finite normal sample at ${worldX}, ${worldZ}.`);
+      }
+      const slopeX = (right - left) / (2 * normalStep);
+      const slopeZ = (south - north) / (2 * normalStep);
+      const inverseLength = 1 / Math.hypot(slopeX, 1, slopeZ);
+      const normalOffset = (row * side + column) * 3;
+      normals[normalOffset] = -slopeX * inverseLength;
+      normals[normalOffset + 1] = inverseLength;
+      normals[normalOffset + 2] = -slopeZ * inverseLength;
+
       uvs[uv++] = column / segments;
       uvs[uv++] = row / segments;
     }
@@ -93,9 +113,9 @@ export function createTerrainChunkGeometry(
 
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
   geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
   geometry.setIndex(new THREE.BufferAttribute(indices, 1));
-  geometry.computeVertexNormals();
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
   geometry.userData = {
