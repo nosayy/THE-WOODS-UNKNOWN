@@ -29,6 +29,7 @@ import { createEntityDirector } from "./entity-director.js";
 import { moveEntityTowardTarget } from "./entity-movement.js";
 import { updateEntityAnimation, updateEntityVisibility } from "./entity-presentation.js";
 import { createEntityAnimationBridge } from "./entity-animation-bridge.js";
+import { loadForestEntityModel } from "./entity-model.js";
 import { getAtmosphereProfile, seedMistPositions, updateMistPositions } from "./atmosphere.js";
 import { clearSight } from "./sight.js";
 import { buildValley } from "./world-v2/valley-scene.js";
@@ -2174,6 +2175,8 @@ for (const side of [-1, 1]) {
   entityHeadPivot.add(eye);
 }
 entityGroup.userData.animationRig = entityAnimationRig;
+const proceduralEntityParts = [...entityGroup.children];
+let importedEntity = null;
 // Production GLB rig can be attached later; procedural presentation remains the safe fallback.
 const entityAnimationBridge = createEntityAnimationBridge({
   entity: entityGroup,
@@ -2206,6 +2209,23 @@ const entityCandidates = [[10, -59], [7, -62], [14, -62], [4, -59]];
 const entityPosition = entityCandidates.find(([x, z]) => !isBlocked(x, z) && hasLineOfSightXZ(tracksEnd.x, tracksEnd.y, x, z)) ?? entityCandidates.find(([x,z]) => !isBlocked(x,z)) ?? [10,-59];
 entityGroup.position.set(entityPosition[0], 0, entityPosition[1]);
 scene.add(entityGroup);
+// Do not block scene startup; keep the procedural silhouette if the model cannot load.
+loadForestEntityModel().then(model => {
+  importedEntity = model;
+  model.holder.visible = false;
+  entityGroup.add(model.holder);
+  entityAnimationBridge.setController(model.controller);
+}).catch(error => console.warn("Entity model unavailable; using procedural fallback.", error));
+
+function updateEntityVisual(parameters) {
+  const mode = entityAnimationBridge.update(parameters);
+  const rigVisible = mode === "rig" && importedEntity !== null;
+  for (const part of proceduralEntityParts) part.visible = !rigVisible;
+  if (importedEntity) importedEntity.holder.visible = rigVisible;
+  if (rigVisible) entityGroup.position.y = floorAt(entityGroup.position.x, entityGroup.position.z);
+  return mode;
+}
+
 let entitySeen = false;
 let entityGone = false;
 let entitySwayTime = 0;
@@ -2297,7 +2317,7 @@ function updateEntity(delta, elapsed) {
     entityAttackCue.visible = remoteEntity.phase === "attacking";
     entityEyeMaterial.color.setHex(remoteEntity.phase === "attacking" ? 0xffb36b : 0x9bafa0);
     entityEyeMaterial.opacity = remoteEntity.phase === "attacking" ? 1 : 0.72;
-    entityAnimationBridge.update({ elapsed, swayTime: elapsed, phase: remoteEntity.phase === "stalking" && remoteEntity.state === "chasing" ? "chasing" : remoteEntity.phase, delta });
+    updateEntityVisual({ elapsed, swayTime: elapsed, phase: remoteEntity.phase === "stalking" && remoteEntity.state === "chasing" ? "chasing" : remoteEntity.phase, delta });
     audioEngine.updateEntityStalking(Math.hypot(entityGroup.position.x - camera.position.x, entityGroup.position.z - camera.position.z), remoteEntity.visible, delta);
     return;
   }
@@ -2352,7 +2372,7 @@ function updateEntity(delta, elapsed) {
 
   if (entitySeen && !entityGone) {
     entitySwayTime += delta;
-    entityAnimationBridge.update({ elapsed, swayTime: entitySwayTime, phase: "watching", delta });
+    updateEntityVisual({ elapsed, swayTime: entitySwayTime, phase: "watching", delta });
 
     if (distance < 7.5) {
       entityGone = true;
@@ -2688,7 +2708,7 @@ function updateEntity(delta, elapsed) {
     forceVisible: attackState || glimpse.visible,
   });
   const chaseActive = entityAI.getSnapshot().state === "chasing";
-  entityAnimationBridge.update({
+  updateEntityVisual({
     elapsed,
     phase: attackState ? "attacking" : chaseActive ? "chasing" : glimpse.visible ? "watching" : "stalking",
     delta,

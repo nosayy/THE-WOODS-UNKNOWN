@@ -1,0 +1,47 @@
+"""Exercise the actual game and combined entity model in isolated Chromium.
+Usage: python tools/check-entity-model.py /path/to/three [chromium executable]
+"""
+from pathlib import Path
+from urllib.parse import urlparse
+import sys
+from playwright.sync_api import sync_playwright
+root=Path(sys.argv[1]).resolve(); repo=Path.cwd(); errors=[]
+extra='''
+window.checkRig = () => {
+  const checks=[];
+  entityGroup.position.set(0,floorAt(0,7),7); entityGroup.visible=true;
+  entityGroup.lookAt(0,entityGroup.position.y,11); camera.position.set(0,PLAYER_EYE_HEIGHT,11); camera.lookAt(0,1.25,7);
+  for(const phase of ['watching','stalking','chasing','attacking','dead']) {
+    const mode=updateEntityVisual({phase,elapsed:0,delta:.05});
+    const bone=importedEntity.root.getObjectByName('mixamorigHips');
+    const arm=importedEntity.root.getObjectByName('mixamorigLeftArm');
+    const first=(arm||bone).quaternion.toArray();
+    for(let i=0;i<8;i++)updateEntityVisual({phase,elapsed:i*.05,delta:.05});
+    const final=(arm||bone).quaternion.toArray();
+    checks.push({phase,mode,clip:importedEntity.controller.activeName,animated:first.some((x,i)=>Math.abs(x-final[i])>1e-5),visible:importedEntity.holder.visible,fallback:proceduralEntityParts.some(x=>x.visible),height:entityGroup.position.y});
+  }
+  updateEntityVisual({phase:'watching',delta:.05,elapsed:1}); window.renderOnce();
+  return {checks,draws:renderer.info.render.calls,triangles:renderer.info.render.triangles};
+};
+window.modelLoaded = () => !!importedEntity;
+window.checkFallback = () => {entityAnimationBridge.setController(null);const mode=updateEntityVisual({phase:'watching',elapsed:0,delta:.05});return {mode,rig:importedEntity?.holder.visible??false,procedural:proceduralEntityParts.every(p=>p.visible)};};
+'''
+with sync_playwright() as pw:
+    browser=pw.chromium.launch(executable_path=sys.argv[2] if len(sys.argv)>2 else '/usr/bin/chromium', args=['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--no-sandbox','--autoplay-policy=no-user-gesture-required'])
+    page=browser.new_page(has_touch=True,viewport={'width':640,'height':360}); page.on('pageerror',lambda e:errors.append(str(e))); page.on('console',lambda m:errors.append(m.text) if m.type=='error' else None)
+    def serve(r):
+        u=urlparse(r.request.url)
+        if u.hostname=='cdn.jsdelivr.net' and 'three@0.182.0/' in u.path: folder,rel=root,u.path.split('0.182.0/')[1]
+        elif u.hostname=='localhost': folder,rel=repo,u.path.lstrip('/') or 'index.html'
+        else: return r.abort()
+        p=(folder/rel).resolve()
+        if not p.is_relative_to(folder) or not p.is_file(): return r.abort()
+        if p==repo/'src/main.js': return r.fulfill(content_type='application/javascript',body=p.read_text().replace('renderer.setAnimationLoop(','window.renderOnce=(')+extra)
+        return r.fulfill(path=p,headers={'Access-Control-Allow-Origin':'*'})
+    page.route('**/*',serve); page.goto('http://localhost/'); page.wait_for_function('window.modelLoaded?.()',timeout=25000)
+    result=page.evaluate('window.checkRig()'); print(result,flush=True)
+    assert [r['clip'] for r in result['checks']]==['Idle','Walk','Run','Attack','Death']
+    assert all(r['mode']=='rig' and r['animated'] and r['visible'] and not r['fallback'] for r in result['checks'])
+    assert result['draws']>0 and result['triangles']>0 and not errors,errors
+    fallback=page.evaluate('window.checkFallback()'); print('fallback',fallback,flush=True); assert fallback=={'mode':'fallback','rig':False,'procedural':True}
+    browser.close()

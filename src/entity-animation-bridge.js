@@ -43,7 +43,8 @@ export function createEntityAnimationBridge({
     if (clipName) {
       if (!usingRig || activePhase !== phase || activeClipName !== clipName
         || rigController.activeName !== clipName) {
-        const started = rigController.play(clipName);
+        const once = phase === "attacking" || phase === "dead";
+        const started = rigController.play(clipName, { loop: !once, clampWhenFinished: once, timeScale: phase === "attacking" ? 2.8 / 2.13 : 1 });
         if (!started) {
           usingRig = false;
           activePhase = null;

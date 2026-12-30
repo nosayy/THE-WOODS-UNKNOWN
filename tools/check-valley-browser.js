@@ -25,7 +25,8 @@ window.checkValley = () => {
   );
   let poses = [];
   for (const phase of ["watching", "stalking", "chasing", "attacking"]) {
-    entityAnimationBridge.update({ phase, elapsed: 0.4, swayTime: 0.5, delta: 0.05 });
+    // Test the procedural fallback independently of asynchronous imported rig loading.
+    updateEntityAnimation(entityGroup, { phase, elapsed: 0.4, swayTime: 0.5 });
     poses.push([phase, entityGroup.userData.animationRig.arms[0].pivot.rotation.x]);
   }
   const gates = [
