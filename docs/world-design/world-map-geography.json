@@ -1,0 +1,203 @@
+{
+  "schemaVersion": 1,
+  "status": "illustration-traced-proposal-not-gameplay-coordinates",
+  "source": {
+    "image": "1798619439514.png",
+    "pixelSize": {
+      "width": 1536,
+      "height": 960
+    },
+    "tracedMapFramePixels": {
+      "left": 49,
+      "top": 105,
+      "right": 1487,
+      "bottom": 909
+    },
+    "note": "Control points are approximate visual centers traced from the supplied illustration. They are not verified in-game positions."
+  },
+  "transform": {
+    "method": "uniform scale, preserve image proportions",
+    "worldWidthMeters": 600,
+    "metersPerPixel": 0.4172461752433936,
+    "originPixel": {
+      "x": 768,
+      "y": 507
+    },
+    "originWorld": {
+      "x": 0,
+      "z": 0
+    },
+    "formula": {
+      "x": "(pixelX - 768) * (600 / 1438)",
+      "z": "(pixelY - 507) * (600 / 1438)"
+    },
+    "resultingIllustratedDepthMeters": 335.6,
+    "unusedSquareWorldDepthMeters": 264.4,
+    "warning": "The illustration is landscape. It occupies about 335.6 m of a 600 × 600 m square world at uniform scale; do not stretch it vertically. Decide whether to retain a 600 × 600 m playable world with unillustrated margins or revise the world bounds after design review."
+  },
+  "landmarks": [
+    {
+      "id": "northern-ridges",
+      "pixel": {
+        "x": 768,
+        "y": 175
+      },
+      "proposedWorld": {
+        "x": 0,
+        "z": -138.5
+      },
+      "confidence": "medium"
+    },
+    {
+      "id": "silent-lake",
+      "pixel": {
+        "x": 292,
+        "y": 350
+      },
+      "proposedWorld": {
+        "x": -198.6,
+        "z": -65.5
+      },
+      "confidence": "medium"
+    },
+    {
+      "id": "valley-outpost",
+      "pixel": {
+        "x": 700,
+        "y": 370
+      },
+      "proposedWorld": {
+        "x": -28.4,
+        "z": -57.2
+      },
+      "confidence": "medium"
+    },
+    {
+      "id": "shadow-cave",
+      "pixel": {
+        "x": 375,
+        "y": 515
+      },
+      "proposedWorld": {
+        "x": -164,
+        "z": 3.3
+      },
+      "confidence": "medium"
+    },
+    {
+      "id": "mine-cavern",
+      "pixel": {
+        "x": 270,
+        "y": 625
+      },
+      "proposedWorld": {
+        "x": -207.8,
+        "z": 49.2
+      },
+      "confidence": "medium"
+    },
+    {
+      "id": "lumen-facility",
+      "pixel": {
+        "x": 950,
+        "y": 250
+      },
+      "proposedWorld": {
+        "x": 75.9,
+        "z": -107.2
+      },
+      "confidence": "medium"
+    },
+    {
+      "id": "watchtower",
+      "pixel": {
+        "x": 1150,
+        "y": 285
+      },
+      "proposedWorld": {
+        "x": 159.4,
+        "z": -92.6
+      },
+      "confidence": "medium"
+    },
+    {
+      "id": "darkwood",
+      "pixel": {
+        "x": 1230,
+        "y": 450
+      },
+      "proposedWorld": {
+        "x": 192.8,
+        "z": -23.8
+      },
+      "confidence": "medium"
+    },
+    {
+      "id": "fisher-camp",
+      "pixel": {
+        "x": 900,
+        "y": 700
+      },
+      "proposedWorld": {
+        "x": 55.1,
+        "z": 80.5
+      },
+      "confidence": "medium"
+    },
+    {
+      "id": "twin-lakes-west",
+      "pixel": {
+        "x": 590,
+        "y": 735
+      },
+      "proposedWorld": {
+        "x": -74.3,
+        "z": 95.1
+      },
+      "confidence": "medium"
+    },
+    {
+      "id": "twin-lakes-east",
+      "pixel": {
+        "x": 1035,
+        "y": 735
+      },
+      "proposedWorld": {
+        "x": 111.4,
+        "z": 95.1
+      },
+      "confidence": "medium"
+    }
+  ],
+  "mismatchReview": {
+    "existingGameplayAnchors": [
+      {
+        "id": "forest-cabin",
+        "x": 0,
+        "z": -37
+      },
+      {
+        "id": "shadow-cave",
+        "x": -24.4,
+        "z": -34.2
+      },
+      {
+        "id": "lumen-facility",
+        "x": -61,
+        "z": -34.2
+      },
+      {
+        "id": "signal-tower",
+        "x": 0,
+        "z": -85
+      },
+      {
+        "id": "co-op-gate",
+        "x": 0,
+        "z": -60
+      }
+    ],
+    "finding": "The illustration's traced positions for Shadow Cave, Lumen Facility and Watchtower do not match the existing Three.js story anchors. The art map is therefore not a coordinate-accurate minimap of the current playable scene.",
+    "requiredDecision": "Choose whether the illustration is the target geography and existing structures will be relocated in a later controlled migration, or whether the illustration is only a visual reference and gameplay anchors remain authoritative. No automatic relocation is allowed."
+  }
+}
