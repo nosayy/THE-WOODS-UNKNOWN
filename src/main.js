@@ -2,6 +2,8 @@ import { createStoneAuthority, validStoneSnapshot, stonePositionAt, STONE_COOLDO
 import { stanceProfile, stepStanceHeight, lowCoverBlocksSight } from "./stealth.js";
 import { cabinBoardTexture } from "./world-v2/cabin-art.js";
 import {INTRO_STATIONS,introStationCollider,createIntroStation,notebookPageTexture} from "./world-v2/intro-station.js";
+import {createIntroCamp} from "./world-v2/intro-camp.js";
+import {INTRO_CAMP,campColliders,campRecoveryCandidates} from "./world-v2/intro-camp-layout.js";
 import { mobileLighting } from "./world-v2/mobile-lighting.js";
 import { soilCanvas } from "./world-v2/ground-detail.js";
 import {subterraneanDetails} from "./world-v2/cavern.js";
@@ -1887,7 +1889,11 @@ cabinRecordInk.position.set(-0.015, 0.018, -0.055);
 cabinRecord.add(cabinRecordInk);
 cabinRecord.position.add(houseOffset);
 scene.add(cabinRecord);
-// Two recognizable raised field stations guide the player along the original route.
+// Both existing evidence anchors now belong to one physical abandoned camp.
+const introCampArt=createIntroCamp(floorAt);
+scene.add(introCampArt.root);
+const introCampColliders=campColliders(PLAYER_RADIUS);
+colliders.push(...introCampColliders);
 const [notebookStation,recordingStation]=INTRO_STATIONS;
 const introStationArt=INTRO_STATIONS.map(s=>{
   const art=createIntroStation(s,floorAt(s.x,s.z));
@@ -1896,7 +1902,8 @@ const introStationArt=INTRO_STATIONS.map(s=>{
 const introStationColliders=INTRO_STATIONS.map(s=>introStationCollider(s,PLAYER_RADIUS));
 colliders.push(...introStationColliders);
 const notebook = new THREE.Group();
-notebook.position.set(notebookStation.x,floorAt(notebookStation.x,notebookStation.z)+notebookStation.top+.037,notebookStation.z+.02);
+notebook.position.set(notebookStation.x,floorAt(notebookStation.x,notebookStation.z)+notebookStation.top+.125,notebookStation.z+.02);
+notebook.rotation.x=.30;
 const notebookCover = new THREE.Mesh(
   new THREE.BoxGeometry(0.69, 0.07, 0.43),
   new THREE.MeshStandardMaterial({ color: 0x59402a, roughness: 0.88 }),
@@ -1956,6 +1963,13 @@ fieldRecording.add(recorderVents);
 const recorderLed=new THREE.Mesh(new THREE.SphereGeometry(.014,6,4),new THREE.MeshBasicMaterial({color:0xa96639}));
 recorderLed.position.set(.17,.11,.08);fieldRecording.add(recorderLed);
 scene.add(fieldRecording);
+const campTorchSurfaces=[];
+for(const group of [introCampArt.root,...introStationArt,notebook,fieldRecording]){
+  group.traverse(mesh=>{
+    if(mesh.isMesh&&!mesh.isInstancedMesh&&!mesh.material.transparent)campTorchSurfaces.push(mesh);
+  });
+  group.updateWorldMatrix(true,true);
+}
 
 interactionSystem.register({
   id: "field-notebook",
@@ -1964,7 +1978,7 @@ interactionSystem.register({
   getPosition: () => notebook.position,
   isVisible: () => !notebookCollected && !pendingWorldTargets.has("field-notebook"),
   getPrompt: () => ({
-    description: "POĽNÝ ZÁPISNÍK NA LESNOM STANOVIŠTI",
+    description: "POĽNÝ ZÁPISNÍK / TÁBOR 04",
     actionLabel: "OTVORIŤ ZÁPISNÍK",
     disabled: false,
     ariaLabel: "Otvoriť starý poľný zápisník",
@@ -2006,7 +2020,7 @@ interactionSystem.register({
   isVisible: () => !evidenceArchive.getSnapshot().discoveredEvidence.includes("field-recording-01")
     && !pendingWorldTargets.has("field-recording-01"),
   getPrompt: () => ({
-    description: "KAZETOVÝ ZÁZNAMNÍK NA STANOVIŠTI",
+    description: "KAZETOVÝ ZÁZNAMNÍK / STÔL SPOJENIA",
     actionLabel: "PREHRAŤ NAHRÁVKU",
     disabled: false,
     ariaLabel: "Prehrať nájdenú kazetovú nahrávku",
@@ -3215,10 +3229,10 @@ function updateFootprints(elapsed) {
 }
 
 function updateNearbyInteraction(elapsed) {
-  // Cull the two small prop batches at long distance; keep their reflective
-  // signs visible well before the player reaches the interaction radius.
+  introCampArt.update(camera.position.x,camera.position.z);
+  // Keep the camp silhouette at a longer range than small evidence details.
   for(let i=0;i<INTRO_STATIONS.length;i++){
-    const s=INTRO_STATIONS[i],near=Math.hypot(camera.position.x-s.x,camera.position.z-s.z)<24;
+    const s=INTRO_STATIONS[i],near=Math.hypot(camera.position.x-s.x,camera.position.z-s.z)<34;
     introStationArt[i].visible=near;
     (i===0?notebook:fieldRecording).visible=near;
   }
@@ -3253,8 +3267,8 @@ function openJournal() {
   return showJournalPage("field-notebook", {
     eyebrow: "OSOBNÝ ZÁPISNÍK / ZÁZNAM 04", title: "NIEČO JE V LESE",
     paragraphs: [
-      "Už tretiu noc počujem kroky okolo chaty. Vždy sa zastavia, keď vyjdem von.",
-      "Rádio som nechal v Podhorí. Od rázcestia sa drž žltých značiek na severozápad. Dnes som našiel stopy v blate. Viedli až k okraju stromov… a potom sa náhle skončili. Žiadne stopy späť. Ak toto niekto nájde: nechoď za hlasom, ktorý ťa volá z lesa.",
+      "V tábore sme mali zostať len jednu noc. Už tretiu noc počujem kroky okolo stanu aj chaty. Vždy sa zastavia, keď vyjdem von.",
+      "Záznamník zostal na stole spojenia, hlavné rádio som nechal v Podhorí. Od tábora sa drž žltých značiek na severozápad. Dnes som našiel stopy v blate. Viedli až k okraju stromov… a potom sa náhle skončili. Žiadne stopy späť. Ak toto niekto nájde: nechoď za hlasom, ktorý ťa volá z lesa.",
     ],
     signature: "— M. / posledný záznam", status: "ČÍTANIE ZÁPISNÍKA / ZÁZNAM 04",
   });
@@ -3266,7 +3280,7 @@ function openFieldRecording() {
     eyebrow: "KAZETOVÁ NAHRÁVKA / LESNÝ OKRUH 03",
     title: "NEZASTAVUJ PREHRÁVANIE",
     paragraphs: [
-      " [ŠUM PÁSKY] ... Kontrola, počuje ma niekto? Som pri severnom chodníku. Vysielačka zachytáva kroky, ale v okolí nikto nie je.",
+      " [ŠUM PÁSKY] ... Kontrola, počuje ma niekto? Som v tábore pri severnom chodníku. Vysielačka zachytáva kroky, ale v okolí nikto nie je.",
       " [HLAS SA STRÁCA] ... Ak sa ozve moje meno z druhej strany stromov, neodpovedajte. Práve som počul vlastný hlas z miesta, kde stojím.",
     ],
     signature: "— poškodená páska / časový údaj chýba",
@@ -3953,6 +3967,12 @@ function applyCheckpoint(snapshot) {
       if(spot)pos.set(spot[0],floorAt(...spot)+(pos===camera.position?PLAYER_EYE_HEIGHT:0),spot[1]);
     }
   }
+  for(const pos of [camera.position,entityGroup.position])for(const c of introCampColliders){
+    if(pos.x>c.minX&&pos.x<c.maxX&&pos.z>c.minZ&&pos.z<c.maxZ){
+      const spot=campRecoveryCandidates(c,pos.x,pos.z).find(([x,z])=>!isBlocked(x,z));
+      if(spot)pos.set(spot[0],floorAt(...spot)+(pos===camera.position?PLAYER_EYE_HEIGHT:0),spot[1]);
+    }
+  }
   camera.quaternion.fromArray(snapshot.player.transform.quaternion);
   flashlightCharge = snapshot.player.flashlight.charge;
   setFlashlightEnabled(snapshot.player.flashlight.enabled);
@@ -4014,8 +4034,8 @@ function updateFirstAidPickups(elapsed) {
 }
 
 const EVIDENCE_ARCHIVE_ENTRIES = Object.freeze([
-  { id: "field-notebook", title: "Poľný zápisník", location: "LESNÁ HRANICA", summary: "Osobné poznámky na osvetlenom stanovišti pri rázcestí." },
-  { id: "field-recording-01", title: "Kazeta: Lesný okruh 03", location: "SEVERNÝ CHODNÍK", summary: "Nahrávka na druhom stanovišti zachytáva kroky a hlas, ktorý nemal byť na druhej strane lesa." },
+  { id: "field-notebook", title: "Poľný zápisník", location: "TÁBOR 04", summary: "Osobné poznámky na pracovnom stole opustenej lesnej hliadky." },
+  { id: "field-recording-01", title: "Kazeta: Lesný okruh 03", location: "TÁBOR 04 / SPOJENIE", summary: "Nahrávka z pracovného stola zachytáva kroky a hlas, ktorý nemal byť na druhej strane lesa." },
   { id: "cabin-record", title: "Nočná služba", location: "OPUSTENÁ CHATA", summary: "Záznam správcu o signálnej veži a zvláštnom hlase z vysielačky." },
   { id: "cabin-route-map", title: "Mapa správcu", location: "SKLAD V PODHORÍ", summary: "Západný most vedie k starej ťažobnej trase a Jaskyni tieňov." },
   { id: "cave-record", title: "Zelený prach", location: "ZATOPENÉ KATAKOMBY", summary: "Ťažobný denník opisuje minerálne žily a ich vplyv na baterku." },
@@ -4209,6 +4229,27 @@ inventoryCloseButton.addEventListener("click", closeInventory);
 inventoryUseButton.addEventListener("click", useSelectedInventoryItem);
 inventoryDropButton.addEventListener("click", dropSelectedInventoryItem);
 
+function campTorchFactor(){
+  const {x,z}=INTRO_CAMP.shelter;
+  if(Math.hypot(camera.position.x-x,camera.position.z-z)>11)return 1;
+  camera.updateMatrixWorld();
+  flashlight.getWorldPosition(torchOrigin);
+  flashlight.target.getWorldPosition(torchDirection).sub(torchOrigin).normalize();
+  bunkerTorchRay.set(torchOrigin,torchDirection);
+  const hit=bunkerTorchRay.intersectObjects(campTorchSurfaces.filter(obj=>{
+    let root=obj;while(root&&root!==scene&&root.visible)root=root.parent;
+    return root===scene;
+  }),false)[0];
+  // A tabletop may be near the edge of the wide torch cone rather than
+  // on the central ray. Include the two actual evidence work surfaces.
+  let distance=hit?.distance??Infinity;
+  for(const station of INTRO_STATIONS){
+    const toward=new THREE.Vector3(station.x,floorAt(station.x,station.z)+station.top+.12,station.z).sub(torchOrigin);
+    const length=toward.length();
+    if(length>0&&toward.multiplyScalar(1/length).dot(torchDirection)>.90)distance=Math.min(distance,length);
+  }
+  return torchNearFactor(distance);
+}
 function updateFlashlightBattery(delta, elapsed) {
   const gameIsActive = sceneStarted && (touchPlaying || controls.isLocked) && !document.hidden;
   if (gameIsActive && flashlightOn) {
@@ -4229,7 +4270,7 @@ function updateFlashlightBattery(delta, elapsed) {
     const lowBattery = THREE.MathUtils.clamp((FLASHLIGHT_LOW_THRESHOLD - flashlightCharge) / FLASHLIGHT_LOW_THRESHOLD, 0, 1);
     const normalFlicker = Math.sin(elapsed * 17.3) * 0.55 + Math.sin(elapsed * 6.1) * 0.3;
     const weakFlicker = Math.sin(elapsed * 31) > 0.35 ? 0 : -48 * lowBattery;
-    flashlight.intensity = Math.max(8, 138 + normalFlicker + weakFlicker)*bunkerTorchFactor();
+    flashlight.intensity = Math.max(8, 138 + normalFlicker + weakFlicker)*bunkerTorchFactor()*campTorchFactor();
     flashlightFill.intensity = Math.max(0.12, 1.35 - lowBattery * 0.85);
   }
 }
@@ -5643,11 +5684,12 @@ if (entityDebug) {
     });panel.append(button);
   }
   const artHeading=document.createElement("div");
-  artHeading.textContent="VIZUÁL PODZEMIA";
+  artHeading.textContent="VIZUÁL PROSTREDIA";
   artHeading.style.cssText="margin-top:8px;color:#b6c8b3;font-weight:bold";
   panel.append(artHeading);
   const shadowSite=sites.find(p=>p.id==="shadow-cave"),mineSite=sites.find(p=>p.id==="mine-cavern");
   for(const [name,x,z,lookX,lookZ] of [
+    ["Tábor 04: príchod",.8,-16.8,3.45,-28.9],
     ["Vstup: Jaskyňa tieňov",shadowSite.x,shadowSite.z+8,shadowSite.x,shadowSite.z],
     ["Vstup: Banská jaskyňa",mineSite.x,mineSite.z+8,mineSite.x,mineSite.z],
     ["Podzemie: minerálna žila",-21,UNDERGROUND_Z-34.2,-26,UNDERGROUND_Z-34.2],

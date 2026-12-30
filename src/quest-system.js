@@ -5,8 +5,8 @@ export const QUEST_DEFINITIONS = Object.freeze({
     type: "main",
     title: "Stopy v lese",
     stages: Object.freeze([
-      { id: "find_notebook", objective: "NA RÁZCESTÍ NÁJDI ZÁPISNÍK NA OSVETLENOM STANOVIŠTI." },
-      { id: "follow_tracks", objective: "PRI DRUHOM STANOVIŠTI JE NAHRÁVKA. SLEDUJ STOPY." },
+      { id: "find_notebook", objective: "CHOĎ PO CHODNÍKU K OSVETLENÉMU TÁBORU. PREČÍTAJ ZÁPISNÍK." },
+      { id: "follow_tracks", objective: "PREHRAJ ZÁZNAM PRI STOLE SPOJENIA. SLEDUJ STOPY Z TÁBORA." },
       { id: "tracks_end", objective: "STOPY KONČIA. POOBZERAJ SA A CHOĎ DO PODHORIA." },
       { id: "entity_encounter", objective: "SILUETA ZMIZLA. DRŽ SA ZNAČIEK DO PODHORIA." },
       { id: "stalking", objective: "ENTITA SA POHYBUJE V LESE. POKRAČUJ DO PODHORIA." },

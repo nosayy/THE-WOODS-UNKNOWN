@@ -189,9 +189,19 @@ window.checkCampaign = async () => {
     events.push(id);
     if (journalOpen && id !== "cabin-radio-choice") closeJournal();
   }
-  hint("RÁZCESTÍ");
+  hint("TÁBORU");
+  // Existing open paths, physical tent/hearth and old saves inside new props.
+  for(const [x,z] of [[2.35,-25.35],[4.65,-30.25],[3.7,-29.8],[5,-32.5]])if(isBlocked(x,z))throw Error("Camp approach blocked "+[x,z]);
+  for(const prop of [INTRO_CAMP.tent,INTRO_CAMP.hearth,INTRO_CAMP.cargo,INTRO_CAMP.stool]){
+    if(!isBlocked(prop.x,prop.z))throw Error("Camp solid not blocked");
+    const legacy={world:structuredClone(createWorldSaveSnapshot()),player:structuredClone(createPlayerSaveSnapshot())};
+    legacy.player.transform.position=[prop.x,floorAt(prop.x,prop.z)+1.68,prop.z];
+    if(!applyCheckpoint(legacy)||isBlocked(camera.position.x,camera.position.z)||Math.hypot(camera.position.x-prop.x,camera.position.z-prop.z)>2.5)throw Error("Camp legacy position did not recover");
+  }
+  camera.position.set(0,floorAt(0,11)+1.68,11);
   const beforeIntro={world:structuredClone(createWorldSaveSnapshot()),player:structuredClone(createPlayerSaveSnapshot())};
   use("field-notebook",2.35,-25.35);
+  hint("STOLE SPOJENIA");
   use("field-recording-01",4.65,-30.25);
   if(notebook.parent||fieldRecording.parent)throw Error("Collected field evidence still visible");
   // Restoring an earlier checkpoint must re-enable the notebook interaction.

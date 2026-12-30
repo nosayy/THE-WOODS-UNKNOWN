@@ -3,6 +3,10 @@ window.measureValley = (capture = false) => {
   const results = [];
   for (const [view, x, z, dx, dz, dy] of [
     ["trail", 0, 11, 0, -12, -1],
+    ["camp-arrival", 0.8, -16.8, 3.2, -11.2, .15],
+    ["camp-wide", -.5, -24.2, 8, -5.3, .15],
+    ["camp-tent", 5.3, -27.1, 3, -.55, -.22],
+    ["camp-hearth", 5.6, -29.8, 2.6, -1.45, -.85],
     ["intro-fork", 1.4, -19.5, 1, -8, 0],
     ["intro-notebook", 2.35, -24.4, 0, -2.1, -.33],
     ["intro-recorder", 4.65, -28.9, 0, -2.5, -.33],

@@ -4,8 +4,8 @@ import { cabinBoardTexture } from "./cabin-art.js";
 
 // Fixed physical stations; coordinates intentionally unchanged for saves/CO-OP.
 export const INTRO_STATIONS = Object.freeze([
-  Object.freeze({id:"notebook",x:2.35,z:-26.5,width:1.04,depth:.76,top:1.03,title:"RÁZCESTIE",subtitle:"POĽNÝ ZÁPISNÍK",serial:"04"}),
-  Object.freeze({id:"recording",x:4.65,z:-31.4,width:.90,depth:.72,top:.97,title:"SEVERNÝ CHODNÍK",subtitle:"KAZETOVÝ ZÁZNAM",serial:"03"}),
+  Object.freeze({id:"notebook",x:2.35,z:-26.5,width:1.04,depth:.76,top:1.03,title:"DENNÍK",subtitle:"HLÁSENIA HLIADKY",serial:"04"}),
+  Object.freeze({id:"recording",x:4.65,z:-31.4,width:.90,depth:.72,top:.97,title:"SPOJENIE",subtitle:"KAZETOVÝ ZÁZNAM",serial:"03"}),
 ]);
 
 export function introStationCollider(s, radius) {
@@ -66,25 +66,27 @@ export function createIntroStation(s,floor){
   box(woods,s.width*.92,.25,s.depth*.78,0,s.top-.23,0);
   box(irons,.17,.05,.024,0,s.top-.19,s.depth*.395);
   box(woods,s.width*.83,.09,.08,0,.33,-s.depth*.36);
-  // Raised backplate faces the incoming route; the station is visibly a work/record point.
-  const backZ=-s.depth*.38;
-  for(const x of [-s.width*.36,s.width*.36]){
-    box(woods,.095,.85,.11,x,s.top+.35,backZ);
-    box(irons,.12,.08,.14,x,s.top-.12,backZ);
+  if(s.id==="notebook"){
+    // Inclined writing board: the journal is presented toward the entrance.
+    const board=new T.BoxGeometry(.74,.035,.45);board.rotateX(.30);board.translate(0,s.top+.074,.02);woods.push(board);
+    // Small rear rest raises the notebook without a floating paper plane.
+    box(woods,.62,.067,.065,0,s.top+.055,-.14);
   }
-  box(woods,s.width,.46,.075,0,s.top+.40,backZ);
-  const label=new T.Mesh(new T.PlaneGeometry(s.width*.93,.40),new T.MeshStandardMaterial({
-    map:labelTexture(s),color:0x77705e,roughness:.98,emissive:0x5b4b2d,emissiveIntensity:.15
+  // Ordinary camp worktables. The tiny identity plate is a drawer label,
+  // not a tall freestanding billboard or a fake tutorial marker.
+  const label=new T.Mesh(new T.PlaneGeometry(s.width*.59,.145),new T.MeshStandardMaterial({
+    map:labelTexture(s),color:0x9b947e,roughness:.98
   }));
-  label.position.set(0,s.top+.40,backZ+.041);root.add(label);
-  // A low-output caged marker lamp: light guides the eye without changing the night's palette.
-  const lampX=-s.width*.36,lampY=s.top+.77;
-  box(irons,.16,.09,.15,lampX,lampY-.13,backZ);
-  box(irons,.16,.065,.15,lampX,lampY+.12,backZ);
-  for(const side of [-1,1])box(irons,.019,.24,.14,lampX+side*.065,lampY,backZ);
-  const lamp=new T.Mesh(new T.BoxGeometry(.115,.19,.105),new T.MeshBasicMaterial({color:0xcdab69}));
-  lamp.position.set(lampX,lampY,backZ+.025);root.add(lamp);
-  const light=new T.PointLight(0xffcb83,1.3,7,2);light.position.set(lampX,lampY,backZ+.23);root.add(light);
+  label.position.set(0,s.top-.225,s.depth*.396+.014);root.add(label);
+  const lampX=-s.width*.40,lampY=s.top+.19,backZ=-s.depth*.34;
+  box(irons,.135,.035,.13,lampX,lampY-.11,backZ);
+  box(irons,.135,.035,.13,lampX,lampY+.12,backZ);
+  for(const side of [-1,1])box(irons,.016,.205,.12,lampX+side*.055,lampY,backZ);
+  const lamp=new T.Mesh(new T.BoxGeometry(.091,.15,.082),new T.MeshBasicMaterial({color:0xc2a36e}));
+  lamp.position.set(lampX,lampY,backZ);root.add(lamp);
+  const light=new T.PointLight(0xffcb83,2.1,5,2);light.position.set(lampX,lampY+.03,backZ+.08);root.add(light);
+  // A rear rail and a thin lower brace reveal these as actual furnishings.
+  box(woods,s.width*.84,.055,.07,0,s.top+.027,-s.depth*.45);
   for(const [list,material] of [[woods,woodMaterial],[irons,ironMaterial]]){
     const merged=mergeGeometries(list);
     const mesh=new T.Mesh(merged,material);mesh.receiveShadow=true;root.add(mesh);
