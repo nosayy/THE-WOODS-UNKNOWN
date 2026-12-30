@@ -286,11 +286,45 @@ export function buildValley(scene, texture) {
           part("beam", x, 2 + j * 4, z + side * 2, 5.6, 0.19, 0.21, wood, 0, side * 0.78);
           part("beam", x + side * 2, 2 + j * 4, z, 5.6, 0.19, 0.21, wood, Math.PI / 2, -side * 0.78);
         }
+      // Fence the base, leaving the raised floor accessible only by ladder.
+      obstacles.add(x, z, 5.6, 5.6);
       part("beam", x, 12, z, 6, 0.45, 6, wood);
-      part("beam", x, 13.2, z, 4, 2.4, 4, iron);
-      part("lamp", x, 13.7, z, 4.1, 0.68, 4.1, 0xda973e);
-      part("pine", x, 15.3, z, 4, 2, 4, slate);
-      part("lamp", x, 16.5, z, 0.32, 0.5, 0.32, 0xfa3016);
+      for (let i = 0; i < 20; i++)
+        part("beam", x, 12.224, z - 2.85 + i * 0.3, 6, 0.018, 0.284, i % 3 ? wood : 0x705038);
+      for (let edge = 0; edge < 4; edge++) {
+        const yaw = (edge * Math.PI) / 2;
+        function rail(u, y, w, h, tint, depth = 0.11) {
+          part(
+            "beam",
+            x + Math.sin(yaw) * 2.87 + Math.cos(yaw) * u,
+            y,
+            z + Math.cos(yaw) * 2.87 - Math.sin(yaw) * u,
+            w,
+            h,
+            depth,
+            tint,
+            yaw,
+          );
+        }
+        rail(0, 0.84, 5.8, 1.68, iron);
+        for (let i = -3; i <= 3; i++) {
+          if (!edge && !i) continue;
+          rail(i * 0.94, 12.82, 0.095, 1.2, wood);
+          rail(i * 0.94, 1.04, 0.12, 2.08, wood, 0.21);
+        }
+        for (const y of [12.69, 13.32]) {
+          if (edge) rail(0, y, 5.84, 0.1, wood);
+          else for (const side of [-1, 1]) rail(side * 1.72, y, 2.36, 0.1, wood);
+        }
+        rail(2.76, 13.83, 0.21, 3.3, wood, 0.21);
+      }
+      for (const side of [-1, 1]) part("beam", x + side * 0.49, 6.69, z + 3.06, 0.105, 13.38, 0.13, iron);
+      for (let i = 0; i < 39; i++)
+        part("beam", x, 0.24 + i * 0.316, z + 3.06, 1.04, 0.075, 0.13, i % 6 === 0 ? 0xc19453 : wood);
+      part("beam", x, 15.46, z, 6.5, 0.23, 6.5, wood);
+      part("pine", x, 16.56, z, 4.7, 2, 4.7, slate);
+      part("lamp", x, 17.64, z, 0.32, 0.5, 0.32, 0xfa3016);
+      part("lamp", x, 15.2, z, 0.36, 0.33, 0.36, 0xf2bd67);
     } else if (kind === "cave") {
       for (let j = 0; j < 6; j++) {
         for (const side of [-1, 1]) {

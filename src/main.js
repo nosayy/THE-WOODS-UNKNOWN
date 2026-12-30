@@ -1,3 +1,4 @@
+import {onDeck, registerLadder} from "./world-v2/lookout.js";
 import { registerPassages } from "./world-v2/passages.js";
 import * as THREE from "three";
 import { PointerLockControls } from "three/addons/controls/PointerLockControls.js";
@@ -609,7 +610,8 @@ for (const x of [-0.68, 0.68]) for (const z of [-0.26, 0.26]) {
   leg.position.set(x, 0.39, z);
   cabinDesk.add(leg);
 }
-cabinDesk.position.set(1.45, 0, 1.18);
+cabinDesk.position.set(2.04, 0, 1.18);
+cabinDesk.rotation.y = -Math.PI/2;
 cabin.add(cabinDesk);
 const radio = new THREE.Group();
 const radioBody = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.28, 0.28), new THREE.MeshStandardMaterial({ color: 0x252a27, metalness: 0.42, roughness: 0.72 }));
@@ -623,7 +625,8 @@ const radioSignalLampMaterial = new THREE.MeshBasicMaterial({ color: 0x39251a })
 const radioSignalLamp = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), radioSignalLampMaterial);
 radioSignalLamp.position.set(-0.15, 0.2, 0.151);
 radio.add(radioSignalLamp);
-radio.position.set(1.42, 0.9, 1.12);
+radio.position.set(2.1, 0.9, 1.18);
+radio.rotation.y = -Math.PI/2;
 cabin.add(radio);
 const storageShelf = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.85, 0.42), cabinInteriorMaterial);
 storageShelf.position.set(-1.65, 0.95, -1.82);
@@ -1226,7 +1229,7 @@ addCabinCollider(-2.6, -0.68, -34.74, -34.5);
 addCabinCollider(0.68, 2.6, -34.74, -34.5);
 addCabinCollider(-2.6, -0.65, -37.22, -37.02);
 addCabinCollider(0.65, 2.6, -37.22, -37.02);
-addCabinCollider(0.58, 2.32, -36.22, -35.42);
+addCabinCollider(1.68, 2.4, -36.645, -34.995);
 addCabinCollider(-2.3, -1.0, -38.78, -38.32);
 const cabinEntryDoorCollider = { type: "box", minX: -0.68 - PLAYER_RADIUS, maxX: 0.68 + PLAYER_RADIUS, minZ: -34.82 - PLAYER_RADIUS, maxZ: -34.55 + PLAYER_RADIUS };
 const cabinStoreDoorCollider = { type: "box", minX: -0.68 - PLAYER_RADIUS, maxX: 0.68 + PLAYER_RADIUS, minZ: -37.22 - PLAYER_RADIUS, maxZ: -37.02 + PLAYER_RADIUS };
@@ -1340,11 +1343,17 @@ function setSignalMastResponseVisual(active) {
   mastReceiverScreenMaterial.emissive.setHex(active ? 0x24784a : 0x35120d);
   mastReceiverScreenMaterial.emissiveIntensity = active ? 1.25 : 0.45;
 }
-const cabinRadioWorldPosition = new THREE.Vector3(1.42, 0.9, -35.88).add(houseOffset);
+function inCabinFrontRoom() {
+  const x = camera.position.x - village.x;
+  const z = camera.position.z - village.z;
+  return Math.abs(x) < 2.48 && z > -.12 && z < 2.45;
+}
+
+const cabinRadioWorldPosition = new THREE.Vector3(2.1, 0.9, -35.82).add(houseOffset);
 interactionSystem.register({
   id: "cabin-radio-return", priority: 3, radius: 2.5,
   getPosition: () => cabinRadioWorldPosition,
-  isVisible: () => hasCampaignMilestone(getCampaignUnlockedAreas(), "story-mast-return")
+  isVisible: () => inCabinFrontRoom() && hasCampaignMilestone(getCampaignUnlockedAreas(), "story-mast-return")
     && !hasCampaignMilestone(getCampaignUnlockedAreas(), "story-cabin-response"),
   getPrompt: () => ({
     description: "STARÝ RÁDIOVÝ PRIJÍMAČ / NOVÁ FREKVENCIA",
@@ -1363,7 +1372,7 @@ interactionSystem.register({
 interactionSystem.register({
   id: "cabin-radio-choice", priority: 3, radius: 2.5,
   getPosition: () => cabinRadioWorldPosition,
-  isVisible: () => hasCampaignMilestone(getCampaignUnlockedAreas(), "story-cabin-response")
+  isVisible: () => inCabinFrontRoom() && hasCampaignMilestone(getCampaignUnlockedAreas(), "story-cabin-response")
     && !hasCampaignMilestone(getCampaignUnlockedAreas(), "story-radio-decision"),
   getPrompt: () => {
     const localSlot = coopController?.getSnapshot().localPlayerSlot ?? "player-1";
@@ -1445,6 +1454,7 @@ function isBlocked(x, z) {
 }
 
 function hasLineOfSightXZ(fromX, fromZ, toX, toZ) {
+  if (onDeck(tower,fromX,fromZ)!==onDeck(tower,toX,toZ)) return false;
   if ((fromZ>400)!==(toZ>400)) return false;
   if (!clearSight(colliders, PLAYER_RADIUS, fromX, fromZ, toX, toZ)) return false;
   const steps = Math.ceil(Math.hypot(toX-fromX,toZ-fromZ) / 0.35);
@@ -1475,6 +1485,8 @@ function updateMovement(delta) {
   const startX = camera.position.x;
   const startZ = camera.position.z;
   const wasGrounded = isGrounded;
+  const onPlatform = onDeck(tower,startX,startZ);
+  const canStep = (x,z) => onPlatform ? onDeck(tower,x,z) : !isBlocked(x,z);
 
   const sprintRequested = pressedKeys.has("ShiftLeft") || pressedKeys.has("ShiftRight");
   const forward = (Number(pressedKeys.has("KeyW")) - Number(pressedKeys.has("KeyS"))) - joystickY;
@@ -1503,12 +1515,12 @@ function updateMovement(delta) {
     const distance = speed * delta;
 
     const nextX = camera.position.x + movementDirection.x * distance;
-    if (!isBlocked(nextX, camera.position.z)) {
+    if (canStep(nextX, camera.position.z)) {
       camera.position.x = nextX;
     }
 
     const nextZ = camera.position.z + movementDirection.z * distance;
-    if (!isBlocked(camera.position.x, nextZ)) {
+    if (canStep(camera.position.x, nextZ)) {
       camera.position.z = nextZ;
     }
   }
@@ -1558,7 +1570,7 @@ function updateMovement(delta) {
   const below = camera.position.z > 400;
   const inCave = localSite?.kind==="cave" || below && camera.position.x>=-44;
   const inFacility = localSite?.kind==="facility" || below && camera.position.x< -44;
-  const surface = inFacility ? "metal" : inCave ? "cave" : (trailDistance(camera.position.x,camera.position.z)<2.1 || onBridge(camera.position.x,camera.position.z)) ? "trail" : "forest";
+  const surface = onPlatform ? "trail" : inFacility ? "metal" : inCave ? "cave" : (trailDistance(camera.position.x,camera.position.z)<2.1 || onBridge(camera.position.x,camera.position.z)) ? "trail" : "forest";
   audioEngine.setEnvironment(inFacility ? "facility" : inCave ? "cave" : "forest");
   audioEngine.updateFootsteps(moving, sprinting, isGrounded, delta, surface);
   if (!wasGrounded && isGrounded) {
@@ -1631,7 +1643,7 @@ function addFlashlightCharge(amount = FLASHLIGHT_BATTERY_RESTORE) {
 let notebookCollected = false;
 let cabinRecordRead = false;
 const cabinKey = new THREE.Group();
-cabinKey.position.set(1.82, 0.94, -35.82);
+cabinKey.position.set(1.94, 0.94, -35.24);
 const cabinKeyMaterial = new THREE.MeshStandardMaterial({ color: 0xb58a43, metalness: 0.78, roughness: 0.3 });
 const keyShaft = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.045, 0.055), cabinKeyMaterial);
 cabinKey.add(keyShaft);
@@ -1644,7 +1656,7 @@ cabinKey.add(keyTooth);
 cabinKey.position.add(houseOffset);
 scene.add(cabinKey);
 const cabinRecord = new THREE.Group();
-cabinRecord.position.set(1.35, 0.94, -35.82);
+cabinRecord.position.set(1.94, 0.94, -36.38);
 const cabinRecordPaper = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.025, 0.3), new THREE.MeshStandardMaterial({ color: 0xc8bea0, roughness: 1 }));
 cabinRecord.add(cabinRecordPaper);
 const cabinRecordInk = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.009, 0.025), new THREE.MeshBasicMaterial({ color: 0x40382e }));
@@ -1769,7 +1781,7 @@ interactionSystem.register({
 interactionSystem.register({
   id: "cabin-record", priority: 3, radius: 2.25,
   getPosition: () => cabinRecord.position,
-  isVisible: () => !cabinRecordRead && !pendingWorldTargets.has("cabin-record"),
+  isVisible: () => inCabinFrontRoom() && !cabinRecordRead && !pendingWorldTargets.has("cabin-record"),
   getPrompt: () => ({
     description: "POZNÁMKA PRI RÁDIOVOM PRIJÍMAČI",
     actionLabel: "PREČÍTAŤ ZÁZNAM",
@@ -1781,7 +1793,7 @@ interactionSystem.register({
 interactionSystem.register({
   id: "cabin-key", priority: 3, radius: 2.1,
   getPosition: () => cabinKey.position,
-  isVisible: () => !cabinState.getSnapshot().storeroomKeyFound && !pendingWorldTargets.has("cabin-key"),
+  isVisible: () => inCabinFrontRoom() && !cabinState.getSnapshot().storeroomKeyFound && !pendingWorldTargets.has("cabin-key"),
   getPrompt: () => ({
     description: "STARÝ MOSADZNÝ KĽÚČ PRI RÁDIU",
     actionLabel: "ZOBRAŤ KĽÚČ OD SKLADU",
@@ -2464,7 +2476,7 @@ function updateEntity(delta, elapsed) {
       {
         slot: "player-1",
         position: [camera.position.x, camera.position.z],
-        active: healthSystem.getSnapshot().current > 0,
+        active: healthSystem.getSnapshot().current > 0 && !onDeck(tower,camera.position.x,camera.position.z),
         threat: Math.min(1,
           (Math.hypot(localSnapshotVelocity.x, localSnapshotVelocity.z) > 3.2 ? 0.72 : 0)
           + (flashlightOn ? 0.28 : 0)),
@@ -2472,7 +2484,7 @@ function updateEntity(delta, elapsed) {
       ...(remotePlayer ? [{
         slot: "player-2",
         position: [remotePlayer.position[0], remotePlayer.position[2]],
-        active: remotePlayerHealth > 0,
+        active: remotePlayerHealth > 0 && !onDeck(tower,remotePlayer.position[0],remotePlayer.position[2]),
         threat: Math.min(1,
           (remotePlayer.sprinting ? 0.72 : remotePlayer.moving ? 0.18 : 0)
           + (remotePlayer.flashlightOn ? 0.28 : 0)),
@@ -2483,6 +2495,16 @@ function updateEntity(delta, elapsed) {
     threatWeight: 2.5,
     lineOfSight,
   });
+  if (!selectedTarget && onDeck(tower,camera.position.x,camera.position.z)) {
+    entityAttackSequence.cancel();
+    entityAttackCue.visible=false;
+    if(entityAI.getSnapshot().state==="attacking") {
+      entityAI.update(0,{enabled:true,attackResolved:true});
+      entityAI.update(0,{enabled:true,retreatComplete:true});
+    }
+    audioEngine.updateEntityStalking(22,false,delta);
+    return;
+  }
   if (selectedTarget) entityTargetSlot = selectedTarget.slot;
   const targetSlot = selectedTarget?.slot ?? "player-1";
   const targetX = selectedTarget?.position[0] ?? camera.position.x;
@@ -3098,6 +3120,16 @@ radioChoiceSilenceButton.addEventListener("click", () => submitRadioChoice("sile
 
 const batteryPickups = [];
 
+function pickupAccessible(group) {
+  const {x,z} = group.position;
+  if (onDeck(tower,x,z) !== onDeck(tower,camera.position.x,camera.position.z)) return false;
+  if (Math.abs(x-village.x)<2.48 && z<village.z-.12 && z>village.z-2.28) {
+    return Math.abs(camera.position.x-village.x)<2.48 && camera.position.z<village.z-.12
+      && camera.position.z>village.z-2.28;
+  }
+  return true;
+}
+
 function createBatteryPickup(x, z, index, { countsForQuest = true } = {}) {
   const pickup = new THREE.Group();
   pickup.position.set(x, floorAt(x,z) + 0.62, z);
@@ -3138,7 +3170,7 @@ function createBatteryPickup(x, z, index, { countsForQuest = true } = {}) {
     priority: 1,
     radius: 2.65,
     getPosition: () => pickup.position,
-    isVisible: () => !pickupState.collected && !pendingWorldTargets.has(`battery-${index}`),
+    isVisible: () => !pickupState.collected && pickupAccessible(pickup) && !pendingWorldTargets.has(`battery-${index}`),
     getPrompt: () => {
       const canCarry = inventory.canAddItem("flashlight-battery", 1);
       return {
@@ -3196,7 +3228,7 @@ function createFirstAidPickup(x, z, index) {
     priority: 2,
     radius: 2.5,
     getPosition: () => pickup.position,
-    isVisible: () => !pickupState.collected && !pendingWorldTargets.has(`first-aid-${index}`),
+    isVisible: () => !pickupState.collected && pickupAccessible(pickup) && !pendingWorldTargets.has(`first-aid-${index}`),
     getPrompt: () => {
       const canCarry = inventory.canAddItem("first-aid-kit", 1);
       return {
@@ -3223,7 +3255,7 @@ function createFirstAidPickup(x, z, index) {
 createBatteryPickup(village.x+1.45, village.z-1.2, 3, { countsForQuest: false });
 for (const {x,z,kind,id} of sites) {
   if (kind === "cave" || kind === "facility") createFirstAidPickup(x, z+1, firstAidPickups.length);
-  else createBatteryPickup(x, z+(id==="valley-outpost"?4:1), batteryPickups.length, { countsForQuest:false });
+  else createBatteryPickup(x, z+(id==="valley-outpost"?4:id==="watchtower"?-4:1), batteryPickups.length, { countsForQuest:false });
 }
 
 const fixedBatteries=batteryPickups.length;
@@ -3506,6 +3538,7 @@ function applyCheckpoint(snapshot) {
     : snapshot.world.pickups;
   for (let index = 0; index < batteries.length; index += 1) {
     const savedPickup = {...batteries[index]};
+    if(index<fixedBatteries && savedPickup.x===tower.x && savedPickup.z===tower.z+1) savedPickup.z=tower.z-4;
     if(snapshot.world.layoutVersion!==2 && (index===3 || index===4 && !oldForest)) {
       savedPickup.x=batteryPickups[index].x;
       savedPickup.z=batteryPickups[index].z;
@@ -3548,12 +3581,17 @@ function applyCheckpoint(snapshot) {
   }
 
   camera.position.fromArray(snapshot.player.transform.position);
+  if (onDeck(tower,camera.position.x,camera.position.z) && camera.position.y<10)
+    camera.position.set(tower.x,PLAYER_EYE_HEIGHT,tower.z+4.1);
   if (snapshot.world.layoutVersion !== 2) {
     for(const pos of [camera.position,entityGroup.position]){
       if(pos.x<=-14 && pos.x>=-78 && Math.abs(pos.z+34.2)<4.4) pos.z+=UNDERGROUND_Z;
       else if(Math.abs(pos.x)<3 && Math.abs(pos.z+37)<3) pos.add(houseOffset);
       if(isBlocked(pos.x,pos.z)) pos.set(0,pos===camera.position?PLAYER_EYE_HEIGHT:0,11);
     }
+  }
+  if(inCabinFrontRoom() && isBlocked(camera.position.x,camera.position.z)){
+    camera.position.set(village.x,PLAYER_EYE_HEIGHT,village.z+1);
   }
   camera.quaternion.fromArray(snapshot.player.transform.quaternion);
   flashlightCharge = snapshot.player.flashlight.charge;
@@ -3774,6 +3812,11 @@ function dropSelectedInventoryItem() {
     const direction = camera.getWorldDirection(new THREE.Vector3());
     const dropX = camera.position.x + direction.x * 1.1;
     const dropZ = camera.position.z + direction.z * 1.1;
+    if (onDeck(tower,dropX,dropZ)!==onDeck(tower,camera.position.x,camera.position.z)
+        || (!onDeck(tower,dropX,dropZ)&&isBlocked(dropX,dropZ))) {
+      inventoryFeedback.textContent="NA TOMTO MIESTE SA BATÉRIA NEDÁ ODLOŽIŤ";
+      return;
+    }
     if (inventory.removeFromSlot(selectedInventorySlot, 1) !== 1) return;
     createBatteryPickup(dropX, dropZ, batteryPickups.length, { countsForQuest: false });
     inventoryFeedback.textContent = "BATÉRIA ODLOŽENÁ NA ZEM";
@@ -5155,6 +5198,7 @@ renderer.setAnimationLoop(() => {
   stars.rotation.y = Math.sin(elapsed * 0.025) * 0.012;
   cabinLight.intensity = 4.7 + Math.sin(elapsed * 1.7) * 0.25;
 
+  if(onDeck(tower,camera.position.x,camera.position.z)) scene.fog.density *= .35;
   valley.update(camera.position.x, camera.position.z,elapsed);
   renderer.render(scene, camera);
 
@@ -5190,6 +5234,15 @@ renderer.setAnimationLoop(() => {
 if (performanceDebug) {
   console.info("[THE WOODS performance baseline] Debug sampling enabled; open DevTools console.");
 }
+function moveBetweenLevels(x,z,yaw) {
+    camera.position.set(x,floorAt(x,z)+PLAYER_EYE_HEIGHT,z);
+    camera.rotation.set(0,yaw,0,"YXZ");
+    verticalVelocity=0;
+    isGrounded=true;
+    hasPreviousSnapshotPosition=false;
+    audioEngine.playLanding();
+  }
+registerLadder({tower,interactionSystem,player:camera.position,move:moveBetweenLevels,isBlocked});
 registerPassages({
   sites, interactionSystem, isBlocked, cave:caveState, bunker:bunkerState,
   marker(x,z) {
@@ -5203,13 +5256,6 @@ registerPassages({
     }
     scene.add(hatch);
   },
-  move(x,z,yaw) {
-    camera.position.set(x,floorAt(x,z)+PLAYER_EYE_HEIGHT,z);
-    camera.rotation.set(0,yaw,0,"YXZ");
-    verticalVelocity=0;
-    isGrounded=true;
-    hasPreviousSnapshotPosition=false;
-    audioEngine.playLanding();
-  }
+  move:moveBetweenLevels,
 });
 statusLabel.textContent = "ÚDOLIE SMRČINY";

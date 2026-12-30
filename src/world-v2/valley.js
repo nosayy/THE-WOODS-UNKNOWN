@@ -1,3 +1,4 @@
+import { DECK_Y, onDeck } from "./lookout.js";
 import { MAP_BRIDGES, MAP_LANDMARKS, MAP_ROUTES, MAP_WATER_BODIES } from "./map-layout.js";
 import { pixelToWorld, getMapFrameWorldBounds } from "./map-projection.js";
 
@@ -128,7 +129,9 @@ export function terrain(x, z) {
   if (a + b <= 1) return heights[k] * (1 - a - b) + heights[k + 1] * a + heights[k + width] * b;
   return heights[k + width + 1] * (a + b - 1) + heights[k + 1] * (1 - b) + heights[k + width] * (1 - a);
 }
-export const floorAt = (x, z) => (z > 400 ? 0 : onBridge(x, z) ? 0.16 : terrain(x, z));
+const lookout = sites.find((site) => site.kind === "watchtower");
+export const floorAt = (x, z) =>
+  onDeck(lookout, x, z) ? DECK_Y : z > 400 ? 0 : onBridge(x, z) ? 0.16 : terrain(x, z);
 
 export function createObstacles() {
   const cells = new Map();

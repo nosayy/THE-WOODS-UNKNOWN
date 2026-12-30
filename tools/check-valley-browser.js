@@ -18,7 +18,10 @@ window.checkValley = () => {
   }
   const missed = sites.filter(
     ({ x, z, id }) =>
-      !queue.some(([a, b]) => (x - a) ** 2 + (z + (id === "valley-outpost" ? 4 : 1) - b) ** 2 < 6),
+      !queue.some(
+        ([a, b]) =>
+          (x - a) ** 2 + (z + (id === "valley-outpost" || id === "watchtower" ? 4 : 1) - b) ** 2 < 6,
+      ),
   );
   let poses = [];
   for (const phase of ["watching", "stalking", "chasing", "attacking"]) {
@@ -85,4 +88,102 @@ window.checkValley = () => {
       hasLineOfSightXZ(village.x, village.z + 4, village.x, village.z + 1),
     ],
   };
+};
+
+// Exercise proximity selection and real actions, skipping walks between landmarks.
+window.checkCampaign = () => {
+  const events = [];
+  function walk(x, z) {
+    touchPlaying = true;
+    pressedKeys.add("KeyW");
+    const start = camera.position;
+    const distance = Math.hypot(x - start.x, z - start.z);
+    const steps = Math.max(1, Math.ceil(distance / 0.09));
+    if (distance < 0.001) {
+      pressedKeys.clear();
+      touchPlaying = false;
+      return;
+    }
+    camera.lookAt(x, start.y, z);
+    for (let i = 0; i < steps; i++) updateMovement(distance / steps / 3.65);
+    pressedKeys.clear();
+    touchPlaying = false;
+    if (Math.hypot(x - start.x, z - start.z) > 0.01)
+      throw Error("Walk blocked at " + [start.x, start.z] + " toward " + [x, z]);
+  }
+  function use(id, x, z) {
+    if (isBlocked(x, z)) throw Error(id + " standing point blocked");
+    if (z > 400 || (id.startsWith("cabin-") && id !== "cabin-entry-door")) walk(x, z);
+    else camera.position.set(x, floorAt(x, z) + PLAYER_EYE_HEIGHT, z);
+    const target = interactionSystem.update(camera.position, true);
+    if (target?.id !== id || !interactionSystem.interact())
+      throw Error(id + " selected " + target?.id + " " + target?.getPrompt().actionLabel);
+    events.push(id);
+    if (journalOpen && id !== "cabin-radio-choice") closeJournal();
+  }
+  use("field-notebook", 2.35, -26);
+  camera.position.set(tracksEnd.x, PLAYER_EYE_HEIGHT, tracksEnd.y);
+  updateFootprints(1);
+  if (!tracksFollowed) throw Error("Tracks not followed");
+  const home = (id, x, z) => use(id, village.x + x, village.z + z);
+  home("cabin-entry-door", 0, 3.2);
+  walk(village.x, village.z + 0.75);
+  home("cabin-record", 1.1, 0.75);
+  home("cabin-key", 1.1, 1.7);
+  home("cabin-storeroom-door", 0, 0.65);
+  walk(village.x, village.z - 1);
+  walk(village.x, village.z + 3.4);
+  const caveMouth = sites.find((p) => p.id === "shadow-cave");
+  use("shadow-cave-in", caveMouth.x, caveMouth.z - 9);
+  if (camera.position.z < 400) throw Error("Cave transition failed");
+  const below = (id, x, z) => use(id, x, UNDERGROUND_Z + z);
+  below("cave-record", -17.2, -33);
+  walk(-32.2, UNDERGROUND_Z - 34.2);
+  below("cave-wheel", -32.2, -32.6);
+  walk(-32.2, UNDERGROUND_Z - 34.2);
+  walk(-53, UNDERGROUND_Z - 34.2);
+  below("bunker-record", -56.3, -36);
+  below("bunker-keycard", -56.3, -33.5);
+  below("bunker-lab-door", -63, -34.2);
+  below("lab-report", -68.7, -36);
+  below("bunker-power-console", -74, -34.2);
+  below("lumen-terminal", -76, -34.2);
+  below("lumen-facility-out", -72, -36);
+  if (camera.position.z > 400) throw Error("Facility transition failed");
+  use("watchtower-ladder", tower.x, tower.z + 4.1);
+  const deckSave = JSON.parse(
+    JSON.stringify({ world: createWorldSaveSnapshot(), player: createPlayerSaveSnapshot() }),
+  );
+  camera.position.set(0, PLAYER_EYE_HEIGHT, 11);
+  if (
+    !applyCheckpoint(deckSave) ||
+    camera.position.y < 13 ||
+    !onDeck(tower, camera.position.x, camera.position.z)
+  )
+    throw Error("Deck restore failed");
+  if (hasLineOfSightXZ(tower.x, tower.z + 4, tower.x, tower.z + 2)) throw Error("Attack crosses deck floor");
+  walk(tower.x, tower.z - 2);
+  walk(tower.x, tower.z + 2.1);
+  const ladder = interactionSystem.update(camera.position, true);
+  if (ladder?.id !== "watchtower-ladder" || !interactionSystem.interact() || camera.position.y > 2)
+    throw Error("Descent failed");
+  use("signal-mast-return", tower.x + 6, tower.z - 1);
+  camera.position.set(village.x, PLAYER_EYE_HEIGHT, village.z + 3.4);
+  walk(village.x, village.z + 1.2);
+  home("cabin-radio-return", 1.1, 1.2);
+  home("cabin-radio-choice", 1.1, 1.2);
+  const before = JSON.stringify({ world: createWorldSaveSnapshot(), player: createPlayerSaveSnapshot() });
+  for (const choice of ["answer", "silence"]) {
+    if (choice === "silence") {
+      if (!applyCheckpoint(JSON.parse(before))) throw Error("Radio restore failed");
+      home("cabin-radio-choice", 1.1, 1.2);
+    }
+    if (
+      !submitRadioChoice(choice) ||
+      getRadioChoiceOutcome(getCampaignUnlockedAreas()) !== choice ||
+      !getCampaignUnlockedAreas().includes("story-radio-decision")
+    )
+      throw Error("Missing " + choice);
+  }
+  return events;
 };

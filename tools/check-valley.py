@@ -39,4 +39,6 @@ with sync_playwright() as pw:
     assert not result["blockedGates"] and not result["missed"] and not result["blockedItems"]
     assert result["tracks"] and result["draws"] > 0
     assert len({pose[1] for pose in result["poses"]}) == 4
+    print(page.evaluate("window.checkCampaign()"))
+    assert not errors, errors
     browser.close()

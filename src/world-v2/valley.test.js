@@ -25,8 +25,9 @@ test("lakes, bounds and all outdoor approaches have consistent traversal", () =>
   }
   assert.ok(blocked(536, 0) && blocked(0, 321));
   for (const { x, z, id } of sites) {
-    assert.ok(!blocked(x, z + 1), id);
-    assert.equal(floorAt(x, z + 1), 0, id);
+    const approach = z + (id === "watchtower" ? 4.1 : 1);
+    assert.ok(!blocked(x, approach), id);
+    assert.equal(floorAt(x, approach), 0, id);
   }
 });
 
@@ -79,4 +80,32 @@ test("subsurface rooms have a separate, bounded zero-height floor", () => {
     for (const z of [-39, -29]) assert.ok(blocked(x, UNDERGROUND_Z + z));
   }
   for (const x of [-79, -13]) assert.ok(blocked(x, UNDERGROUND_Z - 34.2));
+});
+
+import { DECK_Y, onDeck, registerLadder } from "./lookout.js";
+test("lookout deck supports movement up to the rails and has a safe ladder exit", () => {
+  const tower = sites.find((p) => p.kind === "watchtower");
+  const player = { x: tower.x, z: tower.z + 4.1 };
+  const interactionSystem = createInteractionSystem();
+  let obstructed = false;
+  registerLadder({
+    tower,
+    player,
+    interactionSystem,
+    isBlocked: () => obstructed,
+    move: (x, z) => Object.assign(player, { x, z }),
+  });
+  interactionSystem.update(player);
+  assert.ok(interactionSystem.interact());
+  assert.equal(floorAt(player.x, player.z), DECK_Y);
+  for (const sign of [-1, 1]) {
+    assert.ok(onDeck(tower, tower.x + 2.4 * sign, tower.z));
+    assert.ok(!onDeck(tower, tower.x, tower.z + 2.6 * sign));
+  }
+  interactionSystem.update(player);
+  obstructed = true;
+  assert.equal(interactionSystem.interact(), false);
+  obstructed = false;
+  assert.ok(interactionSystem.interact());
+  assert.equal(floorAt(player.x, player.z), 0);
 });
