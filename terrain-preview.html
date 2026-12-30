@@ -42,10 +42,19 @@ try {
  const bounds=getMapFrameWorldBounds(), heightAt=createMapTerrainHeightField(), chunkSize=128, segments=24;
  const minCX=Math.floor(bounds.minX/chunkSize),maxCX=Math.ceil(bounds.maxX/chunkSize)-1;
  const minCZ=Math.floor(bounds.minZ/chunkSize),maxCZ=Math.ceil(bounds.maxZ/chunkSize)-1;
- const terrainMaterial=new THREE.MeshStandardMaterial({color:0x657b52,roughness:1,metalness:0,flatShading:false});
+ const terrainMaterial=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0,flatShading:false});
  let chunkCount=0;
  for(let cz=minCZ;cz<=maxCZ;cz++)for(let cx=minCX;cx<=maxCX;cx++){
    const geometry=createTerrainChunkGeometry(THREE,{chunkX:cx,chunkZ:cz,chunkSize,segments,heightAt});
+   const positions=geometry.attributes.position;
+   const colors=new Float32Array(positions.count*3);
+   const low=new THREE.Color(0x536d48), meadow=new THREE.Color(0x81915b), high=new THREE.Color(0x766f61), peak=new THREE.Color(0xb7b2a1);
+   for(let i=0;i<positions.count;i++){
+     const h=positions.getY(i);
+     const color=h<8?low.clone().lerp(meadow,THREE.MathUtils.clamp((h+35)/43,0,1)):h<70?meadow.clone().lerp(high,THREE.MathUtils.clamp((h-8)/62,0,1)):high.clone().lerp(peak,THREE.MathUtils.clamp((h-70)/70,0,1));
+     colors[i*3]=color.r;colors[i*3+1]=color.g;colors[i*3+2]=color.b;
+   }
+   geometry.setAttribute("color",new THREE.BufferAttribute(colors,3));
    const mesh=new THREE.Mesh(geometry,terrainMaterial);mesh.position.set(cx*chunkSize,0,cz*chunkSize);scene.add(mesh);chunkCount++;
  }
  // Flat water previews follow traced lake outlines; intentionally not terrain carving.
@@ -55,6 +64,24 @@ try {
    const shape=new THREE.Shape(pts);const geo=new THREE.ShapeGeometry(shape,2);
    const mesh=new THREE.Mesh(geo,waterMat);mesh.rotation.x=Math.PI/2;mesh.position.y=1.2;scene.add(mesh);
  }
+ // Deterministic instanced forest preview in the Darkwood region.
+ const trunkGeometry=new THREE.CylinderGeometry(0.7,1.1,8,5);
+ const crownGeometry=new THREE.ConeGeometry(5.2,17,6);
+ const trunkMaterial=new THREE.MeshStandardMaterial({color:0x51402c,roughness:1});
+ const crownMaterial=new THREE.MeshStandardMaterial({color:0x263f2d,roughness:1});
+ const treeCount=420;
+ const trunks=new THREE.InstancedMesh(trunkGeometry,trunkMaterial,treeCount);
+ const crowns=new THREE.InstancedMesh(crownGeometry,crownMaterial,treeCount);
+ const dummy=new THREE.Object3D();let placed=0;
+ for(let row=0;row<21&&placed<treeCount;row++)for(let col=0;col<20&&placed<treeCount;col++){
+   const px=960+col*23+((row*37+col*13)%17),py=345+row*18+((row*19+col*7)%13);
+   if(px>1470||py>760)continue;
+   const p=pixelToWorld(px,py),ground=heightAt(p.x,p.z);
+   const scale=.75+((row*11+col*5)%9)/20;
+   dummy.position.set(p.x,ground+4*scale,p.z);dummy.scale.setScalar(scale);dummy.updateMatrix();trunks.setMatrixAt(placed,dummy.matrix);
+   dummy.position.set(p.x,ground+15*scale,p.z);dummy.updateMatrix();crowns.setMatrixAt(placed,dummy.matrix);placed++;
+ }
+ trunks.count=placed;crowns.count=placed;scene.add(trunks,crowns);
  const markerMat=new THREE.MeshStandardMaterial({color:0xe5c66f,roughness:.7});
  for(const landmark of MAP_LANDMARKS){
    const p=pixelToWorld(landmark.anchor.x,landmark.anchor.y);
@@ -65,6 +92,6 @@ try {
  const grid=new THREE.GridHelper(Math.max(bounds.width,bounds.depth),20,0x65745a,0x7d8b72);grid.position.y=-1;scene.add(grid);
  function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5))}
  addEventListener("resize",resize);
- renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera);stats.textContent=chunkCount+" terénnych chunkov · "+renderer.info.render.triangles.toLocaleString("sk-SK")+" trojuholníkov"});
+ renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera);stats.textContent=chunkCount+" chunkov · "+placed+" stromov · "+renderer.info.render.triangles.toLocaleString("sk-SK")+" trojuholníkov"});
 } catch(e){error.style.display="block";error.textContent="3D náhľad sa nepodarilo spustiť: "+e.message;console.error(e)}
 </script></body></html>
