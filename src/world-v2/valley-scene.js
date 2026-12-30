@@ -31,24 +31,22 @@ export function buildValley(scene, texture, mobile = false) {
   const solid = new T.MeshStandardMaterial({ roughness: 0.93 });
   const light = new T.MeshBasicMaterial();
   const boards = new T.MeshStandardMaterial({ map: grainTexture(), roughness: 0.91 });
+  // Fern geometry: narrow curved fronds and opposing leaflets, not five spiky triangles.
   const sprig = new T.BufferGeometry();
   const leaves = [];
-  for (let i = 0; i < 5; i++) {
-    const u = Math.cos(i * 2.4),
-      v = Math.sin(i * 2.4);
-    leaves.push(
-      -v * 0.25,
-      -0.5,
-      u * 0.25,
-      v * 0.25,
-      -0.5,
-      -u * 0.25,
-      1.25 * u,
-      0.23 + 0.24 * Math.cos(i * 3),
-      1.25 * v,
-    );
+  for (let i=0;i<4;i++){
+    const a=i*2.399, dx=Math.cos(a), dz=Math.sin(a), tx=-dz,tz=dx;
+    const length=.72+.38*Math.sin(i*17)**2;
+    const point=(t,w=0)=>[dx*t*length+tx*w,-.47+Math.sin(t*2.45)*(.67+.1*Math.cos(i)),dz*t*length+tz*w];
+    for(let j=1;j<=4;j++){
+      const t=j/5, width=.19*Math.sin(Math.PI*t)+.024;
+      for(const side of [-1,1]){
+        const u=point(t),v=point(Math.min(1,t+.14),side*width),w=point(t+.09);
+        leaves.push(...u,...v,...w);
+      }
+    }
   }
-  sprig.setAttribute("position", new T.Float32BufferAttribute(leaves, 3));
+  sprig.setAttribute("position",new T.Float32BufferAttribute(leaves,3));
   sprig.computeVertexNormals();
   const undergrowth = new T.MeshStandardMaterial({ side: T.DoubleSide });
   const shapes = {
@@ -78,7 +76,7 @@ export function buildValley(scene, texture, mobile = false) {
     obstacles.add(x, z, w, d);
   }
   const chunks = [];
-  const routeColor = new T.Color(0xffcb93).multiplyScalar(2.4);
+  const routeColor = new T.Color(0xc1ac8e).multiplyScalar(1.7);
   const reliefNormal = new T.Vector3();
   for (let cx = -528; cx <= 528; cx += 96)
     for (let cz = -336; cz <= 336; cz += 96) {
@@ -97,12 +95,12 @@ export function buildValley(scene, texture, mobile = false) {
           .normalize();
         normals.setXYZ(i, n.x, n.y, n.z);
         color.set(
-          h > 45 ? 0xd4e1e6 : h > 12 || (x < -255 && z > 0) ? 0xaca6a1 : x > 145 ? 0x77938b : 0xafbba2,
+          h > 45 ? 0xd4e1e6 : h > 12 || (x < -255 && z > 0) ? 0xaca6a1 : x > 145 ? 0x788780 : 0x9d9e8a,
         );
         color.multiplyScalar(
           0.94 + 0.14 * Math.sin(x * 0.65 + z * 0.34) + 0.09 * Math.cos(x * 0.17 - z * 0.31),
         );
-        color.lerp(routeColor, Math.max(0, 1 - trailDistance(x, z) / 3.4));
+        color.lerp(routeColor, Math.max(0, 1 - trailDistance(x, z) / (2.7 + .75 * Math.sin(x*.29+z*.44)**2)));
         colors.push(color.r, color.g, color.b);
       }
       geometry.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
@@ -205,9 +203,23 @@ export function buildValley(scene, texture, mobile = false) {
   // Printed field maps with a local position marker, readable without a HUD.
   const atlas = new T.TextureLoader().load(
     new URL("../../docs/world-design/1798619439514.png", import.meta.url).href,
+    (loaded) => {
+      // The authoritative map remains untouched. Only the physical field
+      // print gets a faded paper treatment, retaining labels and positions.
+      const c=document.createElement("canvas");
+      c.width=loaded.image.width;c.height=loaded.image.height;
+      const ctx=c.getContext("2d");
+      ctx.filter="grayscale(85%) sepia(24%) contrast(89%)";
+      ctx.drawImage(loaded.image,0,0);
+      ctx.filter="none";
+      const dark=ctx.createRadialGradient(c.width*.55,c.height*.45,c.height*.25,c.width*.55,c.height*.45,c.width*.7);
+      dark.addColorStop(0,"#473a2100");dark.addColorStop(1,"#473a2155");
+      ctx.fillStyle=dark;ctx.fillRect(0,0,c.width,c.height);
+      loaded.image=c;loaded.needsUpdate=true;
+    },
   );
   atlas.colorSpace = T.SRGBColorSpace;
-  const paper = new T.MeshBasicMaterial({ map: atlas, color: 0xbbbdad });
+  const paper = new T.MeshStandardMaterial({ map: atlas, color: 0x9e9c83, roughness: .96, emissive: 0x2a2922, emissiveIntensity: .34 });
   const sheet = new T.PlaneGeometry(3.2, 2);
   function board(x, z) {
     const y = floorAt(x, z);
@@ -230,7 +242,7 @@ export function buildValley(scene, texture, mobile = false) {
         z = -2 - i * 2.35;
       wall(x, 0.65, z, 0.16, 1.35, 0.17, wood);
       if (i % 3 !== 0) part("beam", x, 0.83, z - 1.17, 0.13, 0.15, 2.52, wood, side * 0.11);
-      if (i % 4 === 0) part("lamp", x, 1.14, z + 0.1, 0.09, 0.13, 0.025, 0xe89d49);
+      if (i % 4 === 0) part("lamp", x, 1.14, z + 0.1, 0.09, 0.13, 0.025, 0x927c4f);
     }
     for (let i = 0; i < 18; i++) {
       const x = side * (6 + rand() * 7),
@@ -247,7 +259,10 @@ export function buildValley(scene, texture, mobile = false) {
     const x = (rand() > 0.5 ? 1 : -1) * (2.6 + rand() * 11),
       z = 13 - rand() * 39;
     const h = 0.26 + rand() * 0.45;
-    part("sprig", x, floorAt(x, z) + h * 0.41, z, 0.29, h, 0.27, 0x69763f, rand() * 4, rand() - 0.5);
+    const yaw=rand()*4, tilt=rand()-.5; // Preserve placement RNG sequence.
+    if(Math.sin(x*.83+z*.44)+Math.cos(z*.67)>-.3)
+      part("sprig", x, floorAt(x, z) + h * .43, z, .40, h, .40, i%3?0x4c5c37:0x697044,yaw,tilt*.3);
+    else if(i%5===0) part("stone",x,floorAt(x,z)+.02,z,.22,.11,.15,0x53594e,yaw);
   }
   for (let i = 0; i < 4; i++) part("beam", 2.35, 0.06 + i * 0.095, -26.5, 1.1, 0.09, 0.7, wood);
   for (let i = 0; i < 12; i++) {

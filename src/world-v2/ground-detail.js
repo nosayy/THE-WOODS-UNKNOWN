@@ -38,8 +38,8 @@ export function soilCanvas() {
       Math.sin(u * 3 + Math.cos(v * 4) * 2) +
       0.55 * Math.cos(v * 7 + u * 5) +
       0.37 * Math.sin(13 * u + 21 * v);
-    const value = 40 + patch * 7 + rand() * 22 - 11;
-    im.data.set([value * 0.86 - patch * 4, value, value * 0.66, 255], i * 4);
+    const value = 48 + patch * 9 + rand() * 30 - 15;
+    im.data.set([value * 1.02 - patch * 4, value * .91, value * 0.75, 255], i * 4);
   }
   ctx.putImageData(im, 0, 0);
   // Needles and leaf litter are baked once, without transparent meshes.
@@ -48,12 +48,18 @@ export function soilCanvas() {
       y = rand() * 256,
       a = rand() * 6.28,
       len = rand() * 5 + 1;
-    ctx.strokeStyle = j % 3 ? "#221c175c" : "#90754362";
+    ctx.strokeStyle = j % 3 ? "#221c179c" : "#a28a5d9c";
     ctx.lineWidth = j % 7 ? 0.54 : 1.55;
     ctx.beginPath();
     ctx.moveTo(x, y);
     ctx.lineTo(x + len * Math.cos(a), y + len * Math.sin(a));
     ctx.stroke();
+  }
+  // Small patches of moss, stone and decaying leaves.
+  for(let i=0;i<720;i++){
+    const x=rand()*256,y=rand()*256,r=.6+rand()*2.2;
+    ctx.fillStyle=i%4===0?"#69745b88":i%3===0?"#8e806f55":"#29272088";
+    ctx.beginPath();ctx.ellipse(x,y,r,r*(.3+rand()*.65),rand()*6.28,0,Math.PI*2);ctx.fill();
   }
   return canvas;
 }

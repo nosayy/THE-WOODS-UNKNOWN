@@ -39,7 +39,7 @@ export function buildHouse(part, x, z, kind) {
   const story = kind === "story",
     fisher = kind === "fishers-camp" || kind === "hut201";
   const variant = Math.abs(Math.round(x * 11)) % 3;
-  const timber = story ? 0x825c40 : fisher ? 0x536960 : [0x71503d, 0x645649, 0x635042][variant];
+  const timber = story ? 0x665a4b : fisher ? 0x536960 : [0x71503d, 0x645649, 0x635042][variant];
   const trim = 0x392922,
     metal = 0x383c3e;
   const half = story ? 2.7 : 3.52,
@@ -73,7 +73,7 @@ export function buildHouse(part, x, z, kind) {
       wy = story ? 1.95 : 1.65,
       w = story ? 0.86 : 1.18;
     const face = depth + 0.085;
-    part("lamp", x + wx, wy, z + face, w - 0.08, 0.7, 0.035, fisher ? 0x8caa9e : 0xd08a43);
+    part("beam", x + wx, wy, z + face, w - 0.08, 0.7, 0.035, fisher ? 0x354543 : 0x343b3c);
     for (const j of [-1, 1]) {
       beam(wx + (j * w) / 2, wy, face + 0.05, 0.09, 0.91, 0.12, trim);
       beam(wx, wy + j * 0.405, face + 0.05, w + 0.2, 0.105, 0.17, trim);

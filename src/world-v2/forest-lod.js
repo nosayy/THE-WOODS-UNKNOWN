@@ -1,93 +1,117 @@
 import * as T from "three";
+import { branchLayout, forestVariant } from "./forest-art.js";
 
-// One opaque, vertex-coloured mesh per species and distance. No alpha cards.
-function treeGeometry(level, dead) {
-  const vertices = [],
-    colors = [],
-    color = new T.Color();
-  function face(a, b, c, tint, shade = 1) {
-    vertices.push(...a, ...b, ...c);
+// Original, locally generated bark/needle atlas. Cutout cards use depth writes,
+// not blended transparency. Mipmaps, shared texture and distance LODs bound cost.
+function forestAtlas() {
+  const c=document.createElement("canvas"); c.width=1024;c.height=512;
+  const g=c.getContext("2d");
+  let seed=19463;
+  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  const line=(x,y,a,b,w,shade)=>{g.beginPath();g.moveTo(x,y);g.lineTo(a,b);g.lineWidth=w;g.strokeStyle=shade;g.stroke();};
+  // Long, tapering spruce bough, with asymmetric lateral twigs and needles.
+  line(15,192,493,177,6,"#554838");
+  for(let j=0;j<28;j++){
+    const t=(j+.75)/29, x=20+t*454, y=191-t*14+Math.sin(j*.77)*4;
+    for(const side of [-1,1]){
+      const len=(Math.sin(Math.PI*t)*.78+.1)*(127+rand()*42)*(side===1?.87:1);
+      const ex=x+25+len*.49, ey=y+side*len;
+      line(x,y,ex,ey,2.2,"#5b6350");
+      for(let k=0;k<23;k++){
+        const f=(k+.5)/24, bx=x+(ex-x)*f, by=y+(ey-y)*f;
+        for(const sign of [-1,1]){
+          const nl=(9+rand()*15)*(1-.55*f);
+          const shade=["#344b38","#405b41","#526d50","#78846b","#395743"][Math.floor(rand()*5)];
+          line(bx,by,bx+nl*(.5+sign*.65+rand()*.45),by+sign*nl*(.4+rand()*.4)+side*nl*.4,1.7+rand()*1.9,shade);
+        }
+      }
+    }
+  }
+  // Seamless bark strip below the branch region. Vertical cracks and moss.
+  g.fillStyle="#51473e";g.fillRect(0,384,512,128);
+  for(let i=0;i<550;i++){
+    const x=rand()*512,y=384+rand()*128;
+    g.fillStyle=["#302d29","#706459","#453c35","#645c4b","#625f4c"][Math.floor(rand()*5)];
+    g.fillRect(x,y,1+rand()*5,8+rand()*50);
+  }
+  // Distant canopy atlas: two intersecting cutouts per tree rather than
+  // paying for dozens of tiny boughs from the lookout deck.
+  g.fillStyle="#61594a";g.beginPath();g.moveTo(758,505);g.lineTo(773,505);g.lineTo(769,20);g.closePath();g.fill();
+  for(let i=0;i<14;i++){
+    const t=i/13,y=115+t*335,spread=18+t*178;
+    for(const side of [-1,1]){
+      g.save();g.translate(766+(rand()-.5)*8,y);g.scale(side,1);g.rotate(.15+rand()*.14);
+      g.drawImage(c,0,0,512,380,-10,-spread*.25,spread,spread*.54);g.restore();
+    }
+  }
+  const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;
+  texture.anisotropy=2;
+  return texture;
+}
+
+function treeGeometry(level, dead, variant) {
+  const vertices=[], colors=[], uv=[], color=new T.Color();
+  function face(a,b,c,ta,tb,tc,tint,shade=1){
+    vertices.push(...a,...b,...c);uv.push(...ta,...tb,...tc);
     color.set(tint).multiplyScalar(shade);
-    for (let i = 0; i < 3; i++) colors.push(color.r, color.g, color.b);
+    for(let i=0;i<3;i++)colors.push(color.r,color.g,color.b);
   }
-  function ring(i, n, r, y) {
-    const a = (2 * Math.PI * i) / n;
-    return [Math.sin(a) * r, y, Math.cos(a) * r];
+  function quad(a,b,c,d,tex,tint,shade=1){
+    const [u,v,U,V]=tex;
+    face(a,b,c,[u,v],[U,v],[U,V],tint,shade);
+    face(a,c,d,[u,v],[U,V],[u,V],tint,shade);
   }
-  const wood = 0x594236;
-  const n = [7, 4, 3][level];
-  const tip = dead ? 0.59 : 0.56;
-  for (let i = 0; i < n; i++) {
-    const a = ring(i, n, 0.03, -0.055),
-      b = ring(i + 1, n, 0.03, -0.055);
-    const c = ring(i, n, 0.012, tip),
-      d = ring(i + 1, n, 0.012, tip);
-    face(a, b, c, wood, 0.64 + 0.13 * (i % 3));
-    face(c, b, d, wood, 0.59 + 0.14 * (i % 3));
-    if (!level) {
-      const root = ring(i, n, 0.075 + 0.035 * Math.cos(i * 13), -0.008);
-      face(root, b, ring(i, n, 0.025, 0.077), wood, 0.73);
-      face(a, root, ring(i, n, 0.025, 0.077), wood, 0.57);
+  const n=[8,5,3][level], tip=dead?.62:1.04;
+  const ring=(i,n,r,y)=>[Math.cos(i*2*Math.PI/n)*r,y,Math.sin(i*2*Math.PI/n)*r];
+  if(!dead && level>0){
+    // Full silhouette supports the mid-range boughs;
+    // keep the trunk visible and use only two cards for the distant LOD.
+    const r=level===2?.30:.22, uv=[.505,.006,.995,.994];
+    quad([-r,-.025,0],[r,-.025,0],[r,1.04,0],[-r,1.04,0],uv,0xe2ead9);
+    quad([0,-.025,-r],[0,-.025,r],[0,1.04,r],[0,1.04,-r],uv,0xe2ead9);
+  }
+  if(level!==2||dead){
+  for(let i=0;i<n;i++){
+    const bark=[i/n*.5,.012,(i+1)/n*.5,.235];
+    const a=ring(i,n,.033,-.035),b=ring(i+1,n,.033,-.035),
+      c=ring(i+1,n,.010,.52),d=ring(i,n,.010,.52);
+    if(level===2) quad(a,b,ring(i+1,n,.003,tip),ring(i,n,.003,tip),bark,0xffffff);
+    else {
+      quad(a,b,c,d,bark,0xffffff,.8+.18*Math.sin(i*2.7)**2);
+      quad(d,c,ring(i+1,n,.002,tip),ring(i,n,.002,tip),bark,0xffffff);
+    }
+    if(!level){
+      const root=ring(i,n,.066+.024*Math.cos(i*5),-.012), inner=ring(i,n,.028,.075);
+      face(root,b,inner,[.1,.02],[.2,.02],[.2,.21],0xb8b3a5,.85);
+      face(a,root,inner,[.1,.02],[.2,.02],[.2,.21],0xb8b3a5,.85);
     }
   }
-  if (dead) {
-    for (let j = 0; j < (level === 2 ? 2 : 5); j++) {
-      const y = 0.18 + 0.067 * j;
-      const end = ring(j, 2.4, 0.15 - 0.013 * j, y + 0.115);
-      face([-0.014, y, 0], end, [0.014, y, 0], wood);
-      face([0, y, -0.014], [0, y + 0.045, 0.014], end, wood);
+  if(dead){
+    for(let j=0;j<(level===2?3:6);j++){
+      const a=j*2.4+variant*.8,y=.18+.067*j,r=.15-.013*j;
+      const x=Math.cos(a)*r,z=Math.sin(a)*r;
+      quad([-.014,y,0],[x-.006,y+.12,z],[x+.006,y+.125,z],[.014,y,0],[.1,.02,.2,.21],0xb1a699);
+      quad([0,y,-.014],[x,y+.12,z-.006],[x,y+.125,z+.006],[0,y,.014],[.1,.02,.2,.21],0xb1a699);
     }
-    face([-0.012, tip, 0], [0.012, tip, 0], [0.007, tip + 0.044, 0], 0x987952);
-  } else {
-    const tiers =
-      level === 0
-        ? [
-            [0.285, 0.72, 0.23, 18],
-            [0.4, 0.86, 0.19, 14],
-            [0.63, 1.04, 0.125, 10],
-          ]
-        : level === 1
-          ? [
-              [0.285, 0.81, 0.22, 9],
-              [0.53, 1.04, 0.15, 7],
-            ]
-          : [[0.285, 1.04, 0.217, 6]];
-    for (const [base, top, r, count] of tiers) {
-      function edge(i) {
-        i %= count;
-        const inset = i % 2 && level !== 2;
-        return ring(
-          i + base,
-          count,
-          r * (inset ? 0.64 : 0.99),
-          base + (inset ? 0.09 : 0.025 * Math.sin(i * 8)),
-        );
-      }
-      for (let i = 0; i < count; i++) {
-        const a = edge(i),
-          b = edge(i + 1);
-        face(a, b, [0, top, 0], 0x294838, 0.69 + 0.26 * base + 0.095 * (i % 4));
-        if (!level && base < 0.3) face(b, a, [0, base + 0.14, 0], 0x14271e);
+  }else{
+    for(const {y,angle,radius,width,droop,roll} of branchLayout(level,variant)){
+      const dx=Math.cos(angle),dz=Math.sin(angle),tx=-dz,tz=dx;
+      const tint=[0xd9e7d0,0xc0d3bd,0xacc5b4][variant];
+      // The textured twig card radiates outward; its width tapers toward the
+      // stem at the trunk and overlaps neighbouring boughs, never a cone.
+      for(const tilt of level===0?[roll+.28,roll+1.27]:[roll+.88]){
+        const w=width*1.12*Math.cos(tilt),h=width*1.12*Math.sin(tilt);
+        quad([tx*w,y-h,tz*w],[dx*radius+tx*w,y-droop-h,dz*radius+tz*w],
+          [dx*radius-tx*w,y-droop+h,dz*radius-tz*w],[-tx*w,y+h,-tz*w],
+          [.006,.265,.494,.988],tint,.80+.2*y);
       }
     }
   }
-  // Small radial groups of bent leaves, restricted to close range.
-  if (!level)
-    for (let k = 0; k < 3; k++) {
-      const [x, , z] = ring(k, 3, 0.105, 0);
-      for (let j = 0; j < 7; j++) {
-        const [u, , v] = ring(j + k * 0.4, 7, 0.046, 0);
-        face(
-          [x - v * 0.21, -0.009, z + u * 0.21],
-          [x + v * 0.21, -0.009, z - u * 0.21],
-          [x + u, 0.035 + 0.03 * Math.sin(j * 13), z + v],
-          j % 2 ? 0x52632d : 0x394d28,
-        );
-      }
-    }
-  const geometry = new T.BufferGeometry();
-  geometry.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));
-  geometry.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+  }
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute("position",new T.Float32BufferAttribute(vertices,3));
+  geometry.setAttribute("color",new T.Float32BufferAttribute(colors,3));
+  geometry.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
   geometry.computeVertexNormals();
   return geometry;
 }
@@ -95,8 +119,10 @@ function treeGeometry(level, dead) {
 export function createForest(scene, trees, mobile) {
   const material = new T.MeshStandardMaterial({
     vertexColors: true,
+    map: forestAtlas(),
+    alphaTest: 0.39,
     side: T.DoubleSide,
-    flatShading: true,
+    flatShading: false,
     roughness: 1,
   });
   const dummy = new T.Object3D();
@@ -109,14 +135,15 @@ export function createForest(scene, trees, mobile) {
     cells.get(cell).push(tree);
     dummy.position.set(x, y, z);
     dummy.rotation.y = x * 3 + z;
-    dummy.scale.setScalar(h);
+    tree.variant = forestVariant(x,z);
+    dummy.scale.set(h*(.90+.16*Math.sin(x*5)**2),h,h*(.91+.14*Math.cos(z*4)**2));
     dummy.updateMatrix();
     tree.matrix = dummy.matrix.clone();
-    tree.tint = new T.Color(dark ? 0x92b5b4 : 0xf0f6eb).multiplyScalar(0.86 + 0.14 * Math.sin(x * 5));
+    tree.tint = new T.Color(dark ? 0xa2b4ab : 0xe7eadf).multiplyScalar(0.86 + 0.14 * Math.sin(x * 5));
   }
   // Grow only at a new density peak. Never allocate one GPU buffer per tree.
-  const pools = Array.from({ length: 6 }, (_, i) => ({
-    geometry: treeGeometry(i % 3, i >= 3),
+  const pools = Array.from({ length: 12 }, (_, i) => ({
+    geometry: treeGeometry(i % 3, i >= 9, Math.floor(i/3)%3),
     items: [],
     mesh: null,
   }));
@@ -137,8 +164,8 @@ export function createForest(scene, trees, mobile) {
         for (const tree of cell) {
           const distance = (tree.x - x) ** 2 + (tree.z - z) ** 2;
           if (distance > limit * limit) continue;
-          const level = distance < (mobile ? 16 : 24) ** 2 ? 0 : distance < (mobile ? 36 : 55) ** 2 ? 1 : 2;
-          pools[level + (tree.dead ? 3 : 0)].items.push(tree);
+          const level = distance < (mobile ? 13 : 24) ** 2 ? 0 : distance < (mobile ? 29 : 55) ** 2 ? 1 : 2;
+          pools[level + (tree.dead ? 9 : (level===2?0:tree.variant)*3)].items.push(tree);
         }
       }
     for (const pool of pools) {

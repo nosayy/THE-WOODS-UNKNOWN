@@ -1,3 +1,4 @@
+import { cabinBoardTexture } from "./world-v2/cabin-art.js";
 import { mobileLighting } from "./world-v2/mobile-lighting.js";
 import { soilCanvas } from "./world-v2/ground-detail.js";
 import {subterraneanDetails} from "./world-v2/cavern.js";
@@ -342,8 +343,8 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 gameRoot.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x080e0b);
-scene.fog = new THREE.FogExp2(0x111b15, atmosphereProfile.fogDensity);
+scene.background = new THREE.Color(0x0a1016);
+scene.fog = new THREE.FogExp2(0x131a20, atmosphereProfile.fogDensity);
 
 const camera = new THREE.PerspectiveCamera(
   72,
@@ -357,7 +358,7 @@ camera.position.set(0, 1.68, 11);
 camera.lookAt(0, 1.5, -18);
 
 // Block 7 — camera-mounted flashlight; shadows stay disabled for mobile performance.
-const flashlight = new THREE.SpotLight(0xffedc9, 165, 31, Math.PI * 0.19, 0.62, 2);
+const flashlight = new THREE.SpotLight(0xffefda, 138, 31, Math.PI * 0.19, 0.83, 2);
 flashlight.position.set(0.16, -0.12, -0.08);
 flashlight.target.position.set(0, -0.08, -1);
 flashlight.castShadow = false;
@@ -438,10 +439,10 @@ floorTexture.colorSpace = THREE.SRGBColorSpace;
 const valley = buildValley(scene, floorTexture, isTouchDevice);
 
 // Moonlight and a restrained ambient fill keep silhouettes readable.
-const ambientLight = new THREE.HemisphereLight(0xb6d5f1, 0x5e7065, atmosphereProfile.ambientIntensity * 1.6);
+const ambientLight = new THREE.HemisphereLight(0xa6c2df, 0x736658, atmosphereProfile.ambientIntensity * 1.6);
 scene.add(ambientLight);
 
-const moonLight = new THREE.DirectionalLight(0xb9c9d6, atmosphereProfile.moonIntensity);
+const moonLight = new THREE.DirectionalLight(0xb2c4dd, atmosphereProfile.moonIntensity);
 moonLight.position.set(-24, 34, -18);
 moonLight.castShadow = atmosphereProfile.shadows;
 moonLight.shadow.mapSize.set(1024, 1024);
@@ -511,21 +512,21 @@ scene.add(markerLight);
 // A small abandoned cabin gives the player a distant point of interest.
 const cabin = new THREE.Group();
 const wallMaterial = new THREE.MeshStandardMaterial({
-  color: 0x40382c,
+  color: 0xc3b7a3, map: cabinBoardTexture(),
   roughness: 1,
 });
 const doorMaterial = new THREE.MeshStandardMaterial({
-  color: 0x17130f,
+  color: 0x827665, map: cabinBoardTexture({door:true}),
   roughness: 1,
 });
 const windowMaterial = new THREE.MeshStandardMaterial({
-  color: 0x9b7041,
-  emissive: 0x70451d,
-  emissiveIntensity: 0.7,
+  color: 0x343b3c,
+  emissive: 0x111519,
+  emissiveIntensity: 0.22,
 });
 
-const cabinFloorMaterial = new THREE.MeshStandardMaterial({ color: 0x332a20, roughness: 0.96 });
-const cabinInteriorMaterial = new THREE.MeshStandardMaterial({ color: 0x514638, roughness: 0.98 });
+const cabinFloorMaterial = new THREE.MeshStandardMaterial({ color: 0xaca394, map:cabinBoardTexture({floor:true}), roughness: 0.96 });
+const cabinInteriorMaterial = new THREE.MeshStandardMaterial({ color: 0xb9ac99, map:cabinBoardTexture(), roughness: 0.98 });
 const cabinFloor = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.18, 4.8), cabinFloorMaterial);
 cabinFloor.position.y = -0.09;
 cabinFloor.receiveShadow = true;
@@ -564,6 +565,14 @@ cabinEntryDoor.position.set(-0.58, 0, 2.28);
 const cabinDoor = new THREE.Mesh(new THREE.BoxGeometry(1.12, 2.15, 0.12), doorMaterial);
 cabinDoor.position.set(0.56, 1.08, 0);
 cabinEntryDoor.add(cabinDoor);
+const latchMaterial=new THREE.MeshStandardMaterial({color:0x58544b,metalness:.45,roughness:.72});
+function dressCabinLatch(pivot,depth){
+  for(const sign of [-1,1]){
+    const handle=new THREE.Mesh(new THREE.BoxGeometry(.16,.045,.055),latchMaterial);
+    handle.position.set(.97,1.02,sign*depth);pivot.add(handle);
+  }
+}
+dressCabinLatch(cabinEntryDoor,.079);
 cabin.add(cabinEntryDoor);
 
 const cabinStoreDoorPivot = new THREE.Group();
@@ -571,6 +580,7 @@ cabinStoreDoorPivot.position.set(-0.58, 0, -0.05);
 const cabinStoreDoor = new THREE.Mesh(new THREE.BoxGeometry(1.12, 2.08, 0.1), doorMaterial);
 cabinStoreDoor.position.set(0.56, 1.04, 0);
 cabinStoreDoorPivot.add(cabinStoreDoor);
+dressCabinLatch(cabinStoreDoorPivot,.072);
 cabin.add(cabinStoreDoorPivot);
 
 // Desk, chair, shelf and radio give the front room a readable purpose.
@@ -598,6 +608,13 @@ const radioSignalLampMaterial = new THREE.MeshBasicMaterial({ color: 0x39251a })
 const radioSignalLamp = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), radioSignalLampMaterial);
 radioSignalLamp.position.set(-0.15, 0.2, 0.151);
 radio.add(radioSignalLamp);
+// Surface details stay inside the radio's existing physical footprint.
+const radioDark = new THREE.MeshStandardMaterial({color:0x171b19, roughness:.92});
+const radioVents=new THREE.InstancedMesh(new THREE.BoxGeometry(.012,.14,.012),radioDark,9);
+for(let i=0;i<9;i++)radioVents.setMatrixAt(i,new THREE.Matrix4().makeTranslation(-.19+i*.019,.17,.148));
+radio.add(radioVents);
+const radioAntenna = new THREE.Mesh(new THREE.CylinderGeometry(.008,.013,.29,5),radioDark);
+radioAntenna.position.set(.19,.42,-.07);radioAntenna.rotation.z=-.42;radio.add(radioAntenna);
 radio.position.set(2.1, 0.9, 1.18);
 radio.rotation.y = -Math.PI/2;
 cabin.add(radio);
