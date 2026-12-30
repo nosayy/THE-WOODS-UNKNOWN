@@ -16,7 +16,7 @@ function makeRig(clips = ["Idle", "Walk", "Attack"]) {
   };
 }
 
-test("bridge maps gameplay phases to named rig clips", () => {
+test("bridge maps gameplay phases to canonical rig clips", () => {
   const entity = {};
   const fallbackCalls = [];
   const rig = makeRig();
@@ -29,6 +29,18 @@ test("bridge maps gameplay phases to named rig clips", () => {
   assert.equal(bridge.update({ phase: "attacking", delta: 0.016 }), "rig");
   assert.deepEqual(rig.calls.filter((call) => call[0] === "play").map((call) => call[1]), ["Idle", "Walk", "Attack"]);
   assert.equal(fallbackCalls.length, 0);
+});
+
+test("bridge resolves Meshy and Mixamo gerund clip names", () => {
+  const rig = makeRig(["Idle", "Walking", "Running", "Attack"]);
+  const bridge = createEntityAnimationBridge({ entity: {}, controller: rig, fallback() {} });
+  assert.equal(bridge.update({ phase: "watching", delta: 0.016 }), "rig");
+  assert.equal(bridge.update({ phase: "stalking", delta: 0.016 }), "rig");
+  assert.equal(bridge.update({ phase: "attacking", delta: 0.016 }), "rig");
+  assert.deepEqual(
+    rig.calls.filter((call) => call[0] === "play").map((call) => call[1]),
+    ["Idle", "Walking", "Attack"],
+  );
 });
 
 test("bridge uses procedural fallback when a required clip is missing", () => {
