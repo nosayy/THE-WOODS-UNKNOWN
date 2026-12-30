@@ -117,3 +117,16 @@ Opakovanie: `python tools/check-entity-model.py /cesta/three /cesta/chromium` a 
 
 Entity Lab 03 má štyri ďalšie dotykové tlačidlá. Presunie hráča k dejisku a prehrá náhľad bez zmeny príbehu, zdravia či záznamu prehratých udalostí; v debug režime sa checkpointy neukladajú.
 Test v Chromiu prešiel všetkých 1 073 m, 22 interakcií, sedem dôkazov a všetky štyri nové udalosti. Overil návrat intenzity svetiel, nezmenený gameplay stav, obnovu checkpointu, nenulové zvukové špičky a dotykové DEBUG náhľady. Fyzický Android a dvojzariadenie treba ešte otestovať.
+
+## 30. 12. 2026 — CO-OP vstup, autorita a obnovenie spojenia
+
+- Opravený zásadný problém menu: po pripojení dvoch hráčov sa zobrazí **Vstúpiť do CO-OP hry**. Zatvorenie pripojenej lobby nezruší reláciu. Explicitné ukončenie je v pauze; výpadok siete pozastaví hru, zablokuje akcie aj uloženie a po obnovení vyžaduje stlačiť Pokračovať. Otvorený denník sa pri výpadku nezapočíta ako sólo akcia.
+- Hostiteľ posiela autoritatívny stav pri každom odmietnutom príkaze hosťa, aj pri nesplnenej podmienke. Hosť nezostane zaseknutý v čakaní na potvrdenie.
+- Tlakové dosky používajú poslednú platnú aktuálnu polohu spoluhráča, nie oneskorený interpolovaný vizuálny model. Staré údaje neumožnia aktiváciu.
+- Po začiatku varovania útok uzamkne cieľ. Reprodukcia: hosť pred entitou, výmena pozícií počas varovania, starý kód zasiahol hostiteľa (65 HP). Po oprave obaja zostali na 100 HP; samostatný skutočný útok na hosťa ubral presne 35 HP.
+- Dve samostatné dotykové Chromium relácie cez lokálny testovací WebSocket prenos: pozvánka a handshake, vstup, obojsmerné snapshoty, dvere a príbehový dôkaz, odmietnutý príkaz, dvojica tlakových dosiek a fyzická brána, skutočný zásah entity, vyradenie/oživenie na 35 HP a obnovenie prerušeného kanála so zhodným svetom.
+- Produkčný PeerJS/WebRTC prenos nebol v tomto cloudovom prostredí potvrdený: lokálna signalizácia pridelila ID a obaja začali spojenie, ale priame dátové spojenie sa neotvorilo. Testovací prenos nahrádza iba PeerJS transport, nie protokol, autoritu, UI ani herné systémy. Reálny Android ↔ Android a TURN/NAT zostávajú otvorené.
+
+Opakovanie lokálneho testu: nainštaluj `peer@1.0.2`, `peerjs@1.5.5` do samostatného testovacieho adresára; potom spusti
+`python tools/check-coop-browser.py /cesta/three /cesta/chromium /cesta/node_modules --relay`.
+Bez `--relay` skúša reálny PeerJS/WebRTC s lokálnou signalizáciou a bez externého TURN. Test načíta obe originálne herné scény, následne vykonáva herné snímky bez nákladného opakovaného renderovania.

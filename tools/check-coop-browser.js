@@ -1,0 +1,54 @@
+// Exposed only by the two-browser harness (never loaded by the normal index).
+window.netState=()=>({
+  connected:coopConnected,started:sceneStarted,playing:touchPlaying,paused:!pauseMenu.hidden,
+  role:coopController?.getSnapshot().role,session:coopController?.getSnapshot().session?.state,
+  world:coopWorldState?.getSnapshot(),pending:[...pendingWorldTargets],remote:remoteSnapshotBuffer.sample(),latest:remoteSnapshotBuffer.latest(),
+  remoteVisible:remotePlayerRoot.visible,puzzle:latestCoopPuzzleSnapshot,revive:latestCoopReviveSnapshot,
+  hp:healthSystem.getSnapshot().current,local:camera.position.toArray(),attack:entityAttackSequence.getSnapshot().phase,entityTargetSlot,entityRemote:remoteEntityBuffer.sample(),
+  doorBlocked:isBlocked(village.x,village.z+2.45),gateBlocked:isBlocked(tower.x,tower.z+9),
+});
+window.netFastFrames=()=>{renderer.render=()=>{};};
+window.netStep=(n=3)=>{
+  clock.getDelta=()=>.05;
+  for(let i=0;i<n;i++)window.renderOnce();
+};
+window.netPlace=(location)=>{
+  let x,z;
+  if(location==="cabin-out"){x=village.x;z=village.z+3.2;}
+  else if(location==="cabin-record"){x=village.x+1.1;z=village.z+.75;}
+  else if(location==="cabin-key"){x=village.x+1.1;z=village.z+1.7;}
+  else if(location==="plate"){const p=coopPuzzlePlates.get(coopController.getSnapshot().localPlayerSlot).group.position;x=p.x;z=p.z;}
+  else if(location==="combat"){x=0;z=coopController.getSnapshot().role==="guest"?11:5;}
+  else if(location==="swap"){x=0;z=coopController.getSnapshot().role==="guest"?5:11;}
+  else if(location==="revive"){x=0;z=10+(coopController.getSnapshot().role==="guest"?1:0);}
+  else throw Error("Unknown test location");
+  if(isBlocked(x,z))throw Error("Blocked test location "+location);
+  camera.position.set(x,floorAt(x,z)+PLAYER_EYE_HEIGHT,z);camera.rotation.set(0,0,0,"YXZ");
+  hasPreviousSnapshotPosition=false;
+};
+window.netUse=id=>{
+  const target=interactionSystem.update(camera.position,true);
+  if(target?.id!==id||!interactionSystem.interact())throw Error("Interaction "+id+" selected "+target?.id);
+  if(journalOpen)closeJournal();
+};
+window.netInvalid=()=>commitSharedWorldChange("door_state_changed","bunker-lab-door",true);
+window.netCombat=()=>{
+  sceneStarted=touchPlaying=true;
+  tracksFollowed=entitySeen=entityGone=stalkStarted=stalkSpawned=true;
+  stalkFinished=entityCaught=entityHiddenForReposition=false;entityFeintUsed=true;
+  entityAwareness=.9;entityTargetSlot="player-2";
+  entityPath=[];entityPathIndex=0;entityPathTargetX=NaN;entityPathTargetZ=NaN;
+  entityPathRetry=0;entityPathBlocked=false;
+  entityPerception.reset();entityDirector.reset();entityWatchBehavior.reset();entityGlimpse.reset();
+  entityAttackSequence.cancel();entityAttackCue.visible=false;
+  entityAI.restore({state:"chasing",stateTime:0,lostTargetTime:0});
+  entityGroup.position.set(0,floorAt(0,12.3),12.3);entityGroup.lookAt(0,0,11);entityGroup.visible=true;
+};
+window.netStopCombat=()=>{stalkFinished=true;stalkStarted=stalkSpawned=false;entityAttackSequence.cancel();entityGroup.visible=false;};
+window.netDamage=()=>{for(let i=0;i<2;i++)coopReviveAuthority.applyDamage("player-2",35);};
+window.netRevive=()=>handleLocalReviveAction();
+window.netBreak=()=>{
+  const conn=Object.values(window.testPeer.connections).flat().find(c=>c.label==="twu-control-v6"&&c.open);
+  if(!conn)throw Error("No control channel");
+  conn.close();
+};

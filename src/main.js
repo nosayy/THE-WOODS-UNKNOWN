@@ -124,6 +124,8 @@ const continueButton = document.querySelector("#continue-button");
 const coopOpenButton = document.querySelector("#coop-open-button");
 const coopOverlay = document.querySelector("#coop-overlay");
 const coopCloseButton = document.querySelector("#coop-close-button");
+const coopStartButton=document.querySelector("#coop-start-button");
+const coopLeaveGameButton=document.querySelector("#coop-leave-game-button");
 const coopHostButton = document.querySelector("#coop-host-button");
 const coopJoinPanel = document.querySelector("#coop-join-panel");
 const coopCodeInput = document.querySelector("#coop-code-input");
@@ -142,6 +144,7 @@ let coopController = null;
 let coopControllerPromise = null;
 let coopActive = false;
 let coopConnected = false;
+let coopSessionSuspended = false;
 let coopWorldState = null;
 let persistedCoopWorldSnapshot = null;
 let coopReviveAuthority = null;
@@ -264,7 +267,7 @@ let lookLastY = 0;
 let joystickX = 0;
 let joystickY = 0;
 
-if (!gameRoot || !statusLabel || !intro || !enterButton || !pauseMenu || !resumeButton || !deathOverlay || !restartButton || !objectiveText || !sideObjectiveText || !inventoryOverlay || !inventoryButton || !evidenceArchiveButton || !evidenceArchiveOverlay || !evidenceArchiveCloseButton || !evidenceArchiveProgress || !evidenceArchiveObjective || !evidenceArchiveList || !inventoryCloseButton || !inventorySlotsElement || !inventoryCapacityLabel || !inventorySelectedDescription || !inventoryUseButton || !inventoryDropButton || !inventoryFeedback || !saveCheckpointButton || !checkpointStatus || !pauseCheckpointStatus || !continueButton || !coopOpenButton || !coopOverlay || !coopCloseButton || !coopHostButton || !coopJoinPanel || !coopCodeInput || !coopJoinButton || !coopCodePanel || !coopCodeValue || !coopCopyButton || !coopStatus || !coopCancelButton || !revivePrompt || !reviveHint || !reviveButton || !reviveProgress || !reviveProgressFill || !batteryWarning || !batteryTrack || !healthHud || !healthFill || !healthValue || !staminaHud || !staminaFill || !staminaValue || !damageFlash || !healingOverlay || !healingFill || !healingTrack || !healingStatus) {
+if (!gameRoot || !statusLabel || !intro || !enterButton || !pauseMenu || !resumeButton || !deathOverlay || !restartButton || !objectiveText || !sideObjectiveText || !inventoryOverlay || !inventoryButton || !evidenceArchiveButton || !evidenceArchiveOverlay || !evidenceArchiveCloseButton || !evidenceArchiveProgress || !evidenceArchiveObjective || !evidenceArchiveList || !inventoryCloseButton || !inventorySlotsElement || !inventoryCapacityLabel || !inventorySelectedDescription || !inventoryUseButton || !inventoryDropButton || !inventoryFeedback || !saveCheckpointButton || !checkpointStatus || !pauseCheckpointStatus || !continueButton || !coopOpenButton || !coopOverlay || !coopCloseButton || !coopStartButton || !coopLeaveGameButton || !coopHostButton || !coopJoinPanel || !coopCodeInput || !coopJoinButton || !coopCodePanel || !coopCodeValue || !coopCopyButton || !coopStatus || !coopCancelButton || !revivePrompt || !reviveHint || !reviveButton || !reviveProgress || !reviveProgressFill || !batteryWarning || !batteryTrack || !healthHud || !healthFill || !healthValue || !staminaHud || !staminaFill || !staminaValue || !damageFlash || !healingOverlay || !healingFill || !healingTrack || !healingStatus) {
   throw new Error("THE WOODS: UNKNOWN — chýba povinný HTML element.");
 }
 
@@ -2024,11 +2027,10 @@ function renderCoopPuzzleSnapshot(snapshot) {
 }
 function coopPuzzleDistance(slot) {
   const position = slot === "player-1"
-    ? camera.position
-    : remotePlayerRoot?.visible ? remotePlayerRoot.position : null;
+    ? camera.position.toArray() : remoteSnapshotBuffer.latest()?.position;
   const plate = coopPuzzlePlates.get(slot)?.group.position;
   if (!position || !plate) return Infinity;
-  return Math.hypot(position.x - plate.x, position.z - plate.z);
+  return Math.hypot(position[0] - plate.x, position[2] - plate.z);
 }
 function requestCoopPuzzleActivation(slot) {
   if (!coopConnected || !coopController || !latestCoopPuzzleSnapshot || latestCoopPuzzleSnapshot.solved) return false;
@@ -2308,6 +2310,7 @@ function findStalkSpawn(origin, direction) {
 }
 
 function updateEntity(delta, elapsed) {
+  if (coopSessionSuspended) return;
   if (coopConnected && coopController?.getSnapshot().role === "guest") {
     const remoteEntity = remoteEntityBuffer.sample();
     if (!remoteEntity) {
@@ -2421,7 +2424,9 @@ function updateEntity(delta, elapsed) {
     ? remoteSnapshotBuffer.sample()
     : null;
   entityForwardDirection.set(0, 0, 1).applyQuaternion(entityGroup.quaternion);
+  const lockedTargetSlot = entityAttackSequence.getSnapshot().phase !== "idle" ? entityTargetSlot : null;
   const selectedTarget = selectEntityTarget({
+    lockedTargetSlot,
     entityPosition: [entityGroup.position.x, entityGroup.position.z],
     isPreferredTarget: (slot, position) => {
       const dx = position[0] - entityGroup.position.x;
@@ -2462,6 +2467,15 @@ function updateEntity(delta, elapsed) {
     threatWeight: 2.5,
     lineOfSight,
   });
+  if (!selectedTarget && lockedTargetSlot) {
+    // The target went down, left the level or lost its live snapshot. Never
+    // redirect an already-telegraphed strike to the other player.
+    entityAttackSequence.cancel();entityAttackCue.visible=false;
+    entityAI.update(0,{enabled:true,attackResolved:true});
+    entityAI.update(0,{enabled:true,retreatComplete:true});
+    updateEntityVisual({elapsed,phase:"watching",delta});
+    return;
+  }
   if (!selectedTarget && onDeck(tower,camera.position.x,camera.position.z)) {
     entityAttackSequence.cancel();
     entityAttackCue.visible=false;
@@ -2944,7 +2958,7 @@ function updateStorySuspense(delta,elapsed=0) {
 }
 
 function updateFootprints(elapsed) {
-  if (!footprintsDiscovered || tracksFollowed) return;
+  if (coopSessionSuspended || !footprintsDiscovered || tracksFollowed) return;
   const pulse = 0.16 + (Math.sin(elapsed * 2.1) + 1) * 0.035;
   footprintGlowMaterial.opacity = pulse;
   const distance = Math.hypot(camera.position.x - tracksEnd.x, camera.position.z - tracksEnd.y);
@@ -3659,7 +3673,7 @@ function applyCheckpoint(snapshot) {
 }
 
 async function saveCheckpoint() {
-  if (new URLSearchParams(window.location.search).get("debug") === "entity") return;
+  if (coopSessionSuspended || new URLSearchParams(window.location.search).get("debug") === "entity") return;
   if (!sceneStarted || pauseMenu.hidden || inventoryOpen || entityCaught) return;
   if (stalkStarted && !stalkFinished) {
     pauseCheckpointStatus.textContent = "POČAS PRENASLEDOVANIA SA CHECKPOINT NEDÁ ULOŽIŤ.";
@@ -3803,7 +3817,7 @@ function renderInventory() {
 }
 
 function openInventory() {
-  if (!sceneStarted || pauseMenu.hidden || entityCaught || journalOpen || inventoryOpen) return;
+  if (coopSessionSuspended || !sceneStarted || pauseMenu.hidden || entityCaught || journalOpen || inventoryOpen) return;
   settingsPanel.hidden = true;
   settingsButton.setAttribute("aria-expanded", "false");
   inventoryOpen = true;
@@ -3825,6 +3839,7 @@ function closeInventory() {
 }
 
 function resumeGameplayFromInventory() {
+  if(coopSessionSuspended)return;
   inventoryOpen = false;
   inventoryOverlay.hidden = true;
   pauseMenu.hidden = true;
@@ -3939,6 +3954,7 @@ if (isTouchDevice) {
 updateBatteryHud();
 
 function onKeyDown(event) {
+  if (coopSessionSuspended) return;
   if (!coopOverlay.hidden && event.code === "Escape") {
     event.preventDefault();
     closeCoopLobby();
@@ -4003,6 +4019,7 @@ controls.addEventListener("unlock", () => {
 
 async function startGame({ loadSaved = false } = {}) {
   sceneStarted = true;
+  if(coopConnected)coopLeaveGameButton.hidden=false;
   audioEngine.start();
   intro.classList.add("is-hidden");
   if (isTouchDevice) {
@@ -4381,10 +4398,7 @@ function commitHostWorldCommand(command, actorSlot) {
   if (command?.kind === "door_state_changed" && command.targetId === "cabin-storeroom-door"
     && command.value === true && !coopWorldState?.getSnapshot().collectedPickups.includes("cabin-key")) return false;
   const result = coopWorldState?.commit(command, actorSlot);
-  if (!result?.ok) {
-    if (coopWorldState) coopController?.send("world_snapshot", coopWorldState.getSnapshot());
-    return false;
-  }
+  if (!result?.ok) return false;
   applySharedWorldEvent(result.event);
   coopController?.send("world_event", result.event);
 
@@ -4596,7 +4610,10 @@ function handleCoopMessage(message) {
   } else if (message.type === "revive_state" && role === "guest") {
     applyCoopReviveSnapshot(message.payload);
   } else if (message.type === "world_command" && role === "host" && coopWorldState) {
-    commitHostWorldCommand(message.payload, "player-2");
+    // Every rejection, including prerequisite failures before the commit,
+    // must release the guest's pending interaction via authoritative state.
+    if (!commitHostWorldCommand(message.payload, "player-2"))
+      coopController.send("world_snapshot",coopWorldState.getSnapshot());
   } else if (message.type === "world_event" && role === "guest" && coopWorldState) {
     const result = coopWorldState.applyEvent(message.payload);
     if (result.ok) applySharedWorldEvent(message.payload);
@@ -4624,7 +4641,28 @@ function handleCoopMessage(message) {
 }
 
 function renderCoopStatus(snapshot) {
-  coopConnected = snapshot.state === "connected";
+  const wasConnected=coopConnected;
+  const connected=snapshot.state==="connected";
+  if(!connected&&sceneStarted&&(wasConnected||coopSessionSuspended)){
+    coopSessionSuspended=true;
+    // Do not complete an open journal locally when the shared connection disappears.
+    journalOpen=false;journalOverlay.hidden=true;
+    inventoryOpen=false;inventoryOverlay.hidden=true;
+    evidenceArchiveOpen=false;evidenceArchiveOverlay.hidden=true;
+    pauseGame();
+    touchPlaying=false;pauseMenu.hidden=false;
+    resumeButton.disabled=true;saveCheckpointButton.disabled=true;inventoryButton.disabled=true;
+    pauseCheckpointStatus.textContent=snapshot.state==="disconnected"
+      ?"SPOJENIE UKONČENÉ. VRÁŤ SA DO MENU."
+      :"CO-OP POZASTAVENÝ / OBNOVUJEM SPOJENIE…";
+  }else if(connected&&coopSessionSuspended){
+    coopSessionSuspended=false;
+    resumeButton.disabled=false;saveCheckpointButton.disabled=false;inventoryButton.disabled=false;
+    pauseCheckpointStatus.textContent="SPOJENIE OBNOVENÉ / STLAČ POKRAČOVAŤ";
+  }
+  coopConnected = connected;
+  coopStartButton.hidden=!connected||sceneStarted;
+  coopLeaveGameButton.hidden=!sceneStarted||!(connected||coopSessionSuspended);
   if (!coopConnected) {
     if (coopPuzzleSystem && snapshot.role === "host") coopPuzzleSystem.disconnect("player-2");
     remoteSnapshotBuffer.reset();
@@ -4765,6 +4803,7 @@ function renderCoopStatus(snapshot) {
     coopStatus.textContent = "SPOJENIE HOTOVÉ · TY SI " + localSlot + " · DRUHÝ HRÁČ JE " + remoteSlot + ".";
     coopHostButton.hidden = true;
     coopJoinPanel.hidden = true;
+    coopCodePanel.hidden = true;
     coopCancelButton.hidden = false;
     coopActive = true;
   } else if (snapshot.state === "expired") {
@@ -4878,18 +4917,32 @@ async function cancelCoopLobby() {
 }
 
 function closeCoopLobby() {
-  if (coopActive) void cancelCoopLobby();
+  if (coopActive && !coopConnected) void cancelCoopLobby();
   coopOverlay.hidden = true;
   coopOpenButton.focus();
 }
 
 coopOpenButton.addEventListener("click", () => {
   coopOverlay.hidden = false;
-  coopStatus.textContent = "ONLINE SPOJENIE VYŽADUJE INTERNET.";
-  coopHostButton.focus();
+  if(coopConnected){
+    coopStatus.textContent="SPOJENIE HOTOVÉ / VSTÚP DO SPOLOČNEJ HRY.";
+    coopStartButton.focus();
+  }else{
+    coopStatus.textContent = "ONLINE SPOJENIE VYŽADUJE INTERNET.";
+    coopHostButton.focus();
+  }
 });
 coopCloseButton.addEventListener("click", closeCoopLobby);
 coopHostButton.addEventListener("click", startCoopHost);
+coopStartButton.addEventListener("click",()=>{
+  if(!coopConnected||sceneStarted)return;
+  coopOverlay.hidden=true;coopStartButton.hidden=true;coopLeaveGameButton.hidden=false;
+  void startGame();
+});
+coopLeaveGameButton.addEventListener("click",async()=>{
+  await coopController?.cancel();
+  window.location.reload();
+});
 coopJoinButton.addEventListener("click", joinCoopSession);
 coopCancelButton.addEventListener("click", cancelCoopLobby);
 coopCodeInput.addEventListener("input", () => {
@@ -4924,6 +4977,7 @@ settingsButton.addEventListener("click", () => {
 });
 
 resumeButton.addEventListener("click", () => {
+  if (coopSessionSuspended) return;
   pauseCheckpointStatus.textContent = "";
   settingsPanel.hidden = true;
   settingsButton.setAttribute("aria-expanded", "false");

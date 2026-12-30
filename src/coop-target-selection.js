@@ -12,6 +12,7 @@ export function selectEntityTarget({
   lineOfSight = () => true,
   isPreferredTarget = null,
   currentTargetSlot = null,
+  lockedTargetSlot = null,
   switchMargin = 1.25,
   maxDistance = Infinity,
   threatWeight = 2.5,
@@ -19,6 +20,7 @@ export function selectEntityTarget({
   if (!validPosition(entityPosition) || !Array.isArray(players)
     || typeof lineOfSight !== "function"
     || (isPreferredTarget !== null && typeof isPreferredTarget !== "function")
+    || (lockedTargetSlot !== null && !PLAYER_SLOTS.has(lockedTargetSlot))
     || !(switchMargin >= 0) || !(maxDistance > 0)
     || !Number.isFinite(threatWeight) || threatWeight < 0 || threatWeight > 8) return null;
 
@@ -26,7 +28,8 @@ export function selectEntityTarget({
   const seenSlots = new Set();
   for (const player of players) {
     if (!player || !PLAYER_SLOTS.has(player.slot) || seenSlots.has(player.slot)
-      || player.active === false || !validPosition(player.position)) continue;
+      || player.active === false || (lockedTargetSlot !== null && player.slot !== lockedTargetSlot)
+      || !validPosition(player.position)) continue;
     seenSlots.add(player.slot);
     const [x, z] = player.position;
     const distance = Math.hypot(x - entityPosition[0], z - entityPosition[1]);

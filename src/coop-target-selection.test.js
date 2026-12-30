@@ -118,3 +118,11 @@ test("clamps malformed threat values and rejects invalid threat weights", () => 
     entityPosition: [0, 0], players: [], threatWeight: -1,
   }), null);
 });
+
+test("a telegraphed attack cannot transfer to another player after target selection",()=>{
+  const players=[{slot:"player-1",position:[0,1.3]},{slot:"player-2",position:[0,8]}];
+  const base={entityPosition:[0,0],players};
+  assert.equal(selectEntityTarget({...base,lockedTargetSlot:"player-2"}).slot,"player-2");
+  assert.equal(selectEntityTarget({...base,lockedTargetSlot:"player-2",players:players.slice(0,1)}),null);
+  assert.equal(selectEntityTarget({...base,lockedTargetSlot:"player-2",players:[players[0],{...players[1],active:false}]}),null);
+});

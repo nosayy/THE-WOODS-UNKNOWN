@@ -87,7 +87,12 @@ export function createRemotePlayerBuffer({
       position: latest.position.map((value, axis) => value + latest.velocity[axis] * seconds),
     };
   }
+  function latest(currentTime=now()){
+    const item=snapshots.at(-1);
+    if(!item||!Number.isFinite(currentTime)||currentTime<0||currentTime-item.receivedAt>staleAfterMs)return null;
+    return copySnapshot(item,item.receivedAt);
+  }
   function reset() { snapshots = []; }
   function getSnapshot() { return Object.freeze({ count: snapshots.length, latestTick: snapshots.at(-1)?.tick ?? null }); }
-  return Object.freeze({ push, sample, reset, getSnapshot });
+  return Object.freeze({ push, sample, latest, reset, getSnapshot });
 }

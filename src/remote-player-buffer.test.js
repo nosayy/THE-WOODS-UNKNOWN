@@ -42,3 +42,13 @@ test("remote snapshot buffer prunes history and can reset on disconnect", () => 
   buffer.reset();
   assert.equal(buffer.sample(1030), null);
 });
+
+test("host interaction checks use the latest accepted transform rather than delayed visual interpolation",()=>{
+  const b=createRemotePlayerBuffer({interpolationDelayMs:100,staleAfterMs:1500});
+  const snapshot=(tick,x)=>({tick,position:[x,1.68,0],rotation:[0,0],velocity:[0,0,0],grounded:true,moving:false,sprinting:false});
+  assert.ok(b.push(snapshot(1,0),1000));
+  assert.ok(b.push(snapshot(2,10),1100));
+  assert.equal(b.sample(1100).position[0],0);
+  assert.equal(b.latest(1100).position[0],10);
+  assert.equal(b.latest(2700),null);
+});
