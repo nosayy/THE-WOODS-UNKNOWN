@@ -110,3 +110,17 @@ This preserves the existing story sequence, not the old physical layout.
 - CO-OP gate has no explicit named destination on the map.
 
 This file and `world-map-geography.json` are planning artifacts only. No runtime terrain, structure, collision, save or navigation code has been changed. Implementation starts after Gate 0 and Gate 1 are reviewed.
+
+
+## Tracing pass 2 — migration registry
+
+Added `world-location-registry.json` as the first cross-reference between existing runtime clusters and target map landmarks. It records the current player start, cabin, cave, LUMEN facility, signal mast/receiver, co-op gate, story pickups, entity spawn role and route segments.
+
+Important code-audit findings:
+- The cabin is a parent group at (0, -37), so its interior geometry is already local and can be moved as a cluster; its separately placed light, key and record must be moved too.
+- Cave and bunker meshes are children of groups but many child meshes use absolute world coordinates. Their parent groups cannot simply be translated: first convert child coordinates to local offsets, then move the cluster.
+- The signal mast is grouped, but the receiver and beacon light are separate scene objects.
+- Player start is currently the camera at (0, 1.68, 11); the entity spawn is selected from a runtime candidate list. Both need new safe locations after terrain/navigation exist.
+- The CO-OP gate is a separate scene cluster around z=-60 and has no direct named equivalent on the illustration. Its gameplay purpose must be preserved while selecting a new junction.
+
+The registry is deliberately marked draft. No runtime positions have been changed. Next work is to finish the location and region trace, verify the scale bar/pixel anchors, then prepare the first location-group refactor. Do not start bulk relocation before those checks.
