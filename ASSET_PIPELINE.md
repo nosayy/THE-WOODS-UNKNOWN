@@ -60,6 +60,17 @@ Before an asset is accepted:
 6. Verify fallback behavior if loading fails; never block the game loop on an asset request.
 7. Profile on Android and test both CO-OP roles before marking the asset complete.
 
+## Candidate mesh review (not integrated)
+
+A user-supplied file named `white_mesh.glb` was inspected locally during development. It is a geometry-only candidate, not a production entity asset:
+
+- 1 mesh, 2 nodes, approximately 19,752 vertices and 40,000 triangles.
+- 0 skins / armatures and 0 animation clips.
+- 0 materials; appearance must be authored or assigned in Blender.
+- The file has not been committed to the repository or loaded by the game.
+
+Do not rename this file to `forest-entity.glb` or treat it as rigged. Before runtime integration, review its silhouette, orientation, scale and topology in Blender, add a deform armature and weights, author the required actions, assign optimized materials, and export a reviewed GLB. The existing procedural entity remains the runtime presentation until that complete asset is available.
+
 ## Current status
 
 The repository currently has no GLB/GLTF/FBX production assets. The GLB loader and animation controller are implemented, but no final character or creature is integrated. The procedural forest entity is still a temporary placeholder.
