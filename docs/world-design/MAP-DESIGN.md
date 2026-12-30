@@ -39,3 +39,24 @@ The former JSON-driven preview renderer was removed because its input file and o
 The terrain implementation is planned around indexed `THREE.BufferGeometry` meshes with a shared sampled height field. Water, road, clearing, structure-foundation and cliff masks must influence both the rendered surface and collision sampling so players do not walk through mismatched terrain. Repeated vegetation/rocks should use instancing where assets share geometry/materials; distant props should use LOD. Chunk size, vertex density, shadow settings and streaming thresholds must be selected through Android profiling, not guessed.
 
 Do not modify `src/world-terrain.js` or existing structure positions until the route/region control points and masks have been validated.
+
+
+## Illustration tracing — coordinate review
+
+- [world-map-geography.json](./world-map-geography.json) records approximate pixel control points and a uniform-scale conversion from the supplied image into world-space proposal coordinates.
+- The illustration has a landscape aspect ratio. At 600 m map width, its illustrated depth is approximately 335.6 m. Do not stretch it to fill 600 m depth; the remaining world bounds need an explicit design decision.
+- Important finding: the traced illustration positions for Shadow Cave, Lumen Facility and Watchtower differ substantially from their current Three.js story anchors. The illustration is not currently a coordinate-accurate minimap of the playable scene.
+- No story structures were moved. No terrain geometry was changed. The geography file is a design proposal only.
+
+## Next implementation gate
+
+Before terrain work, approve one of two directions: (A) treat the illustration as target geography and plan a controlled relocation/migration of existing story structures, or (B) retain current gameplay anchors and treat the illustration as a visual reference only. The team must not silently mix the two coordinate systems.
+
+## Current Three.js references
+
+- `BufferGeometry` is the appropriate low-level mesh representation for authored terrain vertex/index data.
+- `InstancedMesh` is intended for repeated objects sharing geometry and material, reducing draw calls.
+- `WebGLRenderer.info` exposes render-call and triangle statistics that can support profiling.
+- `setAnimationLoop()` is the recommended animation-loop entry point for renderer compatibility.
+
+References: [BufferGeometry](https://threejs.org/docs/pages/BufferGeometry.html), [InstancedMesh](https://threejs.org/docs/pages/InstancedMesh.html), [WebGLRenderer](https://threejs.org/docs/pages/WebGLRenderer.html).
