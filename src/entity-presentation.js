@@ -3,8 +3,9 @@ export function updateEntityAnimation(entity, { elapsed, swayTime = 0, phase = "
   if (!entity || !Number.isFinite(elapsed) || !Number.isFinite(swayTime)) return;
   const rig = entity.userData?.animationRig;
   const breath = Math.sin(elapsed * 1.35);
-  const gait = Math.sin(elapsed * 3.1);
-  const secondaryGait = Math.sin(elapsed * 3.1 + Math.PI);
+  const gaitSpeed = phase === "chasing" ? 5.2 : 3.1;
+  const gait = Math.sin(elapsed * gaitSpeed);
+  const secondaryGait = Math.sin(elapsed * gaitSpeed + Math.PI);
 
   if (phase === "watching") {
     entity.position.y = Math.sin(elapsed * 1.15) * 0.035;
@@ -42,17 +43,18 @@ export function updateEntityAnimation(entity, { elapsed, swayTime = 0, phase = "
     return;
   }
 
-  if (phase === "stalking") {
-    entity.position.y = Math.sin(elapsed * 2.2) * 0.025;
+  if (phase === "stalking" || phase === "chasing") {
+    const movementIntensity = phase === "chasing" ? 0.14 : 0.105;
+    entity.position.y = Math.sin(elapsed * (phase === "chasing" ? 3.8 : 2.2)) * 0.025;
     if (rig) {
       rig.head.rotation.x = Math.sin(elapsed * 1.1) * 0.018;
       rig.head.rotation.y = Math.sin(elapsed * 0.72) * 0.025;
       rig.arms.forEach(({ pivot, side }) => {
-        pivot.rotation.x = (side === -1 ? gait : secondaryGait) * 0.105;
+        pivot.rotation.x = (side === -1 ? gait : secondaryGait) * movementIntensity;
         pivot.rotation.z = side * -0.13;
       });
       rig.legs.forEach(({ pivot, side }) => {
-        pivot.rotation.x = (side === -1 ? secondaryGait : gait) * 0.075;
+        pivot.rotation.x = (side === -1 ? secondaryGait : gait) * movementIntensity * 0.72;
         pivot.rotation.z = 0;
       });
     }
