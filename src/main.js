@@ -627,6 +627,63 @@ grass.castShadow = false;
 grass.receiveShadow = true;
 scene.add(grass);
 
+// Fern and broadleaf clusters soften the transition between the trail and the pines.
+// A single instanced mesh keeps the added undergrowth inexpensive on mobile.
+const fernLeafGeometry = new THREE.SphereGeometry(0.55, 7, 5);
+fernLeafGeometry.scale(0.48, 0.2, 1.35);
+const fernLeafMaterial = new THREE.MeshStandardMaterial({
+  color: 0x405b39,
+  roughness: 1,
+  vertexColors: true,
+});
+const fernLeafCount = isTouchDevice ? 192 : 288;
+const fernLeaves = new THREE.InstancedMesh(fernLeafGeometry, fernLeafMaterial, fernLeafCount);
+const fernDummy = new THREE.Object3D();
+const fernColor = new THREE.Color();
+let placedFernLeaves = 0;
+let fernAttempts = 0;
+while (placedFernLeaves < fernLeafCount && fernAttempts < fernLeafCount * 8) {
+  fernAttempts += 1;
+  const clusterX = (random() - 0.5) * 104;
+  const clusterZ = 16 - random() * 88;
+  // Preserve the main trail, the marker, cabin approach and cave access.
+  if (Math.abs(clusterX) < 4.0
+    || (Math.abs(clusterX + 10) < 5.2 && clusterZ < -27 && clusterZ > -41)
+    || (Math.abs(clusterX) < 6.0 && clusterZ < -33 && clusterZ > -45)
+    || (Math.abs(clusterX) < 5.5 && clusterZ < -34 && clusterZ > -42)) continue;
+
+  const leavesInCluster = Math.min(3, fernLeafCount - placedFernLeaves);
+  for (let leaf = 0; leaf < leavesInCluster; leaf += 1) {
+    const angle = (leaf / 3) * Math.PI * 2 + random() * 0.45;
+    const spread = 0.18 + random() * 0.24;
+    const leafX = clusterX + Math.cos(angle) * spread;
+    const leafZ = clusterZ + Math.sin(angle) * spread;
+    const scale = 0.62 + random() * 0.58;
+    fernDummy.position.set(
+      leafX,
+      getForestTerrainHeight(leafX, leafZ) + 0.16 + random() * 0.08,
+      leafZ,
+    );
+    fernDummy.rotation.set(
+      -0.22 - random() * 0.28,
+      angle,
+      (random() - 0.5) * 0.22,
+    );
+    fernDummy.scale.set(scale, scale, scale);
+    fernDummy.updateMatrix();
+    fernLeaves.setMatrixAt(placedFernLeaves, fernDummy.matrix);
+    fernColor.setHSL(0.27 + random() * 0.05, 0.25 + random() * 0.2, 0.19 + random() * 0.1);
+    fernLeaves.setColorAt(placedFernLeaves, fernColor);
+    placedFernLeaves += 1;
+  }
+}
+fernLeaves.count = placedFernLeaves;
+fernLeaves.instanceMatrix.needsUpdate = true;
+if (fernLeaves.instanceColor) fernLeaves.instanceColor.needsUpdate = true;
+fernLeaves.castShadow = false;
+fernLeaves.receiveShadow = true;
+scene.add(fernLeaves);
+
 // A few fallen logs break up the forest floor silhouette.
 const logGeometry = new THREE.CylinderGeometry(0.18, 0.24, 3.8, 7);
 const logMaterial = new THREE.MeshStandardMaterial({ color: 0x29231b, roughness: 1 });
