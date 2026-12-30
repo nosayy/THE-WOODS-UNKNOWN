@@ -57,8 +57,8 @@ export function createForestTerrainGeometry(THREE, { size = 180, segments = 144 
       positions[vertex++] = x;
       positions[vertex++] = getForestTerrainHeight(x, z);
       positions[vertex++] = z;
-      uvs[uv++] = column / segments * 13;
-      uvs[uv++] = row / segments * 13;
+      uvs[uv++] = column / segments;
+      uvs[uv++] = row / segments;
     }
   }
 
