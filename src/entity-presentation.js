@@ -1,5 +1,5 @@
 // Visual presentation for the forest entity. No AI decisions or audio ownership.
-export function updateEntityAnimation(entity, { elapsed, swayTime = 0, phase = "stalking" } = {}) {
+export function updateEntityAnimation(entity, { elapsed, swayTime = 0, strength, phase = "stalking" } = {}) {
   if (!entity || !Number.isFinite(elapsed) || !Number.isFinite(swayTime)) return;
   const rig = entity.userData?.animationRig;
   const breath = Math.sin(elapsed * 1.35);
@@ -9,7 +9,7 @@ export function updateEntityAnimation(entity, { elapsed, swayTime = 0, phase = "
 
   if (phase === "watching") {
     entity.position.y = Math.sin(elapsed * 1.15) * 0.035;
-    entity.rotation.y = Math.sin(swayTime * 0.8) * 0.012;
+    // Gameplay or the host owns yaw. Only animate local joints.
     if (rig) {
       rig.head.rotation.y = Math.sin(swayTime * 0.55) * 0.045;
       rig.head.rotation.x = Math.sin(swayTime * 0.7) * 0.018;
@@ -26,7 +26,7 @@ export function updateEntityAnimation(entity, { elapsed, swayTime = 0, phase = "
   }
 
   if (phase === "attacking") {
-    const strike = Math.sin(elapsed * 8.5);
+    const strike = strength ?? (1 + Math.sin(elapsed * 8.5)) / 2;
     entity.position.y = Math.max(0, strike) * 0.035;
     if (rig) {
       rig.head.rotation.x = -0.08 - Math.max(0, strike) * 0.12;

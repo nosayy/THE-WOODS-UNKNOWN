@@ -21,14 +21,7 @@ export function createGridNavigator({
   function buildGrid() {
     if (walkable) return;
     const cells = new Uint8Array(total);
-    for (let z = 0; z < rows; z += 1) {
-      for (let x = 0; x < columns; x += 1) {
-        const worldX = origin + (x + 0.5) * cellSize;
-        const worldZ = origin + (z + 0.5) * cellSize;
-        cells[z * columns + x] = isBlocked(worldX, worldZ) ? 0 : 1;
-      }
-    }
-    walkable = cells;
+    walkable = cells; // 0 unknown, 1 open, 2 blocked. Query only visited cells.
   }
 
   function toCell(value) {
@@ -44,7 +37,10 @@ export function createGridNavigator({
   }
 
   function isWalkable(x, z) {
-    return isInside(x, z) && walkable[toIndex(x, z)] === 1;
+    if (!isInside(x,z)) return false;
+    const index = toIndex(x,z);
+    if (!walkable[index]) walkable[index] = isBlocked(origin+(x+.5)*cellSize, origin+(z+.5)*cellSize) ? 2 : 1;
+    return walkable[index] === 1;
   }
 
   function nearestWalkable(x, z, radius = 4) {
@@ -187,6 +183,8 @@ export function createGridNavigator({
         const nextX = currentX + dx;
         const nextZ = currentZ + dz;
         if (!isWalkable(nextX, nextZ)) continue;
+        if (!hasClearPath(origin+(currentX+.5)*cellSize, origin+(currentZ+.5)*cellSize,
+          origin+(nextX+.5)*cellSize, origin+(nextZ+.5)*cellSize)) continue;
         if (dx !== 0 && dz !== 0
           && (!isWalkable(currentX + dx, currentZ) || !isWalkable(currentX, currentZ + dz))) continue;
         const nextIndex = toIndex(nextX, nextZ);
@@ -234,6 +232,7 @@ export function createGridNavigator({
   }
 
   return Object.freeze({
+    invalidate() { walkable = null; },
     findPath,
     hasClearPath,
     getGridInfo: () => Object.freeze({ columns, rows, cellSize, built: Boolean(walkable) }),

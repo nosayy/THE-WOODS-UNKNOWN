@@ -1,4 +1,6 @@
 # THE WOODS: UNKNOWN
+Aktuálna hrateľná mapa a výsledky kontrol sú v [audite Údolia Smrčiny](docs/world-design/VALLEY-AUDIT.md).
+
 
 THE WOODS: UNKNOWN je first-person survival horror pre Android v horizontálnej orientácii. Cieľová hra podporuje online CO-OP pre dvoch hráčov. P2P lobby používa časovo obmedzené pozvánky; PeerJS Cloud slúži iba na signalizáciu a herné dáta sa prenášajú priamo cez WebRTC. Základná synchronizácia hráčov (10 Hz snapshoty, interpolácia) a hostiteľská synchronizácia spoločného sveta, pickupov, úloh a transformácie lesnej entity sú implementované. Hosť zobrazuje hostiteľom simulovanú entitu; hostiteľ vyberá cieľ medzi aktívnymi hráčmi a spoľahlivo synchronizuje zásahy na hosťa. Živé dvere a ďalšie príbehové udalosti zostávajú v bloku 42. Inventár je individuálny. Reálne testovanie na dvoch Android zariadeniach je zámerne odložené až po dokončení celej hry.
 

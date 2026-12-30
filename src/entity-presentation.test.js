@@ -58,3 +58,15 @@ test("visibility remains based on facing and cover unless forced", () => {
   assert.equal(updateEntityVisibility(entity, { facing: 0.9, hasCover: true }), false);
   assert.equal(updateEntityVisibility(entity, { facing: 0, hasCover: true, forceVisible: true }), true);
 });
+
+test("watching preserves world heading and strikes follow attack progress",()=>{
+  const entity=makeRig();
+  entity.rotation.y=1.75;
+  updateEntityAnimation(entity,{elapsed:1,phase:"watching"});
+  assert.equal(entity.rotation.y,1.75);
+  const pose=strength=>{
+    updateEntityAnimation(entity,{elapsed:1,phase:"attacking",strength});
+    return entity.userData.animationRig.arms[0].pivot.rotation.x;
+  };
+  assert.ok(pose(1)<pose(.5)&&pose(.5)<pose(0));
+});

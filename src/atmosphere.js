@@ -27,7 +27,7 @@ export function updateMistPositions(positions, delta, drift = 0.12) {
     || !Number.isFinite(delta) || delta <= 0 || !Number.isFinite(drift)) return false;
   const step = Math.min(delta, 0.1);
   const horizontal = drift * step;
-  const vertical = 0.035 * step;
+  const vertical = 0.12 * step;
   for (let i = 0; i < positions.length; i += 3) {
     positions[i] += horizontal;
     positions[i + 1] += vertical;

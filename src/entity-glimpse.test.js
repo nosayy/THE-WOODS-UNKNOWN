@@ -36,6 +36,8 @@ test("direct gaze, cover and out-of-range distance never trigger a glimpse", () 
 test("a glimpse ends quickly and cannot repeat before its cooldown", () => {
   const glimpse = ready({ minimumCooldown: 0.8, maximumCooldown: 0.8 });
   const input = { active: true, facing: 0.2, hasCover: false, distance: 16 };
+  // This fixture starts with an 800 ms cooldown. Advance the first 700 ms.
+  for (let i=0; i<7; i++) assert.equal(glimpse.update(0.1,input).visible, false);
   assert.equal(glimpse.update(0.1, input).visible, true);
   for (let i = 0; i < 4; i += 1) glimpse.update(0.1, input);
   assert.equal(glimpse.update(0.1, input).visible, false);

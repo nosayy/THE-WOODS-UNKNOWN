@@ -23,7 +23,7 @@ export function createForestMisdirection(options = {}) {
     }
 
     remaining -= safeDelta;
-    if (remaining > 0) return Object.freeze({ event: null, remaining, eventCount });
+    if (remaining > 1e-9) return Object.freeze({ event: null, remaining, eventCount });
 
     const index = Math.min(EVENTS.length - 1, Math.floor(Math.max(0, Math.min(0.999999, random())) * EVENTS.length));
     const event = EVENTS[index];

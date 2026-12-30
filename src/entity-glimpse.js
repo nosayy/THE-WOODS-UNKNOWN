@@ -17,7 +17,7 @@ export function createEntityGlimpse(options = {}) {
     || config.peripheralFacingMin < -1 || config.peripheralFacingMax > 1
     || config.peripheralFacingMax <= config.peripheralFacingMin
     || config.glimpseDuration <= 0
-    || config.minimumCooldown <= config.glimpseDuration
+    || config.minimumCooldown <= 0
     || config.maximumCooldown < config.minimumCooldown) {
     throw new TypeError("Neplatná konfigurácia krátkeho zjavenia entity.");
   }
@@ -51,11 +51,11 @@ export function createEntityGlimpse(options = {}) {
     if (visibleTime > 0) {
       if (!valid) visibleTime = 0;
       else visibleTime = Math.max(0, visibleTime - safeDelta);
-      if (visibleTime > 0) return Object.freeze({ visible: true, cooldown, glimpseCount });
+      return Object.freeze({ visible: visibleTime > 1e-9, cooldown, glimpseCount });
     }
 
     cooldown = Math.max(0, cooldown - safeDelta);
-    if (cooldown <= 0 && valid) {
+    if (cooldown <= 1e-9 && valid) {
       visibleTime = config.glimpseDuration;
       glimpseCount += 1;
       cooldown = nextCooldown();

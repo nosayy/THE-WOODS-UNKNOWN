@@ -4,7 +4,7 @@ const FLAT_ZONES = Object.freeze([
   { x: 0, z: -27, radiusX: 5.2, radiusZ: 57 },
   { x: 0, z: -37, radiusX: 7.5, radiusZ: 7.5 },
   { x: -10, z: -34, radiusX: 4.8, radiusZ: 5.2 },
-  { x: -30, z: -34.2, radiusX: 16.5, radiusZ: 5.4 },
+  { x: -30, z: -34.2, radiusX: 18, radiusZ: 5.4 },
   { x: -65, z: -34.2, radiusX: 18.5, radiusZ: 5.8 },
 ]);
 

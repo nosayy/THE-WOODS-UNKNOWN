@@ -1,4 +1,6 @@
 # THE WOODS: UNKNOWN — World Map
+> Runtime update — [Valley implementation and audit](VALLEY-AUDIT.md). The following text preserves the original design brief and pre-integration status.
+
 
 ## Authoritative reference
 

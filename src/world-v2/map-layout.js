@@ -1,5 +1,5 @@
-// First-pass traced world layout in SOURCE IMAGE PIXELS.
-// Pixel coordinates are intentionally retained until scale/frame review is complete.
+// First-pass traced world layout in NORMALIZED 1536 × 960 UNITS.
+// Native PNG coordinates are multiplied by 0.96.
 // Polygons and centerlines are design traces from docs/world-design/1798619439514.png,
 // not final terrain meshes, collision, navigation, or runtime placements.
 
@@ -19,7 +19,7 @@ export const MAP_LANDMARKS = Object.freeze([
   { id: "lumen-facility", label: "LUMEN Facility", kind: "facility", anchor: point(957, 255) },
   { id: "watchtower", label: "Watchtower", kind: "watchtower", anchor: point(1156, 290) },
   { id: "darkwood", label: "Darkwood", kind: "forest-region", anchor: point(1299, 414) },
-  { id: "fishers-camp", label: "Fisher's Camp", kind: "settlement", anchor: point(897, 694) },
+  { id: "fishers-camp", label: "Fisher's Camp", kind: "settlement", anchor: point(897, 680) },
   { id: "twin-lakes-west", label: "Twin Lakes — West", kind: "lake", anchor: point(589, 734) },
   { id: "twin-lakes-east", label: "Twin Lakes — East", kind: "lake", anchor: point(1035, 728) },
 ].map((item) => Object.freeze(item)));
@@ -50,15 +50,21 @@ export const MAP_WATER_BODIES = Object.freeze([
 ]);
 
 export const MAP_ROUTES = Object.freeze([
+  { id: "lake-fork", kind: "river", centerline: line([[693,613],[640,680]]) },
+  { id: "mine-road", kind: "trail", centerline: line([[271,632],[338,654],[421,613],[540,588],[655,543],[740,481],[895,624],[897,680]]) },
+  { id: "valley-link", kind: "trail", centerline: line([[768,500],[740,481],[710,420],[681,371]]) },
+  { id: "lake-road", kind: "trail", centerline: line([[215,416],[307,457],[373,535]]) },
+  { id: "ridge-path", kind: "trail", centerline: line([[681,371],[576,314],[438,225]]) },
+  { id: "east-path", kind: "trail", centerline: line([[1139,325],[1160,415],[1183,498],[1299,414]]) },
   Object.freeze({
     id: "main-river",
     kind: "river",
-    centerline: line([[398, 232], [414, 302], [393, 348], [485, 404], [570, 458], [646, 564], [693, 613], [790, 663], [876, 696], [939, 724]]),
+    centerline: line([[398, 232], [414, 302], [393, 348], [485, 404], [587, 460], [655, 543], [693, 613], [790, 663], [876, 705], [939, 724]]),
   }),
   Object.freeze({
     id: "west-east-trail",
     kind: "trail",
-    centerline: line([[263, 875], [338, 754], [421, 613], [510, 491], [596, 430], [681, 371], [772, 331], [887, 291], [1000, 286], [1139, 325]]),
+    centerline: line([[263, 875], [338, 754], [421, 613], [510, 510], [587, 460], [681, 371], [772, 331], [887, 291], [1000, 286], [1139, 325]]),
   }),
   Object.freeze({
     id: "darkwood-trail",
@@ -74,7 +80,7 @@ export const MAP_ROUTES = Object.freeze([
 
 export const MAP_BRIDGES = Object.freeze([
   Object.freeze({ id: "river-bridge-west", anchor: point(587, 460), routeId: "west-east-trail" }),
-  Object.freeze({ id: "river-bridge-south", anchor: point(655, 543), routeId: "west-east-trail" }),
+  Object.freeze({ id: "river-bridge-south", anchor: point(655, 543), routeId: "mine-road" }),
 ]);
 
 function assertPoint(value, context) {

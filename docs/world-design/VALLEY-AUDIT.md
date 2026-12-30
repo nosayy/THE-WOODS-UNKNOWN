@@ -1,0 +1,48 @@
+# Údolie Smrčiny — audit hrateľnej verzie
+
+Východiskom je commit `0cc6034`. Výsledok je hrateľný prototyp pre Three.js 0.182.0. Nový povrch je zapojený v hlavnej hre. Pôvodný príbehový úsek ostal v centrálnej čistine. Jeho chata, tunel, bunker a vysielač stále používajú pôvodné lokálne rozmiestnenie. Tento kompromis zachováva nadväznosť úloh. Úplná prestavba podľa plánu NEW-WORLD-BUILD-PLAN ešte pokračuje.
+
+## Mapa a priechodnosť
+
+Podklad [1798619439514.png](1798619439514.png) má 1600 × 1000 px. Mierka 0 až 150 m siaha približne od x = 95 po 305 pri y = 895. Súradnice existujúceho nákresu sú na 96 % pôvodnej veľkosti. Vnútorný rám približne x = 51 až 1549 a y = 51 až 947 dáva svet asi 1070 × 640 m. Reliéf, brehy, polohy vstupov a doplnkové cesty sú autorské odhady. Smer severu zodpovedá zápornému Z.
+
+| Miesto | Čo je v hre | Čo treba ešte overiť alebo dopracovať |
+| --- | --- | --- |
+| Severné vrchy | Horský chrbát, dva skalné vstupy, ústie rieky | Priechodnosť strmých svahov a siluety z diaľky |
+| Jazero ticha | Západná vodná plocha a chata na brehu | Vizuálny súlad brehu a kolízie pri chôdzi |
+| Osada Podhorie | Štyri chaty, zásoby, tabuľa | Rozlíšiť interiéry, doplniť príbehové stopy |
+| Kamenné pustiny | Skalné pásmo, samota, chodníky | Presnosť skalných kolízií |
+| Jaskyňa tieňov | Prechod do úvodnej časti tunela | Prejsť celú kapitolu v oboch smeroch |
+| Banská jaskyňa | Výstuž, koľaje, spojenie za bránou po otvorení | Overiť návrat pri obnovení starej pozície |
+| LUMEN | Exteriér a prístup do laboratória po obnovení elektriny | Celá sekvencia karty, správy a napájania v CO-OP |
+| Strážna veža | Konštrukcia, svetelný bod a orientačná mapa | Horné poschodie nie je prístupné, príbehový vysielač ostáva v centre |
+| Temný hvozd | Hustejší tmavý porast, chodník, chata | Dlhé prenasledovanie v poraste |
+| Rybárska osada | Chata s mólom, zásoby a mapa | Detail móla a brehu |
+| Dvojité jazerá | Dve plochy, rieka s odbočkou a dva drevené mosty na hlavnom toku | Kontrola nájazdov na zariadení |
+
+## Výsledky kontroly
+
+Na pôvodnom stave zlyhalo päť súborov testov. Po úpravách prešlo 202 testov v Node 24.22.3. Testy zahŕňajú aj inventár, výdrž, zdravie, úlohy, rozhodnutia, zvukové podnety, stavy budov, sieťový protokol a obnovu stavu. Pri periférnom zjavení bol opravený aj samotný test. Pri 800 ms čakaní pôvodne kontroloval zjavenie už po prvých 100 ms.
+
+- **Výhľad a boj.** Pôvodná kontrola vracala pri prekrytí lúča hodnotu true. Po oprave stena a kmeň rušia výhľad. Test zásahu nameral 35 bodov poškodenia raz pri voľnej trase a 0 pri zatvorených dverách.
+- **Entita.** Sledovanie už neprepisuje natočenie tela. Oči sú pripojené k hlave. Pri útoku hostiteľa riadi pohyb rúk časovanie napriahnutia, zásahu a zotavenia. Opravené bolo aj dvojité počítanie času AI, výber miesta za hráčom a obnovenie navigácie po zmene dverí. Hosť rozlišuje beh podľa stavu naháňania. Presná fáza pohybu rúk sa cez sieť neprenáša.
+- **Reálna scéna.** Chromium s WebGL cez SwiftShader vykreslilo úvodnú scénu v dotykovom profile. Kontrola zaznamenala 265 vykresľovacích volaní v jednom zábere. Kontrola na dvojmetrovej mriežke od bodu (0, 10) dosiahla 146 872 buniek a okolie všetkých 11 vstupov a stavieb v zozname sites. Prekážka neblokovala žiadny kontrolovaný predmet ani šesť koncov priechodov. Overený bol výhľad od konca stôp, voľná cesta a zavreté dvere chaty.
+- **Animácie.** V živej scéne sa pri sledovaní, zakrádaní, behu a útoku líšila rotácia ramena. Hra používa procedurálnu kostru. Externý animovaný GLB nie je pripojený. Kontrola póz nehodnotí plynulosť celej sekvencie v boji.
+- **Uloženie.** Validácia a obnova čerstvej snímky v pamäti prešli. Pri starých uloženiach môžu zahodené batérie kolidovať s indexmi nových predmetov. Pred vydaním treba otestovať migráciu na kópiách uložených hier.
+
+## Otvorené riziká pred vydaním
+
+1. Prejsť kampaň od zápisníka po záverečný rádiový výber, vrátane smrti, obnovy pozície a alternatívnych ciest. Prechod do podzemia mení lokálnu polohu hráča. Entita tieto skratky sama nepoužíva.
+2. Na dvoch zariadeniach preveriť založenie lobby, pripojenie, oneskorenie, opätovné spojenie, dvere, prechody medzi lokalitami, oživenie a spoločné predmety. Použiť rovnakú verziu hry na oboch stranách.
+3. Na fyzickom Androide zmerať čas snímky, pamäť a zahrievanie. Všetky bloky sa vytvárajú pri štarte, následne sa vzdialené bloky skrývajú. Chýba načítavanie na požiadanie a meraním podložené LOD. Softvérové vykresľovanie v cloude bolo pomalé, pri jednej sérii snímok nastal časový limit.
+4. Výmena jednoduchých modelov, vrstvenie vegetácie, detail povrchov, úprava hraníc mapy, kontrola miestnych zvukov a osvetlenia potrebujú ďalšie výtvarné a hráčske testy. Boj sa naďalej spúšťa cez sledovanie stôp.
+
+## Opakovanie kontrol
+
+Z koreňa repozitára spusti `node --test --test-isolation=none`. Test scény používa Python Playwright, Chromium v /usr/bin/chromium a lokálnu kópiu balíka three 0.182.0. Príkaz `python tools/check-valley.py /cesta/k/node_modules/three` načíta lokálne súbory a ručne vykoná vykresľovací cyklus. Pri hraní spusti `python -m http.server 8000` a otvor http://localhost:8000/. Hra štandardne načítava Three.js z CDN.
+
+## Použité zdroje
+
+- [Frictional Games — 9 Years, 9 Lessons on Horror](https://frictionalgames.com/2019-10-9-years-9-lessons-on-horror/) inšpirovali prácu s neistotou, zakrytým výhľadom a krátkym zjavením.
+- [The Level Design Book — Layout](https://book.leveldesignbook.com/process/layout) a [Flow](https://book.leveldesignbook.com/process/layout/flow) viedli k návrhu trás od pôdorysu cez úzke prechody až po kontrolu dosiahnuteľnosti.
+- [Three.js — InstancedMesh](https://threejs.org/docs/pages/InstancedMesh.html) opisuje zdieľanie geometrie a materiálov. Les, skaly a opakované stavebné diely sa vykresľujú v priestorových skupinách.

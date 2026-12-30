@@ -1,4 +1,6 @@
 # THE WOODS: UNKNOWN — technický a obsahový audit
+> Historický audit. Novšie výsledky sú v [audite Údolia Smrčiny](docs/world-design/VALLEY-AUDIT.md).
+
 
 **Dátum auditu:** 29. 12. 2026  
 **Rozsah:** aktuálna vetva `main`, zdrojové súbory `index.html`, `src/main.js`, `src/audio.js`, `src/style.css` a `README.md`.  

@@ -9,12 +9,12 @@ import {
   worldToPixel,
 } from "./map-projection.js";
 
-test("map calibration stays explicitly provisional", () => {
-  assert.equal(MAP_CALIBRATION_STATUS, "provisional-reference-trace");
-  assert.equal(MAP_REFERENCE.imageWidth, 1536);
-  assert.equal(MAP_REFERENCE.imageHeight, 960);
+test("map calibration uses the native scale bar in normalized units", () => {
+  assert.equal(MAP_CALIBRATION_STATUS, "normalized-reference");
+  assert.equal(MAP_REFERENCE.imageWidth, 1600);
+  assert.equal(MAP_REFERENCE.imageHeight, 1000);
   assert.equal(MAP_REFERENCE.scaleBar.lengthMeters, 150);
-  assert.equal(MAP_REFERENCE.metersPerPixel, 150 / 203);
+  assert.equal(MAP_REFERENCE.metersPerPixel, 150 / (210 * 0.96));
 });
 
 test("pixel/world projection round-trips without changing the map scale", () => {
@@ -34,8 +34,8 @@ test("map origin maps to world origin and image south maps to positive Z", () =>
 
 test("inner frame bounds preserve the illustration aspect ratio", () => {
   const bounds = getMapFrameWorldBounds();
-  assert.ok(bounds.width > 1061 && bounds.width < 1064);
-  assert.ok(bounds.depth > 634 && bounds.depth < 637);
+  assert.ok(bounds.width > 1069 && bounds.width < 1071);
+  assert.ok(bounds.depth > 639 && bounds.depth < 641);
   assert.ok(bounds.width > bounds.depth);
 });
 

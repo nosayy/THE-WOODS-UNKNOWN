@@ -1,4 +1,6 @@
 # New world build plan — THE WOODS: UNKNOWN
+> Runtime update — [Valley implementation and audit](VALLEY-AUDIT.md). The following text preserves the original design brief and pre-integration status.
+
 
 **Status:** Greenfield world rebuild approved as the active direction.
 **Authority:** The supplied Valley of Smrčina illustration is the geographic and visual reference.

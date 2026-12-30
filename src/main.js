@@ -1,3 +1,4 @@
+import { registerPassages } from "./world-v2/passages.js";
 import * as THREE from "three";
 import { PointerLockControls } from "three/addons/controls/PointerLockControls.js";
 import { ForestAudio } from "./audio.js";
@@ -25,7 +26,9 @@ import { moveEntityTowardTarget } from "./entity-movement.js";
 import { updateEntityAnimation, updateEntityVisibility } from "./entity-presentation.js";
 import { createEntityAnimationBridge } from "./entity-animation-bridge.js";
 import { getAtmosphereProfile, seedMistPositions, updateMistPositions } from "./atmosphere.js";
-import { createForestTerrainGeometry, getForestTerrainHeight } from "./world-terrain.js";
+import { clearSight } from "./sight.js";
+import { buildValley } from "./world-v2/valley-scene.js";
+import { blocked, floorAt, floorAt as getForestTerrainHeight, sites, trailDistance, onBridge } from "./world-v2/valley.js";
 import { createGridNavigator } from "./entity-navigation.js";
 import { getEntitySearchTarget } from "./entity-search.js";
 import { getEntityStimulusResponse } from "./entity-response.js";
@@ -325,7 +328,7 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.15;
+renderer.toneMappingExposure = 1.42;
 renderer.shadowMap.enabled = atmosphereProfile.shadows;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 gameRoot.prepend(renderer.domElement);
@@ -346,7 +349,7 @@ camera.position.set(0, 1.68, 11);
 camera.lookAt(0, 1.5, -18);
 
 // Block 7 — camera-mounted flashlight; shadows stay disabled for mobile performance.
-const flashlight = new THREE.SpotLight(0xffedc9, 92, 31, Math.PI * 0.19, 0.62, 2);
+const flashlight = new THREE.SpotLight(0xffedc9, 165, 31, Math.PI * 0.19, 0.62, 2);
 flashlight.position.set(0.16, -0.12, -0.08);
 flashlight.target.position.set(0, -0.08, -1);
 flashlight.castShadow = false;
@@ -406,7 +409,6 @@ let flashlightCharge = FLASHLIGHT_MAX_CHARGE;
 let batteryUiClock = 0;
 
 const materials = {
-  ground: new THREE.MeshStandardMaterial({ color: 0x182019, roughness: 1 }),
   path: new THREE.MeshStandardMaterial({ color: 0x292a20, roughness: 1 }),
   trunk: new THREE.MeshStandardMaterial({ color: 0x30251c, roughness: 1 }),
   foliage: [
@@ -424,7 +426,7 @@ floorCanvas.height = 256;
 const floorContext = floorCanvas.getContext("2d");
 const floorPixels = floorContext.createImageData(256, 256);
 for (let pixel = 0; pixel < floorPixels.data.length; pixel += 4) {
-  const grain = 24 + ((pixel / 4 * 73 + Math.floor(pixel / 1024) * 19) % 28);
+  const grain = 24 + ((Math.imul(pixel / 4 + 97, 0x45d9f3b) ^ Math.imul(pixel / 4, 0x119de1f3) >>> 9) & 31);
   floorPixels.data[pixel] = grain * 0.72;
   floorPixels.data[pixel + 1] = grain;
   floorPixels.data[pixel + 2] = grain * 0.68;
@@ -434,20 +436,8 @@ floorContext.putImageData(floorPixels, 0, 0);
 const floorTexture = new THREE.CanvasTexture(floorCanvas);
 floorTexture.wrapS = THREE.RepeatWrapping;
 floorTexture.wrapT = THREE.RepeatWrapping;
-floorTexture.repeat.set(13, 13);
 floorTexture.colorSpace = THREE.SRGBColorSpace;
-materials.ground.map = floorTexture;
-materials.ground.color.set(0xb9c6b8);
-
-// Block 61 — low-resolution heightfield introduces natural forest relief
-// while protected story routes and structure footprints remain level.
-const ground = new THREE.Mesh(
-  createForestTerrainGeometry(THREE, { size: 180, segments: isTouchDevice ? 112 : 144 }),
-  materials.ground,
-);
-ground.position.y = -0.04;
-ground.receiveShadow = true;
-scene.add(ground);
+const valley = buildValley(scene, floorTexture);
 
 const path = new THREE.Mesh(
   new THREE.PlaneGeometry(4.2, 100),
@@ -470,7 +460,7 @@ deepWoodsTrail.position.set(0, 0.01, -76);
 scene.add(deepWoodsTrail);
 
 // Moonlight and a restrained ambient fill keep silhouettes readable.
-const ambientLight = new THREE.HemisphereLight(0x9aabc0, 0x172017, atmosphereProfile.ambientIntensity);
+const ambientLight = new THREE.HemisphereLight(0xb6d5f1, 0x5e7065, atmosphereProfile.ambientIntensity * 1.6);
 scene.add(ambientLight);
 
 const moonLight = new THREE.DirectionalLight(0xb9c9d6, atmosphereProfile.moonIntensity);
@@ -536,7 +526,7 @@ const pineDescriptors = [];
 const pineFoliageMaterial = new THREE.MeshStandardMaterial({
   color: 0xffffff,
   roughness: 1,
-  vertexColors: true,
+  flatShading: true,
 });
 
 function createPine(x, z, scale, colorIndex) {
@@ -1172,6 +1162,7 @@ const caveGateCollider = {
 colliders.push(caveGateCollider);
 
 function setCaveGateVisual(open) {
+  entityNavigator.invalidate();
   caveGatePivot.rotation.y = open ? Math.PI / 2 : 0;
   caveWheel.rotation.z = open ? Math.PI / 2 : 0;
   if (open && colliders.includes(caveGateCollider)) colliders.splice(colliders.indexOf(caveGateCollider), 1);
@@ -1445,6 +1436,7 @@ for (const x of [-54.5, -59.0, -68.0, -73.0]) {
 scene.add(bunker);
 
 function setBunkerLabDoorVisual(open) {
+  entityNavigator.invalidate();
   bunkerLabDoorPivot.rotation.y = open ? Math.PI / 2 : 0;
   if (open && colliders.includes(bunkerLabDoorCollider)) colliders.splice(colliders.indexOf(bunkerLabDoorCollider), 1);
   else if (!open && !colliders.includes(bunkerLabDoorCollider)) colliders.push(bunkerLabDoorCollider);
@@ -1510,6 +1502,7 @@ const cabinStoreDoorCollider = { type: "box", minX: -0.68 - PLAYER_RADIUS, maxX:
 colliders.push(cabinEntryDoorCollider, cabinStoreDoorCollider);
 
 function setCabinDoorVisual(doorId, open) {
+  entityNavigator.invalidate();
   const entry = doorId === "entry";
   const pivot = entry ? cabinEntryDoor : cabinStoreDoorPivot;
   const collider = entry ? cabinEntryDoorCollider : cabinStoreDoorCollider;
@@ -1705,7 +1698,7 @@ const stars = new THREE.Points(
 scene.add(stars);
 
 function isBlocked(x, z) {
-  if (Math.abs(x) > WORLD_LIMIT || Math.abs(z) > WORLD_LIMIT) {
+  if (blocked(x,z) || valley.obstacles.contains(x,z)) {
     return true;
   }
 
@@ -1726,45 +1719,14 @@ function isBlocked(x, z) {
 }
 
 function hasLineOfSightXZ(fromX, fromZ, toX, toZ) {
-  const segmentX = toX - fromX;
-  const segmentZ = toZ - fromZ;
-  const segmentLengthSquared = segmentX * segmentX + segmentZ * segmentZ;
-  if (segmentLengthSquared < 0.001) return true;
-  return colliders.some((collider) => {
-    if (collider.type === "box") {
-      let near = 0;
-      let far = 1;
-      for (const [origin, direction, minimum, maximum] of [
-        [fromX, segmentX, collider.minX, collider.maxX],
-        [fromZ, segmentZ, collider.minZ, collider.maxZ],
-      ]) {
-        if (Math.abs(direction) < 0.000001) {
-          if (origin < minimum || origin > maximum) {
-            near = 2;
-            break;
-          }
-          continue;
-        }
-        let first = (minimum - origin) / direction;
-        let second = (maximum - origin) / direction;
-        if (first > second) [first, second] = [second, first];
-        near = Math.max(near, first);
-        far = Math.min(far, second);
-      }
-      return near <= far && far >= 0 && near <= 1;
-    }
-    if (collider.type !== "circle") return false;
-    const projection = THREE.MathUtils.clamp(
-      ((collider.x - fromX) * segmentX + (collider.z - fromZ) * segmentZ) / segmentLengthSquared,
-      0.08,
-      0.92,
-    );
-    const nearestX = fromX + segmentX * projection;
-    const nearestZ = fromZ + segmentZ * projection;
-    const dx = collider.x - nearestX;
-    const dz = collider.z - nearestZ;
-    return dx * dx + dz * dz < (collider.radius - PLAYER_RADIUS * 0.35) ** 2;
-  });
+  if (!clearSight(colliders, PLAYER_RADIUS, fromX, fromZ, toX, toZ)) return false;
+  const steps = Math.ceil(Math.hypot(toX-fromX,toZ-fromZ) / 0.35);
+  const a = floorAt(fromX,fromZ), b = floorAt(toX,toZ);
+  for (let i=1; i<steps; i++) {
+    const t=i/steps, x=fromX+(toX-fromX)*t, z=fromZ+(toZ-fromZ)*t;
+    if (valley.obstacles.contains(x,z) || floorAt(x,z)>a+(b-a)*t+1.6) return false;
+  }
+  return true;
 }
 
 function updateMovement(delta) {
@@ -1824,6 +1786,8 @@ function updateMovement(delta) {
     }
   }
 
+  const eyeLevel = PLAYER_EYE_HEIGHT + floorAt(camera.position.x, camera.position.z);
+  if (isGrounded) camera.position.y = eyeLevel;
   if (pressedKeys.has("Space") && isGrounded) {
     audioEngine.playJump();
     entityPerception.emitNoise({ x: camera.position.x, z: camera.position.z, loudness: 0.9, kind: "jump" });
@@ -1835,8 +1799,8 @@ function updateMovement(delta) {
     verticalVelocity -= 14 * delta;
     camera.position.y += verticalVelocity * delta;
 
-    if (camera.position.y <= PLAYER_EYE_HEIGHT) {
-      camera.position.y = PLAYER_EYE_HEIGHT;
+    if (camera.position.y <= eyeLevel) {
+      camera.position.y = eyeLevel;
       verticalVelocity = 0;
       isGrounded = true;
     }
@@ -1862,11 +1826,14 @@ function updateMovement(delta) {
   }
   staminaSystem.update(delta, { draining: sprinting, recovering: !sprintRequested, active: true });
   updateStaminaHud();
-  const inCave = camera.position.x <= -14 && camera.position.x >= -45
+  const localSite = sites.find(p => Math.abs(p.x-camera.position.x)<(p.kind==="cave"?2:9)
+    && camera.position.z>=p.z-11 && camera.position.z<=p.z+(p.kind==="cave"?0:5));
+  const inCave = localSite?.kind==="cave" || camera.position.x <= -14 && camera.position.x >= -45
     && camera.position.z >= -39 && camera.position.z <= -29;
-  const inFacility = camera.position.x < -44 && camera.position.x >= -78
+  const inFacility = localSite?.kind==="facility" || camera.position.x < -44 && camera.position.x >= -78
     && camera.position.z >= -40.5 && camera.position.z <= -28;
-  const surface = inFacility ? "metal" : inCave ? "cave" : Math.abs(camera.position.x) < 2.1 ? "trail" : "forest";
+  const surface = inFacility ? "metal" : inCave ? "cave" : (Math.abs(camera.position.x) < 2.1 && Math.abs(camera.position.z+32)<60
+    || trailDistance(camera.position.x,camera.position.z)<2.1 || onBridge(camera.position.x,camera.position.z)) ? "trail" : "forest";
   audioEngine.setEnvironment(inFacility ? "facility" : inCave ? "cave" : "forest");
   audioEngine.updateFootsteps(moving, sprinting, isGrounded, delta, surface);
   if (!wasGrounded && isGrounded) {
@@ -2308,6 +2275,7 @@ const coopGateCollider = {
 };
 colliders.push(coopGateCollider);
 function setCoopGateOpen(open) {
+  entityNavigator.invalidate();
   const nextOpen = Boolean(open);
   coopGate.visible = true;
   coopGateLeaf.rotation.y = nextOpen ? -Math.PI / 2 : 0;
@@ -2518,14 +2486,21 @@ for (const side of [-1, 1]) {
   entityAnimationRig.legs.push({ pivot: legPivot, side });
 
   const eye = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 5), entityEyeMaterial);
-  eye.position.set(side * 0.105, 2.5, 0.255);
-  entityGroup.add(eye);
+  eye.position.set(side * 0.105, 0.25, 0.255);
+  entityHeadPivot.add(eye);
 }
 entityGroup.userData.animationRig = entityAnimationRig;
 // Production GLB rig can be attached later; procedural presentation remains the safe fallback.
 const entityAnimationBridge = createEntityAnimationBridge({
   entity: entityGroup,
-  fallback: updateEntityAnimation,
+  fallback(entity, parameters) {
+    const attack = entityAttackSequence.getSnapshot();
+    const strength = attack.phase === "windup" ? attack.phaseTime / GAME_CONFIG.ENTITY_ATTACK_WINDUP
+      : attack.phase === "strike" ? 1 : attack.phase === "recovery"
+        ? 1 - attack.phaseTime / GAME_CONFIG.ENTITY_ATTACK_RECOVERY : undefined;
+    updateEntityAnimation(entity, {...parameters, strength});
+    entity.position.y += floorAt(entity.position.x,entity.position.z);
+  },
 });
 entityGroup.visible = false;
 entityGroup.userData.baseY = 0;
@@ -2544,7 +2519,7 @@ entityAttackCue.position.y = 0.075;
 entityAttackCue.visible = false;
 entityGroup.add(entityAttackCue);
 const entityCandidates = [[10, -59], [7, -62], [14, -62], [4, -59]];
-const entityPosition = entityCandidates.find(([x, z]) => !isBlocked(x, z)) ?? [10, -59];
+const entityPosition = entityCandidates.find(([x, z]) => !isBlocked(x, z) && hasLineOfSightXZ(tracksEnd.x, tracksEnd.y, x, z)) ?? entityCandidates.find(([x,z]) => !isBlocked(x,z)) ?? [10,-59];
 entityGroup.position.set(entityPosition[0], 0, entityPosition[1]);
 scene.add(entityGroup);
 let entitySeen = false;
@@ -2612,6 +2587,18 @@ const entityAI = createEntityAI({
   },
 });
 
+function findStalkSpawn(origin, direction) {
+  const yaw = Math.atan2(direction.x,direction.z);
+  for (const distance of [17,13,10]) {
+    for (const offset of [0,.38,-.38,.8,-.8,1.3,-1.3]) {
+      const x = origin.x - distance*Math.sin(yaw+offset);
+      const z = origin.z - distance*Math.cos(yaw+offset);
+      if (!isBlocked(x,z)) return {x,z};
+    }
+  }
+  return null;
+}
+
 function updateEntity(delta, elapsed) {
   if (coopConnected && coopController?.getSnapshot().role === "guest") {
     const remoteEntity = remoteEntityBuffer.sample();
@@ -2623,9 +2610,10 @@ function updateEntity(delta, elapsed) {
     entityGroup.position.set(remoteEntity.position[0], remoteEntity.position[1], remoteEntity.position[2]);
     entityGroup.rotation.y = remoteEntity.rotation[0];
     entityGroup.visible = remoteEntity.visible;
+    entityAttackCue.visible = remoteEntity.phase === "attacking";
     entityEyeMaterial.color.setHex(remoteEntity.phase === "attacking" ? 0xffb36b : 0x9bafa0);
     entityEyeMaterial.opacity = remoteEntity.phase === "attacking" ? 1 : 0.72;
-    entityAnimationBridge.update({ elapsed, swayTime: elapsed, phase: remoteEntity.phase, delta });
+    entityAnimationBridge.update({ elapsed, swayTime: elapsed, phase: remoteEntity.phase === "stalking" && remoteEntity.state === "chasing" ? "chasing" : remoteEntity.phase, delta });
     audioEngine.updateEntityStalking(22 + (1 - remoteEntity.alertLevel) * 3, remoteEntity.visible, delta);
     return;
   }
@@ -2654,7 +2642,7 @@ function updateEntity(delta, elapsed) {
     audioEngine.updateEntityStalking(22, false, delta);
     return;
   }
-  entityAI.update(delta, { enabled: tracksFollowed });
+  if (!stalkStarted) entityAI.update(delta, { enabled: tracksFollowed });
 
   const toEntity = new THREE.Vector3(
     entityGroup.position.x - camera.position.x,
@@ -2673,7 +2661,7 @@ function updateEntity(delta, elapsed) {
       entitySeen = true;
       entityAI.update(0, { enabled: true, playerSeen: true });
       entityGroup.visible = true;
-      entityGroup.lookAt(camera.position.x, 0, camera.position.z);
+      entityGroup.lookAt(camera.position.x, entityGroup.position.y, camera.position.z);
       statusLabel.textContent = "POHYB MEDZI STROMAMI / NIE SI SÁM";
     }
   }
@@ -2701,11 +2689,10 @@ function updateEntity(delta, elapsed) {
     const forward = camera.getWorldDirection(new THREE.Vector3());
     forward.y = 0;
     forward.normalize();
-    entityGroup.position.set(
-      camera.position.x - forward.x * 17,
-      0,
-      camera.position.z - forward.z * 17,
-    );
+    const spawn = findStalkSpawn(camera.position, forward);
+    if (!spawn) return;
+    entityGroup.position.set(spawn.x, floorAt(spawn.x,spawn.z), spawn.z);
+    entityGroup.lookAt(camera.position.x,entityGroup.position.y,camera.position.z);
     entityGroup.visible = false;
     stalkStarted = true;
     stalkSpawned = true;
@@ -2830,7 +2817,7 @@ function updateEntity(delta, elapsed) {
     entityHiddenForReposition = true;
     entityReappearDelay = 1.65;
     entityGroup.visible = false;
-    entityGroup.position.addScaledVector(towardEntity, -5.5);
+    // Keep the last walkable position until a new hiding place is found.
     statusLabel.textContent = "SILUETA USTÚPILA / KDE SA STRATILA?";
   }
 
@@ -2861,14 +2848,8 @@ function updateEntity(delta, elapsed) {
 
     if (safeSpot) {
       entityGroup.position.set(safeSpot.x, 0, safeSpot.z);
-      entityGroup.lookAt(targetX, 0, targetZ);
+      entityGroup.lookAt(targetX, entityGroup.position.y, targetZ);
       statusLabel.textContent = "POHYB MEDZI STROMAMI / ZNOVA ŤA SLEDUJE";
-    } else {
-      entityGroup.position.set(
-        targetX - forward.x * 17,
-        0,
-        targetZ - forward.z * 17,
-      );
     }
     entityHiddenForReposition = false;
     entityPath = [];
@@ -3019,7 +3000,7 @@ function updateEntity(delta, elapsed) {
   if (currentAiState === "chasing"
     && remainingDistance <= GAME_CONFIG.ENTITY_ATTACK_RANGE
     && entityFacing > 0.32 && !hasCover && perception.canSeePlayer) {
-    entityGroup.lookAt(targetX, 0, targetZ);
+    entityGroup.lookAt(targetX, entityGroup.position.y, targetZ);
     entityAI.update(0, { enabled: true, attackRange: true });
   }
 
@@ -3027,7 +3008,7 @@ function updateEntity(delta, elapsed) {
   if (attackStateNow) {
     entityGroup.visible = true;
     if (entityAttackSequence.getSnapshot().phase === "idle") {
-      entityGroup.lookAt(targetX, 0, targetZ);
+      entityGroup.lookAt(targetX, entityGroup.position.y, targetZ);
       if (entityAttackSequence.start({
         entityX: entityGroup.position.x,
         entityZ: entityGroup.position.z,
@@ -3390,7 +3371,7 @@ const batteryPickups = [];
 
 function createBatteryPickup(x, z, index, { countsForQuest = true } = {}) {
   const pickup = new THREE.Group();
-  pickup.position.set(x, 0.62, z);
+  pickup.position.set(x, floorAt(x,z) + 0.62, z);
   const casing = new THREE.Mesh(
     new THREE.CylinderGeometry(0.19, 0.19, 0.62, 10),
     new THREE.MeshStandardMaterial({
@@ -3417,7 +3398,7 @@ function createBatteryPickup(x, z, index, { countsForQuest = true } = {}) {
   pickup.add(stripe);
   const glow = new THREE.PointLight(0xb9d68b, 1.8, 5, 2);
   glow.position.y = 0.25;
-  pickup.add(glow);
+  if (index < 3) pickup.add(glow);
   pickup.userData.baseY = pickup.position.y;
   pickup.userData.phase = index * 1.7;
   scene.add(pickup);
@@ -3458,7 +3439,7 @@ const firstAidPickups = [];
 
 function createFirstAidPickup(x, z, index) {
   const pickup = new THREE.Group();
-  pickup.position.set(x, 0.42, z);
+  pickup.position.set(x, floorAt(x,z) + 0.42, z);
   const casingMaterial = new THREE.MeshStandardMaterial({
     color: 0xe4e3d8, roughness: 0.72, emissive: 0x332c28, emissiveIntensity: 0.18,
   });
@@ -3475,7 +3456,7 @@ function createFirstAidPickup(x, z, index) {
   pickup.add(crossHorizontal);
   const glow = new THREE.PointLight(0xb94a40, 1.15, 3.8, 2);
   glow.position.y = 0.45;
-  pickup.add(glow);
+  if (index < 3) pickup.add(glow);
   pickup.userData.baseY = pickup.position.y;
   pickup.userData.phase = index * 2.1 + 0.6;
   scene.add(pickup);
@@ -3511,6 +3492,10 @@ function createFirstAidPickup(x, z, index) {
 
 [[-5, -38], [15, -28], [-0.35, -38.15]].forEach(([x, z], index) => createFirstAidPickup(x, z, index));
 createBatteryPickup(1.45, -38.2, 3, { countsForQuest: false });
+for (const {x,z,kind} of sites) {
+  if (kind === "cave" || kind === "facility") createFirstAidPickup(x, z+1, firstAidPickups.length);
+  else createBatteryPickup(x, z+1, batteryPickups.length, { countsForQuest:false });
+}
 
 function createWorldSaveSnapshot() {
   return {
@@ -3794,7 +3779,8 @@ function applyCheckpoint(snapshot) {
     pickup.z = savedPickup.z;
     pickup.countsForQuest = savedPickup.countsForQuest;
     pickup.collected = savedPickup.collected;
-    pickup.group.position.set(savedPickup.x, 0.62, savedPickup.z);
+    pickup.group.userData.baseY = floorAt(savedPickup.x,savedPickup.z) + 0.62;
+    pickup.group.position.set(savedPickup.x, pickup.group.userData.baseY, savedPickup.z);
     pickup.group.visible = !savedPickup.collected;
     if (savedPickup.collected) scene.remove(pickup.group);
     else scene.add(pickup.group);
@@ -3810,7 +3796,8 @@ function applyCheckpoint(snapshot) {
     pickup.x = savedPickup.x;
     pickup.z = savedPickup.z;
     pickup.collected = savedPickup.collected;
-    pickup.group.position.set(savedPickup.x, 0.42, savedPickup.z);
+    pickup.group.userData.baseY = floorAt(savedPickup.x,savedPickup.z) + 0.42;
+    pickup.group.position.set(savedPickup.x, pickup.group.userData.baseY, savedPickup.z);
     pickup.group.visible = !savedPickup.collected;
     if (savedPickup.collected) scene.remove(pickup.group);
     else scene.add(pickup.group);
@@ -4073,7 +4060,7 @@ function updateFlashlightBattery(delta, elapsed) {
     const lowBattery = THREE.MathUtils.clamp((FLASHLIGHT_LOW_THRESHOLD - flashlightCharge) / FLASHLIGHT_LOW_THRESHOLD, 0, 1);
     const normalFlicker = Math.sin(elapsed * 17.3) * 0.55 + Math.sin(elapsed * 6.1) * 0.3;
     const weakFlicker = Math.sin(elapsed * 31) > 0.35 ? 0 : -48 * lowBattery;
-    flashlight.intensity = Math.max(8, 92 + normalFlicker + weakFlicker);
+    flashlight.intensity = Math.max(8, 165 + normalFlicker + weakFlicker);
     flashlightFill.intensity = Math.max(0.12, 1.35 - lowBattery * 0.85);
   }
 }
@@ -5405,6 +5392,7 @@ renderer.setAnimationLoop(() => {
   stars.rotation.y = Math.sin(elapsed * 0.025) * 0.012;
   cabinLight.intensity = 4.7 + Math.sin(elapsed * 1.7) * 0.25;
 
+  valley.update(camera.position.x, camera.position.z);
   renderer.render(scene, camera);
 
   if (performanceDebug) {
@@ -5439,4 +5427,26 @@ renderer.setAnimationLoop(() => {
 if (performanceDebug) {
   console.info("[THE WOODS performance baseline] Debug sampling enabled; open DevTools console.");
 }
-statusLabel.textContent = "BLOK 48 / BUNKER A LABORATÓRIUM";
+registerPassages({
+  sites, interactionSystem, isBlocked, cave:caveState, bunker:bunkerState,
+  marker(x,z) {
+    const hatch = new THREE.Mesh(new THREE.BoxGeometry(1.3,.07,1.3), materials.rock);
+    hatch.position.set(x,.04,z);
+    for(const side of [-1,1]){
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(.07,.015,1.24),
+        new THREE.MeshBasicMaterial({color:0xe9a33f}));
+      strip.position.set(side*.55,.045,0);
+      hatch.add(strip);
+    }
+    scene.add(hatch);
+  },
+  move(x,z,yaw) {
+    camera.position.set(x,floorAt(x,z)+PLAYER_EYE_HEIGHT,z);
+    camera.rotation.set(0,yaw,0,"YXZ");
+    verticalVelocity=0;
+    isGrounded=true;
+    hasPreviousSnapshotPosition=false;
+    audioEngine.playLanding();
+  }
+});
+statusLabel.textContent = "ÚDOLIE SMRČINY";
