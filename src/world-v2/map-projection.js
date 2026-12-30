@@ -1,6 +1,6 @@
 // Provisional map calibration for the new world build.
 // These values are traced from the supplied illustration and are NOT runtime gameplay coordinates.
-// Recheck the printed scale-bar endpoints and playable frame before approving this calibration.
+// First visual measurement of the printed 0–150 m scale bar; still provisional.
 
 export const MAP_CALIBRATION_STATUS = "provisional-reference-trace";
 
@@ -14,7 +14,8 @@ export const MAP_REFERENCE = Object.freeze({
     bottom: 909,
   }),
   originPixel: Object.freeze({ x: 768, y: 479 }),
-  metersPerPixel: 150 / 205,
+  scaleBar: Object.freeze({ startPixelX: 91, endPixelX: 294, lengthMeters: 150 }),
+  metersPerPixel: 150 / (294 - 91),
 });
 
 function assertFiniteCoordinate(value, name) {
