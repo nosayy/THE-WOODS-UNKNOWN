@@ -529,47 +529,106 @@ const foliageGeometries = [
 ];
 const rockGeometry = new THREE.DodecahedronGeometry(0.65, 0);
 
+// Pine geometry is shared and batched per spatial cell instead of creating four
+// independent Mesh objects for every tree. This preserves individual silhouettes
+// while keeping frustum culling local to each forest cell.
+const pineDescriptors = [];
+const pineFoliageMaterial = new THREE.MeshStandardMaterial({
+  color: 0xffffff,
+  roughness: 1,
+  vertexColors: true,
+});
+
 function createPine(x, z, scale, colorIndex) {
-  const tree = new THREE.Group();
-  tree.position.set(x, getForestTerrainHeight(x, z), z);
-  tree.scale.setScalar(scale);
-  tree.rotation.y = random() * Math.PI * 2;
+  const rotationY = random() * Math.PI * 2;
+  const tiers = foliageGeometries.map((geometry, index) => {
+    const tierAngle = rotationY + index * 2.18;
+    const tierOffset = index === 0 ? 0 : 0.12 + random() * 0.16;
+    return {
+      x: Math.cos(tierAngle) * tierOffset,
+      y: 1.95 + index * 1.08,
+      z: Math.sin(tierAngle) * tierOffset,
+      rotationY: tierAngle * 0.22,
+      scaleX: 0.9 + random() * 0.18,
+      scaleY: 0.92 + random() * 0.14,
+      scaleZ: 0.9 + random() * 0.18,
+      colorIndex: (colorIndex + index) % materials.foliage.length,
+    };
+  });
+
+  pineDescriptors.push({ x, z, scale, rotationY, tiers });
   colliders.push({
     type: "circle",
     x,
     z,
     radius: 0.42 * scale + PLAYER_RADIUS,
   });
+}
 
-  const trunk = new THREE.Mesh(trunkGeometry, materials.trunk);
-  trunk.position.y = 1.3;
-  trunk.castShadow = true;
-  tree.add(trunk);
+function buildPineBatches() {
+  const chunkSize = 48;
+  const chunks = new Map();
+  for (const tree of pineDescriptors) {
+    const chunkX = Math.floor(tree.x / chunkSize);
+    const chunkZ = Math.floor(tree.z / chunkSize);
+    const key = `${chunkX}:${chunkZ}`;
+    if (!chunks.has(key)) chunks.set(key, []);
+    chunks.get(key).push(tree);
+  }
 
-  foliageGeometries.forEach((geometry, index) => {
-    const crown = new THREE.Mesh(
-      geometry,
-      materials.foliage[(colorIndex + index) % materials.foliage.length],
-    );
-    // Offset and rotate each tier slightly so the silhouette is less like a stack of cones.
-    const tierAngle = tree.rotation.y + index * 2.18;
-    const tierOffset = index === 0 ? 0 : 0.12 + random() * 0.16;
-    crown.position.set(
-      Math.cos(tierAngle) * tierOffset,
-      1.95 + index * 1.08,
-      Math.sin(tierAngle) * tierOffset,
-    );
-    crown.scale.set(
-      0.9 + random() * 0.18,
-      0.92 + random() * 0.14,
-      0.9 + random() * 0.18,
-    );
-    crown.rotation.y = tierAngle * 0.22;
-    crown.castShadow = true;
-    tree.add(crown);
-  });
+  const root = new THREE.Object3D();
+  const local = new THREE.Object3D();
+  const matrix = new THREE.Matrix4();
 
-  scene.add(tree);
+  for (const trees of chunks.values()) {
+    const count = trees.length;
+    const trunks = new THREE.InstancedMesh(trunkGeometry, materials.trunk, count);
+    const crowns = foliageGeometries.map((geometry) =>
+      new THREE.InstancedMesh(geometry, pineFoliageMaterial, count),
+    );
+
+    trees.forEach((tree, instanceIndex) => {
+      root.position.set(tree.x, getForestTerrainHeight(tree.x, tree.z), tree.z);
+      root.rotation.set(0, tree.rotationY, 0);
+      root.scale.setScalar(tree.scale);
+      root.updateMatrix();
+
+      local.position.set(0, 1.3, 0);
+      local.rotation.set(0, 0, 0);
+      local.scale.set(1, 1, 1);
+      local.updateMatrix();
+      matrix.multiplyMatrices(root.matrix, local.matrix);
+      trunks.setMatrixAt(instanceIndex, matrix);
+
+      tree.tiers.forEach((tier, tierIndex) => {
+        local.position.set(tier.x, tier.y, tier.z);
+        local.rotation.set(0, tier.rotationY, 0);
+        local.scale.set(tier.scaleX, tier.scaleY, tier.scaleZ);
+        local.updateMatrix();
+        matrix.multiplyMatrices(root.matrix, local.matrix);
+        crowns[tierIndex].setMatrixAt(instanceIndex, matrix);
+        crowns[tierIndex].setColorAt(
+          instanceIndex,
+          materials.foliage[tier.colorIndex].color,
+        );
+      });
+    });
+
+    trunks.instanceMatrix.needsUpdate = true;
+    trunks.castShadow = true;
+    trunks.receiveShadow = true;
+    trunks.computeBoundingSphere();
+    scene.add(trunks);
+
+    for (const crown of crowns) {
+      crown.instanceMatrix.needsUpdate = true;
+      if (crown.instanceColor) crown.instanceColor.needsUpdate = true;
+      crown.castShadow = true;
+      crown.receiveShadow = true;
+      crown.computeBoundingSphere();
+      scene.add(crown);
+    }
+  }
 }
 
 for (let index = 0; index < 118; index += 1) {
@@ -1615,6 +1674,9 @@ interactionSystem.register({
 for (const [x, z, scale] of [[-6, -72, 1.2], [6, -72, 1.35], [-7, -86, 1.1], [7, -86, 1.25]]) {
   createPine(x, z, scale, Math.floor(random() * materials.foliage.length));
 }
+
+// Finalize all pine instances after both the main forest and distant landmark trees exist.
+buildPineBatches();
 
 // Sparse stars are rendered as points so they stay inexpensive.
 const starPositions = [];
