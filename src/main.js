@@ -5,6 +5,8 @@ import {INTRO_STATIONS,introStationCollider,createIntroStation,notebookPageTextu
 import { mobileLighting } from "./world-v2/mobile-lighting.js";
 import { soilCanvas } from "./world-v2/ground-detail.js";
 import {subterraneanDetails} from "./world-v2/cavern.js";
+import {facilityMaterial,facilityBox,facilityPaper,facilityScreen,decorateFacility} from "./world-v2/lumen-art.js";
+import {facilityLighting,torchNearFactor} from "./world-v2/lumen-art-data.js";
 import {caveStoneMaterial,stoneMassGeometry,dripstoneGeometry,addMineralDeposit,miningLogTexture} from "./world-v2/cave-art.js";
 import {onDeck, registerLadder} from "./world-v2/lookout.js";
 import { registerPassages } from "./world-v2/passages.js";
@@ -1070,38 +1072,37 @@ colliders.push(
 
 // Block 48 — the cave opens into a compact underground bunker and research lab.
 const bunker = new THREE.Group();
-const bunkerConcrete = new THREE.MeshStandardMaterial({ color: 0x444944, roughness: 0.96, metalness: 0.08 });
-const bunkerFloorMaterial = new THREE.MeshStandardMaterial({ color: 0x303632, roughness: 0.92, metalness: 0.12 });
-const bunkerLabMaterial = new THREE.MeshStandardMaterial({ color: 0x3c4546, roughness: 0.86, metalness: 0.18 });
-const bunkerFloor = new THREE.Mesh(new THREE.BoxGeometry(34.0, 0.22, 8.7), bunkerFloorMaterial);
+const bunkerConcrete = facilityMaterial("concrete",0xbfc6b8);
+const bunkerFloorMaterial = facilityMaterial("floor",0x91998f);
+const bunkerFloor = new THREE.Mesh(facilityBox(34.0, 0.22, 8.7), bunkerFloorMaterial);
 bunkerFloor.position.set(-61.0, -0.11, -34.2);
 bunker.add(bunkerFloor);
-const bunkerRoof = new THREE.Mesh(new THREE.BoxGeometry(34.0, 0.46, 8.7), bunkerConcrete);
+const bunkerRoof = new THREE.Mesh(facilityBox(34.0, 0.46, 8.7), bunkerConcrete);
 bunkerRoof.position.set(-61.0, 3.82, -34.2);
 bunker.add(bunkerRoof);
 for (const z of [-29.85, -38.55]) {
-  const wall = new THREE.Mesh(new THREE.BoxGeometry(34.0, 3.8, 0.58), bunkerConcrete);
+  const wall = new THREE.Mesh(facilityBox(34.0, 3.8, 0.58), bunkerConcrete);
   wall.position.set(-61.0, 1.9, z);
   bunker.add(wall);
 }
-const bunkerEndWall = new THREE.Mesh(new THREE.BoxGeometry(0.46, 3.8, 8.7), bunkerConcrete);
+const bunkerEndWall = new THREE.Mesh(facilityBox(0.46, 3.8, 8.7), bunkerConcrete);
 bunkerEndWall.position.set(-77.8, 1.9, -34.2);
 bunker.add(bunkerEndWall);
 
 // The access corridor, bunker office and laboratory share one continuous floor.
 const bunkerDoorSideMaterial = bunkerConcrete;
 for (const z of [-38.35, -30.05]) {
-  const side = new THREE.Mesh(new THREE.BoxGeometry(0.46, 3.8, 2.6), bunkerDoorSideMaterial);
+  const side = new THREE.Mesh(facilityBox(0.46, 3.8, 2.6), bunkerDoorSideMaterial);
   side.position.set(-64.0, 1.9, z);
   bunker.add(side);
 }
-const bunkerDoorHeader = new THREE.Mesh(new THREE.BoxGeometry(0.46, 1.0, 5.7), bunkerConcrete);
+const bunkerDoorHeader = new THREE.Mesh(facilityBox(0.46, 1.0, 5.7), bunkerConcrete);
 bunkerDoorHeader.position.set(-64.0, 3.3, -34.2);
 bunker.add(bunkerDoorHeader);
 
 // Sparse industrial details; instancing keeps the prop count inexpensive on Android.
 const bunkerCrateGeometry = new THREE.BoxGeometry(0.9, 0.72, 0.82);
-const bunkerCrateMaterial = new THREE.MeshStandardMaterial({ color: 0x393d38, roughness: 0.96 });
+const bunkerCrateMaterial = facilityMaterial("steel",0x929780);
 const bunkerCrates = new THREE.InstancedMesh(bunkerCrateGeometry, bunkerCrateMaterial, 5);
 const bunkerCrateDummy = new THREE.Object3D();
 [[-52.6, 0.36, -37.8], [-54.0, 0.36, -37.5], [-61.5, 0.36, -30.2], [-72.8, 0.36, -38.0], [-75.0, 0.36, -38.0]]
@@ -1116,10 +1117,10 @@ bunker.add(bunkerCrates);
 
 // Office desk, paper evidence and access card.
 const bunkerDesk = new THREE.Mesh(
-  new THREE.BoxGeometry(1.7, 1.05, 0.88),
-  new THREE.MeshStandardMaterial({ color: 0x393b36, roughness: 0.9 }),
+  facilityBox(1.7, .12, 0.88),
+  facilityMaterial("steel",0x8e8d73),
 );
-bunkerDesk.position.set(-56.3, 0.52, -32.2);
+bunkerDesk.position.set(-56.3, 0.99, -32.2);
 bunker.add(bunkerDesk);
 const bunkerKeycard = new THREE.Group();
 bunkerKeycard.position.set(-56.3, 1.1, -32.2);
@@ -1140,20 +1141,18 @@ const bunkerRecord = new THREE.Group();
 bunkerRecord.position.set(-56.3, 1.04, -37.2);
 const bunkerRecordPaper = new THREE.Mesh(
   new THREE.BoxGeometry(0.5, 0.025, 0.34),
-  new THREE.MeshStandardMaterial({ color: 0xc0b89f, roughness: 1 }),
+  facilityPaper("EVAKUÁCIA SEKTORA","INTERNÉ OZNÁMENIE 06",["Karta zostala na stole vedúceho.","Hlavný východ je zavalený.","Na hlasy zo šachty nereagovať."]),
 );
 bunkerRecord.add(bunkerRecordPaper);
-const bunkerRecordLine = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.008, 0.025), new THREE.MeshBasicMaterial({ color: 0x40382e }));
-bunkerRecordLine.position.set(0, 0.018, -0.06);
-bunkerRecord.add(bunkerRecordLine);
+// The printed page itself supplies the markings.
 bunker.add(bunkerRecord);
 
 // Heavy sliding blast door between the bunker office and the laboratory.
 const bunkerLabDoorPivot = new THREE.Group();
 bunkerLabDoorPivot.position.set(-64.0, 0, -34.2);
 const bunkerLabDoor = new THREE.Mesh(
-  new THREE.BoxGeometry(0.32, 2.82, 5.55),
-  new THREE.MeshStandardMaterial({ color: 0x555d5b, roughness: 0.68, metalness: 0.62 }),
+  facilityBox(0.32, 2.82, 5.55),
+  facilityMaterial("steel",0xa9aea6,{metalness:.45}),
 );
 bunkerLabDoor.position.y = 1.41;
 bunkerLabDoor.castShadow = true;
@@ -1172,28 +1171,38 @@ const bunkerLabDoorCollider = {
 colliders.push(bunkerLabDoorCollider);
 
 // Laboratory benches and empty containment cylinders hint at the research that took place here.
-const labBenchMaterial = new THREE.MeshStandardMaterial({ color: 0x4b5553, roughness: 0.72, metalness: 0.42 });
+const labBenchMaterial = facilityMaterial("steel",0xaeb8b0);
 for (const z of [-37.1, -31.3]) {
-  const bench = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.92, 0.78), labBenchMaterial);
-  bench.position.set(-68.7, 0.46, z);
+  const bench = new THREE.Mesh(facilityBox(2.4, .11, 0.78), labBenchMaterial);
+  bench.position.set(-68.7, .86, z);
   bunker.add(bench);
 }
 const podGlassMaterial = new THREE.MeshStandardMaterial({
   color: 0x9ab8b4, transparent: true, opacity: 0.18, roughness: 0.16, metalness: 0.18,
 });
-const podFrameMaterial = new THREE.MeshStandardMaterial({ color: 0x606967, metalness: 0.72, roughness: 0.42 });
+const podFrameMaterial = facilityMaterial("steel",0xabb9b0,{metalness:.43});
 for (const z of [-31.3, -37.1]) {
   const pod = new THREE.Group();
   pod.position.set(-73.0, 0, z);
-  const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.58, 2.05, 8, 1, true), podGlassMaterial);
+  const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.58, 2.05, 18, 1, true, z<-34?.8:0, z<-34?Math.PI*1.42:Math.PI*2), podGlassMaterial);
   glass.position.y = 1.35;
   pod.add(glass);
   for (const y of [0.34, 2.36]) {
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.59, 0.075, 5, 8), podFrameMaterial);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.59, 0.075, 6, 18), podFrameMaterial);
     ring.position.y = y;
     ring.rotation.x = Math.PI / 2;
     pod.add(ring);
   }
+  for(const [y,h] of [[.17,.34],[2.43,.17]]){
+    const base=new THREE.Mesh(new THREE.CylinderGeometry(.65,.65,h,18),podFrameMaterial);
+    base.position.y=y;pod.add(base);
+  }
+  for(const a of [0,Math.PI*.67,Math.PI*1.33]){
+    const brace=new THREE.Mesh(facilityBox(.075,2.1,.075),podFrameMaterial);
+    brace.position.set(.56*Math.cos(a),1.35,.56*Math.sin(a));pod.add(brace);
+  }
+  const platform=new THREE.Mesh(new THREE.CylinderGeometry(.44,.44,.06,18),labBenchMaterial);
+  platform.position.y=.38;pod.add(platform);
   bunker.add(pod);
 }
 
@@ -1202,12 +1211,10 @@ const labReport = new THREE.Group();
 labReport.position.set(-68.7, 1.02, -37.1);
 const labReportPaper = new THREE.Mesh(
   new THREE.BoxGeometry(0.48, 0.025, 0.32),
-  new THREE.MeshStandardMaterial({ color: 0xbfc4bb, roughness: 1 }),
+  facilityPaper("PROJEKT LUMEN","SPRÁVA 001 / REAKCIA NA ZVUK",["Vzorka L-01 reaguje na zvuk.","Poloha sa mení v uzavretej komore.","Núdzový okruh zostáva odpojený."]),
 );
 labReport.add(labReportPaper);
-const labReportMark = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.008, 0.025), new THREE.MeshBasicMaterial({ color: 0x343b3b }));
-labReportMark.position.set(0, 0.018, -0.05);
-labReport.add(labReportMark);
+// The printed report supplies the markings.
 bunker.add(labReport);
 
 const bunkerPowerConsole = new THREE.Group();
@@ -1234,8 +1241,9 @@ const lumenTerminalBody = new THREE.Mesh(new THREE.BoxGeometry(0.34, 1.35, 1.55)
 lumenTerminalBody.position.y = 0.12;
 lumenTerminal.add(lumenTerminalBody);
 const lumenTerminalScreenMaterial = new THREE.MeshStandardMaterial({
-  color: 0x101716, emissive: 0x06100e, emissiveIntensity: 0.35, metalness: 0.2, roughness: 0.28,
+  color: 0x101716, emissive: 0x06100e, emissiveIntensity: 0.35, metalness: 0.06, roughness: 0.87,
 });
+const lumenScreenMap = facilityScreen();
 const lumenTerminalScreen = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.62, 1.12), lumenTerminalScreenMaterial);
 lumenTerminalScreen.position.set(0.19, 0.42, 0);
 lumenTerminal.add(lumenTerminalScreen);
@@ -1247,29 +1255,55 @@ lumenTerminalIndicator.position.set(0.2, -0.18, 0.48);
 lumenTerminal.add(lumenTerminalIndicator);
 bunker.add(lumenTerminal);
 
-const bunkerLightMaterial = new THREE.MeshBasicMaterial({ color: 0x3b2421 });
+const bunkerLightMaterial = new THREE.MeshBasicMaterial({ color: facilityLighting(false).panel });
 const bunkerLightPanels = [];
-for (const x of [-54.5, -59.0, -68.0, -73.0]) {
+for (const x of [-49, -54.5, -59.0, -68.0, -73.0]) {
   const panel = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.05, 0.34), bunkerLightMaterial);
-  panel.position.set(x, 3.52, -34.2);
+  panel.position.set(x, 3.43, -34.2);
   bunker.add(panel);
   bunkerLightPanels.push(panel);
 }
 subterraneanDetails(cave,bunker);
+const setFacilityLighting=decorateFacility(bunker,bunkerLabDoorPivot,bunkerPowerConsole,lumenTerminal);
+setFacilityLighting(false);
 scene.add(bunker);
+// Optical response only: no change to AI flashlight perception or battery drain.
+const bunkerTorchRay=new THREE.Raycaster(),torchDirection=new THREE.Vector3(),torchOrigin=new THREE.Vector3();
+bunkerTorchRay.far=2.65;
+const bunkerTorchSurfaces=[];
+bunker.traverse(mesh=>{
+  if(mesh.isMesh&&!mesh.isInstancedMesh&&!mesh.material.transparent)bunkerTorchSurfaces.push(mesh);
+});
+function bunkerTorchFactor(){
+  if(camera.position.z<400||camera.position.x>-43||camera.position.x<-78)return 1;
+  camera.updateMatrixWorld();
+  flashlight.getWorldPosition(torchOrigin);
+  flashlight.target.getWorldPosition(torchDirection).sub(torchOrigin).normalize();
+  bunkerTorchRay.set(torchOrigin,torchDirection);
+  const hit=bunkerTorchRay.intersectObjects(bunkerTorchSurfaces.filter(obj=>{
+    let root=obj;while(root&&root!==bunker&&root.visible)root=root.parent;
+    return root===bunker;
+  }),false)[0];
+  return torchNearFactor(hit?.distance??Infinity);
+}
 
 function setBunkerLabDoorVisual(open) {
   entityNavigator.invalidate();
   bunkerLabDoorPivot.position.y = open ? 2.95 : 0;
+  bunkerLabDoorPivot.updateWorldMatrix(true,true);
   if (open && colliders.includes(bunkerLabDoorCollider)) colliders.splice(colliders.indexOf(bunkerLabDoorCollider), 1);
   else if (!open && !colliders.includes(bunkerLabDoorCollider)) colliders.push(bunkerLabDoorCollider);
 }
 function setBunkerPowerVisual(restored) {
   bunkerPowerLampMaterial.color.setHex(restored ? 0x55d78a : 0x9b302b);
-  lumenTerminalScreenMaterial.color.setHex(restored ? 0x1d3430 : 0x101716);
-  lumenTerminalScreenMaterial.emissive.setHex(restored ? 0x287a61 : 0x06100e);
+  lumenTerminalScreenMaterial.map=restored?lumenScreenMap:null;
+  lumenTerminalScreenMaterial.emissiveMap=restored?lumenScreenMap:null;
+  lumenTerminalScreenMaterial.needsUpdate=true;
+  lumenTerminalScreenMaterial.color.setHex(restored ? 0xbcd8bd : 0x101716);
+  lumenTerminalScreenMaterial.emissive.setHex(restored ? 0x7dba99 : 0x06100e);
   lumenTerminalIndicator.material.color.setHex(restored ? 0x55d78a : 0x9b302b);
-  bunkerLightMaterial.color.setHex(restored ? 0x9cbda9 : 0x3b2421);
+  bunkerLightMaterial.color.setHex(facilityLighting(restored).panel);
+  setFacilityLighting(restored);
   bunkerLightPanels.forEach((panel) => { panel.material = bunkerLightMaterial; });
   audioEngine.setFacilityPower(restored);
 }
@@ -3149,7 +3183,10 @@ function updateStorySuspense(delta,elapsed=0) {
   const dim=storyCueDim(frame.cue,frame.elapsed);
   cabinLight.intensity=(4.7+Math.sin(elapsed*1.7)*.25)*(frame.cue==="cabin-knock"?dim:1);
   if(frame.cue==="lumen-sag"||previousStoryVisual==="lumen-sag"){
-    bunkerLightMaterial.color.setHex((bunker.powerRestored||preview&&frame.cue==="lumen-sag")?0x9cbda9:0x3b2421).multiplyScalar(frame.cue==="lumen-sag"?dim:1);
+    const powered=bunker.powerRestored||Boolean(preview&&frame.cue==="lumen-sag");
+    const lampDim=frame.cue==="lumen-sag"?dim:1;
+    bunkerLightMaterial.color.setHex(facilityLighting(powered).panel).multiplyScalar(lampDim);
+    setFacilityLighting(powered,lampDim);
     // Keep the player's flashlight and the real power state untouched.
     if(frame.cue==="lumen-sag") ambientLight.intensity=atmosphereProfile.ambientIntensity*.55*(.65+.35*dim);
     else if(camera.position.z>400) ambientLight.intensity=atmosphereProfile.ambientIntensity*.55;
@@ -4192,7 +4229,7 @@ function updateFlashlightBattery(delta, elapsed) {
     const lowBattery = THREE.MathUtils.clamp((FLASHLIGHT_LOW_THRESHOLD - flashlightCharge) / FLASHLIGHT_LOW_THRESHOLD, 0, 1);
     const normalFlicker = Math.sin(elapsed * 17.3) * 0.55 + Math.sin(elapsed * 6.1) * 0.3;
     const weakFlicker = Math.sin(elapsed * 31) > 0.35 ? 0 : -48 * lowBattery;
-    flashlight.intensity = Math.max(8, 138 + normalFlicker + weakFlicker);
+    flashlight.intensity = Math.max(8, 138 + normalFlicker + weakFlicker)*bunkerTorchFactor();
     flashlightFill.intensity = Math.max(0.12, 1.35 - lowBattery * 0.85);
   }
 }
@@ -5614,6 +5651,9 @@ if (entityDebug) {
     ["Vstup: Jaskyňa tieňov",shadowSite.x,shadowSite.z+8,shadowSite.x,shadowSite.z],
     ["Vstup: Banská jaskyňa",mineSite.x,mineSite.z+8,mineSite.x,mineSite.z],
     ["Podzemie: minerálna žila",-21,UNDERGROUND_Z-34.2,-26,UNDERGROUND_Z-34.2],
+    ["Bunker: vstup",-46,UNDERGROUND_Z-34.2,-58,UNDERGROUND_Z-34.2],
+    ["Bunker: archív",-54,UNDERGROUND_Z-34.2,-56.3,UNDERGROUND_Z-37.2],
+    ["LUMEN: laboratórium",-66,UNDERGROUND_Z-34.2,-74,UNDERGROUND_Z-34.2],
   ]){
     const button=document.createElement("button");
     button.textContent=name;button.style.cssText="display:block;width:100%;margin:4px 0;padding:7px;color:white;background:#253c2e;border:1px solid #769780;border-radius:4px";

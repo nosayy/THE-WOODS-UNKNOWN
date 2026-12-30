@@ -215,7 +215,6 @@ export function subterraneanDetails(cave, bunker) {
   for (const [x, z, color] of [
     [-24, -34, 0x6e8d7b],
     [-41, -34, 0x648b98],
-    [-73, -34, 0x88afba],
   ]) {
     const lamp = new T.PointLight(color, x < -44 ? 4 : 2.6, 7);
     lamp.position.set(x, 2.64, z);

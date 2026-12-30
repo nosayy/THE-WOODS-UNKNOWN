@@ -13,20 +13,31 @@ window.measureValley = (capture = false) => {
     ["mineral", -21, 485.8, -6, 0, -1.1],
     ["sample", -37.5, 485.8, -4, 0, -1.1],
     ["miner-record", -17.2, 486.6, 0, 3, -1.3],
+    ["bunker-entry", -46, 485.8, -12, 0, 0],
+    ["bunker-office", -53.6, 485.8, -4, 2, -.3],
+    ["bunker-gate", -59.3, 485.8, -8, 0, 0],
+    ["lumen-lab", -66, 485.8, -10, 0, 0],
+    ["lumen-console", -71.5, 485.8, -6, 0, 0],
+    ["lumen-powered", -66, 485.8, -10, 0, 0],
+    ["lumen-screen", -75.5, 485.8, -1.5, 0, .05],
     ["shadow-mouth", sites.find(s=>s.id==="shadow-cave").x, sites.find(s=>s.id==="shadow-cave").z+8, 0,-12,0],
     ["mine-mouth", sites.find(s=>s.id==="mine-cavern").x, sites.find(s=>s.id==="mine-cavern").z+8, 0,-12,0],
   ]) {
     const y = floorAt(x, z) + 1.68;
     camera.position.set(x, y, z);
     camera.lookAt(x + dx, y + dy, z + dz);
+    if(view==="lumen-powered")setBunkerPowerVisual(true);
+    bunker.updateWorldMatrix(true,true);
     window.renderOnce();
     const { triangles, calls } = renderer.info.render;
     results.push({
       view,
+      torch: Math.round(flashlight.intensity),
       triangles,
       calls,
       image: capture ? renderer.domElement.toDataURL("image/jpeg", 0.92) : null,
     });
   }
+  setBunkerPowerVisual(bunkerState.getSnapshot().powerRestored);
   return results;
 };

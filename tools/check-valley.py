@@ -173,6 +173,10 @@ with sync_playwright() as pw:
             assert all(after[k]==before[k] for k in ["cave","bunker","areas"]),after
             before=after
         assert abs(after["x"]+21)<.01 and abs(after["z"]-485.8)<.01,after
+        for label,x in [("Bunker: vstup",-46),("Bunker: archív",-54),("LUMEN: laboratórium",-66)]:
+            page.get_by_role("button",name=label,exact=True).tap(timeout=5000)
+            after=page.evaluate("window.debugCaveArt()")
+            assert abs(after["x"]-x)<.01 and not after["blocked"] and all(after[k]==before[k] for k in ["cave","bunker","areas"]),after
         page.get_by_role("button", name="DEBUG ×", exact=True).tap()
         assert not page.get_by_role("button", name="Útok zozadu").is_visible()
         print("Fullscreen mobile debug tap passed")
@@ -187,6 +191,8 @@ with sync_playwright() as pw:
             data = row.pop("image")
             print(row)
             assert 0 < row["triangles"] <= 60000 and 0 < row["calls"] <= 140
+            if row["view"]=="lumen-screen": assert row["torch"]<35,row
+            if row["view"]=="lumen-powered": assert row["torch"]>120,row
             if "--screenshots" in sys.argv:
                 target = Path(sys.argv[sys.argv.index("--screenshots")+1])
                 target.mkdir(exist_ok=True,parents=True)

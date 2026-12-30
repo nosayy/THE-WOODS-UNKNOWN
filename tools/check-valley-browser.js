@@ -251,8 +251,12 @@ window.checkCampaign = async () => {
   below("bunker-keycard", -56.3, -33.5);
   below("bunker-lab-door", -63, -34.2);
   below("lab-report", -68.7, -36);
+  const facilityLamps=bunker.children.filter(o=>o.isPointLight);
+  if(facilityLamps.length!==5||facilityLamps.some(o=>o.intensity!==facilityLighting(false).intensity)||lumenTerminalScreenMaterial.map)throw Error("LUMEN circuit lit before power");
   below("bunker-power-console", -74, -34.2);
+  if(facilityLamps.some(o=>o.intensity!==facilityLighting(true).intensity)||lumenTerminalScreenMaterial.map!==lumenScreenMap)throw Error("LUMEN restored circuit did not light");
   expectCue("lumen-sag");
+  if(facilityLamps.some(o=>o.intensity!==facilityLighting(true).intensity))throw Error("LUMEN power did not restore after story cue");
   below("lumen-terminal", -76, -34.2);
   below("lumen-facility-out", -72, -36);
   if (camera.position.z > 400) throw Error("Facility transition failed");
