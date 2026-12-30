@@ -13,7 +13,7 @@
       "right": 1487,
       "bottom": 909
     },
-    "note": "Control points are approximate visual centers traced from the supplied illustration. They are not verified in-game positions."
+    "note": "The original 1536×960 illustration was visually inspected. Frame is the inner map panel (approximately x=49..1487, y=49..909); scale bar is approximately x=90..295 (205 px for 150 m). All traced paths and polygons below are approximate design vectors, not surveyed geometry."
   },
   "transform": {
     "method": "calibrate from the illustration's printed 0–150 m scale bar; preserve uniform scale",
@@ -68,11 +68,11 @@
       "id": "valley-outpost",
       "pixel": {
         "x": 700,
-        "y": 370
+        "y": 400
       },
       "proposedWorld": {
         "x": -49.8,
-        "z": -79.8
+        "z": -57.9
       },
       "confidence": "medium"
     },
@@ -203,5 +203,989 @@
     ],
     "finding": "The illustration is now treated as the target geography. Its printed scale bar implies an approximately 1052 m × 629 m map frame, not the previously assumed 600 m × 600 m world. Current gameplay anchors and the current WORLD_LIMIT are therefore not compatible with the target layout.",
     "requiredDecision": "Use the printed map scale as the first geography baseline; confirm whether the full illustrated frame is playable and define a world-bounds policy before migrating structures. Existing gameplay anchors are source positions only and must be relocated through a staged migration."
+  },
+  "geography": {
+    "status": "rough-trace-from-reference-image",
+    "coordinateBasis": "pixel coordinates are authoritative for tracing; world coordinates are derived using transform above",
+    "roads": [
+      {
+        "id": "main-road-west-to-outpost",
+        "points": [
+          {
+            "pixel": {
+              "x": 264,
+              "y": 875
+            },
+            "world": {
+              "x": -368.8,
+              "z": 289.8
+            }
+          },
+          {
+            "pixel": {
+              "x": 300,
+              "y": 805
+            },
+            "world": {
+              "x": -342.4,
+              "z": 238.5
+            }
+          },
+          {
+            "pixel": {
+              "x": 345,
+              "y": 730
+            },
+            "world": {
+              "x": -309.5,
+              "z": 183.7
+            }
+          },
+          {
+            "pixel": {
+              "x": 395,
+              "y": 660
+            },
+            "world": {
+              "x": -272.9,
+              "z": 132.4
+            }
+          },
+          {
+            "pixel": {
+              "x": 445,
+              "y": 585
+            },
+            "world": {
+              "x": -236.3,
+              "z": 77.6
+            }
+          },
+          {
+            "pixel": {
+              "x": 500,
+              "y": 515
+            },
+            "world": {
+              "x": -196.1,
+              "z": 26.3
+            }
+          },
+          {
+            "pixel": {
+              "x": 555,
+              "y": 455
+            },
+            "world": {
+              "x": -155.9,
+              "z": -17.6
+            }
+          },
+          {
+            "pixel": {
+              "x": 620,
+              "y": 420
+            },
+            "world": {
+              "x": -108.3,
+              "z": -43.2
+            }
+          },
+          {
+            "pixel": {
+              "x": 690,
+              "y": 395
+            },
+            "world": {
+              "x": -57.1,
+              "z": -61.5
+            }
+          },
+          {
+            "pixel": {
+              "x": 745,
+              "y": 350
+            },
+            "world": {
+              "x": -16.8,
+              "z": -94.4
+            }
+          },
+          {
+            "pixel": {
+              "x": 820,
+              "y": 325
+            },
+            "world": {
+              "x": 38,
+              "z": -112.7
+            }
+          },
+          {
+            "pixel": {
+              "x": 900,
+              "y": 300
+            },
+            "world": {
+              "x": 96.6,
+              "z": -131
+            }
+          },
+          {
+            "pixel": {
+              "x": 980,
+              "y": 285
+            },
+            "world": {
+              "x": 155.1,
+              "z": -142
+            }
+          },
+          {
+            "pixel": {
+              "x": 1060,
+              "y": 295
+            },
+            "world": {
+              "x": 213.7,
+              "z": -134.6
+            }
+          },
+          {
+            "pixel": {
+              "x": 1140,
+              "y": 325
+            },
+            "world": {
+              "x": 272.2,
+              "z": -112.7
+            }
+          }
+        ]
+      },
+      {
+        "id": "outpost-to-fisher-camp",
+        "points": [
+          {
+            "pixel": {
+              "x": 700,
+              "y": 400
+            },
+            "world": {
+              "x": -49.8,
+              "z": -57.8
+            }
+          },
+          {
+            "pixel": {
+              "x": 755,
+              "y": 470
+            },
+            "world": {
+              "x": -9.5,
+              "z": -6.6
+            }
+          },
+          {
+            "pixel": {
+              "x": 810,
+              "y": 535
+            },
+            "world": {
+              "x": 30.7,
+              "z": 41
+            }
+          },
+          {
+            "pixel": {
+              "x": 850,
+              "y": 595
+            },
+            "world": {
+              "x": 60,
+              "z": 84.9
+            }
+          },
+          {
+            "pixel": {
+              "x": 900,
+              "y": 650
+            },
+            "world": {
+              "x": 96.6,
+              "z": 125.1
+            }
+          },
+          {
+            "pixel": {
+              "x": 910,
+              "y": 695
+            },
+            "world": {
+              "x": 103.9,
+              "z": 158
+            }
+          }
+        ]
+      },
+      {
+        "id": "darkwood-trail",
+        "points": [
+          {
+            "pixel": {
+              "x": 960,
+              "y": 525
+            },
+            "world": {
+              "x": 140.5,
+              "z": 33.7
+            }
+          },
+          {
+            "pixel": {
+              "x": 1040,
+              "y": 510
+            },
+            "world": {
+              "x": 199,
+              "z": 22.7
+            }
+          },
+          {
+            "pixel": {
+              "x": 1120,
+              "y": 500
+            },
+            "world": {
+              "x": 257.6,
+              "z": 15.4
+            }
+          },
+          {
+            "pixel": {
+              "x": 1200,
+              "y": 490
+            },
+            "world": {
+              "x": 316.1,
+              "z": 8
+            }
+          },
+          {
+            "pixel": {
+              "x": 1280,
+              "y": 485
+            },
+            "world": {
+              "x": 374.6,
+              "z": 4.4
+            }
+          },
+          {
+            "pixel": {
+              "x": 1370,
+              "y": 500
+            },
+            "world": {
+              "x": 440.5,
+              "z": 15.4
+            }
+          }
+        ]
+      },
+      {
+        "id": "rocky-barrens-trail",
+        "points": [
+          {
+            "pixel": {
+              "x": 380,
+              "y": 510
+            },
+            "world": {
+              "x": -283.9,
+              "z": 22.7
+            }
+          },
+          {
+            "pixel": {
+              "x": 430,
+              "y": 560
+            },
+            "world": {
+              "x": -247.3,
+              "z": 59.3
+            }
+          },
+          {
+            "pixel": {
+              "x": 470,
+              "y": 615
+            },
+            "world": {
+              "x": -218,
+              "z": 99.5
+            }
+          },
+          {
+            "pixel": {
+              "x": 435,
+              "y": 680
+            },
+            "world": {
+              "x": -243.7,
+              "z": 147.1
+            }
+          },
+          {
+            "pixel": {
+              "x": 390,
+              "y": 740
+            },
+            "world": {
+              "x": -276.6,
+              "z": 191
+            }
+          }
+        ]
+      }
+    ],
+    "rivers": [
+      {
+        "id": "silent-lake-outflow",
+        "points": [
+          {
+            "pixel": {
+              "x": 400,
+              "y": 235
+            },
+            "world": {
+              "x": -269.3,
+              "z": -178.5
+            }
+          },
+          {
+            "pixel": {
+              "x": 410,
+              "y": 285
+            },
+            "world": {
+              "x": -262,
+              "z": -142
+            }
+          },
+          {
+            "pixel": {
+              "x": 400,
+              "y": 345
+            },
+            "world": {
+              "x": -269.3,
+              "z": -98
+            }
+          },
+          {
+            "pixel": {
+              "x": 430,
+              "y": 385
+            },
+            "world": {
+              "x": -247.3,
+              "z": -68.8
+            }
+          },
+          {
+            "pixel": {
+              "x": 480,
+              "y": 415
+            },
+            "world": {
+              "x": -210.7,
+              "z": -46.8
+            }
+          },
+          {
+            "pixel": {
+              "x": 535,
+              "y": 450
+            },
+            "world": {
+              "x": -170.5,
+              "z": -21.2
+            }
+          },
+          {
+            "pixel": {
+              "x": 575,
+              "y": 500
+            },
+            "world": {
+              "x": -141.2,
+              "z": 15.4
+            }
+          },
+          {
+            "pixel": {
+              "x": 610,
+              "y": 555
+            },
+            "world": {
+              "x": -115.6,
+              "z": 55.6
+            }
+          },
+          {
+            "pixel": {
+              "x": 670,
+              "y": 605
+            },
+            "world": {
+              "x": -71.7,
+              "z": 92.2
+            }
+          },
+          {
+            "pixel": {
+              "x": 715,
+              "y": 625
+            },
+            "world": {
+              "x": -38.8,
+              "z": 106.8
+            }
+          },
+          {
+            "pixel": {
+              "x": 760,
+              "y": 660
+            },
+            "world": {
+              "x": -5.9,
+              "z": 132.4
+            }
+          },
+          {
+            "pixel": {
+              "x": 820,
+              "y": 685
+            },
+            "world": {
+              "x": 38,
+              "z": 150.7
+            }
+          },
+          {
+            "pixel": {
+              "x": 880,
+              "y": 700
+            },
+            "world": {
+              "x": 82,
+              "z": 161.7
+            }
+          }
+        ]
+      },
+      {
+        "id": "twin-lake-connector",
+        "points": [
+          {
+            "pixel": {
+              "x": 645,
+              "y": 680
+            },
+            "world": {
+              "x": -90,
+              "z": 147.1
+            }
+          },
+          {
+            "pixel": {
+              "x": 625,
+              "y": 720
+            },
+            "world": {
+              "x": -104.6,
+              "z": 176.3
+            }
+          },
+          {
+            "pixel": {
+              "x": 650,
+              "y": 755
+            },
+            "world": {
+              "x": -86.3,
+              "z": 202
+            }
+          }
+        ]
+      }
+    ],
+    "waterBodies": [
+      {
+        "id": "silent-lake",
+        "type": "lake",
+        "outline": [
+          {
+            "pixel": {
+              "x": 175,
+              "y": 315
+            },
+            "world": {
+              "x": -433.9,
+              "z": -120
+            }
+          },
+          {
+            "pixel": {
+              "x": 190,
+              "y": 285
+            },
+            "world": {
+              "x": -422.9,
+              "z": -142
+            }
+          },
+          {
+            "pixel": {
+              "x": 235,
+              "y": 270
+            },
+            "world": {
+              "x": -390,
+              "z": -152.9
+            }
+          },
+          {
+            "pixel": {
+              "x": 285,
+              "y": 268
+            },
+            "world": {
+              "x": -353.4,
+              "z": -154.4
+            }
+          },
+          {
+            "pixel": {
+              "x": 335,
+              "y": 275
+            },
+            "world": {
+              "x": -316.8,
+              "z": -149.3
+            }
+          },
+          {
+            "pixel": {
+              "x": 380,
+              "y": 295
+            },
+            "world": {
+              "x": -283.9,
+              "z": -134.6
+            }
+          },
+          {
+            "pixel": {
+              "x": 405,
+              "y": 325
+            },
+            "world": {
+              "x": -265.6,
+              "z": -112.7
+            }
+          },
+          {
+            "pixel": {
+              "x": 410,
+              "y": 360
+            },
+            "world": {
+              "x": -262,
+              "z": -87.1
+            }
+          },
+          {
+            "pixel": {
+              "x": 395,
+              "y": 395
+            },
+            "world": {
+              "x": -272.9,
+              "z": -61.5
+            }
+          },
+          {
+            "pixel": {
+              "x": 365,
+              "y": 420
+            },
+            "world": {
+              "x": -294.9,
+              "z": -43.2
+            }
+          },
+          {
+            "pixel": {
+              "x": 315,
+              "y": 430
+            },
+            "world": {
+              "x": -331.5,
+              "z": -35.9
+            }
+          },
+          {
+            "pixel": {
+              "x": 260,
+              "y": 425
+            },
+            "world": {
+              "x": -371.7,
+              "z": -39.5
+            }
+          },
+          {
+            "pixel": {
+              "x": 215,
+              "y": 405
+            },
+            "world": {
+              "x": -404.6,
+              "z": -54.1
+            }
+          },
+          {
+            "pixel": {
+              "x": 185,
+              "y": 375
+            },
+            "world": {
+              "x": -426.6,
+              "z": -76.1
+            }
+          }
+        ]
+      },
+      {
+        "id": "twin-lakes-west",
+        "type": "lake",
+        "outline": [
+          {
+            "pixel": {
+              "x": 490,
+              "y": 730
+            },
+            "world": {
+              "x": -203.4,
+              "z": 183.7
+            }
+          },
+          {
+            "pixel": {
+              "x": 515,
+              "y": 690
+            },
+            "world": {
+              "x": -185.1,
+              "z": 154.4
+            }
+          },
+          {
+            "pixel": {
+              "x": 560,
+              "y": 670
+            },
+            "world": {
+              "x": -152.2,
+              "z": 139.8
+            }
+          },
+          {
+            "pixel": {
+              "x": 610,
+              "y": 665
+            },
+            "world": {
+              "x": -115.6,
+              "z": 136.1
+            }
+          },
+          {
+            "pixel": {
+              "x": 655,
+              "y": 675
+            },
+            "world": {
+              "x": -82.7,
+              "z": 143.4
+            }
+          },
+          {
+            "pixel": {
+              "x": 685,
+              "y": 700
+            },
+            "world": {
+              "x": -60.7,
+              "z": 161.7
+            }
+          },
+          {
+            "pixel": {
+              "x": 690,
+              "y": 745
+            },
+            "world": {
+              "x": -57.1,
+              "z": 194.6
+            }
+          },
+          {
+            "pixel": {
+              "x": 675,
+              "y": 775
+            },
+            "world": {
+              "x": -68,
+              "z": 216.6
+            }
+          },
+          {
+            "pixel": {
+              "x": 640,
+              "y": 795
+            },
+            "world": {
+              "x": -93.7,
+              "z": 231.2
+            }
+          },
+          {
+            "pixel": {
+              "x": 585,
+              "y": 800
+            },
+            "world": {
+              "x": -133.9,
+              "z": 234.9
+            }
+          },
+          {
+            "pixel": {
+              "x": 535,
+              "y": 790
+            },
+            "world": {
+              "x": -170.5,
+              "z": 227.6
+            }
+          },
+          {
+            "pixel": {
+              "x": 505,
+              "y": 765
+            },
+            "world": {
+              "x": -192.4,
+              "z": 209.3
+            }
+          }
+        ]
+      },
+      {
+        "id": "twin-lakes-east",
+        "type": "lake",
+        "outline": [
+          {
+            "pixel": {
+              "x": 930,
+              "y": 700
+            },
+            "world": {
+              "x": 118.5,
+              "z": 161.7
+            }
+          },
+          {
+            "pixel": {
+              "x": 955,
+              "y": 675
+            },
+            "world": {
+              "x": 136.8,
+              "z": 143.4
+            }
+          },
+          {
+            "pixel": {
+              "x": 1005,
+              "y": 665
+            },
+            "world": {
+              "x": 173.4,
+              "z": 136.1
+            }
+          },
+          {
+            "pixel": {
+              "x": 1060,
+              "y": 668
+            },
+            "world": {
+              "x": 213.7,
+              "z": 138.3
+            }
+          },
+          {
+            "pixel": {
+              "x": 1110,
+              "y": 685
+            },
+            "world": {
+              "x": 250.2,
+              "z": 150.7
+            }
+          },
+          {
+            "pixel": {
+              "x": 1135,
+              "y": 715
+            },
+            "world": {
+              "x": 268.5,
+              "z": 172.7
+            }
+          },
+          {
+            "pixel": {
+              "x": 1145,
+              "y": 755
+            },
+            "world": {
+              "x": 275.9,
+              "z": 202
+            }
+          },
+          {
+            "pixel": {
+              "x": 1125,
+              "y": 785
+            },
+            "world": {
+              "x": 261.2,
+              "z": 223.9
+            }
+          },
+          {
+            "pixel": {
+              "x": 1085,
+              "y": 800
+            },
+            "world": {
+              "x": 232,
+              "z": 234.9
+            }
+          },
+          {
+            "pixel": {
+              "x": 1035,
+              "y": 802
+            },
+            "world": {
+              "x": 195.4,
+              "z": 236.3
+            }
+          },
+          {
+            "pixel": {
+              "x": 985,
+              "y": 790
+            },
+            "world": {
+              "x": 158.8,
+              "z": 227.6
+            }
+          },
+          {
+            "pixel": {
+              "x": 950,
+              "y": 765
+            },
+            "world": {
+              "x": 133.2,
+              "z": 209.3
+            }
+          }
+        ]
+      }
+    ],
+    "bridges": [
+      {
+        "id": "bridge-west-main-river",
+        "pixelCenter": {
+          "x": 588,
+          "y": 457
+        },
+        "world": {
+          "x": -131.7,
+          "z": -16.1
+        }
+      },
+      {
+        "id": "bridge-central-river",
+        "pixelCenter": {
+          "x": 657,
+          "y": 555
+        },
+        "world": {
+          "x": -81.2,
+          "z": 55.6
+        }
+      },
+      {
+        "id": "bridge-fisher-stream",
+        "pixelCenter": {
+          "x": 927,
+          "y": 704
+        },
+        "world": {
+          "x": 116.3,
+          "z": 164.6
+        }
+      }
+    ],
+    "regionNotes": [
+      {
+        "id": "northern-ridges",
+        "boundary": "northern mountain ridge; north edge of valley"
+      },
+      {
+        "id": "silent-lake",
+        "boundary": "western lake shore and northern forest edge"
+      },
+      {
+        "id": "valley-outpost",
+        "boundary": "central open valley around settlement and road junction"
+      },
+      {
+        "id": "rocky-barrens",
+        "boundary": "western grey/brown rocky plateau"
+      },
+      {
+        "id": "darkwood",
+        "boundary": "eastern dark-green forest mass"
+      },
+      {
+        "id": "southern-wetlands",
+        "boundary": "southern lowland around river and Twin Lakes"
+      }
+    ],
+    "caveats": [
+      "Roads, streams, lake outlines and bridge centers are approximate hand-traced control points from the illustration.",
+      "The map's scale bar is graphical and its exact endpoint pixels need a final pixel-level check before runtime terrain generation.",
+      "Do not infer walkability from the decorative river line; bridge geometry and collision are separate gameplay features."
+    ]
   }
 }
