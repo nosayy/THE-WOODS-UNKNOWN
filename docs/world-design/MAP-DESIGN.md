@@ -60,3 +60,10 @@ Before terrain work, approve one of two directions: (A) treat the illustration a
 - `setAnimationLoop()` is the recommended animation-loop entry point for renderer compatibility.
 
 References: [BufferGeometry](https://threejs.org/docs/pages/BufferGeometry.html), [InstancedMesh](https://threejs.org/docs/pages/InstancedMesh.html), [WebGLRenderer](https://threejs.org/docs/pages/WebGLRenderer.html).
+
+
+## Direction A — illustration-authoritative migration
+
+The illustration is now the target geography. Existing runtime locations are legacy placements and will be moved in a staged migration. The printed scale bar indicates about 0.7317 m per pixel; the framed image is roughly 1,052 m × 629 m, so the former 600 × 600 m assumption must not be used without resolving this discrepancy.
+
+See [WORLD-MIGRATION-PLAN.md](./WORLD-MIGRATION-PLAN.md) for the audited runtime clusters, staged migration gates, checkpoint/CO-OP compatibility rules and acceptance tests. The plan is intentionally not a runtime implementation: no current structures, terrain, collision or save positions have been changed.
