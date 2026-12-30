@@ -17,12 +17,13 @@ Existing gameplay systems may be reused only after review. Their old world coord
 ## Active implementation
 
 - [NEW-WORLD-BUILD-PLAN.md](./NEW-WORLD-BUILD-PLAN.md) is the active production plan.
-- `src/world-v2/map-projection.js` is an isolated coordinate projection foundation. Its calibration remains provisional until the PNG's scale bar and playable frame are measured directly.
-- `src/world-v2/terrain-chunks.js` builds indexed Three.js terrain chunk geometry from a shared world-space height function. It is an isolated foundation, not yet connected to the playable scene.
+- `src/world-v2/map-projection.js` is an isolated coordinate projection foundation. Its calibration remains provisional pending exact pixel measurement of the scale bar and playable frame.
+- `src/world-v2/map-layout.js` contains a first-pass trace of landmark anchors, broad region boundaries, water outlines, route centerlines and bridge anchors in source-image pixels. These traces are design data, not final runtime placements.
+- `src/world-v2/terrain-chunks.js` builds indexed Three.js terrain chunk geometry with world-space height samples and matching edge normals. It is an isolated foundation, not yet connected to the playable scene.
 
 ## Coordinate and terrain requirements
 
-Before using projected positions as final runtime coordinates, verify the original PNG's scale-bar endpoints and playable frame at pixel level. Establish the pixel-to-world transform and world bounds from that verification; do not treat provisional estimates as final.
+Before using projected positions as final runtime coordinates, verify the original PNG's scale-bar endpoints and playable frame at pixel level. The first-pass map-layout traces are deliberately stored in source-image pixels so they can be corrected without changing the coordinate transform. Establish the pixel-to-world transform and world bounds from that verification; do not treat provisional estimates or hand-traced outlines as final.
 
 The new world should be data-driven. Region shapes, elevation design, water boundaries, road/trail centerlines, bridge locations and landmark footprints must share one reviewed layout dataset. Rendered terrain, player ground sampling, collision and AI navigation must agree on the same terrain definition.
 
@@ -39,4 +40,4 @@ Build the new terrain module in parallel with the legacy scene. Start with a low
 
 ## Current status
 
-The supplied PNG remains the authoritative world map. New chunk geometry and projection utilities exist in isolation. No new playable world terrain or gameplay scene has been implemented yet, and existing runtime world objects have not been relocated.
+The supplied PNG remains the authoritative world map. New chunk geometry, projection utilities and first-pass pixel-traced map layout data exist in isolation. The layout traces have not yet been reviewed against exact pixel measurements. No new playable world terrain or gameplay scene has been implemented yet, and existing runtime world objects have not been relocated.
