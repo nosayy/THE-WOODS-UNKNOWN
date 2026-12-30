@@ -104,3 +104,16 @@ Skutočná herná simulácia v Chromium/SwiftShader s originálnym GLB modelom:
 - Node testy: 209 úspešných. CI spúšťa všetky testy v src, vrátane regresie prekrytia hráča s entitou.
 
 Opakovanie: `python tools/check-entity-model.py /cesta/three /cesta/chromium` a `python tools/check-valley.py /cesta/three /cesta/chromium --debug`. Kontroluje výber animačných klipov, stav/damage a pohyb, nie presný kontakt rúk s modelom ani výkon fyzického Androidu.
+
+## 30. 12. 2026 — príbehové napätie (Entity Lab 03)
+
+Štyri nové, jednorazové lokálne udalosti sú naviazané na skutočné objekty a existujúce míľniky:
+- **Podhorie:** tri nepravidelné údery na zatvorené dvere po prečítaní záznamu, krátke stlmenie lampy.
+- **Jaskyňa tieňov:** tri kroky z chodby za hráčom po prečítaní ťažobného záznamu, s existujúcimi jaskynnými odrazmi.
+- **LUMEN:** krátky pokles svetla a zvuk relé po obnovení núdzového napájania; neodpája napájanie ani baterku.
+- **Strážna veža:** rádiový šum a krátke stlmenie majáka po kontrole prijímača; nemení rádiovú voľbu.
+
+`story-suspense.js` vyžaduje 1,6 s aktívneho pobytu pri dejisku, 12 s odstup medzi udalosťami a pri blízkom prenasledovaní/útoku ďalšiu udalosť odloží. Pauza, inventár a čítanie záznamov neodpočítavajú čas. Miestne efekty nevytvárajú zvukový podnet AI, nemenia zdravie, dvere, inventár ani míľniky. Ich prehratie sa ukladá v lokálnom hráčskom checkpointe; staršie checkpointy zostávajú použiteľné. CO-OP nepoužíva nové sieťové správy; efekty sú lokálne, podmienky vychádzajú zo zdieľaného stavu. Obsahuje iba krátke originálne zvukové efekty, nie hovorený hlas.
+
+Entity Lab 03 má štyri ďalšie dotykové tlačidlá. Presunie hráča k dejisku a prehrá náhľad bez zmeny príbehu, zdravia či záznamu prehratých udalostí; v debug režime sa checkpointy neukladajú.
+Test v Chromiu prešiel všetkých 1 073 m, 22 interakcií, sedem dôkazov a všetky štyri nové udalosti. Overil návrat intenzity svetiel, nezmenený gameplay stav, obnovu checkpointu, nenulové zvukové špičky a dotykové DEBUG náhľady. Fyzický Android a dvojzariadenie treba ešte otestovať.

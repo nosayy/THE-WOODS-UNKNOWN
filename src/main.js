@@ -38,6 +38,7 @@ import { createGridNavigator } from "./entity-navigation.js";
 import { getEntitySearchTarget } from "./entity-search.js";
 import { getEntityStimulusResponse } from "./entity-response.js";
 import { createEntityWatchBehavior } from "./entity-watch.js";
+import { createStorySuspense, selectStoryCue, storyCueDim } from "./story-suspense.js";
 import { createForestMisdirection } from "./forest-misdirection.js";
 import { createEntityGlimpse } from "./entity-glimpse.js";
 import { getEntityCoverWaypoint } from "./entity-cover-behavior.js";
@@ -2278,6 +2279,7 @@ const entityAttackSequence = createEntityAttack({
   damage: GAME_CONFIG.ENTITY_ATTACK_DAMAGE,
 });
 const entityDirector = createEntityDirector();
+const storySuspense = createStorySuspense();
 const entityWatchBehavior = createEntityWatchBehavior();
 const forestMisdirection = createForestMisdirection();
 const entityGlimpse = createEntityGlimpse();
@@ -2339,7 +2341,7 @@ function updateEntity(delta, elapsed) {
   }
   const gameActive = sceneStarted && (touchPlaying || controls.isLocked) && !document.hidden;
   const misdirection = forestMisdirection.update(delta, {
-    active: gameActive && !stalkStarted && !stalkFinished && !entityCaught,
+    active: gameActive && !stalkStarted && !stalkFinished && !entityCaught && !storySuspense.isBusy() && ["forest","darkwood"].includes(audioEngine.zone),
     environment: audioEngine.environment,
   });
   if (misdirection.event) audioEngine.playDistantMisdirection(misdirection.event);
@@ -2876,6 +2878,71 @@ function updateEntity(delta, elapsed) {
   }
 }
 
+// These cues belong to the listener, not the shared world or the AI's hearing.
+const storyCueAnchors = {
+  cabin:cabinEntryDoorPosition,
+  cave:caveWheel.getWorldPosition(new THREE.Vector3()),
+  lumen:bunkerPowerConsole.getWorldPosition(new THREE.Vector3()),
+  mast:mastReceiver.position,
+};
+const caveStepSource = new THREE.Vector3(-18.5,0,UNDERGROUND_Z-34.2);
+let previousStoryVisual=null;
+let storyPreview=null;
+function storyCueSource(id) {
+  return id==="cabin-knock" ? storyCueAnchors.cabin : id==="cave-steps" ? caveStepSource
+    : id==="lumen-sag" ? storyCueAnchors.lumen : storyCueAnchors.mast;
+}
+function updateStorySuspense(delta,elapsed=0) {
+  const cabin=cabinState.getSnapshot(),bunker=bunkerState.getSnapshot();
+  const milestones=getCampaignUnlockedAreas();
+  storyCueAnchors.cabin=cabin.entryDoorOpen?cabinStoreDoorPosition:cabinEntryDoorPosition;
+  const candidate=selectStoryCue(camera.position,storyCueAnchors,{
+    cabinRead:cabin.recordRead,cabinClosed:!cabin.entryDoorOpen||!cabin.storeroomDoorOpen,inCabin:inCabinFrontRoom(),
+    caveRead:caveState.getSnapshot().recordRead,powerRestored:bunker.powerRestored,
+    transmissionRead:hasCampaignMilestone(milestones,"story-last-transmission"),
+    mastReturned:hasCampaignMilestone(milestones,"story-mast-return"),
+  });
+  const active=sceneStarted&&(touchPlaying||controls.isLocked)&&!document.hidden&&!entityCaught
+    &&!journalOpen&&!inventoryOpen&&!evidenceArchiveOpen&&!consumableSystem.isActive();
+  const ai=coopConnected&&coopController?.getSnapshot().role==="guest"?remoteEntityBuffer.sample()?.state:entityAI.getSnapshot().state;
+  const danger=(ai==="attacking"||ai==="chasing")&&Math.hypot(
+    camera.position.x-entityGroup.position.x,camera.position.z-entityGroup.position.z
+  )<16;
+  const preview=storyPreview;
+  let frame;
+  if(preview){
+    if(!active)frame={started:null,cue:null,elapsed:0};
+    else if(preview.elapsed>=2.5){storyPreview=null;frame={started:null,cue:null,elapsed:0};}
+    else {
+      frame={started:preview.started?null:preview.id,cue:preview.id,elapsed:preview.elapsed};
+      preview.started=true;
+      preview.elapsed+=Math.min(.1,Math.max(0,delta));
+    }
+  }else frame=storySuspense.update(delta,{active,danger,candidate});
+  if(frame.started){
+    const source=storyCueSource(frame.started);
+    const forward=camera.getWorldDirection(new THREE.Vector3()).setY(0);
+    audioEngine.playStoryCue(frame.started,source.x-camera.position.x,source.z-camera.position.z,forward.x,forward.z);
+  }
+  const dim=storyCueDim(frame.cue,frame.elapsed);
+  cabinLight.intensity=(4.7+Math.sin(elapsed*1.7)*.25)*(frame.cue==="cabin-knock"?dim:1);
+  if(frame.cue==="lumen-sag"||previousStoryVisual==="lumen-sag"){
+    bunkerLightMaterial.color.setHex((bunker.powerRestored||preview&&frame.cue==="lumen-sag")?0x9cbda9:0x3b2421).multiplyScalar(frame.cue==="lumen-sag"?dim:1);
+    // Keep the player's flashlight and the real power state untouched.
+    if(frame.cue==="lumen-sag") ambientLight.intensity=atmosphereProfile.ambientIntensity*.55*(.65+.35*dim);
+    else if(camera.position.z>400) ambientLight.intensity=atmosphereProfile.ambientIntensity*.55;
+  }
+  if(frame.cue==="mast-static"||previousStoryVisual==="mast-static"){
+    const base=hasCampaignMilestone(milestones,"story-mast-return")?4.1
+      :hasCampaignMilestone(milestones,"story-last-transmission")?3.4:2.1;
+    const mastDim=frame.cue==="mast-static"?dim:1;
+    mastBeaconLight.intensity=(preview&&frame.cue==="mast-static"?4.1:base)*mastDim;
+    mastBeaconMaterial.color.setHex(hasCampaignMilestone(milestones,"story-mast-return")||preview&&frame.cue==="mast-static"?0x83c99a:0xc13b32).multiplyScalar(mastDim);
+  }
+  previousStoryVisual=frame.cue;
+  return {...frame,dim};
+}
+
 function updateFootprints(elapsed) {
   if (!footprintsDiscovered || tracksFollowed) return;
   const pulse = 0.16 + (Math.sin(elapsed * 2.1) + 1) * 0.035;
@@ -3304,6 +3371,7 @@ function createPlayerSaveSnapshot() {
       enabled: flashlightOn,
     },
     health: healthSystem.getSnapshot(),
+    suspense: storySuspense.snapshot(),
     stamina: staminaSystem.getSnapshot(),
     inventory: inventory.getSnapshot(),
   };
@@ -3360,6 +3428,7 @@ function validateCheckpoint(snapshot) {
     || typeof player.flashlight.enabled !== "boolean" || !player.inventory) return false;
   if (player.health && (player.health.max !== 100 || !Number.isFinite(player.health.current)
     || player.health.current <= 0 || player.health.current > player.health.max)) return false;
+  if (!storySuspense.validate(player.suspense)) return false;
   if (player.stamina && (player.stamina.max !== GAME_CONFIG.MAX_STAMINA || !Number.isFinite(player.stamina.current)
     || player.stamina.current < 0 || player.stamina.current > player.stamina.max)) return false;
   return true;
@@ -3395,6 +3464,8 @@ function applyCheckpoint(snapshot) {
     return false;
   }
 
+  storySuspense.restore(snapshot.player.suspense);
+  previousStoryVisual=null;storyPreview=null;
   const story = snapshot.world.story;
   if (story.evidenceArchive) {
     if (!evidenceArchive.restore(story.evidenceArchive)) {
@@ -5064,7 +5135,7 @@ if (entityDebug) {
   const panel = document.createElement("div");
   panel.style.cssText = "position:fixed;top:8px;left:8px;z-index:9999;background:#101812ee;color:white;padding:8px;border:1px solid #769780;border-radius:8px;font:12px system-ui;max-width:230px;max-height:calc(100dvh - 16px);overflow-y:auto;pointer-events:auto";
   const label = document.createElement("div");
-  label.textContent = "ENTITY LAB / 02";
+  label.textContent = "ENTITY LAB / 03";
   panel.append(label);
   const output = document.createElement("div");
   output.textContent = "Spusti novú sólo hru.";
@@ -5095,6 +5166,7 @@ if (entityDebug) {
       output.textContent = "Nájdi voľný priestor a skús znova.";
       return;
     }
+    storyPreview=null;
     healthSystem.restore({current:100,max:100});
     tracksFollowed = entitySeen = entityGone = stalkStarted = stalkSpawned = true;
     stalkFinished = entityCaught = entityHiddenForReposition = false;
@@ -5117,6 +5189,39 @@ if (entityDebug) {
     button.style.cssText = "display:block;width:100%;margin:4px 0;padding:7px;color:white;background:#253c2e;border:1px solid #769780;border-radius:4px";
     button.addEventListener("pointerdown",event=>event.stopPropagation());
     button.addEventListener("click",event=>{event.stopPropagation();launch(name,distance,behind,cabinDoor ?? null);});
+    panel.append(button);
+  }
+  const storyHeading=document.createElement("div");
+  storyHeading.textContent="PRÍBEHOVÉ UDALOSTI";
+  storyHeading.style.cssText="margin-top:8px;color:#b6c8b3;font-weight:bold";
+  panel.append(storyHeading);
+  for(const [name,id,x,z,lookX,lookZ] of [
+    ["Klopanie v chate","cabin-knock",village.x+1.1,village.z+.75,village.x,village.z+2.45],
+    ["Kroky v jaskyni","cave-steps",-32.2,UNDERGROUND_Z-34.2,-17.2,UNDERGROUND_Z-34.2],
+    ["Výpadok LUMEN","lumen-sag",-74,UNDERGROUND_Z-34.2,-72,UNDERGROUND_Z-34.2],
+    ["Rádiový šum pri veži","mast-static",tower.x+6,tower.z-1,tower.x+6,tower.z-4],
+  ]){
+    const button=document.createElement("button");
+    button.textContent=name;
+    button.style.cssText="display:block;width:100%;margin:4px 0;padding:7px;color:white;background:#253c2e;border:1px solid #769780;border-radius:4px";
+    button.addEventListener("pointerdown",event=>event.stopPropagation());
+    button.addEventListener("click",event=>{
+      event.stopPropagation();
+      if(!sceneStarted||coopConnected||!touchPlaying&&!controls.isLocked||isBlocked(x,z)){
+        output.textContent="Najprv spusti novú sólo hru.";return;
+      }
+      // Isolated presentation preview; no quest flags, doors, pickups or health edits.
+      releaseAllTouchInputs();pressedKeys.clear();
+      camera.position.set(x,floorAt(x,z)+PLAYER_EYE_HEIGHT,z);
+      camera.lookAt(lookX,camera.position.y+(id==="mast-static"?3:id==="lumen-sag"?1:0),lookZ);
+      verticalVelocity=0;isGrounded=true;hasPreviousSnapshotPosition=false;
+      stalkFinished=true;stalkStarted=stalkSpawned=false;entityGroup.visible=false;
+      entityAttackSequence.cancel();entityAttackCue.visible=false;
+      entityAI.restore({state:"dormant",stateTime:0,lostTargetTime:0});
+      audioEngine.updateEntityStalking(22,false,.1);
+      scenario="";storyPreview={id,elapsed:0};
+      output.textContent=name+" / náhľad bez zmeny príbehu";
+    });
     panel.append(button);
   }
   panel.append(output);
@@ -5279,7 +5384,7 @@ renderer.setAnimationLoop(() => {
   scene.fog.density = atmosphereProfile.fogDensity * (belowGround ? .72 : 1 + .38 * darkwood);
 
   stars.rotation.y = Math.sin(elapsed * 0.025) * 0.012;
-  cabinLight.intensity = 4.7 + Math.sin(elapsed * 1.7) * 0.25;
+  updateStorySuspense(delta,elapsed);
 
   if(onDeck(tower,camera.position.x,camera.position.z)) scene.fog.density *= .35;
   valley.update(camera.position.x, camera.position.z, elapsed, onDeck(tower, camera.position.x, camera.position.z));

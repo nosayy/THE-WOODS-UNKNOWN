@@ -41,6 +41,10 @@ with sync_playwright() as pw:
         assert page.evaluate("window.debugCabinState()") == {"inCabin":True,"open":False,"entityOutside":True}
         page.get_by_role("button", name="Chata: otvorené dvere", exact=True).tap(timeout=5000)
         assert page.evaluate("window.debugCabinState()") == {"inCabin":True,"open":True,"entityOutside":True}
+        for label, cue in [("Klopanie v chate","cabin-knock"),("Kroky v jaskyni","cave-steps"),("Výpadok LUMEN","lumen-sag"),("Rádiový šum pri veži","mast-static")]:
+            page.get_by_role("button", name=label, exact=True).tap(timeout=5000)
+            result=page.evaluate("window.debugStoryPreview()")
+            assert result["id"]==cue and result["started"] and result["restored"] and result["unchanged"],result
         page.get_by_role("button", name="DEBUG ×", exact=True).tap()
         assert not page.get_by_role("button", name="Útok zozadu").is_visible()
         print("Fullscreen mobile debug tap passed")

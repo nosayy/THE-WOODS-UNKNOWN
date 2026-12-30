@@ -67,6 +67,31 @@ export function createValleyAudio(ctx, master, noise) {
       source.stop(t + duration + 0.01);
     }
     switch (kind) {
+      case "story-knock":
+        // Three irregular knocks on a closed wooden door.
+        for (const lag of [0,.28,.91]) {
+          layer(lag,.18,.005,.12,145,67);
+          layer(lag+.008,.16,.005,.22,720,330,3);
+        }
+        break;
+      case "story-steps":
+        // Slow approaching footsteps; their reflections are handled by the cave send.
+        for (const [lag,volume] of [[0,.55],[.62,.75],[1.33,1]]) {
+          layer(lag,.19,.008,.085*volume,110,52);
+          layer(lag+.02,.25,.016,.18*volume,610,270,1.3);
+        }
+        break;
+      case "story-relay":
+        layer(0,.15,.006,.15,1750,280,2);
+        layer(.12,1.26,.11,.08,132,48,1);
+        layer(1.43,.2,.008,.19,2200,320,2);
+        break;
+      case "story-static":
+        // Short radio squelch, not an intelligible voice or a new message.
+        layer(0,.23,.015,.15,2300,850,1.2);
+        layer(.32,1.13,.09,.13,1150,1950,2);
+        layer(1.55,.29,.02,.1,2200,430,2);
+        break;
       case "drip":
         layer(0, 0.14, 0.003, 0.026, 920, 1840);
         layer(0.014, 0.22, 0.006, 0.12, 2400, 600, 1.3);

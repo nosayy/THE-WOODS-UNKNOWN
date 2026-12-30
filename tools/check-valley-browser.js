@@ -111,6 +111,28 @@ window.checkCampaign = async () => {
   const navigationBlocked=(x,z)=>[[0,0],[.22,0],[-.22,0],[0,.22],[0,-.22]].some(([dx,dz])=>isBlocked(x+dx,z+dz));
   const nav = createGridNavigator({isBlocked:navigationBlocked,worldLimit:540,cellSize:.75,maxExpandedNodes:500000});
   let walkedMeters=0;
+  const storyCues=[];
+  function expectCue(id) {
+    const wasStarted=sceneStarted;
+    sceneStarted=touchPlaying=true;
+    const before=storySuspense.snapshot().played.length;
+    const gameplay=()=>JSON.stringify([cabinState.getSnapshot(),caveState.getSnapshot(),bunkerState.getSnapshot(),getCampaignUnlockedAreas(),healthSystem.getSnapshot(),flashlightCharge,entityPerception.getSnapshot()]);
+    const beforeGameplay=gameplay();
+    const lamp=()=>id==="cabin-knock"?cabinLight.intensity:id==="lumen-sag"?bunkerLightMaterial.color.g:id==="mast-static"?mastBeaconLight.intensity:1;
+    const baseline=id==="cabin-knock"?4.7:lamp();
+    let played=false,dimmed=false,normal=false;
+    for(let i=0;i<165;i++){
+      const frame=updateStorySuspense(.1);
+      if(frame.started===id)played=true;
+      if(frame.cue===id&&frame.dim<.8&&lamp()<baseline*.85)dimmed=true;
+      if(played&&!frame.cue&&frame.dim===1&&Math.abs(lamp()-baseline)<.001)normal=true;
+    }
+    touchPlaying=false;sceneStarted=wasStarted;
+    if(gameplay()!==beforeGameplay)throw Error("Story cue changed gameplay "+id);
+    if(!played||storySuspense.snapshot().played.length!==before+1||!normal||(id!=="cave-steps"&&!dimmed))
+      throw Error("Story cue failed "+id+" "+JSON.stringify(storySuspense.snapshot()));
+    storyCues.push(id);
+  }
   let crossings=0;
   const storyHints = [];
   function hint(expected) {
@@ -171,6 +193,7 @@ window.checkCampaign = async () => {
   home("cabin-entry-door", 0, 3.2);
   walk(village.x, village.z + 0.75);
   home("cabin-record", 1.1, 0.75);
+  expectCue("cabin-knock");
   home("cabin-key", 1.1, 1.7);
   home("cabin-storeroom-door", 0, 0.65);
   walk(village.x, village.z - 1);
@@ -186,6 +209,7 @@ window.checkCampaign = async () => {
   const below = (id, x, z) => use(id, x, UNDERGROUND_Z + z);
   below("cave-record", -17.2, -33);
   walk(-32.2, UNDERGROUND_Z - 34.2);
+  expectCue("cave-steps");
   below("cave-wheel", -32.2, -32.6);
   walk(-32.2, UNDERGROUND_Z - 34.2);
   below("cave-crystal",-40.2,-34.2);
@@ -195,6 +219,7 @@ window.checkCampaign = async () => {
   below("bunker-lab-door", -63, -34.2);
   below("lab-report", -68.7, -36);
   below("bunker-power-console", -74, -34.2);
+  expectCue("lumen-sag");
   below("lumen-terminal", -76, -34.2);
   below("lumen-facility-out", -72, -36);
   if (camera.position.z > 400) throw Error("Facility transition failed");
@@ -216,6 +241,7 @@ window.checkCampaign = async () => {
   if (ladder?.id !== "watchtower-ladder" || !interactionSystem.interact() || camera.position.y > 2)
     throw Error("Descent failed");
   use("signal-mast-return", tower.x + 6, tower.z - 1);
+  expectCue("mast-static");
   travel(village.x, village.z + 3.4);
   walk(village.x, village.z + 1.2);
   home("cabin-radio-return", 1.1, 1.2);
@@ -236,7 +262,9 @@ window.checkCampaign = async () => {
   const evidence=evidenceArchive.getSnapshot().discoveredEvidence;
   if (!EVIDENCE_IDS.every(id=>evidence.includes(id))) throw Error("Missing archive evidence "+EVIDENCE_IDS.filter(id=>!evidence.includes(id)));
   if (!caveState.getSnapshot().crystalFound) throw Error("Mineral not collected");
-  return {events,walkedMeters:Math.round(walkedMeters),crossings,storyHints,evidence};
+  const saved=JSON.parse(JSON.stringify({world:createWorldSaveSnapshot(),player:createPlayerSaveSnapshot()}));
+  if(!applyCheckpoint(saved)||storySuspense.snapshot().played.length!==4)throw Error("Suspense checkpoint restore failed");
+  return {events,walkedMeters:Math.round(walkedMeters),crossings,storyHints,evidence,storyCues};
 };
 
 window.checkSounds = async (preview = false) => {
@@ -245,12 +273,12 @@ window.checkSounds = async (preview = false) => {
     throw Error("Listener orientation reversed");
   if(!await audioEngine.start()) throw Error("Audio failed to start");
   const peaks = {}, samples = [];
-  for (const kind of ["hinge","timber","ladder","cable","gate","drip","relay","breath","pulse"]) {
+  for (const kind of ["hinge","timber","ladder","cable","gate","drip","relay","breath","pulse","story-knock","story-steps","story-relay","story-static"]) {
     const rate = 24000;
     const ctx = new OfflineAudioContext(2, 3 * rate, rate);
     const foley = createValleyAudio(ctx,ctx.destination,audioEngine.noiseBuffer);
     foley.update(["drip","gate"].includes(kind) ? "cave" : "forest",0,0,false);
-    foley.effect(kind,kind==="timber" ? 1 : kind==="hinge" ? -.55 : 0);
+    foley.effect(kind,kind==="timber" ? 1 : kind==="story-knock" ? -1 : kind==="hinge" ? -.55 : 0);
     const out = await ctx.startRendering();
     const left = out.getChannelData(0), right = out.getChannelData(1);
     let peak = 0, last = 0;
@@ -260,6 +288,7 @@ window.checkSounds = async (preview = false) => {
     }
     if(!(peak>.001 && peak<1)) throw Error(kind+" peak "+peak);
     if(kind==="timber" && left.some(v=>Math.abs(v)>.0001)) throw Error("Stereo leakage");
+    if(kind==="story-knock" && right.some(v=>Math.abs(v)>.0001)) throw Error("Story cue pan reversed");
     if(kind==="drip" && last<.48*rate) throw Error("Missing cave reflections");
     peaks[kind] = peak.toFixed(3);
     if(preview) for(let i=0;i<Math.min(last+.4*rate,left.length);i++)
@@ -295,3 +324,16 @@ window.checkRoofs = async () => {
 };
 
 window.debugCabinState=()=>({inCabin:inCabinFrontRoom(),open:cabinState.getSnapshot().entryDoorOpen,entityOutside:entityGroup.position.z>village.z+3});
+
+window.debugStoryPreview=()=>{
+  const id=storyPreview?.id;
+  const previous=JSON.stringify({played:storySuspense.snapshot(),areas:getCampaignUnlockedAreas(),health:healthSystem.getSnapshot(),bunker:bunkerState.getSnapshot(),cabin:cabinState.getSnapshot()});
+  let started=false,restored=false;
+  for(let i=0;i<35;i++){
+    const f=updateStorySuspense(.1);
+    started ||= f.started===id;
+    restored ||= started&&!f.cue&&f.dim===1;
+  }
+  const after=JSON.stringify({played:storySuspense.snapshot(),areas:getCampaignUnlockedAreas(),health:healthSystem.getSnapshot(),bunker:bunkerState.getSnapshot(),cabin:cabinState.getSnapshot()});
+  return {id,started,restored,unchanged:previous===after};
+};
