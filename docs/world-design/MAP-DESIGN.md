@@ -1,7 +1,27 @@
 # THE WOODS: UNKNOWN — World Map
 
-The previous draft map files and coordinate layouts have been removed. The new map is being redesigned independently from the prototype's current object coordinates.
+## Approved visual reference
 
-The current approved deliverable is the standalone SVG masterplan supplied separately. It is a concept proposal, not an implemented game level. It includes the story structures and cave locations currently defined in the project: the forest cabin, cave complex, Lumen bunker and signal tower. New auxiliary locations are clearly treated as proposed additions.
+The approved map is [world-map.svg](./world-map.svg). It is an SVG wrapper that displays the original supplied PNG, [1798619439514.png](./1798619439514.png), without redrawing or altering the illustration. Keep both files together in this directory; the SVG references the PNG by a relative filename.
 
-The next design review should assess geographic logic, progression, traversal and sightlines before any Three.js terrain implementation begins.
+The map illustration labels these areas and landmarks:
+
+- Northern Ridges
+- Silent Lake
+- Valley Outpost
+- Shadow Cave
+- Rocky Barrens
+- Mine Cavern
+- Lumen Facility
+- Watchtower
+- Darkwood
+- Fisher's Camp
+- Twin Lakes
+
+The illustrated legend identifies settlements, the watchtower, Lumen facility, caves, bridges, trails and river.
+
+## Implementation status
+
+This is an approved visual reference and world-layout concept, not a playable or coordinate-accurate game level. Do not infer Three.js world coordinates or move existing gameplay objects directly from the image. Any implementation must first establish a deliberate world-coordinate plan and verify the current story locations, collision areas, routes, terrain scale and sightlines against the source code.
+
+The former JSON-driven preview renderer was removed because its input file and output workflow belonged to the discarded draft map.
