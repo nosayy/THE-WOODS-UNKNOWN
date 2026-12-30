@@ -1,10 +1,18 @@
 // Bridges gameplay presentation phases to imported rig clips.
 // AI/network state remains authoritative; this module only selects visual actions.
-const PHASE_CLIP = Object.freeze({
-  watching: "Idle",
-  stalking: "Walk",
-  attacking: "Attack",
+// Meshy/Mixamo libraries commonly use gerund names (Walking/Running), while
+// the project's authored asset contract uses short canonical names (Walk/Run).
+const PHASE_CLIP_CANDIDATES = Object.freeze({
+  watching: Object.freeze(["Idle", "Idle_1", "Standing Idle"]),
+  stalking: Object.freeze(["Walk", "Walking", "Walk Forward"]),
+  attacking: Object.freeze(["Attack", "Attacking", "Punch", "Claw Attack"]),
 });
+
+function resolvePhaseClip(clipNames, phase) {
+  if (!Array.isArray(clipNames)) return null;
+  const candidates = PHASE_CLIP_CANDIDATES[phase] ?? PHASE_CLIP_CANDIDATES.watching;
+  return candidates.find((name) => clipNames.includes(name)) ?? null;
+}
 
 export function createEntityAnimationBridge({
   entity,
@@ -16,31 +24,35 @@ export function createEntityAnimationBridge({
   }
   let rigController = controller;
   let activePhase = null;
+  let activeClipName = null;
   let usingRig = false;
 
   function setController(nextController) {
     if (rigController && rigController !== nextController) rigController.stop?.();
     rigController = nextController ?? null;
     activePhase = null;
+    activeClipName = null;
     usingRig = false;
   }
 
   function update({ elapsed, swayTime = 0, phase = "stalking", delta = 0 } = {}) {
-    const clipName = PHASE_CLIP[phase] ?? "Idle";
-    const available = rigController?.clipNames?.includes(clipName) === true;
+    const clipName = resolvePhaseClip(rigController?.clipNames, phase);
 
-    if (available) {
-      if (!usingRig || activePhase !== phase || rigController.activeName !== clipName) {
+    if (clipName) {
+      if (!usingRig || activePhase !== phase || activeClipName !== clipName
+        || rigController.activeName !== clipName) {
         const started = rigController.play(clipName);
         if (!started) {
           usingRig = false;
           activePhase = null;
+          activeClipName = null;
           fallback(entity, { elapsed, swayTime, phase });
           return "fallback";
         }
       }
       usingRig = true;
       activePhase = phase;
+      activeClipName = clipName;
       rigController.update(delta);
       return "rig";
     }
@@ -48,6 +60,7 @@ export function createEntityAnimationBridge({
     if (usingRig) rigController?.stop?.();
     usingRig = false;
     activePhase = phase;
+    activeClipName = null;
     fallback(entity, { elapsed, swayTime, phase });
     return "fallback";
   }
@@ -56,6 +69,7 @@ export function createEntityAnimationBridge({
     rigController?.dispose?.();
     rigController = null;
     activePhase = null;
+    activeClipName = null;
     usingRig = false;
   }
 
