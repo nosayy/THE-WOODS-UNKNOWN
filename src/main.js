@@ -2565,10 +2565,17 @@ function updateEntity(delta, elapsed) {
   entityAwareness += (stimulusResponse.awareness - entityAwareness) * Math.min(1, delta * stimulusResponse.responseRate);
   const radioOutcome = getRadioChoiceOutcome(getCampaignUnlockedAreas());
   const choicePressure = getRadioChoiceEntityPressure(radioOutcome);
-  const approachSpeed = (watched ? 0.18 : (0.82 + entityAwareness * 1.05) * choicePressure
-    * directorPresentation.speedMultiplier * stimulusResponse.approachMultiplier)
-    * watchBehavior.speedMultiplier;
   const aiState = entityAI.getSnapshot().state;
+  // Observing the entity slows stalking, but cannot freeze an active pursuit.
+  const aggressive = aiState === "chasing" && perception.canSeePlayer
+    && (entityAwareness >= 0.55 || chaseDistance <= GAME_CONFIG.ENTITY_ATTACK_RANGE * 2);
+  const approachSpeed = aggressive
+    ? (0.82 + entityAwareness * 1.05) * choicePressure
+      * directorPresentation.speedMultiplier * stimulusResponse.approachMultiplier
+      * (watched && !hasCover ? 0.72 : 1)
+    : (watched && !hasCover ? 0.18 : (0.82 + entityAwareness * 1.05) * choicePressure
+      * directorPresentation.speedMultiplier * stimulusResponse.approachMultiplier)
+      * watchBehavior.speedMultiplier;
   const stateSpeedMultiplier = aiState === "listening" ? 0.72 : aiState === "investigating" ? 0.9 : 1;
 
   const knownTarget = perception.canSeePlayer ? null : perception.lastKnownPosition;
@@ -2694,7 +2701,7 @@ function updateEntity(delta, elapsed) {
   const currentAiState = entityAI.getSnapshot().state;
   if (currentAiState === "chasing"
     && remainingDistance <= GAME_CONFIG.ENTITY_ATTACK_RANGE
-    && entityFacing > 0.32 && !hasCover && perception.canSeePlayer) {
+    && !hasCover && perception.canSeePlayer) {
     entityGroup.lookAt(targetX, entityGroup.position.y, targetZ);
     entityAI.update(0, { enabled: true, attackRange: true });
   }
