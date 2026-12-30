@@ -28,6 +28,8 @@ with sync_playwright() as pw:
             # Step the actual frame callback manually on software WebGL.
             code = path.read_text().replace("renderer.setAnimationLoop(", "window.renderOnce=(")
             test_script=Path("tools/mobile-views.js" if "--mobile" in sys.argv else "tools/check-valley-browser.js").read_text()
+            if "--forest-lod" in sys.argv:
+                test_script+="\n"+Path("tools/check-forest-lod-browser.js").read_text()
             if "--audio-mix" in sys.argv:
                 test_script+="\n"+Path("tools/check-audio-mix-browser.js").read_text()
             if "--stealth" in sys.argv:
@@ -41,6 +43,13 @@ with sync_playwright() as pw:
 
     page.route("**/*",serve)
     page.goto("http://localhost/?debug=entity" if "--debug" in sys.argv or "--stealth" in sys.argv or "--distraction" in sys.argv or "--cabin-puzzle" in sys.argv else "http://localhost/")
+    if "--forest-lod" in sys.argv:
+        rows=page.evaluate("window.checkForestLod()")
+        print(rows,flush=True)
+        assert not errors,errors
+        assert all(row["ratio"]<.10 for row in rows),rows
+        browser.close()
+        sys.exit(0)
     if "--audio-mix" in sys.argv:
         result=page.evaluate("window.checkAudioMix()")
         print(result,flush=True)

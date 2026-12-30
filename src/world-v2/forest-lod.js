@@ -1,5 +1,5 @@
 import * as T from "three";
-import { branchLayout, forestVariant } from "./forest-art.js";
+import { branchLayout, forestVariant, forestLodBands, forestLodLevels } from "./forest-art.js";
 
 // Original, locally generated bark/needle atlas. Cutout cards use depth writes,
 // not blended transparency. Mipmaps, shared texture and distance LODs bound cost.
@@ -66,7 +66,7 @@ function treeGeometry(level, dead, variant) {
   if(!dead && level>0){
     // Full silhouette supports the mid-range boughs;
     // keep the trunk visible and use only two cards for the distant LOD.
-    const r=level===2?.30:.22, uv=[.505,.006,.995,.994];
+    const r=.265*(variant===1?.83:variant===2?1.12:1), uv=[.505,.006,.995,.994];
     quad([-r,-.025,0],[r,-.025,0],[r,1.04,0],[-r,1.04,0],uv,0xe2ead9);
     quad([0,-.025,-r],[0,-.025,r],[0,1.04,r],[0,1.04,-r],uv,0xe2ead9);
   }
@@ -117,13 +117,40 @@ function treeGeometry(level, dead, variant) {
 }
 
 export function createForest(scene, trees, mobile) {
-  const material = new T.MeshStandardMaterial({
+  const baseMaterial = new T.MeshStandardMaterial({
     vertexColors: true,
     map: forestAtlas(),
     alphaTest: 0.39,
     side: T.DoubleSide,
     flatShading: false,
     roughness: 1,
+  });
+  const bands=forestLodBands(mobile),rangeUniform={value:mobile?72:102};
+  // Ordered complementary screen-door transition: no alpha blending/sorting,
+  // both LODs preserve depth writes, and the distant forest also fades out.
+  // Distance comes from the actual camera each frame rather than the CPU's
+  // 2m spatial refresh, so walking slowly cannot cause a delayed model swap.
+  const materials=Array.from({length:3},(_,level)=>{
+    const material=baseMaterial.clone();
+    material.customProgramCacheKey=()=> "forest-continuous-lod-"+level+(mobile?"-mobile":"-desktop");
+    material.onBeforeCompile=shader=>{
+      shader.uniforms.forestRange=rangeUniform;
+      shader.vertexShader=shader.vertexShader.replace("#include <common>","#include <common>\nvarying float vForestDistance;")
+        .replace("#include <begin_vertex>",`#include <begin_vertex>
+          vec3 forestCenter=(modelMatrix*instanceMatrix*vec4(0.0,0.0,0.0,1.0)).xyz;
+          vForestDistance=length(forestCenter.xz-cameraPosition.xz);`);
+      shader.fragmentShader=shader.fragmentShader.replace("#include <common>",`#include <common>
+        varying float vForestDistance;
+        uniform float forestRange;`)
+        .replace("#include <alphatest_fragment>",`#include <alphatest_fragment>
+          float nearFade=smoothstep(${bands.near[0]}.0,${bands.near[1]}.0,vForestDistance);
+          float farFade=smoothstep(${bands.far[0]}.0,${bands.far[1]}.0,vForestDistance);
+          float edgeFade=smoothstep(forestRange-10.0,forestRange,vForestDistance);
+          float rank=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(0.06711056,0.00583715))));
+          ${level===0?'if (rank < nearFade) discard;':level===1?'if (rank >= nearFade || rank < farFade) discard;':'if (rank >= farFade || rank < edgeFade) discard;'}
+        `);
+    };
+    return material;
   });
   const dummy = new T.Object3D();
   const cells = new Map();
@@ -144,28 +171,29 @@ export function createForest(scene, trees, mobile) {
   // Grow only at a new density peak. Never allocate one GPU buffer per tree.
   const pools = Array.from({ length: 12 }, (_, i) => ({
     geometry: treeGeometry(i % 3, i >= 9, Math.floor(i/3)%3),
+    level:i%3,
     items: [],
     mesh: null,
   }));
   let lastX = Infinity,
     lastZ = Infinity,
-    lastDeck;
+    lastDeck,lastLimit;
   return (x, z, deck, limit) => {
-    if (lastDeck === deck && (lastX - x) ** 2 + (lastZ - z) ** 2 < 4) return;
+    if (lastDeck === deck && lastLimit===limit && (lastX - x) ** 2 + (lastZ - z) ** 2 < 4) return;
     lastX = x;
     lastZ = z;
-    lastDeck = deck;
+    lastDeck = deck;lastLimit=limit;rangeUniform.value=limit;
+    const scanRange=limit+2.01;
 
     for (const pool of pools) pool.items.length = 0;
-    for (let a = Math.floor((x - limit) / 36); a <= Math.floor((x + limit) / 36); a++)
-      for (let b = Math.floor((z - limit) / 36); b <= Math.floor((z + limit) / 36); b++) {
+    for (let a = Math.floor((x - scanRange) / 36); a <= Math.floor((x + scanRange) / 36); a++)
+      for (let b = Math.floor((z - scanRange) / 36); b <= Math.floor((z + scanRange) / 36); b++) {
         const cell = cells.get(key(a, b));
         if (!cell) continue;
         for (const tree of cell) {
-          const distance = (tree.x - x) ** 2 + (tree.z - z) ** 2;
-          if (distance > limit * limit) continue;
-          const level = distance < (mobile ? 13 : 24) ** 2 ? 0 : distance < (mobile ? 29 : 55) ** 2 ? 1 : 2;
-          pools[level + (tree.dead ? 9 : (level===2?0:tree.variant)*3)].items.push(tree);
+          const distance=Math.hypot(tree.x-x,tree.z-z);
+          for(const level of forestLodLevels(distance,mobile,limit))
+            pools[level+(tree.dead?9:tree.variant*3)].items.push(tree);
         }
       }
     for (const pool of pools) {
@@ -180,7 +208,7 @@ export function createForest(scene, trees, mobile) {
           scene.remove(mesh);
           mesh.dispose();
         }
-        mesh = pool.mesh = new T.InstancedMesh(geometry, material, T.MathUtils.ceilPowerOfTwo(items.length));
+        mesh = pool.mesh = new T.InstancedMesh(geometry, materials[pool.level], T.MathUtils.ceilPowerOfTwo(items.length));
         mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
         scene.add(mesh);
       }
