@@ -25,7 +25,7 @@ import { moveEntityTowardTarget } from "./entity-movement.js";
 import { updateEntityAnimation, updateEntityVisibility } from "./entity-presentation.js";
 import { createEntityAnimationBridge } from "./entity-animation-bridge.js";
 import { getAtmosphereProfile, seedMistPositions, updateMistPositions } from "./atmosphere.js";
-import { createForestTerrainGeometry } from "./world-terrain.js";
+import { createForestTerrainGeometry, getForestTerrainHeight } from "./world-terrain.js";
 import { createGridNavigator } from "./entity-navigation.js";
 import { getEntitySearchTarget } from "./entity-search.js";
 import { getEntityStimulusResponse } from "./entity-response.js";
@@ -531,7 +531,7 @@ const rockGeometry = new THREE.DodecahedronGeometry(0.65, 0);
 
 function createPine(x, z, scale, colorIndex) {
   const tree = new THREE.Group();
-  tree.position.set(x, 0, z);
+  tree.position.set(x, getForestTerrainHeight(x, z), z);
   tree.scale.setScalar(scale);
   tree.rotation.y = random() * Math.PI * 2;
   colliders.push({
@@ -576,7 +576,7 @@ for (let index = 0; index < 36; index += 1) {
   if (Math.abs(rockX + 9) < 4.5 && rockZ < -24 && rockZ > -43) { index -= 1; continue; }
   rock.position.set(
     rockX,
-    0.35,
+    getForestTerrainHeight(rockX, rockZ) + 0.35,
     rockZ,
   );
   rock.scale.set(0.7 + random(), 0.45 + random() * 0.4, 0.7 + random());
@@ -612,7 +612,7 @@ while (placedGrass < grassCount) {
   if (Math.abs(x) < 3.1 || (Math.abs(x) < 4.8 && z < -32 && z > -43)
     || (Math.abs(x + 9) < 4.5 && z < -24 && z > -43)) continue;
   const scale = 0.45 + random() * 1.15;
-  grassDummy.position.set(x, 0, z);
+  grassDummy.position.set(x, getForestTerrainHeight(x, z), z);
   grassDummy.rotation.set((random() - 0.5) * 0.16, random() * Math.PI, 0);
   grassDummy.scale.set(scale, scale, scale);
   grassDummy.updateMatrix();
@@ -638,9 +638,10 @@ for (let index = 0; index < logCount; index += 1) {
   const z = 10 - random() * 76;
   if (Math.abs(x + 9) < 4.5 && z < -24 && z > -43) { index -= 1; continue; }
   if (Math.abs(x) < 4.2) {
-    logDummy.position.set(x + (x < 0 ? -4 : 4), 0.22, z);
+    const logX = x + (x < 0 ? -4 : 4);
+    logDummy.position.set(logX, getForestTerrainHeight(logX, z) + 0.22, z);
   } else {
-    logDummy.position.set(x, 0.22, z);
+    logDummy.position.set(x, getForestTerrainHeight(x, z) + 0.22, z);
   }
   logDummy.rotation.set(0, random() * Math.PI, Math.PI / 2 + (random() - 0.5) * 0.16);
   logDummy.scale.setScalar(0.72 + random() * 0.55);
