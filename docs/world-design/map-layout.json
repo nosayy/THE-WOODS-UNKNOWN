@@ -1,0 +1,928 @@
+{
+  "format": "ilumap",
+  "version": 1,
+  "meta": {
+    "name": "THE WOODS: UNKNOWN — World Map",
+    "description": "Pracovná návrhová predloha 600 × 600 m. Koncepčný návrh; existujúce herné lokality sú označené statusom slice.",
+    "units": "m",
+    "displayUnit": "m",
+    "displayUnitScale": 1,
+    "flipY": false,
+    "landMode": "filled"
+  },
+  "view": {
+    "bounds": {
+      "min": [
+        -300,
+        -300
+      ],
+      "max": [
+        300,
+        300
+      ]
+    },
+    "grid": {
+      "step": 25,
+      "visible": true
+    }
+  },
+  "style": {
+    "preset": "graphite"
+  },
+  "layers": {
+    "land": [],
+    "water": [
+      {
+        "id": "lake_blackwater",
+        "name": "Čierne jazero",
+        "kind": "polygon",
+        "points": [
+          [
+            -218,
+            -128
+          ],
+          [
+            -202,
+            -151
+          ],
+          [
+            -173,
+            -164
+          ],
+          [
+            -143,
+            -158
+          ],
+          [
+            -122,
+            -140
+          ],
+          [
+            -126,
+            -115
+          ],
+          [
+            -151,
+            -98
+          ],
+          [
+            -185,
+            -101
+          ],
+          [
+            -211,
+            -111
+          ]
+        ],
+        "smooth": true
+      }
+    ],
+    "coast": [],
+    "rivers": [
+      {
+        "id": "river_blackwater",
+        "name": "Čierny potok",
+        "kind": "line",
+        "type": "river_main",
+        "points": [
+          [
+            -151,
+            -100
+          ],
+          [
+            -132,
+            -68
+          ],
+          [
+            -116,
+            -42
+          ],
+          [
+            -92,
+            -20
+          ],
+          [
+            -66,
+            5
+          ],
+          [
+            -48,
+            36
+          ],
+          [
+            -27,
+            66
+          ],
+          [
+            -5,
+            98
+          ],
+          [
+            19,
+            128
+          ],
+          [
+            34,
+            164
+          ],
+          [
+            53,
+            198
+          ],
+          [
+            76,
+            231
+          ]
+        ],
+        "smooth": true,
+        "width": 5.5
+      },
+      {
+        "id": "creek_east",
+        "name": "Východný prítok",
+        "kind": "line",
+        "type": "river_minor",
+        "points": [
+          [
+            242,
+            -226
+          ],
+          [
+            213,
+            -195
+          ],
+          [
+            183,
+            -169
+          ],
+          [
+            153,
+            -139
+          ],
+          [
+            128,
+            -108
+          ],
+          [
+            113,
+            -76
+          ],
+          [
+            94,
+            -49
+          ]
+        ],
+        "smooth": true,
+        "width": 2.2
+      }
+    ],
+    "roads": [
+      {
+        "id": "road_access",
+        "name": "Prístupová lesná cesta",
+        "kind": "line",
+        "type": "road_dirt",
+        "points": [
+          [
+            0,
+            292
+          ],
+          [
+            4,
+            256
+          ],
+          [
+            -7,
+            220
+          ],
+          [
+            -19,
+            184
+          ],
+          [
+            -28,
+            148
+          ],
+          [
+            -17,
+            111
+          ],
+          [
+            -8,
+            78
+          ],
+          [
+            0,
+            42
+          ],
+          [
+            0,
+            12
+          ]
+        ],
+        "smooth": true,
+        "width": 4.5
+      },
+      {
+        "id": "trail_cabin_cave",
+        "name": "Stará ťažobná trasa",
+        "kind": "line",
+        "type": "path",
+        "points": [
+          [
+            0,
+            -37
+          ],
+          [
+            -18,
+            -35
+          ],
+          [
+            -38,
+            -35
+          ],
+          [
+            -61,
+            -34
+          ],
+          [
+            -88,
+            -28
+          ],
+          [
+            -116,
+            -13
+          ],
+          [
+            -143,
+            3
+          ]
+        ],
+        "smooth": true,
+        "width": 2.8
+      },
+      {
+        "id": "trail_lake",
+        "name": "Jazerný chodník",
+        "kind": "line",
+        "type": "path",
+        "points": [
+          [
+            0,
+            12
+          ],
+          [
+            -35,
+            -6
+          ],
+          [
+            -73,
+            -35
+          ],
+          [
+            -105,
+            -65
+          ],
+          [
+            -142,
+            -93
+          ],
+          [
+            -167,
+            -108
+          ]
+        ],
+        "smooth": true,
+        "width": 2.2
+      },
+      {
+        "id": "trail_east",
+        "name": "Hrebeňový chodník",
+        "kind": "line",
+        "type": "path",
+        "points": [
+          [
+            0,
+            12
+          ],
+          [
+            39,
+            -8
+          ],
+          [
+            78,
+            -37
+          ],
+          [
+            112,
+            -67
+          ],
+          [
+            147,
+            -93
+          ],
+          [
+            179,
+            -116
+          ],
+          [
+            210,
+            -146
+          ]
+        ],
+        "smooth": true,
+        "width": 2.2
+      },
+      {
+        "id": "trail_south",
+        "name": "Mokrade – stará lávka",
+        "kind": "line",
+        "type": "path",
+        "points": [
+          [
+            0,
+            42
+          ],
+          [
+            26,
+            77
+          ],
+          [
+            48,
+            111
+          ],
+          [
+            72,
+            143
+          ],
+          [
+            103,
+            170
+          ],
+          [
+            132,
+            199
+          ]
+        ],
+        "smooth": true,
+        "width": 2
+      }
+    ],
+    "rails": [],
+    "walls": [],
+    "zones": [
+      {
+        "id": "north_ridge",
+        "name": "Severný hrebeň",
+        "kind": "polygon",
+        "type": "mountains",
+        "points": [
+          [
+            -300,
+            -300
+          ],
+          [
+            -80,
+            -300
+          ],
+          [
+            4,
+            -265
+          ],
+          [
+            62,
+            -220
+          ],
+          [
+            38,
+            -170
+          ],
+          [
+            -28,
+            -145
+          ],
+          [
+            -100,
+            -159
+          ],
+          [
+            -174,
+            -143
+          ],
+          [
+            -246,
+            -178
+          ],
+          [
+            -300,
+            -220
+          ]
+        ],
+        "smooth": true
+      },
+      {
+        "id": "westwood",
+        "name": "Západný hustý les",
+        "kind": "polygon",
+        "type": "forest",
+        "points": [
+          [
+            -300,
+            -218
+          ],
+          [
+            -238,
+            -176
+          ],
+          [
+            -171,
+            -146
+          ],
+          [
+            -135,
+            -99
+          ],
+          [
+            -124,
+            -41
+          ],
+          [
+            -157,
+            31
+          ],
+          [
+            -220,
+            73
+          ],
+          [
+            -300,
+            50
+          ]
+        ],
+        "smooth": true
+      },
+      {
+        "id": "eastwood",
+        "name": "Východný starý les",
+        "kind": "polygon",
+        "type": "forest",
+        "points": [
+          [
+            72,
+            -208
+          ],
+          [
+            164,
+            -254
+          ],
+          [
+            300,
+            -240
+          ],
+          [
+            300,
+            90
+          ],
+          [
+            237,
+            111
+          ],
+          [
+            176,
+            68
+          ],
+          [
+            138,
+            6
+          ],
+          [
+            103,
+            -72
+          ]
+        ],
+        "smooth": true
+      },
+      {
+        "id": "central_basin",
+        "name": "Stredná kotlina",
+        "kind": "polygon",
+        "type": "clearing",
+        "points": [
+          [
+            -111,
+            -91
+          ],
+          [
+            -49,
+            -126
+          ],
+          [
+            28,
+            -119
+          ],
+          [
+            103,
+            -78
+          ],
+          [
+            124,
+            -13
+          ],
+          [
+            92,
+            57
+          ],
+          [
+            34,
+            91
+          ],
+          [
+            -47,
+            73
+          ],
+          [
+            -105,
+            24
+          ]
+        ],
+        "smooth": true
+      },
+      {
+        "id": "south_marsh",
+        "name": "Južné rašelinisko",
+        "kind": "polygon",
+        "type": "swamp",
+        "points": [
+          [
+            -170,
+            114
+          ],
+          [
+            -102,
+            79
+          ],
+          [
+            -22,
+            91
+          ],
+          [
+            55,
+            131
+          ],
+          [
+            123,
+            181
+          ],
+          [
+            183,
+            245
+          ],
+          [
+            150,
+            300
+          ],
+          [
+            -105,
+            300
+          ],
+          [
+            -188,
+            236
+          ]
+        ],
+        "smooth": true
+      },
+      {
+        "id": "quarry_west",
+        "name": "Západný lom a ťažobná zóna",
+        "kind": "polygon",
+        "type": "industrial",
+        "points": [
+          [
+            -300,
+            35
+          ],
+          [
+            -231,
+            53
+          ],
+          [
+            -174,
+            94
+          ],
+          [
+            -159,
+            156
+          ],
+          [
+            -201,
+            221
+          ],
+          [
+            -300,
+            239
+          ]
+        ],
+        "smooth": true
+      }
+    ],
+    "relief": [
+      {
+        "id": "ridge_north_spine",
+        "name": "Severný skalný hrebeň",
+        "kind": "line",
+        "type": "ridge",
+        "points": [
+          [
+            -278,
+            -255
+          ],
+          [
+            -220,
+            -226
+          ],
+          [
+            -157,
+            -218
+          ],
+          [
+            -95,
+            -232
+          ],
+          [
+            -30,
+            -220
+          ],
+          [
+            37,
+            -189
+          ]
+        ],
+        "smooth": true
+      },
+      {
+        "id": "cliff_quarry",
+        "name": "Stena starého lomu",
+        "kind": "line",
+        "type": "cliff",
+        "points": [
+          [
+            -259,
+            71
+          ],
+          [
+            -237,
+            115
+          ],
+          [
+            -218,
+            157
+          ],
+          [
+            -220,
+            198
+          ]
+        ],
+        "smooth": true
+      }
+    ],
+    "bridges": [
+      {
+        "id": "bridge_south_creek",
+        "name": "Stará drevená lávka",
+        "kind": "line",
+        "type": "wood",
+        "points": [
+          [
+            35,
+            165
+          ],
+          [
+            51,
+            194
+          ]
+        ],
+        "width": 2.5
+      }
+    ]
+  },
+  "pois": [
+    {
+      "id": "player_entry",
+      "name": "Vstup do lesa / parkovisko",
+      "x": 0,
+      "y": 275,
+      "type": "entrance",
+      "zone": "south_marsh",
+      "status": "idea",
+      "notes": "Navrhovaný začiatok prieskumu; nie je potvrdený v existujúcej scéne.",
+      "icon": "parking",
+      "placed": true
+    },
+    {
+      "id": "cabin",
+      "name": "Opustená lesná chata",
+      "x": 0,
+      "y": -37,
+      "type": "cabin",
+      "zone": "central_basin",
+      "status": "slice",
+      "notes": "Existujúci herný anchor v main.js; poloha podľa cabin.position.",
+      "icon": "house",
+      "placed": true
+    },
+    {
+      "id": "cave_entrance",
+      "name": "Vstup do starej jaskyne",
+      "x": -24.4,
+      "y": -34.2,
+      "type": "cave",
+      "zone": "westwood",
+      "status": "slice",
+      "notes": "Existujúci vstup a chodba; približná poloha podľa cave floor/chamber.",
+      "icon": "cave",
+      "placed": true
+    },
+    {
+      "id": "bunker_access",
+      "name": "Podzemný bunker / laboratórium Lumen",
+      "x": -61,
+      "y": -34.2,
+      "type": "bunker",
+      "zone": "westwood",
+      "status": "slice",
+      "notes": "Existujúci podzemný blok; bunker floor center.",
+      "icon": "factory",
+      "placed": true
+    },
+    {
+      "id": "signal_mast",
+      "name": "Červená signálna veža",
+      "x": 0,
+      "y": -85,
+      "type": "signal_tower",
+      "zone": "central_basin",
+      "status": "slice",
+      "notes": "Existujúca veža; signalMast.position.",
+      "icon": "antenna",
+      "placed": true
+    },
+    {
+      "id": "blackwater_lake",
+      "name": "Čierne jazero",
+      "x": -169,
+      "y": -132,
+      "type": "lake",
+      "zone": "westwood",
+      "status": "idea",
+      "notes": "Nová navrhovaná vodná dominanta.",
+      "icon": "water",
+      "placed": true
+    },
+    {
+      "id": "logging_camp",
+      "name": "Zabudnutý drevorubačský tábor",
+      "x": -244,
+      "y": -30,
+      "type": "camp",
+      "zone": "westwood",
+      "status": "idea",
+      "notes": "Navrhovaný príbehový bod s opusteným vybavením a stopami.",
+      "icon": "tent",
+      "placed": true
+    },
+    {
+      "id": "quarry",
+      "name": "Zatopený starý lom",
+      "x": -246,
+      "y": 147,
+      "type": "quarry",
+      "zone": "quarry_west",
+      "status": "idea",
+      "notes": "Navrhovaná otvorená lokalita s kolmými stenami a vodou.",
+      "icon": "pick",
+      "placed": true
+    },
+    {
+      "id": "watchtower",
+      "name": "Poľovnícka pozorovateľňa",
+      "x": 205,
+      "y": -174,
+      "type": "watchtower",
+      "zone": "eastwood",
+      "status": "idea",
+      "notes": "Navrhovaný vzdialený orientačný bod.",
+      "icon": "tower",
+      "placed": true
+    },
+    {
+      "id": "marsh_hut",
+      "name": "Chatrč v rašelinisku",
+      "x": 145,
+      "y": 238,
+      "type": "hut",
+      "zone": "south_marsh",
+      "status": "idea",
+      "notes": "Navrhovaný cieľ vedľajšej trasy; prístup cez lávku.",
+      "icon": "house",
+      "placed": true
+    },
+    {
+      "id": "buried_shaft",
+      "name": "Zasypaná šachta",
+      "x": -135,
+      "y": -2,
+      "type": "mine",
+      "zone": "westwood",
+      "status": "idea",
+      "notes": "Navrhovaná bočná podzemná lokalita.",
+      "icon": "pick",
+      "placed": true
+    },
+    {
+      "id": "radio_relay",
+      "name": "Starý rádiový retranslátor",
+      "x": 105,
+      "y": -16,
+      "type": "radio",
+      "zone": "central_basin",
+      "status": "idea",
+      "notes": "Navrhovaný bod pre zvukové a kooperatívne udalosti.",
+      "icon": "antenna",
+      "placed": true
+    },
+    {
+      "id": "creek_crossing",
+      "name": "Kamenný brod",
+      "x": -48,
+      "y": 36,
+      "type": "crossing",
+      "zone": "central_basin",
+      "status": "idea",
+      "notes": "Navrhovaný prechod cez potok; finálne riešenie podľa terénu.",
+      "icon": "bridge",
+      "placed": true
+    },
+    {
+      "id": "forest_shrine",
+      "name": "Zabudnutý lesný pamätník",
+      "x": -214,
+      "y": -195,
+      "type": "landmark",
+      "zone": "north_ridge",
+      "status": "idea",
+      "notes": "Navrhovaný vizuálny a príbehový orientačný bod.",
+      "icon": "skull",
+      "placed": true
+    }
+  ],
+  "links": [
+    {
+      "id": "entry_to_cabin",
+      "from": "player_entry",
+      "to": "cabin",
+      "type": "path",
+      "feature": "road_access",
+      "name": "Hlavná prístupová trasa"
+    },
+    {
+      "id": "cabin_to_cave",
+      "from": "cabin",
+      "to": "cave_entrance",
+      "type": "path",
+      "feature": "trail_cabin_cave",
+      "name": "Stará ťažobná trasa"
+    },
+    {
+      "id": "cave_to_bunker",
+      "from": "cave_entrance",
+      "to": "bunker_access",
+      "type": "quest",
+      "name": "Podzemné prepojenie"
+    },
+    {
+      "id": "cabin_to_lake",
+      "from": "cabin",
+      "to": "blackwater_lake",
+      "type": "path",
+      "feature": "trail_lake",
+      "name": "Jazerný chodník"
+    },
+    {
+      "id": "cabin_to_tower",
+      "from": "cabin",
+      "to": "watchtower",
+      "type": "path",
+      "feature": "trail_east",
+      "name": "Hrebeňový chodník"
+    },
+    {
+      "id": "cabin_to_marsh",
+      "from": "cabin",
+      "to": "marsh_hut",
+      "type": "path",
+      "feature": "trail_south",
+      "name": "Mokrade – stará lávka"
+    }
+  ]
+}
