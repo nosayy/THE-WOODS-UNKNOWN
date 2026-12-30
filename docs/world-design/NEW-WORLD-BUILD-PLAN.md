@@ -8,7 +8,7 @@
 
 The previous migration approach is superseded. The old terrain, paths, vegetation placement and spatial arrangement are not a foundation for the new map. Do not spend implementation time moving those objects into positions derived from the illustration.
 
-The original illustration remains the target reference. Its traced coordinates are provisional design measurements only; they must not be treated as final runtime coordinates until the map frame and scale are verified.
+The supplied PNG `1798619439514.png` remains the authoritative target reference and must be retained. Its traced coordinates are provisional design measurements only; they must not be treated as final runtime coordinates until the map frame and scale are verified.
 
 ## 2. What is new and what may be reused
 
@@ -33,8 +33,8 @@ Reusing a gameplay system does not mean reusing its old world coordinates, colli
 ## 3. New world production stages
 
 ### Stage A — reference and world layout
-1. Inspect the original illustration at full resolution.
-2. Verify the printed scale bar endpoints and the actual playable map frame.
+1. Inspect the supplied PNG `1798619439514.png` at full resolution.
+2. Verify the printed scale bar endpoints and the actual playable map frame directly from the PNG.
 3. Establish a clean pixel-to-world coordinate transform and world bounds.
 4. Define region polygons and landmark footprints: Northern Ridges, Silent Lake, Valley Outpost, Rocky Barrens, Shadow Cave, Mine Cavern, LUMEN Facility, Watchtower, Darkwood, Fisher's Camp and Twin Lakes.
 5. Trace road, trail, river, shoreline and bridge centerlines as design data.
@@ -116,7 +116,7 @@ Keep story flags, inventory and puzzle progress independent of world coordinates
 
 ## 5. Immediate next tasks
 
-1. Reinspect the original map image and verify scale/frame measurements.
+1. Reinspect the authoritative PNG and verify scale/frame measurements.
 2. Replace provisional trace data with a reviewed region-and-route layout dataset.
 3. Define world bounds and a chunk strategy from the verified map extent.
 4. Audit the current terrain module and renderer interfaces to plan a clean parallel implementation.
