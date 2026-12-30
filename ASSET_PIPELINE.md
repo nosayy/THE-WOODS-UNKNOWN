@@ -38,7 +38,7 @@ Use these exact action names in Blender so runtime mapping stays deterministic:
 | `Death` | Death / downed transition | no |
 | `Interact` | Contextual interaction | no |
 
-An asset may omit clips that do not apply to its role. Required clips must be declared per asset in its manifest entry; do not assume every character and enemy shares the same action set. Animation names are case-sensitive.
+An asset may omit clips that do not apply to its role. Required clips must be declared per asset in its manifest entry; do not assume every character and enemy shares the same action set. Animation names are case-sensitive. The runtime entity bridge also recognizes common imported aliases: `Walking` for `Walk`, `Running`/`Sprint` for `Run`, and `Attacking`/`Claw Attack` for `Attack`. Canonical names above remain preferred for reviewed exports.
 
 ## Android performance acceptance
 
