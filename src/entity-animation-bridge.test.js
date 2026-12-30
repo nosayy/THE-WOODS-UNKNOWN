@@ -36,10 +36,11 @@ test("bridge resolves Meshy and Mixamo gerund clip names", () => {
   const bridge = createEntityAnimationBridge({ entity: {}, controller: rig, fallback() {} });
   assert.equal(bridge.update({ phase: "watching", delta: 0.016 }), "rig");
   assert.equal(bridge.update({ phase: "stalking", delta: 0.016 }), "rig");
+  assert.equal(bridge.update({ phase: "chasing", delta: 0.016 }), "rig");
   assert.equal(bridge.update({ phase: "attacking", delta: 0.016 }), "rig");
   assert.deepEqual(
     rig.calls.filter((call) => call[0] === "play").map((call) => call[1]),
-    ["Idle", "Walking", "Attack"],
+    ["Idle", "Walking", "Running", "Attack"],
   );
 });
 
