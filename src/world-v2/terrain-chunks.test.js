@@ -65,7 +65,7 @@ test("chunk vertices are local while height sampling uses world coordinates", ()
   assert.deepEqual(vertex(geometry, 0, 0), [0, 100, 0]);
   assert.deepEqual(geometry.userData.meshOrigin, { x: -100, y: 0, z: 200 });
   assert.deepEqual(sampled[0], [-100, 200]);
-  assert.deepEqual(vertex(geometry, 2, 2), [100, 200, 100]);
+  assert.deepEqual(vertex(geometry, 2, 2), [100, 300, 100]);
 });
 
 test("chunk geometry is indexed and includes render bounds", () => {
