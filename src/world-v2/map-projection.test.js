@@ -13,6 +13,8 @@ test("map calibration stays explicitly provisional", () => {
   assert.equal(MAP_CALIBRATION_STATUS, "provisional-reference-trace");
   assert.equal(MAP_REFERENCE.imageWidth, 1536);
   assert.equal(MAP_REFERENCE.imageHeight, 960);
+  assert.equal(MAP_REFERENCE.scaleBar.lengthMeters, 150);
+  assert.equal(MAP_REFERENCE.metersPerPixel, 150 / 203);
 });
 
 test("pixel/world projection round-trips without changing the map scale", () => {
@@ -32,8 +34,8 @@ test("map origin maps to world origin and image south maps to positive Z", () =>
 
 test("inner frame bounds preserve the illustration aspect ratio", () => {
   const bounds = getMapFrameWorldBounds();
-  assert.ok(bounds.width > 1050 && bounds.width < 1054);
-  assert.ok(bounds.depth > 628 && bounds.depth < 631);
+  assert.ok(bounds.width > 1061 && bounds.width < 1064);
+  assert.ok(bounds.depth > 634 && bounds.depth < 637);
   assert.ok(bounds.width > bounds.depth);
 });
 
