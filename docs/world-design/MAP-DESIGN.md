@@ -72,3 +72,11 @@ Tieto body sú označené `slice`. Ich okolie sa môže pri redizajne meniť; sa
 - ID lokalít sú stabilné a používajú sa aj v questoch a dokumentácii.
 - Pred každou úpravou znovu načítať aktuálny JSON z GitHubu, aby sa neprepísali medzičasom vykonané zmeny.
 - Návrh používa formát IluMap v1; editor: https://ilumetric.github.io/IluMap/
+
+
+## SVG varianty mapy
+
+- `map-preview-technical.svg` — technický vektorový plán odvodený z `map-layout.json`.
+- `map-preview-illustrated.svg` — ilustrovaný vektorový koncept s terénnymi oblasťami, lesnými masívmi, vodou, cestami, lokalitami a legendou.
+
+Oba sú pracovné vizuálne návrhy. Presné súradnice a herné prepojenia sú naďalej definované v `map-layout.json`; pred stavbou terénu sa musia návrhy zosúladiť.
