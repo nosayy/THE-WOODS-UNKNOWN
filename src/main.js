@@ -3553,6 +3553,7 @@ function applyCheckpoint(snapshot) {
 }
 
 async function saveCheckpoint() {
+  if (new URLSearchParams(window.location.search).get("debug") === "entity") return;
   if (!sceneStarted || pauseMenu.hidden || inventoryOpen || entityCaught) return;
   if (stalkStarted && !stalkFinished) {
     pauseCheckpointStatus.textContent = "POČAS PRENASLEDOVANIA SA CHECKPOINT NEDÁ ULOŽIŤ.";
@@ -5022,6 +5023,75 @@ window.addEventListener("resize", onResize);
 
 // Block 22 — opt-in performance baseline. Enable with ?debug=perf.
 const performanceDebug = new URLSearchParams(window.location.search).get("debug") === "perf";
+
+const entityDebug = new URLSearchParams(window.location.search).get("debug") === "entity";
+if (entityDebug) {
+  const panel = document.createElement("div");
+  panel.style.cssText = "position:fixed;top:8px;left:8px;z-index:9999;background:#101812ee;color:white;padding:8px;border:1px solid #769780;border-radius:8px;font:12px system-ui;max-width:230px;pointer-events:auto";
+  const label = document.createElement("div");
+  label.textContent = "ENTITY LAB / 01";
+  panel.append(label);
+  const output = document.createElement("div");
+  output.textContent = "Spusti novú sólo hru.";
+  let scenario = "";
+  let observedWindup = false;
+  let observedStrike = false;
+  let initialDistance = 0;
+  function launch(name, distance, behind) {
+    if (!sceneStarted || coopConnected || !touchPlaying && !controls.isLocked) {
+      output.textContent = "Najprv spusti sólo hru a pokračuj z pauzy.";
+      return;
+    }
+    const x = camera.position.x, z = camera.position.z;
+    const forward = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
+    const sign = behind ? -1 : 1;
+    const ex = x + forward.x * distance * sign, ez = z + forward.z * distance * sign;
+    if (onDeck(tower,x,z) || isBlocked(ex,ez) || !hasLineOfSightXZ(ex,ez,x,z)) {
+      output.textContent = "Nájdi voľný priestor a skús znova.";
+      return;
+    }
+    healthSystem.restore({current:100,max:100});
+    tracksFollowed = entitySeen = entityGone = stalkStarted = stalkSpawned = true;
+    stalkFinished = entityCaught = entityHiddenForReposition = false;
+    entityFeintUsed = true;
+    entityAwareness = 0.9;
+    entityPath = []; entityPathIndex = 0; entityPathTargetX = NaN; entityPathTargetZ = NaN;
+    entityPathRetry = 0; entityPathBlocked = false;
+    entityPerception.reset(); entityDirector.reset(); entityWatchBehavior.reset(); entityGlimpse.reset();
+    entityAttackSequence.cancel(); entityAttackCue.visible = false;
+    entityAI.restore({state:"chasing",stateTime:0,lostTargetTime:0});
+    entityGroup.position.set(ex,floorAt(ex,ez),ez);
+    entityGroup.lookAt(x,entityGroup.position.y,z);
+    entityGroup.visible = true;
+    scenario = name; observedWindup = observedStrike = false; initialDistance = distance;
+  }
+  for (const [name,distance,behind] of [["Útok zozadu",1.3,true],["Útok spredu",1.3,false],["Pohľad nezastaví hon",5,false]]) {
+    const button = document.createElement("button");
+    button.textContent = name;
+    button.style.cssText = "display:block;width:100%;margin:4px 0;padding:7px;color:white;background:#253c2e;border:1px solid #769780;border-radius:4px";
+    button.addEventListener("pointerdown",event=>event.stopPropagation());
+    button.addEventListener("click",event=>{event.stopPropagation();launch(name,distance,behind);});
+    panel.append(button);
+  }
+  panel.append(output);
+  const close = document.createElement("button");
+  close.textContent = "Ukončiť lab";
+  close.onclick = () => { window.location.href = window.location.pathname; };
+  panel.append(close);
+  document.body.append(panel);
+  setInterval(()=>{
+    if (!scenario) return;
+    const phase = entityAttackSequence.getSnapshot().phase;
+    observedWindup ||= phase === "windup";
+    observedStrike ||= phase === "strike";
+    const distance = Math.hypot(entityGroup.position.x-camera.position.x,entityGroup.position.z-camera.position.z);
+    output.textContent = scenario + " | AI: " + entityAI.getSnapshot().state + " | fáza: " + phase
+      + " | varovanie: " + (observedWindup?"ÁNO":"–") + " | úder: " + (observedStrike?"ÁNO":"–")
+      + " | vzdialenosť: " + distance.toFixed(2) + " m / štart " + initialDistance
+      + " | HP: " + healthSystem.getSnapshot().current;
+  },100);
+}
+
 let performanceSampleStarted = performance.now();
 let performanceFrameCount = 0;
 let performanceFrameTimeTotal = 0;
