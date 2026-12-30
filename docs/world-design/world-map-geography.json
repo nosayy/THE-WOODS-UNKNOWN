@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "status": "illustration-traced-proposal-not-gameplay-coordinates",
+  "status": "illustration-authoritative-geography-proposal-awaiting-world-bound-approval",
   "source": {
     "image": "1798619439514.png",
     "pixelSize": {
@@ -9,31 +9,35 @@
     },
     "tracedMapFramePixels": {
       "left": 49,
-      "top": 105,
+      "top": 49,
       "right": 1487,
       "bottom": 909
     },
     "note": "Control points are approximate visual centers traced from the supplied illustration. They are not verified in-game positions."
   },
   "transform": {
-    "method": "uniform scale, preserve image proportions",
-    "worldWidthMeters": 600,
-    "metersPerPixel": 0.4172461752433936,
+    "method": "calibrate from the illustration's printed 0–150 m scale bar; preserve uniform scale",
+    "scaleBar": {
+      "pixelLength": 205,
+      "worldLengthMeters": 150,
+      "metersPerPixel": 0.7317073170731707
+    },
     "originPixel": {
       "x": 768,
-      "y": 507
+      "y": 479
     },
     "originWorld": {
       "x": 0,
       "z": 0
     },
     "formula": {
-      "x": "(pixelX - 768) * (600 / 1438)",
-      "z": "(pixelY - 507) * (600 / 1438)"
+      "x": "(pixelX - 768) * (150 / 205)",
+      "z": "(pixelY - 479) * (150 / 205)"
     },
-    "resultingIllustratedDepthMeters": 335.5,
-    "unusedSquareWorldDepthMeters": 264.5,
-    "warning": "The illustration is landscape. It occupies about 335.6 m of a 600 × 600 m square world at uniform scale; do not stretch it vertically. Decide whether to retain a 600 × 600 m playable world with unillustrated margins or revise the world bounds after design review."
+    "estimatedIllustratedWorldWidthMeters": 1052.2,
+    "estimatedIllustratedWorldDepthMeters": 629.3,
+    "previous600mSquareAssumption": "rejected: inconsistent with the printed scale bar and illustration aspect ratio",
+    "note": "Coordinates are proposed from approximate landmark centers in the illustration. World bounds and landmark pixel centers must be reviewed before runtime migration."
   },
   "landmarks": [
     {
@@ -44,7 +48,7 @@
       },
       "proposedWorld": {
         "x": 0,
-        "z": -138.5
+        "z": -222.4
       },
       "confidence": "medium"
     },
@@ -55,8 +59,8 @@
         "y": 350
       },
       "proposedWorld": {
-        "x": -198.6,
-        "z": -65.5
+        "x": -348.3,
+        "z": -94.4
       },
       "confidence": "medium"
     },
@@ -67,8 +71,8 @@
         "y": 370
       },
       "proposedWorld": {
-        "x": -28.4,
-        "z": -57.2
+        "x": -49.8,
+        "z": -79.8
       },
       "confidence": "medium"
     },
@@ -79,8 +83,8 @@
         "y": 515
       },
       "proposedWorld": {
-        "x": -164,
-        "z": 3.3
+        "x": -287.6,
+        "z": 26.3
       },
       "confidence": "medium"
     },
@@ -91,8 +95,8 @@
         "y": 625
       },
       "proposedWorld": {
-        "x": -207.8,
-        "z": 49.2
+        "x": -364.4,
+        "z": 106.8
       },
       "confidence": "medium"
     },
@@ -103,8 +107,8 @@
         "y": 250
       },
       "proposedWorld": {
-        "x": 75.9,
-        "z": -107.2
+        "x": 133.2,
+        "z": -167.6
       },
       "confidence": "medium"
     },
@@ -115,8 +119,8 @@
         "y": 285
       },
       "proposedWorld": {
-        "x": 159.4,
-        "z": -92.6
+        "x": 279.5,
+        "z": -142
       },
       "confidence": "medium"
     },
@@ -127,8 +131,8 @@
         "y": 450
       },
       "proposedWorld": {
-        "x": 192.8,
-        "z": -23.8
+        "x": 338,
+        "z": -21.2
       },
       "confidence": "medium"
     },
@@ -139,8 +143,8 @@
         "y": 700
       },
       "proposedWorld": {
-        "x": 55.1,
-        "z": 80.5
+        "x": 96.6,
+        "z": 161.7
       },
       "confidence": "medium"
     },
@@ -151,8 +155,8 @@
         "y": 735
       },
       "proposedWorld": {
-        "x": -74.3,
-        "z": 95.1
+        "x": -130.2,
+        "z": 187.3
       },
       "confidence": "medium"
     },
@@ -163,8 +167,8 @@
         "y": 735
       },
       "proposedWorld": {
-        "x": 111.4,
-        "z": 95.1
+        "x": 195.4,
+        "z": 187.3
       },
       "confidence": "medium"
     }
@@ -197,7 +201,7 @@
         "z": -60
       }
     ],
-    "finding": "The illustration's traced positions for Shadow Cave, Lumen Facility and Watchtower do not match the existing Three.js story anchors. The art map is therefore not a coordinate-accurate minimap of the current playable scene.",
-    "requiredDecision": "Choose whether the illustration is the target geography and existing structures will be relocated in a later controlled migration, or whether the illustration is only a visual reference and gameplay anchors remain authoritative. No automatic relocation is allowed."
+    "finding": "The illustration is now treated as the target geography. Its printed scale bar implies an approximately 1052 m × 629 m map frame, not the previously assumed 600 m × 600 m world. Current gameplay anchors and the current WORLD_LIMIT are therefore not compatible with the target layout.",
+    "requiredDecision": "Use the printed map scale as the first geography baseline; confirm whether the full illustrated frame is playable and define a world-bounds policy before migrating structures. Existing gameplay anchors are source positions only and must be relocated through a staged migration."
   }
 }
