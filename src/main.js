@@ -551,10 +551,37 @@ function createPine(x, z, scale, colorIndex) {
       geometry,
       materials.foliage[(colorIndex + index) % materials.foliage.length],
     );
-    crown.position.y = 2.1 + index * 1.12;
+    // Offset and rotate each tier slightly so the silhouette is less like a stack of cones.
+    const tierAngle = tree.rotation.y + index * 2.18;
+    const tierOffset = index === 0 ? 0 : 0.12 + random() * 0.16;
+    crown.position.set(
+      Math.cos(tierAngle) * tierOffset,
+      1.95 + index * 1.08,
+      Math.sin(tierAngle) * tierOffset,
+    );
+    crown.scale.set(
+      0.9 + random() * 0.18,
+      0.92 + random() * 0.14,
+      0.9 + random() * 0.18,
+    );
+    crown.rotation.y = tierAngle * 0.22;
     crown.castShadow = true;
     tree.add(crown);
   });
+
+  // Short, uneven lower boughs break up the bare trunk-to-canopy transition.
+  for (let branch = 0; branch < 3; branch += 1) {
+    const angle = tree.rotation.y + branch * (Math.PI * 2 / 3) + random() * 0.35;
+    const bough = new THREE.Mesh(
+      new THREE.ConeGeometry(0.82 + random() * 0.18, 1.5, 6),
+      materials.foliage[(colorIndex + branch + 1) % materials.foliage.length],
+    );
+    bough.position.set(Math.cos(angle) * 0.42, 1.55 + random() * 0.22, Math.sin(angle) * 0.42);
+    bough.rotation.z = Math.cos(angle) * 0.16;
+    bough.rotation.x = -Math.sin(angle) * 0.16;
+    bough.castShadow = true;
+    tree.add(bough);
+  }
 
   scene.add(tree);
 }
