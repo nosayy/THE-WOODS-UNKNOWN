@@ -1,3 +1,5 @@
+import { mobileLighting } from "./world-v2/mobile-lighting.js";
+import { soilCanvas } from "./world-v2/ground-detail.js";
 import {subterraneanDetails} from "./world-v2/cavern.js";
 import {onDeck, registerLadder} from "./world-v2/lookout.js";
 import { registerPassages } from "./world-v2/passages.js";
@@ -424,24 +426,12 @@ const materials = {
 };
 
 // Procedural forest-floor texture: deterministic noise avoids external assets.
-const floorCanvas = document.createElement("canvas");
-floorCanvas.width = 256;
-floorCanvas.height = 256;
-const floorContext = floorCanvas.getContext("2d");
-const floorPixels = floorContext.createImageData(256, 256);
-for (let pixel = 0; pixel < floorPixels.data.length; pixel += 4) {
-  const grain = 24 + ((Math.imul(pixel / 4 + 97, 0x45d9f3b) ^ Math.imul(pixel / 4, 0x119de1f3) >>> 9) & 31);
-  floorPixels.data[pixel] = grain * 0.72;
-  floorPixels.data[pixel + 1] = grain;
-  floorPixels.data[pixel + 2] = grain * 0.68;
-  floorPixels.data[pixel + 3] = 255;
-}
-floorContext.putImageData(floorPixels, 0, 0);
+const floorCanvas = soilCanvas();
 const floorTexture = new THREE.CanvasTexture(floorCanvas);
 floorTexture.wrapS = THREE.RepeatWrapping;
 floorTexture.wrapT = THREE.RepeatWrapping;
 floorTexture.colorSpace = THREE.SRGBColorSpace;
-const valley = buildValley(scene, floorTexture);
+const valley = buildValley(scene, floorTexture, isTouchDevice);
 
 // Moonlight and a restrained ambient fill keep silhouettes readable.
 const ambientLight = new THREE.HemisphereLight(0xb6d5f1, 0x5e7065, atmosphereProfile.ambientIntensity * 1.6);
@@ -5030,6 +5020,7 @@ let performanceFrameCount = 0;
 let performanceFrameTimeTotal = 0;
 let performanceFrameTimeMax = 0;
 
+const updateLighting = isTouchDevice ? mobileLighting(scene, flashlightFill) : null;
 renderer.setAnimationLoop(() => {
   const frameStarted = performanceDebug ? performance.now() : 0;
   const delta = Math.min(clock.getDelta(), 0.05);
@@ -5139,6 +5130,7 @@ renderer.setAnimationLoop(() => {
   // Keep the sky distant throughout the valley and lower ambient light underground.
   const belowGround = camera.position.z > 400;
   moon.visible = stars.visible = !belowGround;
+  scene.background.set(belowGround ? 0x080e0b : scene.fog.color);
   moon.position.copy(camera.position).add(moonOffset);
   moonGlow.position.copy(moon.position);
   stars.position.copy(camera.position);
@@ -5153,7 +5145,8 @@ renderer.setAnimationLoop(() => {
   cabinLight.intensity = 4.7 + Math.sin(elapsed * 1.7) * 0.25;
 
   if(onDeck(tower,camera.position.x,camera.position.z)) scene.fog.density *= .35;
-  valley.update(camera.position.x, camera.position.z,elapsed);
+  valley.update(camera.position.x, camera.position.z, elapsed, onDeck(tower, camera.position.x, camera.position.z));
+  updateLighting?.(camera.position);
   renderer.render(scene, camera);
 
   if (performanceDebug) {

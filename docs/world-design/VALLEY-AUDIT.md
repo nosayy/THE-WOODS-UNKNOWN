@@ -30,11 +30,11 @@ Web Audio generuje deväť efektov vrátane pántov, brány, kvapiek, rebríka a
 
 ## Výsledky kontroly
 
-Na pôvodnom stave zlyhalo päť súborov testov. Po úpravách prešlo 205 testov v Node 24.22.3. Testy zahŕňajú aj inventár, výdrž, zdravie, úlohy, rozhodnutia, zvukové podnety, stavy budov, sieťový protokol a obnovu stavu. Pri periférnom zjavení bol opravený aj samotný test. Pri 800 ms čakaní pôvodne kontroloval zjavenie už po prvých 100 ms.
+Na pôvodnom stave zlyhalo päť súborov testov. Po úpravách prešlo 206 testov v Node 24.22.3. Testy zahŕňajú aj inventár, výdrž, zdravie, úlohy, rozhodnutia, zvukové podnety, stavy budov, sieťový protokol a obnovu stavu. Pri periférnom zjavení bol opravený aj samotný test. Pri 800 ms čakaní pôvodne kontroloval zjavenie už po prvých 100 ms.
 
 - **Výhľad a boj.** Pôvodná kontrola vracala pri prekrytí lúča hodnotu true. Po oprave stena a kmeň rušia výhľad. Test zásahu nameral 35 bodov poškodenia raz pri voľnej trase a 0 pri zatvorených dverách.
 - **Entita.** Sledovanie už neprepisuje natočenie tela. Oči sú pripojené k hlave. Pri útoku hostiteľa riadi pohyb rúk časovanie napriahnutia, zásahu a zotavenia. Opravené bolo aj dvojité počítanie času AI, výber miesta za hráčom a obnovenie navigácie po zmene dverí. Hosť rozlišuje beh podľa stavu naháňania. Presná fáza pohybu rúk sa cez sieť neprenáša.
-- **Reálna scéna.** Chromium s WebGL cez SwiftShader vykreslilo úvodnú scénu v dotykovom profile. Kontrola zaznamenala 147 vykresľovacích volaní v jednom zábere. Kontrola na dvojmetrovej mriežke od bodu (0, 10) dosiahla 146 747 buniek a okolie všetkých 11 vstupov a stavieb v zozname sites. Prekážka neblokovala žiadny kontrolovaný predmet ani šesť koncov priechodov. Kontrola po obnovení preverila aj polohy podzemných predmetov a kolíziu zatvoreného aj otvoreného vstupu do chaty, kamennej brány, laboratórnych dverí a brány pri veži. Overený bol výhľad od konca stôp, voľná cesta a zavreté dvere chaty.
+- **Reálna scéna.** Chromium s WebGL cez SwiftShader vykreslilo úvodnú scénu v dotykovom profile. Kontrola zaznamenala 122 vykresľovacích volaní v jednom zábere. Kontrola na dvojmetrovej mriežke od bodu (0, 10) dosiahla 146 747 buniek a okolie všetkých 11 vstupov a stavieb v zozname sites. Prekážka neblokovala žiadny kontrolovaný predmet ani šesť koncov priechodov. Kontrola po obnovení preverila aj polohy podzemných predmetov a kolíziu zatvoreného aj otvoreného vstupu do chaty, kamennej brány, laboratórnych dverí a brány pri veži. Overený bol výhľad od konca stôp, voľná cesta a zavreté dvere chaty.
 - **Animácie.** V živej scéne sa pri sledovaní, zakrádaní, behu a útoku líšila rotácia ramena. Hra používa procedurálnu kostru. Externý animovaný GLB nie je pripojený. Kontrola póz nehodnotí plynulosť celej sekvencie v boji.
 - **Uloženie.** Validácia a obnova čerstvej snímky v pamäti prešli. Pre staršie uloženia sa prepočítava poloha hráča a entity v chate a v podzemí. Zahodené batérie sa presúvajú za pevné sloty novej mapy. Pred vydaním treba otestovať migráciu na kópiách uložených hier.
 
@@ -50,8 +50,24 @@ Na rebríku použite tlačidlo interakcie pri spodnej alebo hornej hrane. Presun
 
 1. Ručne prejsť kampaň od zápisníka po záverečný rádiový výber, vrátane smrti, obnovy pozície a alternatívnych ciest. Prechod do podzemia mení lokálnu polohu hráča. Entita tieto skratky sama nepoužíva.
 2. Na dvoch zariadeniach preveriť založenie lobby, pripojenie, oneskorenie, opätovné spojenie, dvere, prechody medzi lokalitami, oživenie a spoločné predmety. Použiť rovnakú verziu hry na oboch stranách.
-3. Na fyzickom Androide zmerať čas snímky, pamäť a zahrievanie. Všetky bloky sa vytvárajú pri štarte, následne sa vzdialené bloky skrývajú. Chýba načítavanie na požiadanie a meraním podložené LOD. Softvérové vykresľovanie v cloude bolo pomalé, pri jednej sérii snímok nastal časový limit.
+3. Na fyzickom Androide zmerať čas snímky, pamäť a zahrievanie. Všetky bloky sa vytvárajú pri štarte, následne sa vzdialené bloky skrývajú. Terén ešte nemá načítavanie na požiadanie. Prepínanie detailov treba posúdiť aj pri behu na telefóne. Softvérové vykresľovanie v cloude bolo pomalé, pri jednej sérii snímok nastal časový limit.
 4. Výmena jednoduchých modelov, vrstvenie vegetácie, detail povrchov, úprava hraníc mapy, kontrola miestnych zvukov a osvetlenia potrebujú ďalšie výtvarné a hráčske testy. Boj sa naďalej spúšťa cez sledovanie stôp.
+
+## Mobilné vykresľovanie lesa a terénu
+
+Porovnanie s commitom `9fd449b` pri rovnakých polohách kamery v Chromiu cez SwiftShader, 640 × 360 px, dotykový profil. Údaje z `renderer.info.render` platia pre päť konkrétnych záberov. Nevyjadrujú FPS ani maximálnu záťaž celej hry.
+
+| Záber | Trojuholníky pred | Trojuholníky po | Volania pred | Volania po |
+| --- | ---: | ---: | ---: | ---: |
+| Štart | 173 042 | 41 109 | 147 | 122 |
+| Temný hvozd | 190 176 | 31 574 | 70 | 49 |
+| Podhorie | 117 088 | 35 180 | 97 | 80 |
+| Veža | 166 040 | 48 559 | 52 | 48 |
+| Jaskyňa | 16 746 | 16 744 | 71 | 70 |
+
+Na mobile sa stromy prepínajú medzi tromi modelmi pri 16 a 36 m. Výber sa prepočíta po dvoch metroch pohybu alebo po výstupe na vežu. Dosah lesa je 72 m na zemi a 174 m na veži. Terénne bloky vzdialenejšie ako 42 m používajú 720 namiesto 4 608 trojuholníkov s rovnakými okrajmi. Kolízie zostávajú v plnom rozlíšení. Mobilný profil zdieľa štyri bodové svetlá medzi okolím a predmetmi. Baterka zostáva samostatná.
+
+Spusti `python tools/check-valley.py /cesta/k/node_modules/three --mobile`. Voľba `--screenshots /tmp/valley` uloží zábery. Kontrolné hranice 60 000 trojuholníkov a 140 volaní pre tieto zábery slúžia na zachytenie regresií. Na zariadení použi `?debug=perf` a sleduj aj čas snímky počas pohybu.
 
 ## Opakovanie kontrol
 

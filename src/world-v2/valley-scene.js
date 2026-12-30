@@ -1,5 +1,7 @@
-import {buildHouse,dressFacility,dressTower,grainTexture} from "./architecture.js";
-import {caveMouth} from "./cavern.js";
+import { createForest } from "./forest-lod.js";
+import { distantIndices } from "./ground-detail.js";
+import { buildHouse, dressFacility, dressTower, grainTexture } from "./architecture.js";
+import { caveMouth } from "./cavern.js";
 import * as T from "three";
 import { worldToPixel } from "./map-projection.js";
 import {
@@ -14,42 +16,46 @@ import {
   createObstacles,
 } from "./valley.js";
 
-// A staggered skirt of branch tips breaks up the skyline without per-tree meshes.
-function spruceTier() {
-  const ring = [];
-  for (let i = 0; i < 20; i++) {
-    const angle = (Math.PI * i) / 10;
-    const r = (i % 2 ? 0.54 : 1) * (0.92 + 0.08 * Math.sin(i * 17));
-    ring.push([r * Math.cos(angle), i % 2 ? -0.23 : -0.48 + 0.08 * Math.cos(i * 13), r * Math.sin(angle)]);
-  }
-  const vertices = [];
-  ring.forEach((v, i) => {
-    const next = ring[(i + 1) % ring.length];
-    vertices.push(0, 0.5, 0, ...next, ...v, 0, -0.17, 0, ...v, ...next);
-  });
-  const result = new T.BufferGeometry();
-  result.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));
-  result.computeVertexNormals();
-  return result;
-}
-
-export function buildValley(scene, texture) {
+export function buildValley(scene, texture, mobile = false) {
+  const trees = [];
+  const coarse = new T.Uint16BufferAttribute(distantIndices(), 1);
+  const patches = [];
   const obstacles = createObstacles();
   let seed = 12787;
   const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
   const ground = new T.MeshStandardMaterial({ map: texture, vertexColors: true, roughness: 1 });
-  texture.repeat.set(7, 7);
+  texture.repeat.set(11, 11);
   const wood = 0x594236,
     iron = 0x414b4a,
     slate = 0x364043;
   const solid = new T.MeshStandardMaterial({ roughness: 0.93 });
   const light = new T.MeshBasicMaterial();
-  const boards=new T.MeshStandardMaterial({map:grainTexture(),roughness:.91});
+  const boards = new T.MeshStandardMaterial({ map: grainTexture(), roughness: 0.91 });
+  const sprig = new T.BufferGeometry();
+  const leaves = [];
+  for (let i = 0; i < 5; i++) {
+    const u = Math.cos(i * 2.4),
+      v = Math.sin(i * 2.4);
+    leaves.push(
+      -v * 0.25,
+      -0.5,
+      u * 0.25,
+      v * 0.25,
+      -0.5,
+      -u * 0.25,
+      1.25 * u,
+      0.23 + 0.24 * Math.cos(i * 3),
+      1.25 * v,
+    );
+  }
+  sprig.setAttribute("position", new T.Float32BufferAttribute(leaves, 3));
+  sprig.computeVertexNormals();
+  const undergrowth = new T.MeshStandardMaterial({ side: T.DoubleSide });
   const shapes = {
-    plank:new T.BoxGeometry(),
+    sprig,
+    plank: new T.BoxGeometry(),
     beam: new T.BoxGeometry(),
     stone: new T.DodecahedronGeometry(1),
-    spruce: spruceTier(),
     pine: new T.ConeGeometry(1, 1, 6),
     trunk: new T.CylinderGeometry(0.28, 0.5, 1, 6),
     lamp: new T.BoxGeometry(),
@@ -58,6 +64,7 @@ export function buildValley(scene, texture) {
     dummy = new T.Object3D(),
     color = new T.Color();
   function part(type, x, y, z, w, h, d, tint, yaw = 0, tilt = 0) {
+    if (!shapes[type]) throw Error("Unknown valley geometry: " + type);
     const key = [Math.floor(x / 96), Math.floor(z / 96), type].join("/");
     if (!batches.has(key)) batches.set(key, { type, items: [] });
     dummy.position.set(x, y, z);
@@ -92,6 +99,9 @@ export function buildValley(scene, texture) {
         color.set(
           h > 45 ? 0xd4e1e6 : h > 12 || (x < -255 && z > 0) ? 0xaca6a1 : x > 145 ? 0x77938b : 0xafbba2,
         );
+        color.multiplyScalar(
+          0.94 + 0.14 * Math.sin(x * 0.65 + z * 0.34) + 0.09 * Math.cos(x * 0.17 - z * 0.31),
+        );
         color.lerp(routeColor, Math.max(0, 1 - trailDistance(x, z) / 3.4));
         colors.push(color.r, color.g, color.b);
       }
@@ -100,7 +110,7 @@ export function buildValley(scene, texture) {
       mesh.position.set(cx, 0, cz);
       mesh.receiveShadow = true;
       scene.add(mesh);
-      chunks.push(mesh);
+      patches.push({ mesh, full: geometry.index });
     }
   // Seamless ripples share one normal texture across the whole watershed.
   const normalsData = new Uint8Array(128 * 128 * 4);
@@ -227,26 +237,17 @@ export function buildValley(scene, texture) {
         z = 14 - i * 2.1;
       if (Math.abs(Math.abs(x) - 8) < 2 && (Math.abs(z - 5) < 2 || Math.abs(z + 15) < 2)) continue;
       const h = 7 + rand() * 7;
-      part("trunk", x, h * 0.32, z, 0.62, h * 0.65, 0.62, 0x443528);
+      trees.push({ x, y: floorAt(x, z), z, h, dark: false, dead: false });
       obstacles.add(x, z, 0.62, 0.62);
-      for (let j = 0; j < 4; j++)
-        part(
-          "spruce",
-          x,
-          h * (0.45 + j * 0.13),
-          z,
-          2.6 - j * 0.45,
-          h * 0.39,
-          2.6 - j * 0.45,
-          0x1d342c,
-          rand() * 3,
-        );
+      // Keep the seed aligned with the four old crown rotations.
+      for (let j = 0; j < 4; j++) rand();
     }
   }
   for (let i = 0; i < 440; i++) {
     const x = (rand() > 0.5 ? 1 : -1) * (2.6 + rand() * 11),
       z = 13 - rand() * 39;
-    part("pine", x, 0.14, z, 0.18, 0.26 + rand() * 0.45, 0.09, 0x4c5d35, rand() * 4, rand() - 0.5);
+    const h = 0.26 + rand() * 0.45;
+    part("sprig", x, floorAt(x, z) + h * 0.41, z, 0.29, h, 0.27, 0x69763f, rand() * 4, rand() - 0.5);
   }
   for (let i = 0; i < 4; i++) part("beam", 2.35, 0.06 + i * 0.095, -26.5, 1.1, 0.09, 0.7, wood);
   for (let i = 0; i < 12; i++) {
@@ -255,20 +256,20 @@ export function buildValley(scene, texture) {
     part("beam", x, floorAt(x, z) + 0.56, z, 0.14, 1.3, 0.14, wood);
     part("lamp", x, floorAt(x, z) + 1.08, z, 0.155, 0.095, 0.155, 0xc58244);
   }
-  function cabin(x, z,id) {
+  function cabin(x, z, id) {
     wall(x, 1.4, z - 3, 7, 3, 0.25);
     for (const side of [-1, 1]) {
       wall(x + side * 3.4, 1.4, z, 0.25, 3, 6);
       wall(x + side * 2.5, 1.4, z + 3, 2, 3, 0.25);
     }
-    buildHouse(part,x,z,id);
+    buildHouse(part, x, z, id);
     wall(x - 2, 0.4, z - 1.6, 2, 0.8, 0.9);
   }
   for (const { x, z, kind, id } of sites) {
     sign(x - 3.5, z + 6.4, labels[id]);
     if (["watchtower", "facility", "settlement"].includes(kind)) board(x + 4.4, z + 6.4);
     if (kind === "watchtower") {
-      dressTower(part,x,z);
+      dressTower(part, x, z);
       obstacles.add(x + 6, z - 4, 0.65, 0.65);
       for (const dir of [-1, 1]) {
         wall(x + dir * 5.2, 1.1, z + 9, 6.35, 2.2, 0.19, iron);
@@ -322,9 +323,9 @@ export function buildValley(scene, texture) {
       part("lamp", x, 17.64, z, 0.32, 0.5, 0.32, 0xfa3016);
       part("lamp", x, 15.2, z, 0.36, 0.33, 0.36, 0xf2bd67);
     } else if (kind === "cave") {
-      caveMouth(scene,part,obstacles,x,z,id);
+      caveMouth(scene, part, obstacles, x, z, id);
     } else if (kind === "facility") {
-      dressFacility(part,x,z);
+      dressFacility(part, x, z);
       wall(x, 2.5, z - 5, 18, 5, 0.45, iron);
       for (const side of [-1, 1]) {
         wall(x + side * 9, 2.5, z, 0.45, 5, 10, iron);
@@ -347,8 +348,8 @@ export function buildValley(scene, texture) {
       part("beam", x, 5, z, 19, 0.4, 11, slate);
       part("lamp", x, 4.6, z + 5.3, 3, 0.16, 0.2, 0xec4529);
     } else {
-      if (id !== "valley-outpost") cabin(x, z,id);
-      else buildHouse(part,x,z,"story");
+      if (id !== "valley-outpost") cabin(x, z, id);
+      else buildHouse(part, x, z, "story");
       if (id === "valley-outpost") {
         for (const side of [-1, 1]) {
           wall(x + side * 5, 0.65, z + 1, 0.18, 1.3, 7);
@@ -357,9 +358,7 @@ export function buildValley(scene, texture) {
         for (let j = 0; j < 7; j++)
           part("beam", x, 0.027, z + 3 + j * 0.52, 2.3, 0.055, 0.48, wood, 0.04 * Math.sin(j));
       }
-      if (id === "valley-outpost")
-        for (const [a, b] of villageOffsets)
-          cabin(x + a, z + b,id);
+      if (id === "valley-outpost") for (const [a, b] of villageOffsets) cabin(x + a, z + b, id);
       if (id === "fishers-camp") {
         for (let j = 0; j < 22; j++) part("beam", x + 7, 0.04, z + j * 0.5, 2, 0.22, 0.48, wood);
         for (const side of [-1, 1]) part("beam", x + 7 + side * 0.72, 0.45, z + 8, 0.2, 0.65, 4, wood);
@@ -392,18 +391,14 @@ export function buildValley(scene, texture) {
       part("stone", x, y, z, r, r * 1.4, r, slate, rand() * 6);
       obstacles.add(x, z, r * 1.5, r * 1.5);
     } else {
-      part("trunk", x, y + h * 0.27 - 0.35, z, 0.51, h * 0.6, 0.51, 0x382b25);
       obstacles.add(x, z, 0.46, 0.46);
-      if (rand() > 0.13) {
-        part("spruce", x, y + h * 0.56, z, h * 0.23, h * 0.6, h * 0.23, dark ? 0x11211f : 0x1d3529);
-        part("pine", x, y + h * 0.8, z, h * 0.16, h * 0.48, h * 0.16, 0x263e34);
-      } else
-        for (const side of [-1, 1])
-          part("beam", x + side * 0.65, y + 3, z, 0.12, 2, 0.12, wood, 0, -side * 0.81);
-      for (let j = 0; j < 3; j++)
-        part("pine", x + rand() * 2 - 1, y + 0.22, z + rand() * 2 - 1, 0.27, 0.68, 0.25, 0x425033);
+      trees.push({ x, y, z, h, dark, dead: rand() <= 0.13 });
+      // Preserve the six random offsets used by legacy saplings. This keeps
+      // every subsequent obstacle at its saved world coordinate.
+      for (let j = 0; j < 6; j++) rand();
     }
   }
+  const updateForest = createForest(scene, trees, mobile);
   // Broken shoreline reeds, bleached driftwood and patches of exposed gravel.
   for (let i = 0; i < 18000; i++) {
     const x = rand() * 790 - 470,
@@ -436,7 +431,11 @@ export function buildValley(scene, texture) {
       }
   }
   for (const { type, items } of batches.values()) {
-    const mesh = new T.InstancedMesh(shapes[type], type==="plank"?boards:type === "lamp" ? light : solid, items.length);
+    const mesh = new T.InstancedMesh(
+      shapes[type],
+      type === "sprig" ? undergrowth : type === "plank" ? boards : type === "lamp" ? light : solid,
+      items.length,
+    );
     items.forEach(([matrix, tint], i) => {
       mesh.setMatrixAt(i, matrix);
       mesh.setColorAt(i, color.set(tint));
@@ -447,12 +446,23 @@ export function buildValley(scene, texture) {
   }
   return {
     obstacles,
-    update(x, z, elapsed = 0) {
+    update(x, z, elapsed = 0, deck = false) {
+      const range = deck ? 174 : mobile ? 72 : 102;
+      updateForest(x, z, deck, range);
+      water.visible = z < 400;
+      for (const { mesh, full } of patches) {
+        const dx = Math.max(0, Math.abs(mesh.position.x - x) - 48);
+        const dz = Math.max(0, Math.abs(mesh.position.z - z) - 48);
+        const distance = dx * dx + dz * dz;
+        mesh.visible = z < 400 && distance < range * range;
+        mesh.geometry.setIndex(distance > 42 * 42 ? coarse : full);
+      }
       ripples.offset.set(0.013 * elapsed, 0.031 * elapsed);
       for (const mesh of chunks) {
         const sphere = mesh.isInstancedMesh ? mesh.boundingSphere : null;
         const center = sphere?.center ?? mesh.position;
-        mesh.visible = (center.x - x) ** 2 + (center.z - z) ** 2 < (102 + (sphere?.radius ?? 80)) ** 2;
+        mesh.visible =
+          z < 400 && (center.x - x) ** 2 + (center.z - z) ** 2 < (range + (sphere?.radius ?? 80)) ** 2;
       }
     },
   };
