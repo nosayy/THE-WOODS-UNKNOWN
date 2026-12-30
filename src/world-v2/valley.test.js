@@ -70,3 +70,13 @@ test("outer chunk vertices and normal samples remain finite", () => {
   for (const x of [-577, -576, 0, 576, 577])
     for (const z of [-385, -384, 0, 384, 385]) assert.ok(Number.isFinite(terrain(x, z)));
 });
+
+import { UNDERGROUND_Z } from "./valley.js";
+test("subsurface rooms have a separate, bounded zero-height floor", () => {
+  for (const x of [-16, -42, -72]) {
+    assert.equal(blocked(x, UNDERGROUND_Z - 34.2), false);
+    assert.equal(floorAt(x, UNDERGROUND_Z - 34.2), 0);
+    for (const z of [-39, -29]) assert.ok(blocked(x, UNDERGROUND_Z + z));
+  }
+  for (const x of [-79, -13]) assert.ok(blocked(x, UNDERGROUND_Z - 34.2));
+});

@@ -28,7 +28,7 @@ import { createEntityAnimationBridge } from "./entity-animation-bridge.js";
 import { getAtmosphereProfile, seedMistPositions, updateMistPositions } from "./atmosphere.js";
 import { clearSight } from "./sight.js";
 import { buildValley } from "./world-v2/valley-scene.js";
-import { blocked, floorAt, floorAt as getForestTerrainHeight, sites, trailDistance, onBridge } from "./world-v2/valley.js";
+import { blocked, floorAt, UNDERGROUND_Z, sites, trailDistance, onBridge } from "./world-v2/valley.js";
 import { createGridNavigator } from "./entity-navigation.js";
 import { getEntitySearchTarget } from "./entity-search.js";
 import { getEntityStimulusResponse } from "./entity-response.js";
@@ -394,6 +394,15 @@ remotePlayerRoot.add(remoteBody, remoteHead);
 remotePlayerRoot.visible = false;
 scene.add(remotePlayerRoot);
 const colliders = [];
+const village = sites.find(site => site.id === "valley-outpost");
+const tower = sites.find(site => site.id === "watchtower");
+const houseOffset = new THREE.Vector3(village.x,0,village.z+37);
+function placeColliders(start, dx, dz) {
+  for (const shape of colliders.slice(start)) {
+    if(shape.type==="circle"){shape.x+=dx;shape.z+=dz;}
+    else {shape.minX+=dx;shape.maxX+=dx;shape.minZ+=dz;shape.maxZ+=dz;}
+  }
+}
 const pressedKeys = new Set();
 const worldUp = new THREE.Vector3(0, 1, 0);
 const forwardDirection = new THREE.Vector3();
@@ -409,13 +418,6 @@ let flashlightCharge = FLASHLIGHT_MAX_CHARGE;
 let batteryUiClock = 0;
 
 const materials = {
-  path: new THREE.MeshStandardMaterial({ color: 0x292a20, roughness: 1 }),
-  trunk: new THREE.MeshStandardMaterial({ color: 0x30251c, roughness: 1 }),
-  foliage: [
-    new THREE.MeshStandardMaterial({ color: 0x14251b, roughness: 1 }),
-    new THREE.MeshStandardMaterial({ color: 0x1a2c20, roughness: 1 }),
-    new THREE.MeshStandardMaterial({ color: 0x203326, roughness: 1 }),
-  ],
   rock: new THREE.MeshStandardMaterial({ color: 0x30372f, roughness: 1 }),
 };
 
@@ -439,26 +441,6 @@ floorTexture.wrapT = THREE.RepeatWrapping;
 floorTexture.colorSpace = THREE.SRGBColorSpace;
 const valley = buildValley(scene, floorTexture);
 
-const path = new THREE.Mesh(
-  new THREE.PlaneGeometry(4.2, 100),
-  materials.path,
-);
-path.rotation.x = -Math.PI / 2;
-path.position.set(0, 0.005, -27);
-scene.add(path);
-
-// A narrow side trail leads to a small stone marker clearing; the route stays optional.
-const sideTrail = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 19), materials.path);
-sideTrail.rotation.set(-Math.PI / 2, -0.64, 0);
-sideTrail.position.set(-4.6, 0.009, -24.8);
-scene.add(sideTrail);
-
-// The trail continues beyond the paired gate toward a distant signal mast.
-const deepWoodsTrail = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 32), materials.path);
-deepWoodsTrail.rotation.x = -Math.PI / 2;
-deepWoodsTrail.position.set(0, 0.01, -76);
-scene.add(deepWoodsTrail);
-
 // Moonlight and a restrained ambient fill keep silhouettes readable.
 const ambientLight = new THREE.HemisphereLight(0xb6d5f1, 0x5e7065, atmosphereProfile.ambientIntensity * 1.6);
 scene.add(ambientLight);
@@ -473,13 +455,15 @@ moonLight.shadow.camera.top = 38;
 moonLight.shadow.camera.bottom = -38;
 moonLight.shadow.camera.near = 1;
 moonLight.shadow.camera.far = 100;
-scene.add(moonLight);
+const lightOffset=moonLight.position.clone();
+scene.add(moonLight,moonLight.target);
 
 const moon = new THREE.Mesh(
   new THREE.SphereGeometry(3.2, 24, 16),
   new THREE.MeshBasicMaterial({ color: 0xcbd6d0 }),
 );
 moon.position.set(-27, 31, -62);
+const moonOffset=moon.position.clone();
 scene.add(moon);
 
 const moonGlow = new THREE.PointLight(0x9aafbd, 18, 75, 2);
@@ -510,267 +494,6 @@ function random() {
   seed = (seed * 1664525 + 1013904223) >>> 0;
   return seed / 4294967296;
 }
-
-const trunkGeometry = new THREE.CylinderGeometry(0.16, 0.27, 2.6, 7);
-const foliageGeometries = [
-  new THREE.ConeGeometry(1.55, 3.1, 7),
-  new THREE.ConeGeometry(1.25, 2.7, 7),
-  new THREE.ConeGeometry(0.95, 2.25, 7),
-];
-const rockGeometry = new THREE.DodecahedronGeometry(0.65, 0);
-
-// Pine geometry is shared and batched per spatial cell instead of creating four
-// independent Mesh objects for every tree. This preserves individual silhouettes
-// while keeping frustum culling local to each forest cell.
-const pineDescriptors = [];
-const pineFoliageMaterial = new THREE.MeshStandardMaterial({
-  color: 0xffffff,
-  roughness: 1,
-  flatShading: true,
-});
-
-function createPine(x, z, scale, colorIndex) {
-  const rotationY = random() * Math.PI * 2;
-  const tiers = foliageGeometries.map((geometry, index) => {
-    const tierAngle = rotationY + index * 2.18;
-    const tierOffset = index === 0 ? 0 : 0.12 + random() * 0.16;
-    return {
-      x: Math.cos(tierAngle) * tierOffset,
-      y: 1.95 + index * 1.08,
-      z: Math.sin(tierAngle) * tierOffset,
-      rotationY: tierAngle * 0.22,
-      scaleX: 0.9 + random() * 0.18,
-      scaleY: 0.92 + random() * 0.14,
-      scaleZ: 0.9 + random() * 0.18,
-      colorIndex: (colorIndex + index) % materials.foliage.length,
-    };
-  });
-
-  pineDescriptors.push({ x, z, scale, rotationY, tiers });
-  colliders.push({
-    type: "circle",
-    x,
-    z,
-    radius: 0.42 * scale + PLAYER_RADIUS,
-  });
-}
-
-function buildPineBatches() {
-  const chunkSize = 48;
-  const chunks = new Map();
-  for (const tree of pineDescriptors) {
-    const chunkX = Math.floor(tree.x / chunkSize);
-    const chunkZ = Math.floor(tree.z / chunkSize);
-    const key = `${chunkX}:${chunkZ}`;
-    if (!chunks.has(key)) chunks.set(key, []);
-    chunks.get(key).push(tree);
-  }
-
-  const root = new THREE.Object3D();
-  const local = new THREE.Object3D();
-  const matrix = new THREE.Matrix4();
-
-  for (const trees of chunks.values()) {
-    const count = trees.length;
-    const trunks = new THREE.InstancedMesh(trunkGeometry, materials.trunk, count);
-    const crowns = foliageGeometries.map((geometry) =>
-      new THREE.InstancedMesh(geometry, pineFoliageMaterial, count),
-    );
-
-    trees.forEach((tree, instanceIndex) => {
-      root.position.set(tree.x, getForestTerrainHeight(tree.x, tree.z), tree.z);
-      root.rotation.set(0, tree.rotationY, 0);
-      root.scale.setScalar(tree.scale);
-      root.updateMatrix();
-
-      local.position.set(0, 1.3, 0);
-      local.rotation.set(0, 0, 0);
-      local.scale.set(1, 1, 1);
-      local.updateMatrix();
-      matrix.multiplyMatrices(root.matrix, local.matrix);
-      trunks.setMatrixAt(instanceIndex, matrix);
-
-      tree.tiers.forEach((tier, tierIndex) => {
-        local.position.set(tier.x, tier.y, tier.z);
-        local.rotation.set(0, tier.rotationY, 0);
-        local.scale.set(tier.scaleX, tier.scaleY, tier.scaleZ);
-        local.updateMatrix();
-        matrix.multiplyMatrices(root.matrix, local.matrix);
-        crowns[tierIndex].setMatrixAt(instanceIndex, matrix);
-        crowns[tierIndex].setColorAt(
-          instanceIndex,
-          materials.foliage[tier.colorIndex].color,
-        );
-      });
-    });
-
-    trunks.instanceMatrix.needsUpdate = true;
-    trunks.castShadow = true;
-    trunks.receiveShadow = true;
-    trunks.computeBoundingSphere();
-    scene.add(trunks);
-
-    for (const crown of crowns) {
-      crown.instanceMatrix.needsUpdate = true;
-      if (crown.instanceColor) crown.instanceColor.needsUpdate = true;
-      crown.castShadow = true;
-      crown.receiveShadow = true;
-      crown.computeBoundingSphere();
-      scene.add(crown);
-    }
-  }
-}
-
-for (let index = 0; index < 118; index += 1) {
-  const side = index % 2 === 0 ? -1 : 1;
-  const x = side * (5.2 + random() * 25);
-  const z = 17 - random() * 76;
-  if (Math.abs(x + 9) < 4.2 && z < -24 && z > -43) { index -= 1; continue; }
-  const scale = 0.78 + random() * 0.8;
-  createPine(x, z, scale, Math.floor(random() * materials.foliage.length));
-}
-
-for (let index = 0; index < 36; index += 1) {
-  const side = index % 2 === 0 ? -1 : 1;
-  const rock = new THREE.Mesh(rockGeometry, materials.rock);
-  const rockX = side * (3.2 + random() * 12);
-  const rockZ = 12 - random() * 65;
-  if (Math.abs(rockX + 9) < 4.5 && rockZ < -24 && rockZ > -43) { index -= 1; continue; }
-  rock.position.set(
-    rockX,
-    getForestTerrainHeight(rockX, rockZ) + 0.35,
-    rockZ,
-  );
-  rock.scale.set(0.7 + random(), 0.45 + random() * 0.4, 0.7 + random());
-  rock.rotation.set(random(), random() * Math.PI, random() * 0.2);
-  rock.castShadow = true;
-  rock.receiveShadow = true;
-  scene.add(rock);
-  colliders.push({
-    type: "circle",
-    x: rock.position.x,
-    z: rock.position.z,
-    radius: Math.max(rock.scale.x, rock.scale.z) * 0.72 + PLAYER_RADIUS,
-  });
-}
-
-// Instanced undergrowth adds depth while keeping draw calls low.
-const grassGeometry = new THREE.ConeGeometry(0.13, 0.72, 5);
-grassGeometry.translate(0, 0.36, 0);
-const grassMaterial = new THREE.MeshStandardMaterial({
-  color: 0x71815b,
-  roughness: 1,
-  vertexColors: true,
-});
-const grassCount = 520;
-const grass = new THREE.InstancedMesh(grassGeometry, grassMaterial, grassCount);
-const grassDummy = new THREE.Object3D();
-const grassColor = new THREE.Color();
-let placedGrass = 0;
-while (placedGrass < grassCount) {
-  const x = (random() - 0.5) * 112;
-  const z = 18 - random() * 92;
-  // Keep the trail and cabin approach readable and walkable.
-  if (Math.abs(x) < 3.1 || (Math.abs(x) < 4.8 && z < -32 && z > -43)
-    || (Math.abs(x + 9) < 4.5 && z < -24 && z > -43)) continue;
-  const scale = 0.45 + random() * 1.15;
-  grassDummy.position.set(x, getForestTerrainHeight(x, z), z);
-  grassDummy.rotation.set((random() - 0.5) * 0.16, random() * Math.PI, 0);
-  grassDummy.scale.set(scale, scale, scale);
-  grassDummy.updateMatrix();
-  grass.setMatrixAt(placedGrass, grassDummy.matrix);
-  grassColor.setHSL(0.23 + random() * 0.07, 0.22 + random() * 0.22, 0.2 + random() * 0.12);
-  grass.setColorAt(placedGrass, grassColor);
-  placedGrass += 1;
-}
-grass.instanceMatrix.needsUpdate = true;
-if (grass.instanceColor) grass.instanceColor.needsUpdate = true;
-grass.castShadow = false;
-grass.receiveShadow = true;
-scene.add(grass);
-
-// Fern and broadleaf clusters soften the transition between the trail and the pines.
-// A single instanced mesh keeps the added undergrowth inexpensive on mobile.
-const fernLeafGeometry = new THREE.SphereGeometry(0.55, 7, 5);
-fernLeafGeometry.scale(0.48, 0.2, 1.35);
-const fernLeafMaterial = new THREE.MeshStandardMaterial({
-  color: 0x405b39,
-  roughness: 1,
-  vertexColors: true,
-});
-const fernLeafCount = isTouchDevice ? 192 : 288;
-const fernLeaves = new THREE.InstancedMesh(fernLeafGeometry, fernLeafMaterial, fernLeafCount);
-const fernDummy = new THREE.Object3D();
-const fernColor = new THREE.Color();
-let placedFernLeaves = 0;
-let fernAttempts = 0;
-while (placedFernLeaves < fernLeafCount && fernAttempts < fernLeafCount * 8) {
-  fernAttempts += 1;
-  const clusterX = (random() - 0.5) * 104;
-  const clusterZ = 16 - random() * 88;
-  // Preserve the main trail, the marker, cabin approach and cave access.
-  if (Math.abs(clusterX) < 4.0
-    || (Math.abs(clusterX + 10) < 5.2 && clusterZ < -27 && clusterZ > -41)
-    || (Math.abs(clusterX) < 6.0 && clusterZ < -33 && clusterZ > -45)
-    || (Math.abs(clusterX) < 5.5 && clusterZ < -34 && clusterZ > -42)) continue;
-
-  const leavesInCluster = Math.min(3, fernLeafCount - placedFernLeaves);
-  for (let leaf = 0; leaf < leavesInCluster; leaf += 1) {
-    const angle = (leaf / 3) * Math.PI * 2 + random() * 0.45;
-    const spread = 0.18 + random() * 0.24;
-    const leafX = clusterX + Math.cos(angle) * spread;
-    const leafZ = clusterZ + Math.sin(angle) * spread;
-    const scale = 0.62 + random() * 0.58;
-    fernDummy.position.set(
-      leafX,
-      getForestTerrainHeight(leafX, leafZ) + 0.16 + random() * 0.08,
-      leafZ,
-    );
-    fernDummy.rotation.set(
-      -0.22 - random() * 0.28,
-      angle,
-      (random() - 0.5) * 0.22,
-    );
-    fernDummy.scale.set(scale, scale, scale);
-    fernDummy.updateMatrix();
-    fernLeaves.setMatrixAt(placedFernLeaves, fernDummy.matrix);
-    fernColor.setHSL(0.27 + random() * 0.05, 0.25 + random() * 0.2, 0.19 + random() * 0.1);
-    fernLeaves.setColorAt(placedFernLeaves, fernColor);
-    placedFernLeaves += 1;
-  }
-}
-fernLeaves.count = placedFernLeaves;
-fernLeaves.instanceMatrix.needsUpdate = true;
-if (fernLeaves.instanceColor) fernLeaves.instanceColor.needsUpdate = true;
-fernLeaves.castShadow = false;
-fernLeaves.receiveShadow = true;
-scene.add(fernLeaves);
-
-// A few fallen logs break up the forest floor silhouette.
-const logGeometry = new THREE.CylinderGeometry(0.18, 0.24, 3.8, 7);
-const logMaterial = new THREE.MeshStandardMaterial({ color: 0x29231b, roughness: 1 });
-const logCount = 9;
-const logs = new THREE.InstancedMesh(logGeometry, logMaterial, logCount);
-const logDummy = new THREE.Object3D();
-for (let index = 0; index < logCount; index += 1) {
-  const x = (random() - 0.5) * 46;
-  const z = 10 - random() * 76;
-  if (Math.abs(x + 9) < 4.5 && z < -24 && z > -43) { index -= 1; continue; }
-  if (Math.abs(x) < 4.2) {
-    const logX = x + (x < 0 ? -4 : 4);
-    logDummy.position.set(logX, getForestTerrainHeight(logX, z) + 0.22, z);
-  } else {
-    logDummy.position.set(x, getForestTerrainHeight(x, z) + 0.22, z);
-  }
-  logDummy.rotation.set(0, random() * Math.PI, Math.PI / 2 + (random() - 0.5) * 0.16);
-  logDummy.scale.setScalar(0.72 + random() * 0.55);
-  logDummy.updateMatrix();
-  logs.setMatrixAt(index, logDummy.matrix);
-}
-logs.instanceMatrix.needsUpdate = true;
-logs.castShadow = true;
-logs.receiveShadow = true;
-scene.add(logs);
 
 // A three-stone marker gives the optional side route a recognizable silhouette.
 const markerGroup = new THREE.Group();
@@ -996,10 +719,11 @@ for (const [x, y, z, width, rotation] of [
   cabin.add(board);
 }
 
-cabin.position.set(0, 0, -37);
+cabin.position.set(village.x,0,village.z);
 scene.add(cabin);
 
 // Block 47 — a walkable side-cave, built from shared low-poly geometry.
+const tunnelStart = colliders.length;
 const cave = new THREE.Group();
 const caveRockMaterial = new THREE.MeshStandardMaterial({ color: 0x343936, roughness: 1 });
 const caveFloorMaterial = new THREE.MeshStandardMaterial({ color: 0x252a27, roughness: 1 });
@@ -1163,7 +887,7 @@ colliders.push(caveGateCollider);
 
 function setCaveGateVisual(open) {
   entityNavigator.invalidate();
-  caveGatePivot.rotation.y = open ? Math.PI / 2 : 0;
+  caveGatePivot.position.y = open ? 2.95 : 0;
   caveWheel.rotation.z = open ? Math.PI / 2 : 0;
   if (open && colliders.includes(caveGateCollider)) colliders.splice(colliders.indexOf(caveGateCollider), 1);
   else if (!open && !colliders.includes(caveGateCollider)) colliders.push(caveGateCollider);
@@ -1437,7 +1161,7 @@ scene.add(bunker);
 
 function setBunkerLabDoorVisual(open) {
   entityNavigator.invalidate();
-  bunkerLabDoorPivot.rotation.y = open ? Math.PI / 2 : 0;
+  bunkerLabDoorPivot.position.y = open ? 2.95 : 0;
   if (open && colliders.includes(bunkerLabDoorCollider)) colliders.splice(colliders.indexOf(bunkerLabDoorCollider), 1);
   else if (!open && !colliders.includes(bunkerLabDoorCollider)) colliders.push(bunkerLabDoorCollider);
 }
@@ -1482,6 +1206,13 @@ colliders.push(
   { type: "box", minX: -69.95, maxX: -67.45, minZ: -37.55, maxZ: -36.65 },
 );
 
+// Keep tunnel geometry, interactables and physics on the same isolated level.
+cave.position.z = bunker.position.z = UNDERGROUND_Z;
+const tunnelCap = new THREE.Mesh(new THREE.BoxGeometry(.4,4.4,8),caveWallMaterial);
+tunnelCap.position.set(-13.9,2,-34.2);
+cave.add(tunnelCap);
+placeColliders(tunnelStart,0,UNDERGROUND_Z);
+const houseStart = colliders.length;
 function addCabinCollider(minX, maxX, minZ, maxZ) {
   colliders.push({
     type: "box", minX: minX - PLAYER_RADIUS, maxX: maxX + PLAYER_RADIUS,
@@ -1500,6 +1231,7 @@ addCabinCollider(-2.3, -1.0, -38.78, -38.32);
 const cabinEntryDoorCollider = { type: "box", minX: -0.68 - PLAYER_RADIUS, maxX: 0.68 + PLAYER_RADIUS, minZ: -34.82 - PLAYER_RADIUS, maxZ: -34.55 + PLAYER_RADIUS };
 const cabinStoreDoorCollider = { type: "box", minX: -0.68 - PLAYER_RADIUS, maxX: 0.68 + PLAYER_RADIUS, minZ: -37.22 - PLAYER_RADIUS, maxZ: -37.02 + PLAYER_RADIUS };
 colliders.push(cabinEntryDoorCollider, cabinStoreDoorCollider);
+placeColliders(houseStart,houseOffset.x,houseOffset.z);
 
 function setCabinDoorVisual(doorId, open) {
   entityNavigator.invalidate();
@@ -1537,6 +1269,7 @@ function setCabinDoorOpen(doorId, open) {
 
 const cabinLight = new THREE.PointLight(0xd58d4e, 3.2, 8, 2);
 cabinLight.position.set(0, 2.35, -36.2);
+cabinLight.position.add(houseOffset);
 scene.add(cabinLight);
 function setCabinRadioResponseVisual(active) {
   radioSignalMaterial.color.setHex(active ? 0x8dd6a0 : 0xb18a54);
@@ -1568,16 +1301,16 @@ const mastBeaconMaterial = new THREE.MeshBasicMaterial({ color: 0xc13b32 });
 const mastBeacon = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), mastBeaconMaterial);
 mastBeacon.position.y = 8.55;
 signalMast.add(mastBeacon);
-signalMast.position.set(0, 0, -85);
+signalMast.position.set(tower.x+6,0,tower.z-4);
 scene.add(signalMast);
 const mastBeaconLight = new THREE.PointLight(0xb83a32, 2.1, 20, 2);
-mastBeaconLight.position.set(0, 8.55, -85);
+mastBeaconLight.position.copy(signalMast.position).y = 8.55;
 scene.add(mastBeaconLight);
 
 // A small receiver is the campaign's return point. It changes only after the final
 // facility transmission has been recovered, and its state is saved in shared milestones.
 const mastReceiver = new THREE.Group();
-mastReceiver.position.set(1.65, 0, -83.8);
+mastReceiver.position.set(tower.x+6,0,tower.z-2);
 const mastReceiverBody = new THREE.Mesh(
   new THREE.BoxGeometry(0.52, 1.05, 0.34),
   new THREE.MeshStandardMaterial({ color: 0x343b35, metalness: 0.72, roughness: 0.48 }),
@@ -1607,7 +1340,7 @@ function setSignalMastResponseVisual(active) {
   mastReceiverScreenMaterial.emissive.setHex(active ? 0x24784a : 0x35120d);
   mastReceiverScreenMaterial.emissiveIntensity = active ? 1.25 : 0.45;
 }
-const cabinRadioWorldPosition = new THREE.Vector3(1.42, 0.9, -35.88);
+const cabinRadioWorldPosition = new THREE.Vector3(1.42, 0.9, -35.88).add(houseOffset);
 interactionSystem.register({
   id: "cabin-radio-return", priority: 3, radius: 2.5,
   getPosition: () => cabinRadioWorldPosition,
@@ -1664,13 +1397,6 @@ interactionSystem.register({
   },
 });
 
-for (const [x, z, scale] of [[-6, -72, 1.2], [6, -72, 1.35], [-7, -86, 1.1], [7, -86, 1.25]]) {
-  createPine(x, z, scale, Math.floor(random() * materials.foliage.length));
-}
-
-// Finalize all pine instances after both the main forest and distant landmark trees exist.
-buildPineBatches();
-
 // Sparse stars are rendered as points so they stay inexpensive.
 const starPositions = [];
 for (let index = 0; index < 260; index += 1) {
@@ -1719,6 +1445,7 @@ function isBlocked(x, z) {
 }
 
 function hasLineOfSightXZ(fromX, fromZ, toX, toZ) {
+  if ((fromZ>400)!==(toZ>400)) return false;
   if (!clearSight(colliders, PLAYER_RADIUS, fromX, fromZ, toX, toZ)) return false;
   const steps = Math.ceil(Math.hypot(toX-fromX,toZ-fromZ) / 0.35);
   const a = floorAt(fromX,fromZ), b = floorAt(toX,toZ);
@@ -1828,12 +1555,10 @@ function updateMovement(delta) {
   updateStaminaHud();
   const localSite = sites.find(p => Math.abs(p.x-camera.position.x)<(p.kind==="cave"?2:9)
     && camera.position.z>=p.z-11 && camera.position.z<=p.z+(p.kind==="cave"?0:5));
-  const inCave = localSite?.kind==="cave" || camera.position.x <= -14 && camera.position.x >= -45
-    && camera.position.z >= -39 && camera.position.z <= -29;
-  const inFacility = localSite?.kind==="facility" || camera.position.x < -44 && camera.position.x >= -78
-    && camera.position.z >= -40.5 && camera.position.z <= -28;
-  const surface = inFacility ? "metal" : inCave ? "cave" : (Math.abs(camera.position.x) < 2.1 && Math.abs(camera.position.z+32)<60
-    || trailDistance(camera.position.x,camera.position.z)<2.1 || onBridge(camera.position.x,camera.position.z)) ? "trail" : "forest";
+  const below = camera.position.z > 400;
+  const inCave = localSite?.kind==="cave" || below && camera.position.x>=-44;
+  const inFacility = localSite?.kind==="facility" || below && camera.position.x< -44;
+  const surface = inFacility ? "metal" : inCave ? "cave" : (trailDistance(camera.position.x,camera.position.z)<2.1 || onBridge(camera.position.x,camera.position.z)) ? "trail" : "forest";
   audioEngine.setEnvironment(inFacility ? "facility" : inCave ? "cave" : "forest");
   audioEngine.updateFootsteps(moving, sprinting, isGrounded, delta, surface);
   if (!wasGrounded && isGrounded) {
@@ -1916,6 +1641,7 @@ cabinKey.add(keyRing);
 const keyTooth = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.09, 0.055), cabinKeyMaterial);
 keyTooth.position.set(0.13, -0.045, 0);
 cabinKey.add(keyTooth);
+cabinKey.position.add(houseOffset);
 scene.add(cabinKey);
 const cabinRecord = new THREE.Group();
 cabinRecord.position.set(1.35, 0.94, -35.82);
@@ -1924,6 +1650,7 @@ cabinRecord.add(cabinRecordPaper);
 const cabinRecordInk = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.009, 0.025), new THREE.MeshBasicMaterial({ color: 0x40382e }));
 cabinRecordInk.position.set(-0.015, 0.018, -0.055);
 cabinRecord.add(cabinRecordInk);
+cabinRecord.position.add(houseOffset);
 scene.add(cabinRecord);
 const notebook = new THREE.Group();
 notebook.position.set(2.35, 0.46, -26.5);
@@ -1998,8 +1725,8 @@ const unregisterNotebookInteraction = interactionSystem.register({
   action: openJournal,
 });
 
-const cabinEntryDoorPosition = new THREE.Vector3(0, 1, -34.55);
-const cabinStoreDoorPosition = new THREE.Vector3(0, 1, -37.12);
+const cabinEntryDoorPosition = new THREE.Vector3(0, 1, -34.55).add(houseOffset);
+const cabinStoreDoorPosition = new THREE.Vector3(0, 1, -37.12).add(houseOffset);
 interactionSystem.register({
   id: "cabin-entry-door", priority: 4, radius: 2.7,
   getPosition: () => cabinEntryDoorPosition,
@@ -2072,7 +1799,7 @@ interactionSystem.register({
 
 interactionSystem.register({
   id: "cave-record", priority: 3, radius: 2.25,
-  getPosition: () => caveRecord.position,
+  getPosition: () => caveRecord.getWorldPosition(new THREE.Vector3()),
   isVisible: () => !caveState.getSnapshot().recordRead && !pendingWorldTargets.has("cave-record"),
   getPrompt: () => ({
     description: "STARÝ ŤAŽOBNÝ ZÁZNAM",
@@ -2096,7 +1823,7 @@ interactionSystem.register({
 });
 interactionSystem.register({
   id: "cave-wheel", priority: 4, radius: 2.3,
-  getPosition: () => caveWheel.position,
+  getPosition: () => caveWheel.getWorldPosition(new THREE.Vector3()),
   getPrompt: () => ({
     description: "STARÉ OVLÁDACIE KOLESO",
     actionLabel: caveState.getSnapshot().gateOpen ? "BRÁNA JE OTVORENÁ"
@@ -2109,7 +1836,7 @@ interactionSystem.register({
 });
 interactionSystem.register({
   id: "bunker-keycard", priority: 4, radius: 2.25,
-  getPosition: () => bunkerKeycard.position,
+  getPosition: () => bunkerKeycard.getWorldPosition(new THREE.Vector3()),
   isVisible: () => !bunkerState.getSnapshot().keycardFound && !pendingWorldTargets.has("bunker-keycard"),
   getPrompt: () => ({
     description: "PRÍSTUPOVÁ KARTA / VÝSKUMNÝ KOMPLEX",
@@ -2120,14 +1847,14 @@ interactionSystem.register({
   action: () => {
     if (coopConnected && coopWorldState) return commitSharedWorldChange("pickup_collected", "bunker-keycard");
     bunkerState.markKeycardFound();
-    scene.remove(bunkerKeycard);
+    bunker.remove(bunkerKeycard);
     statusLabel.textContent = "PRÍSTUPOVÁ KARTA ZÍSKANÁ";
     return true;
   },
 });
 interactionSystem.register({
   id: "bunker-record", priority: 3, radius: 2.2,
-  getPosition: () => bunkerRecord.position,
+  getPosition: () => bunkerRecord.getWorldPosition(new THREE.Vector3()),
   isVisible: () => !bunkerState.getSnapshot().bunkerRecordRead && !pendingWorldTargets.has("bunker-record"),
   getPrompt: () => ({
     description: "ZÁZNAM VEDÚCEHO ZARIADENIA",
@@ -2148,7 +1875,7 @@ interactionSystem.register({
 });
 interactionSystem.register({
   id: "bunker-lab-door", priority: 4, radius: 2.6,
-  getPosition: () => bunkerLabDoorPivot.position,
+  getPosition: () => bunkerLabDoorPivot.getWorldPosition(new THREE.Vector3()),
   getPrompt: () => ({
     description: "LABORATÓRIUM / BEZPEČNOSTNÁ BRÁNA",
     actionLabel: bunkerState.getSnapshot().labDoorOpen ? "ZATVORIŤ BRÁNU"
@@ -2161,7 +1888,7 @@ interactionSystem.register({
 });
 interactionSystem.register({
   id: "lab-report", priority: 3, radius: 2.25,
-  getPosition: () => labReport.position,
+  getPosition: () => labReport.getWorldPosition(new THREE.Vector3()),
   isVisible: () => bunkerState.getSnapshot().labDoorOpen && !bunkerState.getSnapshot().reportRead
     && !pendingWorldTargets.has("lab-report"),
   getPrompt: () => ({
@@ -2183,7 +1910,7 @@ interactionSystem.register({
 });
 interactionSystem.register({
   id: "bunker-power-console", priority: 4, radius: 2.35,
-  getPosition: () => bunkerPowerConsole.position,
+  getPosition: () => bunkerPowerConsole.getWorldPosition(new THREE.Vector3()),
   isVisible: () => bunkerState.getSnapshot().labDoorOpen,
   getPrompt: () => ({
     description: "NÚDZOVÝ ROZVÁDZAČ",
@@ -2198,7 +1925,7 @@ interactionSystem.register({
 
 interactionSystem.register({
   id: "lumen-terminal", priority: 4, radius: 2.35,
-  getPosition: () => lumenTerminal.position,
+  getPosition: () => lumenTerminal.getWorldPosition(new THREE.Vector3()),
   isVisible: () => bunkerState.getSnapshot().powerRestored
     && !hasCampaignMilestone(getCampaignUnlockedAreas(), "story-last-transmission"),
   getPrompt: () => ({
@@ -2221,7 +1948,7 @@ interactionSystem.register({
 
 interactionSystem.register({
   id: "cave-crystal", priority: 3, radius: 2.35,
-  getPosition: () => caveCrystal.position,
+  getPosition: () => caveCrystal.getWorldPosition(new THREE.Vector3()),
   isVisible: () => !caveState.getSnapshot().crystalFound && !pendingWorldTargets.has("cave-crystal"),
   getPrompt: () => ({
     description: "NEZNÁMY MODRASTÝ MINERÁL",
@@ -2232,7 +1959,7 @@ interactionSystem.register({
   action: () => {
     if (coopConnected && coopWorldState) return commitSharedWorldChange("pickup_collected", "cave-crystal");
     caveState.markCrystalFound();
-    scene.remove(caveCrystal);
+    cave.remove(caveCrystal);
     statusLabel.textContent = "MINERÁLNY VZORKA ZÍSKANÁ";
     return true;
   },
@@ -2268,12 +1995,14 @@ for (let index = 0; index < 7; index += 1) {
   coopGateLeaf.add(bar);
 }
 coopGate.add(coopGateLeaf);
+coopGate.position.set(tower.x,0,tower.z+69);
 scene.add(coopGate);
 const coopGateCollider = {
   type: "box", minX: -1.88 - PLAYER_RADIUS, maxX: 1.88 + PLAYER_RADIUS,
   minZ: -60.34 - PLAYER_RADIUS, maxZ: -59.66 + PLAYER_RADIUS,
 };
 colliders.push(coopGateCollider);
+placeColliders(colliders.length-1,coopGate.position.x,coopGate.position.z);
 function setCoopGateOpen(open) {
   entityNavigator.invalidate();
   const nextOpen = Boolean(open);
@@ -2291,7 +2020,7 @@ function setCoopGateOpen(open) {
 const coopPuzzlePlates = new Map();
 for (const [slot, x] of [["player-1", -1.35], ["player-2", 1.35]]) {
   const plate = new THREE.Group();
-  plate.position.set(x, 0, -55);
+  plate.position.set(tower.x+x,0,tower.z+14);
   const baseMaterial = new THREE.MeshStandardMaterial({
     color: 0x273128, metalness: 0.72, roughness: 0.42,
     emissive: 0x142017, emissiveIntensity: 0.22,
@@ -3188,7 +2917,7 @@ function openJournal() {
     eyebrow: "OSOBNÝ ZÁPISNÍK / ZÁZNAM 04", title: "NIEČO JE V LESE",
     paragraphs: [
       "Už tretiu noc počujem kroky okolo chaty. Vždy sa zastavia, keď vyjdem von.",
-      "Dnes som našiel stopy v blate. Viedli až k okraju stromov… a potom sa náhle skončili. Žiadne stopy späť. Ak toto niekto nájde: nechoď za hlasom, ktorý ťa volá z lesa.",
+      "Rádio som nechal v Podhorí. Od rázcestia sa drž žltých značiek na severozápad. Dnes som našiel stopy v blate. Viedli až k okraju stromov… a potom sa náhle skončili. Žiadne stopy späť. Ak toto niekto nájde: nechoď za hlasom, ktorý ťa volá z lesa.",
     ],
     signature: "— M. / posledný záznam", status: "ČÍTANIE ZÁPISNÍKA / ZÁZNAM 04",
   });
@@ -3304,7 +3033,7 @@ function closeJournal() {
       if (!commitSharedWorldChange("pickup_collected", "bunker-record")) statusLabel.textContent = "ZÁZNAM SA NEPODARILO ZDIEĽAŤ. SKÚS ZNOVA.";
     } else {
       bunkerState.markBunkerRecordRead();
-      scene.remove(bunkerRecord);
+      bunker.remove(bunkerRecord);
       statusLabel.textContent = "ZÁZNAM BUNKRA ULOŽENÝ";
       unlockCampaignMilestone("story-bunker-record");
       recordArchiveEvidence("bunker-record");
@@ -3316,7 +3045,7 @@ function closeJournal() {
       if (!commitSharedWorldChange("pickup_collected", "lab-report")) statusLabel.textContent = "SPRÁVU SA NEPODARILO ZDIEĽAŤ. SKÚS ZNOVA.";
     } else {
       bunkerState.markReportRead();
-      scene.remove(labReport);
+      bunker.remove(labReport);
       statusLabel.textContent = "VÝSKUMNÁ SPRÁVA PREČÍTANÁ / NAPÁJANIE ODOMKNUTÉ";
       unlockCampaignMilestone("story-lab-report");
       recordArchiveEvidence("lab-report");
@@ -3328,7 +3057,7 @@ function closeJournal() {
       if (!commitSharedWorldChange("pickup_collected", "cave-record")) statusLabel.textContent = "ZÁZNAM SA NEPODARILO ZDIEĽAŤ. SKÚS ZNOVA.";
     } else {
       caveState.markRecordRead();
-      scene.remove(caveRecord);
+      cave.remove(caveRecord);
       statusLabel.textContent = "ZÁZNAM ULOŽENÝ / BRÁNA ODOMKNUTÁ";
       unlockCampaignMilestone("story-cave-record");
       recordArchiveEvidence("cave-record");
@@ -3490,16 +3219,18 @@ function createFirstAidPickup(x, z, index) {
   });
 }
 
-[[-5, -38], [15, -28], [-0.35, -38.15]].forEach(([x, z], index) => createFirstAidPickup(x, z, index));
-createBatteryPickup(1.45, -38.2, 3, { countsForQuest: false });
-for (const {x,z,kind} of sites) {
+[[-5, -38], [15, -28], [village.x-.35,village.z-1.15]].forEach(([x, z], index) => createFirstAidPickup(x, z, index));
+createBatteryPickup(village.x+1.45, village.z-1.2, 3, { countsForQuest: false });
+for (const {x,z,kind,id} of sites) {
   if (kind === "cave" || kind === "facility") createFirstAidPickup(x, z+1, firstAidPickups.length);
-  else createBatteryPickup(x, z+1, batteryPickups.length, { countsForQuest:false });
+  else createBatteryPickup(x, z+(id==="valley-outpost"?4:1), batteryPickups.length, { countsForQuest:false });
 }
 
+const fixedBatteries=batteryPickups.length;
 function createWorldSaveSnapshot() {
   return {
     worldId: "forest-prototype",
+    layoutVersion: 2,
     quests: questManager.getSnapshot(),
     story: {
       notebookCollected,
@@ -3681,15 +3412,15 @@ function applyCheckpoint(snapshot) {
   if (cabinState.getSnapshot().storeroomKeyFound) scene.remove(cabinKey); else scene.add(cabinKey);
   caveState.restore(story.cave ?? { gateOpen: false, recordRead: false, crystalFound: false });
   setCaveGateVisual(caveState.getSnapshot().gateOpen);
-  if (caveState.getSnapshot().recordRead) scene.remove(caveRecord); else scene.add(caveRecord);
-  if (caveState.getSnapshot().crystalFound) scene.remove(caveCrystal); else scene.add(caveCrystal);
+  if (caveState.getSnapshot().recordRead) cave.remove(caveRecord); else cave.add(caveRecord);
+  if (caveState.getSnapshot().crystalFound) cave.remove(caveCrystal); else cave.add(caveCrystal);
   bunkerState.restore(story.bunker ?? { keycardFound: false, labDoorOpen: false, bunkerRecordRead: false, reportRead: false, powerRestored: false });
   const restoredBunker = bunkerState.getSnapshot();
   setBunkerLabDoorVisual(restoredBunker.labDoorOpen);
   setBunkerPowerVisual(restoredBunker.powerRestored);
-  if (restoredBunker.keycardFound) scene.remove(bunkerKeycard); else scene.add(bunkerKeycard);
-  if (restoredBunker.bunkerRecordRead) scene.remove(bunkerRecord); else scene.add(bunkerRecord);
-  if (restoredBunker.reportRead) scene.remove(labReport); else scene.add(labReport);
+  if (restoredBunker.keycardFound) bunker.remove(bunkerKeycard); else bunker.add(bunkerKeycard);
+  if (restoredBunker.bunkerRecordRead) bunker.remove(bunkerRecord); else bunker.add(bunkerRecord);
+  if (restoredBunker.reportRead) bunker.remove(labReport); else bunker.add(labReport);
   persistedCoopWorldSnapshot = story.coopWorldSnapshot
     ? JSON.parse(JSON.stringify(story.coopWorldSnapshot)) : null;
   if (!persistedCoopWorldSnapshot) {
@@ -3768,8 +3499,17 @@ function applyCheckpoint(snapshot) {
   entityGroup.rotation.y = story.entityRotationY;
   entityGroup.visible = story.entityVisible;
 
-  for (let index = 0; index < snapshot.world.pickups.length; index += 1) {
-    const savedPickup = snapshot.world.pickups[index];
+  // Preserve new fixed pickup slots and append batteries dropped in the legacy forest.
+  const oldForest = snapshot.world.layoutVersion !== 2 && (snapshot.world.medkits?.length ?? 0)<=3;
+  const batteries = oldForest && snapshot.world.pickups.length>4
+    ? [...snapshot.world.pickups.slice(0,4), ...createWorldSaveSnapshot().pickups.slice(4,fixedBatteries), ...snapshot.world.pickups.slice(4)]
+    : snapshot.world.pickups;
+  for (let index = 0; index < batteries.length; index += 1) {
+    const savedPickup = {...batteries[index]};
+    if(snapshot.world.layoutVersion!==2 && (index===3 || index===4 && !oldForest)) {
+      savedPickup.x=batteryPickups[index].x;
+      savedPickup.z=batteryPickups[index].z;
+    }
     let pickup = batteryPickups[index];
     if (!pickup) {
       createBatteryPickup(savedPickup.x, savedPickup.z, index, { countsForQuest: savedPickup.countsForQuest });
@@ -3787,7 +3527,11 @@ function applyCheckpoint(snapshot) {
   }
 
   for (let index = 0; index < (snapshot.world.medkits ?? []).length; index += 1) {
-    const savedPickup = snapshot.world.medkits[index];
+    const savedPickup = {...snapshot.world.medkits[index]};
+    if(snapshot.world.layoutVersion!==2 && index===2) {
+      savedPickup.x=firstAidPickups[index].x;
+      savedPickup.z=firstAidPickups[index].z;
+    }
     let pickup = firstAidPickups[index];
     if (!pickup) {
       createFirstAidPickup(savedPickup.x, savedPickup.z, index);
@@ -3804,6 +3548,13 @@ function applyCheckpoint(snapshot) {
   }
 
   camera.position.fromArray(snapshot.player.transform.position);
+  if (snapshot.world.layoutVersion !== 2) {
+    for(const pos of [camera.position,entityGroup.position]){
+      if(pos.x<=-14 && pos.x>=-78 && Math.abs(pos.z+34.2)<4.4) pos.z+=UNDERGROUND_Z;
+      else if(Math.abs(pos.x)<3 && Math.abs(pos.z+37)<3) pos.add(houseOffset);
+      if(isBlocked(pos.x,pos.z)) pos.set(0,pos===camera.position?PLAYER_EYE_HEIGHT:0,11);
+    }
+  }
   camera.quaternion.fromArray(snapshot.player.transform.quaternion);
   flashlightCharge = snapshot.player.flashlight.charge;
   setFlashlightEnabled(snapshot.player.flashlight.enabled);
@@ -3852,7 +3603,7 @@ function updateFirstAidPickups(elapsed) {
 }
 
 const EVIDENCE_ARCHIVE_ENTRIES = Object.freeze([
-  { id: "field-notebook", title: "Poľný zápisník", location: "LESNÁ HRANICA", summary: "Osobné poznámky nájdené pri starej chate." },
+  { id: "field-notebook", title: "Poľný zápisník", location: "LESNÁ HRANICA", summary: "Osobné poznámky pri lesnej závore na rázcestí." },
   { id: "field-recording-01", title: "Kazeta: Lesný okruh 03", location: "SEVERNÝ CHODNÍK", summary: "Poškodená nahrávka zachytáva kroky a hlas, ktorý nemal byť na druhej strane lesa." },
   { id: "cabin-record", title: "Nočná služba", location: "OPUSTENÁ CHATA", summary: "Záznam správcu o signálnej veži a zvláštnom hlase z vysielačky." },
   { id: "cave-record", title: "Zelený prach", location: "ZATOPENÉ KATAKOMBY", summary: "Ťažobný denník opisuje minerálne žily a ich vplyv na baterku." },
@@ -4044,7 +3795,7 @@ function updateFlashlightBattery(delta, elapsed) {
   const gameIsActive = sceneStarted && (touchPlaying || controls.isLocked) && !document.hidden;
   if (gameIsActive && flashlightOn) {
     const inSporePocket = camera.position.x > -26.6 && camera.position.x < -21.8
-      && camera.position.z > -36.2 && camera.position.z < -32.2;
+      && camera.position.z > UNDERGROUND_Z-36.2 && camera.position.z < UNDERGROUND_Z-32.2;
     const drainMultiplier = inSporePocket ? 2.15 : 1;
     flashlightCharge = Math.max(0, flashlightCharge - FLASHLIGHT_DRAIN_PER_SECOND * delta * drainMultiplier);
     if (flashlightCharge === 0) setFlashlightEnabled(false);
@@ -4352,19 +4103,19 @@ function applySharedWorldEvent(event) {
       scene.remove(cabinRecord);
     } else if (event.targetId === "cave-record") {
       caveState.markRecordRead();
-      scene.remove(caveRecord);
+      cave.remove(caveRecord);
     } else if (event.targetId === "cave-crystal") {
       caveState.markCrystalFound();
-      scene.remove(caveCrystal);
+      cave.remove(caveCrystal);
     } else if (event.targetId === "bunker-keycard") {
       bunkerState.markKeycardFound();
-      scene.remove(bunkerKeycard);
+      bunker.remove(bunkerKeycard);
     } else if (event.targetId === "bunker-record") {
       bunkerState.markBunkerRecordRead();
-      scene.remove(bunkerRecord);
+      bunker.remove(bunkerRecord);
     } else if (event.targetId === "lab-report") {
       bunkerState.markReportRead();
-      scene.remove(labReport);
+      bunker.remove(labReport);
     } else if (event.targetId === "field-recording-01") {
       scene.remove(fieldRecording);
     } else {
@@ -4426,8 +4177,8 @@ function applySharedWorldSnapshot(snapshot) {
     crystalFound: snapshot.collectedPickups.includes("cave-crystal"),
   });
   setCaveGateVisual(caveState.getSnapshot().gateOpen);
-  if (caveState.getSnapshot().recordRead) scene.remove(caveRecord); else if (caveCurrent.recordRead) scene.add(caveRecord);
-  if (caveState.getSnapshot().crystalFound) scene.remove(caveCrystal); else scene.add(caveCrystal);
+  if (caveState.getSnapshot().recordRead) cave.remove(caveRecord); else if (caveCurrent.recordRead) cave.add(caveRecord);
+  if (caveState.getSnapshot().crystalFound) cave.remove(caveCrystal); else cave.add(caveCrystal);
   const currentBunker = bunkerState.getSnapshot();
   bunkerState.restore({
     keycardFound: snapshot.collectedPickups.includes("bunker-keycard"),
@@ -4439,9 +4190,9 @@ function applySharedWorldSnapshot(snapshot) {
   const sharedBunker = bunkerState.getSnapshot();
   setBunkerLabDoorVisual(sharedBunker.labDoorOpen);
   setBunkerPowerVisual(sharedBunker.powerRestored);
-  if (sharedBunker.keycardFound) scene.remove(bunkerKeycard); else scene.add(bunkerKeycard);
-  if (sharedBunker.bunkerRecordRead) scene.remove(bunkerRecord); else if (currentBunker.bunkerRecordRead) scene.add(bunkerRecord);
-  if (sharedBunker.reportRead) scene.remove(labReport); else scene.add(labReport);
+  if (sharedBunker.keycardFound) bunker.remove(bunkerKeycard); else bunker.add(bunkerKeycard);
+  if (sharedBunker.bunkerRecordRead) bunker.remove(bunkerRecord); else if (currentBunker.bunkerRecordRead) bunker.add(bunkerRecord);
+  if (sharedBunker.reportRead) bunker.remove(labReport); else bunker.add(labReport);
   if (snapshot.collectedPickups.includes("cabin-key")) {
     cabinState.markKeyFound();
     scene.remove(cabinKey);
@@ -5388,11 +5139,23 @@ renderer.setAnimationLoop(() => {
     entitySnapshotClock = 0;
   }
 
-  // Subtle environmental motion makes the static first block feel alive.
+  // Keep the sky distant throughout the valley and lower ambient light underground.
+  const belowGround = camera.position.z > 400;
+  moon.visible = stars.visible = !belowGround;
+  moon.position.copy(camera.position).add(moonOffset);
+  moonGlow.position.copy(moon.position);
+  stars.position.copy(camera.position);
+  moonLight.target.position.copy(camera.position);
+  moonLight.position.copy(camera.position).add(lightOffset);
+  moonLight.intensity = belowGround ? 0 : atmosphereProfile.moonIntensity;
+  ambientLight.intensity = atmosphereProfile.ambientIntensity * (belowGround ? .55 : 1.6);
+  const darkwood = Math.max(0,Math.min(1,(camera.position.x-145)/100,(158-camera.position.z)/50));
+  scene.fog.density = atmosphereProfile.fogDensity * (belowGround ? .72 : 1 + .38 * darkwood);
+
   stars.rotation.y = Math.sin(elapsed * 0.025) * 0.012;
   cabinLight.intensity = 4.7 + Math.sin(elapsed * 1.7) * 0.25;
 
-  valley.update(camera.position.x, camera.position.z);
+  valley.update(camera.position.x, camera.position.z,elapsed);
   renderer.render(scene, camera);
 
   if (performanceDebug) {

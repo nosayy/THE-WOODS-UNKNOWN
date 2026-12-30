@@ -65,7 +65,10 @@ export const trailDistance = (x, z) => distance(trails, x, z);
 export function wet(x, z) {
   return distance(rivers, x, z) < 6 || lakes.some((l) => inside(l, x, z));
 }
+export const UNDERGROUND_Z = 520;
 export function blocked(x, z) {
+  if (z > 400)
+    return !Number.isFinite(x) || x < -77.54 || x > -14.4 || Math.abs(z - UNDERGROUND_Z + 34.2) > 3.7;
   return (
     !Number.isFinite(x) ||
     !Number.isFinite(z) ||
@@ -98,7 +101,7 @@ for (let j = 0; j < rows; j++)
       Math.sin(x * 0.17 + z * 0.09) * 0.56 +
       ridge * (0.44 + 0.16 * Math.sin(x * 0.048) + 0.08 * Math.sin(z * 0.09)) +
       rock * (8 + 6 * Math.cos(x * 0.083) * Math.sin(z * 0.08));
-    const clearing = clamp(Math.max(Math.abs(x) - 86, Math.abs(z + 28) - 68) / 22);
+    const clearing = clamp(Math.max(Math.abs(x - 3) - 21, Math.abs(z + 25) - 39) / 22);
     const grade = Math.min(
       clearing,
       clamp((siteDistance(x, z) - 16) / 32),
@@ -125,7 +128,7 @@ export function terrain(x, z) {
   if (a + b <= 1) return heights[k] * (1 - a - b) + heights[k + 1] * a + heights[k + width] * b;
   return heights[k + width + 1] * (a + b - 1) + heights[k + 1] * (1 - b) + heights[k + width] * (1 - a);
 }
-export const floorAt = (x, z) => (onBridge(x, z) ? 0.16 : terrain(x, z));
+export const floorAt = (x, z) => (z > 400 ? 0 : onBridge(x, z) ? 0.16 : terrain(x, z));
 
 export function createObstacles() {
   const cells = new Map();

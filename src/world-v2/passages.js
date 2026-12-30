@@ -1,3 +1,4 @@
+import { UNDERGROUND_Z } from "./valley.js";
 // Access to the campaign tunnels is subject to the same locks from both ends.
 export function registerPassages({ sites, interactionSystem, isBlocked, move, cave, bunker, marker }) {
   const links = [
@@ -15,7 +16,7 @@ export function registerPassages({ sites, interactionSystem, isBlocked, move, ca
   for (const [id, name, x, z, unlocked, hint] of links) {
     const site = sites.find((p) => p.id === id);
     const surface = { x: site.x, z: site.z - (site.kind === "cave" ? 9 : 3.8) };
-    const tunnel = { x, z };
+    const tunnel = { x, z: z + UNDERGROUND_Z };
     for (const [from, to, actionLabel] of [
       [surface, tunnel, "Vstúpiť do podzemia"],
       [tunnel, surface, "Vyjsť na povrch"],

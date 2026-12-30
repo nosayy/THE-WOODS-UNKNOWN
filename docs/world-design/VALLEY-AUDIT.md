@@ -1,6 +1,6 @@
 # Údolie Smrčiny — audit hrateľnej verzie
 
-Východiskom je commit `0cc6034`. Výsledok je hrateľný prototyp pre Three.js 0.182.0. Nový povrch je zapojený v hlavnej hre. Pôvodný príbehový úsek ostal v centrálnej čistine. Jeho chata, tunel, bunker a vysielač stále používajú pôvodné lokálne rozmiestnenie. Tento kompromis zachováva nadväznosť úloh. Úplná prestavba podľa plánu NEW-WORLD-BUILD-PLAN ešte pokračuje.
+Východiskom je commit `0cc6034`. Výsledok je hrateľný prototyp pre Three.js 0.182.0. Nový povrch je zapojený v hlavnej hre. Druhá verzia rozmiestnenia nahrádza pôvodné lesné dávky a rovné pásy ciest spoločným terénom. Chata s rádiom je v Podhorí. Prijímač, vysielač, brána a dvojica tlakových dosiek sú pri strážnej veži. Podzemie má samostatné ohraničené súradnice mimo povrchu. Využíva existujúce modely miestností a predmetov. Prechody vedú cez Jaskyňu tieňov, Banskú jaskyňu a LUMEN. Zápisník, stopy a prvé stretnutie s entitou zostávajú v štartovacej oblasti.
 
 ## Mapa a priechodnosť
 
@@ -15,20 +15,20 @@ Podklad [1798619439514.png](1798619439514.png) má 1600 × 1000 px. Mierka 0 až
 | Jaskyňa tieňov | Prechod do úvodnej časti tunela | Prejsť celú kapitolu v oboch smeroch |
 | Banská jaskyňa | Výstuž, koľaje, spojenie za bránou po otvorení | Overiť návrat pri obnovení starej pozície |
 | LUMEN | Exteriér a prístup do laboratória po obnovení elektriny | Celá sekvencia karty, správy a napájania v CO-OP |
-| Strážna veža | Konštrukcia, svetelný bod a orientačná mapa | Horné poschodie nie je prístupné, príbehový vysielač ostáva v centre |
+| Strážna veža | Konštrukcia, svetelný bod a orientačná mapa | Horné poschodie nie je prístupné. Prijímač je pri päte vysielača |
 | Temný hvozd | Hustejší tmavý porast, chodník, chata | Dlhé prenasledovanie v poraste |
 | Rybárska osada | Chata s mólom, zásoby a mapa | Detail móla a brehu |
 | Dvojité jazerá | Dve plochy, rieka s odbočkou a dva drevené mosty na hlavnom toku | Kontrola nájazdov na zariadení |
 
 ## Výsledky kontroly
 
-Na pôvodnom stave zlyhalo päť súborov testov. Po úpravách prešlo 202 testov v Node 24.22.3. Testy zahŕňajú aj inventár, výdrž, zdravie, úlohy, rozhodnutia, zvukové podnety, stavy budov, sieťový protokol a obnovu stavu. Pri periférnom zjavení bol opravený aj samotný test. Pri 800 ms čakaní pôvodne kontroloval zjavenie už po prvých 100 ms.
+Na pôvodnom stave zlyhalo päť súborov testov. Po úpravách prešlo 203 testov v Node 24.22.3. Testy zahŕňajú aj inventár, výdrž, zdravie, úlohy, rozhodnutia, zvukové podnety, stavy budov, sieťový protokol a obnovu stavu. Pri periférnom zjavení bol opravený aj samotný test. Pri 800 ms čakaní pôvodne kontroloval zjavenie už po prvých 100 ms.
 
 - **Výhľad a boj.** Pôvodná kontrola vracala pri prekrytí lúča hodnotu true. Po oprave stena a kmeň rušia výhľad. Test zásahu nameral 35 bodov poškodenia raz pri voľnej trase a 0 pri zatvorených dverách.
 - **Entita.** Sledovanie už neprepisuje natočenie tela. Oči sú pripojené k hlave. Pri útoku hostiteľa riadi pohyb rúk časovanie napriahnutia, zásahu a zotavenia. Opravené bolo aj dvojité počítanie času AI, výber miesta za hráčom a obnovenie navigácie po zmene dverí. Hosť rozlišuje beh podľa stavu naháňania. Presná fáza pohybu rúk sa cez sieť neprenáša.
-- **Reálna scéna.** Chromium s WebGL cez SwiftShader vykreslilo úvodnú scénu v dotykovom profile. Kontrola zaznamenala 265 vykresľovacích volaní v jednom zábere. Kontrola na dvojmetrovej mriežke od bodu (0, 10) dosiahla 146 872 buniek a okolie všetkých 11 vstupov a stavieb v zozname sites. Prekážka neblokovala žiadny kontrolovaný predmet ani šesť koncov priechodov. Overený bol výhľad od konca stôp, voľná cesta a zavreté dvere chaty.
+- **Reálna scéna.** Chromium s WebGL cez SwiftShader vykreslilo úvodnú scénu v dotykovom profile. Kontrola zaznamenala 151 vykresľovacích volaní v jednom zábere. Kontrola na dvojmetrovej mriežke od bodu (0, 10) dosiahla 146 848 buniek a okolie všetkých 11 vstupov a stavieb v zozname sites. Prekážka neblokovala žiadny kontrolovaný predmet ani šesť koncov priechodov. Kontrola po obnovení preverila aj polohy podzemných predmetov a kolíziu zatvoreného aj otvoreného vstupu do chaty, kamennej brány, laboratórnych dverí a brány pri veži. Overený bol výhľad od konca stôp, voľná cesta a zavreté dvere chaty.
 - **Animácie.** V živej scéne sa pri sledovaní, zakrádaní, behu a útoku líšila rotácia ramena. Hra používa procedurálnu kostru. Externý animovaný GLB nie je pripojený. Kontrola póz nehodnotí plynulosť celej sekvencie v boji.
-- **Uloženie.** Validácia a obnova čerstvej snímky v pamäti prešli. Pri starých uloženiach môžu zahodené batérie kolidovať s indexmi nových predmetov. Pred vydaním treba otestovať migráciu na kópiách uložených hier.
+- **Uloženie.** Validácia a obnova čerstvej snímky v pamäti prešli. Pre staršie uloženia sa prepočítava poloha hráča a entity v chate a v podzemí. Zahodené batérie sa presúvajú za pevné sloty novej mapy. Pred vydaním treba otestovať migráciu na kópiách uložených hier.
 
 ## Otvorené riziká pred vydaním
 

@@ -50,6 +50,12 @@ export const MAP_WATER_BODIES = Object.freeze([
 ]);
 
 export const MAP_ROUTES = Object.freeze([
+  { id: "lost-tracks", kind: "trail", centerline: line([[768,500],[765,480],[771,444],[787,416],[782,400],[799,352],[887,291]]) },
+  { id: "outpost-approach", kind: "trail", centerline: line([[771,444],[754,433],[734,419],[692,398],[681,371]]) },
+  { id: "ridge-shaft", kind: "trail", centerline: line([[895,222],[924,243],[957,264],[973,286]]) },
+  { id: "watch-route", kind: "trail", centerline: line([[1156,290],[1156,312],[1139,325]]) },
+  { id: "barrens-approach", kind: "trail", centerline: line([[187,752],[246,710],[271,632]]) },
+  { id: "eastern-hut", kind: "trail", centerline: line([[1183,498],[1200,552]]) },
   { id: "lake-fork", kind: "river", centerline: line([[693,613],[640,680]]) },
   { id: "mine-road", kind: "trail", centerline: line([[271,632],[338,654],[421,613],[540,588],[655,543],[740,481],[895,624],[897,680]]) },
   { id: "valley-link", kind: "trail", centerline: line([[768,500],[740,481],[710,420],[681,371]]) },

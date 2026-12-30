@@ -11,6 +11,25 @@ import {
   createObstacles,
 } from "./valley.js";
 
+// A staggered skirt of branch tips breaks up the skyline without per-tree meshes.
+function spruceTier() {
+  const ring = [];
+  for (let i = 0; i < 20; i++) {
+    const angle = (Math.PI * i) / 10;
+    const r = (i % 2 ? 0.54 : 1) * (0.92 + 0.08 * Math.sin(i * 17));
+    ring.push([r * Math.cos(angle), i % 2 ? -0.23 : -0.48 + 0.08 * Math.cos(i * 13), r * Math.sin(angle)]);
+  }
+  const vertices = [];
+  ring.forEach((v, i) => {
+    const next = ring[(i + 1) % ring.length];
+    vertices.push(0, 0.5, 0, ...next, ...v, 0, -0.17, 0, ...v, ...next);
+  });
+  const result = new T.BufferGeometry();
+  result.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));
+  result.computeVertexNormals();
+  return result;
+}
+
 export function buildValley(scene, texture) {
   const obstacles = createObstacles();
   let seed = 12787;
@@ -25,6 +44,7 @@ export function buildValley(scene, texture) {
   const shapes = {
     beam: new T.BoxGeometry(),
     stone: new T.DodecahedronGeometry(1),
+    spruce: spruceTier(),
     pine: new T.ConeGeometry(1, 1, 6),
     trunk: new T.CylinderGeometry(0.28, 0.5, 1, 6),
     lamp: new T.BoxGeometry(),
@@ -46,7 +66,7 @@ export function buildValley(scene, texture) {
     obstacles.add(x, z, w, d);
   }
   const chunks = [];
-  const routeColor = new T.Color(0xffcb93);
+  const routeColor = new T.Color(0xffcb93).multiplyScalar(2.4);
   const reliefNormal = new T.Vector3();
   for (let cx = -528; cx <= 528; cx += 96)
     for (let cz = -336; cz <= 336; cz += 96) {
@@ -77,10 +97,27 @@ export function buildValley(scene, texture) {
       scene.add(mesh);
       chunks.push(mesh);
     }
+  // Seamless ripples share one normal texture across the whole watershed.
+  const normalsData = new Uint8Array(128 * 128 * 4);
+  for (let i = 0; i < 128 * 128; i++) {
+    const u = ((i % 128) * Math.PI) / 64,
+      v = (Math.floor(i / 128) * Math.PI) / 64;
+    const wave = Math.sin(6 * u + 3 * Math.sin(v * 2) + v * 11);
+    normalsData.set(
+      [128 + 16 * wave, 128 + 32 * Math.sin(v * 17 + 2 * Math.cos(u * 2)) + 12 * wave, 250, 255],
+      i * 4,
+    );
+  }
+  const ripples = new T.DataTexture(normalsData, 128, 128);
+  ripples.wrapS = ripples.wrapT = T.RepeatWrapping;
+  ripples.repeat.set(90, 60);
+  ripples.magFilter = ripples.minFilter = T.LinearFilter;
+  ripples.needsUpdate = true;
   const water = new T.Mesh(
     new T.PlaneGeometry(1152, 768),
     new T.MeshStandardMaterial({
       color: 0x17434b,
+      normalMap: ripples,
       roughness: 0.21,
       metalness: 0.18,
       emissive: 0x031014,
@@ -169,6 +206,50 @@ export function buildValley(scene, texture) {
   }
   board(-4, 3);
   board(5, -57);
+  // A deserted ranger checkpoint frames the first fork and the lost journal.
+  sign(-5, -21, "← PODHORIE");
+  sign(8, -20, "LUMEN   ↗");
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 8; i++) {
+      const x = side * (4.8 + 0.65 * Math.sin(i)),
+        z = -2 - i * 2.35;
+      wall(x, 0.65, z, 0.16, 1.35, 0.17, wood);
+      if (i % 3 !== 0) part("beam", x, 0.83, z - 1.17, 0.13, 0.15, 2.52, wood, side * 0.11);
+      if (i % 4 === 0) part("lamp", x, 1.14, z + 0.1, 0.09, 0.13, 0.025, 0xe89d49);
+    }
+    for (let i = 0; i < 18; i++) {
+      const x = side * (6 + rand() * 7),
+        z = 14 - i * 2.1;
+      if (Math.abs(Math.abs(x) - 8) < 2 && (Math.abs(z - 5) < 2 || Math.abs(z + 15) < 2)) continue;
+      const h = 7 + rand() * 7;
+      part("trunk", x, h * 0.32, z, 0.62, h * 0.65, 0.62, 0x443528);
+      obstacles.add(x, z, 0.62, 0.62);
+      for (let j = 0; j < 4; j++)
+        part(
+          "spruce",
+          x,
+          h * (0.45 + j * 0.13),
+          z,
+          2.6 - j * 0.45,
+          h * 0.39,
+          2.6 - j * 0.45,
+          0x1d342c,
+          rand() * 3,
+        );
+    }
+  }
+  for (let i = 0; i < 440; i++) {
+    const x = (rand() > 0.5 ? 1 : -1) * (2.6 + rand() * 11),
+      z = 13 - rand() * 39;
+    part("pine", x, 0.14, z, 0.18, 0.26 + rand() * 0.45, 0.09, 0x4c5d35, rand() * 4, rand() - 0.5);
+  }
+  for (let i = 0; i < 4; i++) part("beam", 2.35, 0.06 + i * 0.095, -26.5, 1.1, 0.09, 0.7, wood);
+  for (let i = 0; i < 12; i++) {
+    const x = -19 - i * 2.6,
+      z = -36 - i * 1.9;
+    part("beam", x, floorAt(x, z) + 0.56, z, 0.14, 1.3, 0.14, wood);
+    part("lamp", x, floorAt(x, z) + 1.08, z, 0.155, 0.095, 0.155, 0xc58244);
+  }
   function cabin(x, z) {
     wall(x, 1.4, z - 3, 7, 3, 0.25);
     for (const side of [-1, 1]) {
@@ -192,6 +273,13 @@ export function buildValley(scene, texture) {
     sign(x - 3.5, z + 6.4, labels[id]);
     if (["watchtower", "facility", "settlement"].includes(kind)) board(x + 4.4, z + 6.4);
     if (kind === "watchtower") {
+      obstacles.add(x + 6, z - 4, 0.65, 0.65);
+      for (const dir of [-1, 1]) {
+        wall(x + dir * 5.2, 1.1, z + 9, 6.35, 2.2, 0.19, iron);
+        for (let i = 0; i < 8; i++)
+          part("beam", x + dir * (2.2 + i * 0.85), 1.25, z + 9, 0.12, 2.7, 0.3, wood);
+        part("lamp", x + dir * 2.1, 2.75, z + 9, 0.2, 0.26, 0.23, 0xee6937);
+      }
       for (const a of [-2, 2]) for (const b of [-2, 2]) wall(x + a, 6, z + b, 0.4, 12, 0.4);
       for (let j = 0; j < 3; j++)
         for (const side of [-1, 1]) {
@@ -241,7 +329,15 @@ export function buildValley(scene, texture) {
       part("beam", x, 5, z, 19, 0.4, 11, slate);
       part("lamp", x, 4.6, z + 5.3, 3, 0.16, 0.2, 0xec4529);
     } else {
-      cabin(x, z);
+      if (id !== "valley-outpost") cabin(x, z);
+      if (id === "valley-outpost") {
+        for (const side of [-1, 1]) {
+          wall(x + side * 5, 0.65, z + 1, 0.18, 1.3, 7);
+          part("lamp", x + side * 1.2, 2.22, z + 2.7, 0.16, 0.28, 0.16, 0xef9948);
+        }
+        for (let j = 0; j < 7; j++)
+          part("beam", x, 0.027, z + 3 + j * 0.52, 2.3, 0.055, 0.48, wood, 0.04 * Math.sin(j));
+      }
       if (id === "valley-outpost")
         for (const [a, b] of [
           [-11, 6],
@@ -260,9 +356,12 @@ export function buildValley(scene, texture) {
     const x = rand() * 1090 - 545,
       z = rand() * 656 - 328;
     if (
-      (Math.abs(x) < 34 && z > -65 && z < 22) ||
-      (x < 0 && x > -83 && Math.abs(z + 34) < 7) ||
-      (Math.abs(x) < 9 && z > -94 && z < 0) ||
+      (Math.abs(x) < 6 && z > -34 && z < 14) ||
+      (Math.abs(x + 10) < 4 && Math.abs(z + 34) < 7) ||
+      (Math.abs(x - 11) < 9 && z > -65 && z < -25) ||
+      (Math.abs(x + 8) < 2 && Math.abs(z - 5) < 2) ||
+      (Math.abs(x - 9) < 2 && Math.abs(z + 15) < 2) ||
+      (Math.abs(x + 5) < 2 && Math.abs(z + 38) < 2) ||
       wet(x, z) ||
       siteDistance(x, z) < 16 ||
       trailDistance(x, z) < 3.6
@@ -281,7 +380,7 @@ export function buildValley(scene, texture) {
       part("trunk", x, y + h * 0.27 - 0.35, z, 0.51, h * 0.6, 0.51, 0x382b25);
       obstacles.add(x, z, 0.46, 0.46);
       if (rand() > 0.13) {
-        part("pine", x, y + h * 0.56, z, h * 0.23, h * 0.6, h * 0.23, dark ? 0x11211f : 0x1d3529);
+        part("spruce", x, y + h * 0.56, z, h * 0.23, h * 0.6, h * 0.23, dark ? 0x11211f : 0x1d3529);
         part("pine", x, y + h * 0.8, z, h * 0.16, h * 0.48, h * 0.16, 0x263e34);
       } else
         for (const side of [-1, 1])
@@ -289,6 +388,37 @@ export function buildValley(scene, texture) {
       for (let j = 0; j < 3; j++)
         part("pine", x + rand() * 2 - 1, y + 0.22, z + rand() * 2 - 1, 0.27, 0.68, 0.25, 0x425033);
     }
+  }
+  // Broken shoreline reeds, bleached driftwood and patches of exposed gravel.
+  for (let i = 0; i < 18000; i++) {
+    const x = rand() * 790 - 470,
+      z = rand() * 460 - 195;
+    if (wet(x, z) || (!wet(x + 3, z) && !wet(x - 3, z) && !wet(x, z + 3) && !wet(x, z - 3))) continue;
+    if (
+      trailDistance(x, z) < 3 ||
+      siteDistance(x, z) < 14 ||
+      bridges.some((b) => Math.hypot(x - b.x, z - b.z) < 16)
+    )
+      continue;
+    const y = floorAt(x, z);
+    if (i % 4 === 0) part("stone", x, y, z, 0.72, 0.28, 0.53, 0x646960, rand() * 6);
+    else if (i % 7 === 0) part("trunk", x, y + 0.12, z, 0.28, 2.1, 0.28, 0x847465, rand() * 6, 1.52);
+    else
+      for (let j = 0; j < 7; j++) {
+        const h = 0.55 + rand() * 0.65;
+        part(
+          "pine",
+          x + rand() - 0.5,
+          y + h / 2,
+          z + rand() - 0.5,
+          0.05,
+          h,
+          0.04,
+          0x868150,
+          rand() * 6,
+          rand() * 0.52 - 0.26,
+        );
+      }
   }
   for (const { type, items } of batches.values()) {
     const mesh = new T.InstancedMesh(shapes[type], type === "lamp" ? light : solid, items.length);
@@ -302,7 +432,8 @@ export function buildValley(scene, texture) {
   }
   return {
     obstacles,
-    update(x, z) {
+    update(x, z, elapsed = 0) {
+      ripples.offset.set(0.013 * elapsed, 0.031 * elapsed);
       for (const mesh of chunks) {
         const sphere = mesh.isInstancedMesh ? mesh.boundingSphere : null;
         const center = sphere?.center ?? mesh.position;
