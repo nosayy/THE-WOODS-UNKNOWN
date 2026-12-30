@@ -31,8 +31,8 @@
       "x": "(pixelX - 768) * (600 / 1438)",
       "z": "(pixelY - 507) * (600 / 1438)"
     },
-    "resultingIllustratedDepthMeters": 335.6,
-    "unusedSquareWorldDepthMeters": 264.4,
+    "resultingIllustratedDepthMeters": 335.5,
+    "unusedSquareWorldDepthMeters": 264.5,
     "warning": "The illustration is landscape. It occupies about 335.6 m of a 600 × 600 m square world at uniform scale; do not stretch it vertically. Decide whether to retain a 600 × 600 m playable world with unillustrated margins or revise the world bounds after design review."
   },
   "landmarks": [
