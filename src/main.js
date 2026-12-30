@@ -886,6 +886,53 @@ caveSpikePositions.forEach(([x, y, z, tilt], index) => {
 });
 caveSpikeInstances.instanceMatrix.needsUpdate = true;
 cave.add(caveSpikeInstances);
+
+// Natural entrance rim: broken rock masses replace the hard rectangular silhouette.
+// The central opening stays clear so the existing tunnel and its gameplay route remain intact.
+const caveEntranceGeometry = new THREE.DodecahedronGeometry(1, 1);
+const caveEntranceMaterial = new THREE.MeshStandardMaterial({
+  color: 0x292f2c,
+  roughness: 1,
+  flatShading: true,
+});
+const caveEntranceInstances = new THREE.InstancedMesh(caveEntranceGeometry, caveEntranceMaterial, 14);
+const caveEntranceDummy = new THREE.Object3D();
+const caveEntranceRim = [
+  [-13.55, 0.62, -37.35, 1.15, 0.82, 0.92],
+  [-13.82, 1.18, -38.05, 0.88, 1.25, 0.78],
+  [-13.62, 0.58, -31.05, 1.12, 0.78, 0.9],
+  [-13.9, 1.22, -30.35, 0.9, 1.22, 0.82],
+  [-13.95, 3.55, -37.2, 1.15, 0.78, 0.88],
+  [-13.72, 4.02, -36.15, 1.0, 0.72, 0.92],
+  [-13.8, 4.12, -34.55, 1.15, 0.7, 0.96],
+  [-13.7, 4.0, -32.95, 1.05, 0.76, 0.9],
+  [-14.0, 3.55, -31.55, 1.1, 0.8, 0.88],
+  [-14.45, 2.15, -38.25, 0.72, 1.35, 0.82],
+  [-14.5, 2.05, -30.15, 0.78, 1.3, 0.85],
+  [-14.15, 4.35, -35.5, 0.92, 0.62, 0.9],
+  [-14.25, 4.28, -33.2, 0.9, 0.66, 0.82],
+  [-14.35, 4.18, -32.0, 0.82, 0.7, 0.82],
+];
+caveEntranceRim.forEach(([x, y, z, sx, sy, sz], index) => {
+  caveEntranceDummy.position.set(x, y, z);
+  caveEntranceDummy.scale.set(sx, sy, sz);
+  caveEntranceDummy.rotation.set(index * 0.29, index * 0.43, index * 0.19);
+  caveEntranceDummy.updateMatrix();
+  caveEntranceInstances.setMatrixAt(index, caveEntranceDummy.matrix);
+});
+caveEntranceInstances.instanceMatrix.needsUpdate = true;
+caveEntranceInstances.castShadow = true;
+caveEntranceInstances.receiveShadow = true;
+cave.add(caveEntranceInstances);
+
+// Darken the threshold without sealing it; the tunnel remains open and traversable.
+const caveMouthShade = new THREE.Mesh(
+  new THREE.SphereGeometry(1, 12, 8),
+  new THREE.MeshBasicMaterial({ color: 0x080b0a }),
+);
+caveMouthShade.position.set(-13.78, 2.0, -34.2);
+caveMouthShade.scale.set(0.055, 1.72, 2.82);
+cave.add(caveMouthShade);
 scene.add(cave);
 
 // The green mineral pocket is a hazard: running the flashlight inside drains it faster.
