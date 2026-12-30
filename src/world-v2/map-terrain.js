@@ -53,10 +53,6 @@ export const MAP_TERRAIN_FEATURES = Object.freeze([
   ridge("darkwood-south-shoulder", [1040, 610], [1450, 690], 20, 145),
   hill("darkwood-central-roll", 1260, 505, 9, 185),
 
-  // Lake basins remain only broad depressions in this terrain-only pass.
-  hill("silent-lake-basin", 288, 349, -28, 105),
-  hill("twin-lakes-west-basin", 589, 734, -25, 100),
-  hill("twin-lakes-east-basin", 1035, 728, -25, 100),
 ]);
 
 export function createMapTerrainHeightField() {
