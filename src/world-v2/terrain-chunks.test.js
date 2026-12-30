@@ -53,6 +53,14 @@ test("adjacent chunks sample exactly the same shared-edge heights", () => {
 
   for (let row = 0; row <= 16; row += 1) {
     assert.equal(vertex(west, row, 16)[1], vertex(east, row, 0)[1]);
+    const normalOffsetWest = (row * 17 + 16) * 3;
+    const normalOffsetEast = (row * 17) * 3;
+    const westNormals = west.attributes.normal.array;
+    const eastNormals = east.attributes.normal.array;
+    assert.deepEqual(
+      Array.from(westNormals.slice(normalOffsetWest, normalOffsetWest + 3)),
+      Array.from(eastNormals.slice(normalOffsetEast, normalOffsetEast + 3)),
+    );
   }
 });
 
@@ -75,7 +83,7 @@ test("chunk geometry is indexed and includes render bounds", () => {
   assert.equal(geometry.attributes.position.array.length, 9 * 9 * 3);
   assert.equal(geometry.attributes.uv.array.length, 9 * 9 * 2);
   assert.equal(geometry.index.array.length, 8 * 8 * 6);
-  assert.ok(geometry.normalsComputed);
+  assert.equal(geometry.attributes.normal.array.length, 9 * 9 * 3);
   assert.ok(geometry.boundingBoxComputed);
   assert.ok(geometry.boundingSphereComputed);
 });
