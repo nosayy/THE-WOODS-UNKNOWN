@@ -49,9 +49,9 @@ test("host action gate requires proper room, distance, exact action and sequence
 test("objective guides the local puzzle but does not stop older progressing campaign",()=>{
   const c=createCabinState(),areas=["story-cabin-record"];
   c.markRecordRead();
-  assert.match(cabinPuzzleObjective(c.getSnapshot(),areas),/NÁSTROJ/);
+  assert.equal(cabinPuzzleObjective(c.getSnapshot(),areas),"Dostať sa do skladu");
   assert.equal(cabinPuzzleObjective(c.getSnapshot(),[...areas,"story-cave-record"]),null);
-  c.markToolFound();assert.match(cabinPuzzleObjective(c.getSnapshot(),areas),/ZÁPADKU/);
+  c.markToolFound();assert.equal(cabinPuzzleObjective(c.getSnapshot(),areas),"Dostať sa do skladu");
 });
 test("legacy shared world key migrates case; mid-puzzle flags reconstruct",()=>{
   const legacy=cabinStateFromWorld({collectedPickups:["cabin-key"],doors:{"cabin-storeroom-door":true}});

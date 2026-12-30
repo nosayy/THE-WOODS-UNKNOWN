@@ -50,13 +50,19 @@
         </div>
       <div id="objective-hud" class="objective-hud">
         <div class="objective-hud__header">
-          <span>AKTUÁLNA ÚLOHA</span>
-          <button id="objective-details-toggle" type="button" aria-expanded="false" aria-controls="side-objective-panel">CIELE <span aria-hidden="true">⌄</span></button>
+          <span id="objective-location">Tábor 04</span>
+          <button id="objective-details-toggle" type="button" aria-expanded="false" aria-controls="side-objective-panel" title="Podrobnosti cieľa (H)">Detaily <span aria-hidden="true">⌄</span></button>
         </div>
-        <strong id="objective-text" aria-live="polite">NÁJDI ZÁPISNÍK NA DREVENÝCH DOSKÁCH ZA RÁZCESTÍM</strong>
+        <strong id="objective-text" aria-live="polite">Preskúmať opustený tábor</strong>
         <div id="side-objective-panel" class="side-objective-panel">
-          <span class="side-objective-label">VEDĽAJŠIA ÚLOHA</span>
-          <strong id="side-objective-text" aria-live="polite">NÁJDI NÁHRADNÉ BATÉRIE 0/3</strong>
+          <div class="objective-hint-row">
+            <span class="objective-hint-label">Stopa</span>
+            <p id="objective-hint">Poľný zápisník na osvetlenom stole môže objasniť, čo sa tu stalo.</p>
+          </div>
+          <div class="objective-side-row">
+            <span class="side-objective-label">Voliteľné</span>
+            <strong id="side-objective-text" aria-live="polite">Batérie · 0/3</strong>
+          </div>
         </div>
       </div>
       </div>
@@ -120,8 +126,8 @@
         <article class="journal-page evidence-archive-page">
           <p class="journal-page__eyebrow">OSOBNÝ ARCHÍV / ZACHOVANÉ DÔKAZY</p>
           <h2 id="evidence-archive-title">ARCHÍV</h2>
-          <p id="evidence-archive-progress" class="evidence-archive-progress" aria-live="polite">ZAZNAMENANÉ DÔKAZY 0/7</p>
-          <p id="evidence-archive-objective" class="evidence-archive-objective">ARCHIVÁR · 0/6</p>
+          <p id="evidence-archive-progress" class="evidence-archive-progress" aria-live="polite">Dôkazy prípadu · 0/8</p>
+          <p id="evidence-archive-objective" class="evidence-archive-objective">Archív hliadky · 0/6</p>
           <div id="evidence-archive-list" class="evidence-archive-list" aria-label="Zoznam dôkazov"></div>
           <button id="evidence-archive-close" class="enter-button" type="button">SPÄŤ DO PAUZY</button>
         </article>
@@ -142,7 +148,7 @@
         <button id="coop-open-button" class="settings-button" type="button">ONLINE CO-OP · 2 HRÁČI</button>
         <p id="checkpoint-status" class="checkpoint-status" role="status" aria-live="polite"></p>
         <p class="intro__note">
-          VÝVOJOVÁ VERZIA / CAMP ART PASS 10 / HRA NA ŠÍRKU
+          VÝVOJOVÁ VERZIA / OBJECTIVE PASS 11 / HRA NA ŠÍRKU
         </p>
       </section>
 
@@ -197,7 +203,7 @@
             <label class="control-settings__toggle" for="invert-look"><input id="invert-look" type="checkbox" /> INVERTOVAŤ VERTIKÁLNU KAMERU</label>
           </div>
           <p id="checkpoint-status-pause" class="checkpoint-status checkpoint-status--pause" role="status" aria-live="polite"></p>
-          <p class="pause-menu__hint">I — batoh · ESC — pokračovať alebo pozastaviť</p>
+          <p class="pause-menu__hint">I — batoh · H — detaily cieľa · ESC — pauza</p>
         </div>
       </section>
 

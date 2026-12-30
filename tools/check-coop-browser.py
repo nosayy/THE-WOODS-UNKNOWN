@@ -116,7 +116,10 @@ try:
         until(lambda:not hs()["doorBlocked"] and not gs()["doorBlocked"])
         guest.evaluate("netPlace('cabin-record')");guest.evaluate("netUse('cabin-record')")
         until(lambda:"story-cabin-record" in hs()["world"]["unlockedAreas"] and hs()["world"]==gs()["world"])
-        print("Door + guest story evidence synchronized",flush=True)
+        for p in (host,guest):
+            assert p.locator("#objective-text").inner_text()=="Dostať sa do skladu"
+            assert "servisný nástroj" in p.locator("#objective-hint").text_content()
+        print("Door + guest story evidence and guidance synchronized",flush=True)
         assert guest.evaluate("netInvalidCase()")
         until(lambda:not gs()["pending"])
         assert "cabin-key" not in hs()["world"]["collectedPickups"],hs()["world"]
@@ -135,7 +138,10 @@ try:
         until(lambda:hs()["cabin"]["storeroomDoorOpen"] and gs()["cabin"]["storeroomDoorOpen"])
         guest_at("cabin-route");guest.evaluate("netUse('cabin-route-map')")
         until(lambda:hs()["cabin"]["routeRead"] and gs()["cabin"]["routeRead"] and hs()["world"]==gs()["world"])
-        print("Guest tool, host latch/lid, guest key and map synchronized; premature key rejected",flush=True)
+        for p in (host,guest):
+            assert p.locator("#objective-text").inner_text()=="Preskúmať Jaskyňu tieňov"
+            assert "západný most" in p.locator("#objective-hint").text_content()
+        print("Guest tool, host latch/lid, guest key, map and guidance synchronized; premature key rejected",flush=True)
         assert guest.evaluate("netInvalid()")
         until(lambda:not gs()["pending"])
         assert not gs()["world"]["doors"]["bunker-lab-door"]

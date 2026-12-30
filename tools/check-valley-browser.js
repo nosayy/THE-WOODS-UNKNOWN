@@ -146,7 +146,7 @@ window.checkCampaign = async () => {
   const storyHints = [];
   function hint(expected) {
     const actual=objectiveText.textContent;
-    if (!actual.includes(expected)) throw Error("Story guidance missing " + expected + ": " + actual);
+    if (actual!==expected) throw Error("Story guidance missing " + expected + ": " + actual);
     storyHints.push(actual);
   }
   const events = [];
@@ -189,7 +189,7 @@ window.checkCampaign = async () => {
     events.push(id);
     if (journalOpen && id !== "cabin-radio-choice") closeJournal();
   }
-  hint("TÁBORU");
+  hint("Preskúmať opustený tábor");
   // Existing open paths, physical tent/hearth and old saves inside new props.
   for(const [x,z] of [[2.35,-25.35],[4.65,-30.25],[3.7,-29.8],[5,-32.5]])if(isBlocked(x,z))throw Error("Camp approach blocked "+[x,z]);
   for(const prop of [INTRO_CAMP.tent,INTRO_CAMP.hearth,INTRO_CAMP.cargo,INTRO_CAMP.stool]){
@@ -201,7 +201,7 @@ window.checkCampaign = async () => {
   camera.position.set(0,floorAt(0,11)+1.68,11);
   const beforeIntro={world:structuredClone(createWorldSaveSnapshot()),player:structuredClone(createPlayerSaveSnapshot())};
   use("field-notebook",2.35,-25.35);
-  hint("STOLE SPOJENIA");
+  hint("Zistiť, kam vedú stopy");
   use("field-recording-01",4.65,-30.25);
   if(notebook.parent||fieldRecording.parent)throw Error("Collected field evidence still visible");
   // Restoring an earlier checkpoint must re-enable the notebook interaction.
@@ -215,16 +215,16 @@ window.checkCampaign = async () => {
   travel(tracksEnd.x,tracksEnd.y);
   updateFootprints(1);
   if (!tracksFollowed) throw Error("Tracks not followed");
-  hint("PODHOR");
+  hint("Preveriť Podhorie");
   const home = (id, x, z) => use(id, village.x + x, village.z + z);
   travel(village.x,village.z+3.4);
   home("cabin-entry-door", 0, 3.2);
   walk(village.x, village.z + 0.75);
   home("cabin-record", 1.1, 0.75);
   expectCue("cabin-knock");
-  hint("NÁSTROJ");
+  hint("Dostať sa do skladu");
   home("cabin-tool",-1.7,.75);
-  hint("ZÁPADKU");
+  hint("Dostať sa do skladu");
   home("cabin-case-latch",1.1,1.7);
   home("cabin-case-lid",1.1,1.7);
   for(let i=0;i<8;i++)updateCabinPuzzleVisual(.1);
@@ -232,7 +232,7 @@ window.checkCampaign = async () => {
   home("cabin-storeroom-door", 0, 0.65);
   walk(village.x, village.z - 1);
   home("cabin-route-map",-1.5,-.72);
-  hint("ZÁPADNÝ MOST");
+  hint("Preskúmať Jaskyňu tieňov");
   walk(village.x, village.z - 1);
   walk(village.x, village.z + 3.4);
   const caveMouth = sites.find((p) => p.id === "shadow-cave");
@@ -240,7 +240,7 @@ window.checkCampaign = async () => {
   travel(bridge.x+14*dx,bridge.z+14*dz);
   walk(bridge.x-14*dx,bridge.z-14*dz);
   crossings++;
-  hint("JASKYNE TIEŇOV");
+  hint("Preskúmať Jaskyňu tieňov");
   use("shadow-cave-in", caveMouth.x, caveMouth.z - 9);
   if (camera.position.z < 400) throw Error("Cave transition failed");
   const below = (id, x, z) => use(id, x, UNDERGROUND_Z + z);
@@ -251,6 +251,7 @@ window.checkCampaign = async () => {
       Math.hypot(camera.position.x+17.2,camera.position.z-UNDERGROUND_Z+32.45)>1.5)
     throw Error("Old checkpoint at mining stand not relocated safely");
   below("cave-record", -17.2, -33.25);
+  hint("Preniknúť do bunkra");
   walk(-32.2, UNDERGROUND_Z - 34.2);
   expectCue("cave-steps");
   below("cave-wheel", -32.2, -32.6);
@@ -258,16 +259,21 @@ window.checkCampaign = async () => {
   below("cave-crystal",-40.2,-34.2);
   walk(-53, UNDERGROUND_Z - 34.2);
   below("bunker-record", -56.3, -36);
+  hint("Získať prístup do laboratória");
   below("bunker-keycard", -56.3, -33.5);
   below("bunker-lab-door", -63, -34.2);
+  hint("Objasniť výskum projektu LUMEN");
   below("lab-report", -68.7, -36);
+  hint("Obnoviť núdzové napájanie");
   const facilityLamps=bunker.children.filter(o=>o.isPointLight);
   if(facilityLamps.length!==5||facilityLamps.some(o=>o.intensity!==facilityLighting(false).intensity)||lumenTerminalScreenMaterial.map)throw Error("LUMEN circuit lit before power");
   below("bunker-power-console", -74, -34.2);
+  hint("Zrekonštruovať posledný prenos");
   if(facilityLamps.some(o=>o.intensity!==facilityLighting(true).intensity)||lumenTerminalScreenMaterial.map!==lumenScreenMap)throw Error("LUMEN restored circuit did not light");
   expectCue("lumen-sag");
   if(facilityLamps.some(o=>o.intensity!==facilityLighting(true).intensity))throw Error("LUMEN power did not restore after story cue");
   below("lumen-terminal", -76, -34.2);
+  hint("Overiť signál pri strážnej veži");
   below("lumen-facility-out", -72, -36);
   if (camera.position.z > 400) throw Error("Facility transition failed");
   use("watchtower-ladder", tower.x, tower.z + 4.1);
@@ -288,10 +294,12 @@ window.checkCampaign = async () => {
   if (ladder?.id !== "watchtower-ladder" || !interactionSystem.interact() || camera.position.y > 2)
     throw Error("Descent failed");
   use("signal-mast-return", tower.x + 6, tower.z - 1);
+  hint("Preskúmať nový prenos v Podhorí");
   expectCue("mast-static");
   travel(village.x, village.z + 3.4);
   walk(village.x, village.z + 1.2);
   home("cabin-radio-return", 1.1, 1.2);
+  hint("Rozhodnúť o odpovedi na signál");
   home("cabin-radio-choice", 1.1, 1.2);
   const before = JSON.stringify({ world: createWorldSaveSnapshot(), player: createPlayerSaveSnapshot() });
   for (const choice of ["answer", "silence"]) {
@@ -305,6 +313,7 @@ window.checkCampaign = async () => {
       !getCampaignUnlockedAreas().includes("story-radio-decision")
     )
       throw Error("Missing " + choice);
+    hint("Spojenie ukončené");
   }
   const evidence=evidenceArchive.getSnapshot().discoveredEvidence;
   if (!EVIDENCE_IDS.every(id=>evidence.includes(id))) throw Error("Missing archive evidence "+EVIDENCE_IDS.filter(id=>!evidence.includes(id)));

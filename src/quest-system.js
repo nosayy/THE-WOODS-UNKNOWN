@@ -5,12 +5,12 @@ export const QUEST_DEFINITIONS = Object.freeze({
     type: "main",
     title: "Stopy v lese",
     stages: Object.freeze([
-      { id: "find_notebook", objective: "CHOĎ PO CHODNÍKU K OSVETLENÉMU TÁBORU. PREČÍTAJ ZÁPISNÍK." },
-      { id: "follow_tracks", objective: "PREHRAJ ZÁZNAM PRI STOLE SPOJENIA. SLEDUJ STOPY Z TÁBORA." },
-      { id: "tracks_end", objective: "STOPY KONČIA. POOBZERAJ SA A CHOĎ DO PODHORIA." },
-      { id: "entity_encounter", objective: "SILUETA ZMIZLA. DRŽ SA ZNAČIEK DO PODHORIA." },
-      { id: "stalking", objective: "ENTITA SA POHYBUJE V LESE. POKRAČUJ DO PODHORIA." },
-      { id: "caught", objective: "ENTITA ŤA DOHNALA.", status: "failed" },
+      Object.freeze({id:"find_notebook",location:"Tábor 04",objective:"Preskúmať opustený tábor",hint:"Poľný zápisník na osvetlenom stole môže objasniť, čo sa tu stalo."}),
+      Object.freeze({id:"follow_tracks",location:"Lesná hranica",objective:"Zistiť, kam vedú stopy",hint:"Odtlačky v blate vedú z tábora. Záznamník hliadky môže vysvetliť ich pôvod."}),
+      Object.freeze({id:"tracks_end",location:"Les",objective:"Preveriť Podhorie",hint:"Zápisník spomína rádio v chate. Žlté smerovníky vedú do Podhoria."}),
+      Object.freeze({id:"entity_encounter",location:"Les",objective:"Dostať sa do Podhoria",hint:"Rádio zostalo v chate pri tabuli Podhorie."}),
+      Object.freeze({id:"stalking",location:"Podhorie",objective:"Dostať sa do chaty v Podhorí",hint:"V chate môže byť záznam o vysielačke. Les už nie je bezpečný."}),
+      Object.freeze({id:"caught",location:"Les",objective:"Spojenie prerušené",hint:"Návrat k poslednému uloženému bodu.",status:"failed"}),
     ]),
   }),
   side: Object.freeze({
@@ -18,10 +18,14 @@ export const QUEST_DEFINITIONS = Object.freeze({
     type: "side",
     title: "Náhradné batérie",
     target: 3,
-    objective: "NÁJDI NÁHRADNÉ BATÉRIE",
-    completedObjective: "NÁHRADNÉ BATÉRIE ZHROMAŽDENÉ",
+    objective: "Batérie ·",
+    completedObjective: "Batérie · doplnená",
   }),
 });
+
+export function getOpeningGuidance(stageId){
+  return QUEST_DEFINITIONS.main.stages.find(stage=>stage.id===stageId)??null;
+}
 
 function cloneQuestState(definition) {
   if (definition.type === "main") {

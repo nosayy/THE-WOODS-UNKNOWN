@@ -70,7 +70,7 @@ with sync_playwright() as pw:
                 page.locator("#journal-close-button").tap()
             return page.evaluate("window.cabinPuzzleFacts()")
         record=use("cabin-record")
-        assert "NÁSTROJ" in record["objective"] and not record["keyVisible"] and record["toolVisible"],record
+        assert record["objective"]=="Dostať sa do skladu" and not record["keyVisible"] and record["toolVisible"],record
         tool=use("cabin-tool")
         assert tool["state"]["toolFound"] and not tool["toolVisible"] and not tool["keyVisible"],tool
         latch=use("cabin-case-latch");assert latch["state"]["caseUnlatched"] and not latch["state"]["caseOpen"],latch
@@ -84,7 +84,7 @@ with sync_playwright() as pw:
         restore=page.evaluate("window.cabinPuzzleCheckpoint()");assert restore["ok"] and restore["state"]["caseOpen"] and restore["keyVisible"],restore
         key=use("cabin-key");assert key["state"]["storeroomKeyFound"] and not key["keyVisible"],key
         door=use("cabin-storeroom-door");assert door["state"]["storeroomDoorOpen"],door
-        route=use("cabin-route-map");assert route["state"]["routeRead"] and not route["mapVisible"] and "cabin-route-map" in route["evidence"] and "ZÁPADNÝ MOST" in route["objective"],route
+        route=use("cabin-route-map");assert route["state"]["routeRead"] and not route["mapVisible"] and "cabin-route-map" in route["evidence"] and route["objective"]=="Preskúmať Jaskyňu tieňov",route
         print("Full touch case puzzle and mid-puzzle checkpoint passed",route,flush=True)
         assert not errors,errors
         browser.close()

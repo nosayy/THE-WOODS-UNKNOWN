@@ -3,18 +3,27 @@ const objective = document.querySelector("#objective-hud");
 const details = document.querySelector("#objective-details-toggle");
 const status = document.querySelector("#scene-status");
 if (objective && details) {
-  details.addEventListener("click", () => {
-    const open = objective.classList.toggle("is-expanded");
-    details.setAttribute("aria-expanded", String(open));
-  });
-  // Keep the side objective available, but don't leave its extra lines open
-  // after closing a journal/menu or returning to active gameplay.
-  new MutationObserver(() => {
-    if (!document.body.classList.contains("is-touch-playing")) {
-      objective.classList.remove("is-expanded");
-      details.setAttribute("aria-expanded", "false");
+  const setOpen=open=>{
+    objective.classList.toggle("is-expanded",open);
+    details.setAttribute("aria-expanded",String(open));
+  };
+  const toggle=()=>setOpen(!objective.classList.contains("is-expanded"));
+  details.addEventListener("click",toggle);
+  // Desktop pointer lock prevents clicking HUD controls; H opens the same
+  // optional clues without interrupting movement or changing game state.
+  window.addEventListener("keydown",event=>{
+    if(event.code==="KeyH"&&!event.repeat&&document.pointerLockElement
+       &&document.body.classList.contains("is-playing")
+       &&["journal-overlay","inventory-overlay","evidence-archive-overlay","pause-menu"].every(id=>document.getElementById(id)?.hidden!==false)){
+      event.preventDefault();toggle();
     }
-  }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  });
+  // Keep the new clue optional. Close the prior panel when the objective
+  // changes or when the player leaves active gameplay.
+  new MutationObserver(()=>setOpen(false)).observe(document.querySelector("#objective-text"),{childList:true,characterData:true,subtree:true});
+  new MutationObserver(()=>{
+    if(!document.body.classList.contains("is-playing"))setOpen(false);
+  }).observe(document.body,{attributes:true,attributeFilter:["class"]});
 }
 if (status) {
   let timer;

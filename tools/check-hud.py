@@ -67,6 +67,13 @@ with sync_playwright() as pw:
         page.locator("#enter-button").tap()
         page.wait_for_function("document.fullscreenElement?.id === 'game' && document.body.classList.contains('is-touch-playing')")
         page.evaluate("window.hudFixture('normal')")
+        assert page.locator("#objective-text").inner_text()=="Preskúmať opustený tábor"
+        assert not page.locator("#objective-hint").is_visible()
+        page.locator("#objective-details-toggle").tap()
+        assert page.locator("#objective-hint").is_visible()
+        assert "poľný zápisník" in page.locator("#objective-hint").inner_text().lower()
+        page.locator("#objective-details-toggle").tap()
+        assert not page.locator("#objective-hint").is_visible()
         if screens: page.screenshot(path=str(screens/f"{w}x{h}-explore.png"))
         actual=page.evaluate("window.hudFixture('notebook')")
         assert actual=="field-notebook",actual
@@ -74,10 +81,14 @@ with sync_playwright() as pw:
         assert page.locator("#journal-overlay").is_visible()
         page.locator("#journal-close-button").tap()
         assert not page.locator("#journal-overlay").is_visible()
+        assert page.locator("#objective-text").inner_text()=="Zistiť, kam vedú stopy"
+        assert not page.locator("#objective-hint").is_visible()
         page.evaluate("window.hudFixture('stress')")
         page.wait_for_function("document.querySelector('#scene-status').classList.contains('is-urgent')")
         page.locator("#objective-details-toggle").tap()
         assert page.locator("#side-objective-text").is_visible()
+        assert page.locator("#objective-hint").is_visible()
+        assert "záznamník" in page.locator("#objective-hint").inner_text().lower()
         # Check actual DOM rectangles and pointer targets, not screenshot OCR.
         result=page.evaluate("""()=>{
           const ids=['health-hud','battery-hud','stamina-hud','objective-hud','scene-status','audio-toggle','pause-button','joystick','stone-button','flashlight-button','jump-button','crouch-button','sprint-button','interaction-prompt','revive-prompt','healing-overlay'];
@@ -112,4 +123,16 @@ with sync_playwright() as pw:
         assert not page.locator("#pause-menu").is_visible()
         assert not errors,errors
         page.close()
+    desktop=browser.new_page(has_touch=False,viewport={"width":1024,"height":640})
+    desktop.route("**/*",serve)
+    desktop.goto("http://localhost/")
+    desktop.locator("#enter-button").click()
+    desktop.wait_for_function("document.pointerLockElement && document.body.classList.contains('is-playing')",timeout=6000)
+    assert not desktop.locator("#objective-hint").is_visible()
+    desktop.keyboard.press("h")
+    assert desktop.locator("#objective-hint").is_visible()
+    desktop.keyboard.press("h")
+    assert not desktop.locator("#objective-hint").is_visible()
+    print("Desktop H toggles the optional clue in pointer lock",flush=True)
+    desktop.close()
     browser.close()

@@ -17,16 +17,16 @@ import { PointerLockControls } from "three/addons/controls/PointerLockControls.j
 import { ForestAudio } from "./audio.js";
 import { createControlSettings } from "./control-settings.js";
 import { GAME_CONFIG } from "./game-config.js";
-import { createQuestManager, QUEST_DEFINITIONS } from "./quest-system.js";
+import { createQuestManager, QUEST_DEFINITIONS, getOpeningGuidance } from "./quest-system.js";
 import { createInteractionSystem } from "./interaction-system.js";
 import { createInventory, ITEM_DEFINITIONS } from "./inventory-system.js";
 import { createSaveSystem } from "./save-system.js";
-import { createCabinState,validCabinSnapshot,CABIN_PUZZLE_TARGETS,canCabinPuzzleAction,cabinPuzzleObjective,cabinStateFromWorld } from "./cabin-state.js";
+import { createCabinState,validCabinSnapshot,CABIN_PUZZLE_TARGETS,canCabinPuzzleAction,cabinPuzzleGuidance,cabinStateFromWorld } from "./cabin-state.js";
 import { createCabinPuzzleArt } from "./world-v2/cabin-puzzle-art.js";
 import { createCaveState } from "./cave-state.js";
 import { createBunkerState } from "./bunker-state.js";
 import { createEvidenceArchive } from "./evidence-system.js";
-import { getCampaignChapter, getCampaignObjective, hasCampaignMilestone } from "./campaign-story.js";
+import { getCampaignChapter, getCampaignGuidance, hasCampaignMilestone } from "./campaign-story.js";
 import {
   canAcceptRadioChoiceVote, canSubmitRadioChoice, getRadioChoiceEntityPressure,
   getRadioChoiceOutcome, getRadioChoiceOutcomeId, getRadioChoiceVoteId, isRadioChoiceVoteId,
@@ -102,6 +102,8 @@ const healingStatus = document.querySelector("#healing-status");
 const interactionPrompt = document.querySelector("#interaction-prompt");
 const interactionButton = document.querySelector("#interaction-button");
 const objectiveText = document.querySelector("#objective-text");
+const objectiveLocation = document.querySelector("#objective-location");
+const objectiveHint = document.querySelector("#objective-hint");
 const sideObjectiveText = document.querySelector("#side-objective-text");
 const journalOverlay = document.querySelector("#journal-overlay");
 const journalCloseButton = document.querySelector("#journal-close-button");
@@ -188,7 +190,7 @@ const cabinState = createCabinState();
 const caveState = createCaveState();
 const bunkerState = createBunkerState();
 let journalKind = "field-notebook";
-let campaignObjectiveOverride = null;
+let campaignGuidanceOverride = null;
 const audioEngine = new ForestAudio();
 const masterVolumeInput=document.querySelector("#master-volume");
 const masterVolumeOutput=document.querySelector("#master-volume-value");
@@ -204,12 +206,19 @@ try{const stored=localStorage.getItem(AUDIO_VOLUME_KEY);if(stored!==null)savedVo
 syncMasterVolume(savedVolume);
 masterVolumeInput.addEventListener("input",()=>syncMasterVolume(Number(masterVolumeInput.value)/100,true));
 
+function renderObjectiveGuidance(snapshot){
+  const guidance=campaignGuidanceOverride??getOpeningGuidance(snapshot.main.stageId);
+  const fields=[
+    [objectiveText,guidance?.objective??snapshot.main.objective],
+    [objectiveLocation,guidance?.location??"Vyšetrovanie"],
+    [objectiveHint,guidance?.hint??""],
+    [sideObjectiveText,snapshot.side.objective],
+  ];
+  for(const [node,value] of fields)if(node.textContent!==value)node.textContent=value;
+}
 const questManager = createQuestManager({
   definitions: QUEST_DEFINITIONS,
-  onChange: (snapshot) => {
-    objectiveText.textContent = campaignObjectiveOverride ?? snapshot.main.objective;
-    sideObjectiveText.textContent = snapshot.side.objective;
-  },
+  onChange: renderObjectiveGuidance,
 });
 const interactionSystem = createInteractionSystem({
   onTargetChange: (target) => {
@@ -293,7 +302,7 @@ let lookLastY = 0;
 let joystickX = 0;
 let joystickY = 0;
 
-if (!gameRoot || !statusLabel || !intro || !enterButton || !pauseMenu || !resumeButton || !deathOverlay || !restartButton || !objectiveText || !sideObjectiveText || !inventoryOverlay || !inventoryButton || !evidenceArchiveButton || !evidenceArchiveOverlay || !evidenceArchiveCloseButton || !evidenceArchiveProgress || !evidenceArchiveObjective || !evidenceArchiveList || !inventoryCloseButton || !inventorySlotsElement || !inventoryCapacityLabel || !inventorySelectedDescription || !inventoryUseButton || !inventoryDropButton || !inventoryFeedback || !saveCheckpointButton || !checkpointStatus || !pauseCheckpointStatus || !continueButton || !coopOpenButton || !coopOverlay || !coopCloseButton || !coopStartButton || !coopLeaveGameButton || !coopHostButton || !coopJoinPanel || !coopCodeInput || !coopJoinButton || !coopCodePanel || !coopCodeValue || !coopCopyButton || !coopStatus || !coopCancelButton || !revivePrompt || !reviveHint || !reviveButton || !reviveProgress || !reviveProgressFill || !batteryWarning || !batteryTrack || !healthHud || !healthFill || !healthValue || !staminaHud || !staminaFill || !staminaValue || !damageFlash || !healingOverlay || !healingFill || !healingTrack || !healingStatus) {
+if (!gameRoot || !statusLabel || !intro || !enterButton || !pauseMenu || !resumeButton || !deathOverlay || !restartButton || !objectiveText || !objectiveLocation || !objectiveHint || !sideObjectiveText || !inventoryOverlay || !inventoryButton || !evidenceArchiveButton || !evidenceArchiveOverlay || !evidenceArchiveCloseButton || !evidenceArchiveProgress || !evidenceArchiveObjective || !evidenceArchiveList || !inventoryCloseButton || !inventorySlotsElement || !inventoryCapacityLabel || !inventorySelectedDescription || !inventoryUseButton || !inventoryDropButton || !inventoryFeedback || !saveCheckpointButton || !checkpointStatus || !pauseCheckpointStatus || !continueButton || !coopOpenButton || !coopOverlay || !coopCloseButton || !coopStartButton || !coopLeaveGameButton || !coopHostButton || !coopJoinPanel || !coopCodeInput || !coopJoinButton || !coopCodePanel || !coopCodeValue || !coopCopyButton || !coopStatus || !coopCancelButton || !revivePrompt || !reviveHint || !reviveButton || !reviveProgress || !reviveProgressFill || !batteryWarning || !batteryTrack || !healthHud || !healthFill || !healthValue || !staminaHud || !staminaFill || !staminaValue || !damageFlash || !healingOverlay || !healingFill || !healingTrack || !healingStatus) {
   throw new Error("THE WOODS: UNKNOWN — chýba povinný HTML element.");
 }
 
@@ -3347,9 +3356,9 @@ function openCabinRecord() {
     eyebrow: "ZÁZNAM Z CHATY / 17. OKTÓBER", title: "NOČNÁ SLUŽBA",
     paragraphs: [
       "Signálna veža sa včera v noci sama rozsvietila. Z vysielačky sa ozýval môj hlas, hoci som vtedy spal.",
-      "Kľúč od skladu som zamkol do servisného kufríka pri rádiu. Západka sa zasekla. Na stene oproti visí plochý servisný nástroj, ktorým ju odistíš. V sklade som nechal mapu starej lesnej trasy. Ak sa ozve klopanie, neotváraj.",
+      "Kľúč od skladu je v servisnom kufríku pri rádiu. Západka zase vyvádza; plochý nástroj visí na háku oproti. V sklade zostala mapa starej lesnej trasy. Dnes v noci už nikomu neotvorím.",
     ],
-    signature: "— správca chaty", status: "NAŠIEL SI STARÝ ZÁZNAM / NOVÁ STOPA",
+    signature: "— správca chaty", status: "ZÁZNAM SPRÁVCU / NOVÁ STOPA",
   });
 }
 
@@ -4048,11 +4057,11 @@ function renderEvidenceArchive() {
   const snapshot = evidenceArchive.getSnapshot();
   const discovered = new Set(snapshot.discoveredEvidence);
   const objective = snapshot.objectives["field-archivist"];
-  evidenceArchiveProgress.textContent = `ZAZNAMENANÉ DÔKAZY ${discovered.size}/${EVIDENCE_ARCHIVE_ENTRIES.length}`;
+  evidenceArchiveProgress.textContent = `Dôkazy prípadu · ${discovered.size}/${EVIDENCE_ARCHIVE_ENTRIES.length}`;
   evidenceArchiveObjective.textContent = objective.status === "completed"
-    ? objective.rewardClaimed ? "ARCHIVÁR · SPLNENÉ / ODMENA V BATOHU"
-      : "ARCHIVÁR · SPLNENÉ / ODMENA ČAKÁ NA VOĽNÝ SLOT"
-    : `ARCHIVÁR · ${objective.progress}/${objective.target} · NÁHRADNÁ BATÉRIA`;
+    ? objective.rewardClaimed ? "Archív hliadky · náhradná batéria v batohu"
+      : "Archív hliadky · batéria čaká na miesto v batohu"
+    : `Archív hliadky · ${objective.progress}/${objective.target} · náhradná batéria`;
   evidenceArchiveList.replaceChildren();
   for (const entry of EVIDENCE_ARCHIVE_ENTRIES) {
     const item = document.createElement("article");
@@ -4822,8 +4831,9 @@ function getCampaignUnlockedAreas() {
 }
 
 function refreshCampaignObjective() {
-  campaignObjectiveOverride = cabinPuzzleObjective(cabinState.getSnapshot(),getCampaignUnlockedAreas())??getCampaignObjective(getCampaignUnlockedAreas());
-  objectiveText.textContent = campaignObjectiveOverride ?? questManager.getSnapshot().main.objective;
+  const areas=getCampaignUnlockedAreas();
+  campaignGuidanceOverride=cabinPuzzleGuidance(cabinState.getSnapshot(),areas)??getCampaignGuidance(areas);
+  renderObjectiveGuidance(questManager.getSnapshot());
 }
 
 function unlockCampaignMilestone(milestoneId) {

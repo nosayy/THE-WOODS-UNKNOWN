@@ -1566,7 +1566,19 @@ body.is-playing .stamina-hud.is-visible { opacity: 1; }
   justify-content: space-between;
   gap: 4px;
 }
-#objective-details-toggle { display: none; }
+#objective-details-toggle { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 0 7px; border: 0; border-radius: 3px; background: rgba(181,176,138,.13); color: #e2d9bd; font: 650 11px/1 system-ui,sans-serif; pointer-events: auto; }
+body:not(.is-playing) #objective-details-toggle { visibility: hidden; pointer-events: none; }
+#objective-details-toggle[aria-expanded="true"] span { transform: rotate(180deg); }
+.objective-hud:not(.is-expanded) .side-objective-panel { display: none; }
+.objective-hint-label { padding-top: 3px; color: #a7a58f; font-size: 9px !important; letter-spacing: .03em !important; }
+#objective-hint { color: #c9c7b8; font: 400 11px/1.3 system-ui,sans-serif; margin: 0; letter-spacing: 0; max-width: 100%; }
+#objective-location { font-size: 10px; letter-spacing: .04em; }
+#objective-text { font-size: 14px; letter-spacing: .01em; font-weight: 650; }
+.objective-hint-row, .objective-side-row { display: grid; grid-template-columns: 49px minmax(0,1fr); align-items: start; gap: 5px; }
+.objective-side-row { border-top: 1px solid rgba(198,180,130,.18); padding-top: 4px; }
+.objective-hud .objective-side-row .side-objective-label { border: 0; padding: 1px 0 0; margin: 0; letter-spacing: .02em; }
+.objective-hint-row .objective-hint-label { padding-top: 1px; }
+.objective-hud .objective-side-row #side-objective-text { line-height: 1.25; }
 .side-objective-panel { display: grid; gap: 3px; }
 .context-hud { display: contents; }
 
@@ -1607,6 +1619,7 @@ body.is-playing .stamina-hud.is-visible { opacity: 1; }
     font-size: 10px;
   }
   body.is-touch-playing .top-hud .objective-hud {
+    width: min(100%,calc(50vw - var(--hud-left) - 12px));
     padding: 5px 7px 7px;
     gap: 3px;
     background: linear-gradient(90deg, rgba(6, 12, 8, .68), rgba(6, 12, 8, .25));
@@ -1616,9 +1629,9 @@ body.is-playing .stamina-hud.is-visible { opacity: 1; }
     letter-spacing: .09em;
   }
   body.is-touch-playing .objective-hud strong {
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.32;
-    letter-spacing: .025em;
+    letter-spacing: .01em;
     text-wrap: pretty;
   }
   body.is-touch-playing #objective-details-toggle {
@@ -1645,6 +1658,7 @@ body.is-playing .stamina-hud.is-visible { opacity: 1; }
     font-size: 9px;
   }
   body.is-touch-playing .objective-hud #side-objective-text { font-size: 10px; }
+  body.is-touch-playing .objective-hud .objective-side-row .side-objective-label { margin: 0; padding: 1px 0 0; }
   body.is-touch-playing .hud { display: none; }
 
   body.is-touch-playing .audio-toggle {

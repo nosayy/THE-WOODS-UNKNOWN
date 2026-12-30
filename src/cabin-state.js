@@ -49,15 +49,18 @@ export function canCabinPuzzleAction(state,id,actor,village){
     default:return false;
   }
 }
-export function cabinPuzzleObjective(state,areas){
+export function cabinPuzzleGuidance(state,areas){
   if(!Array.isArray(areas)||!areas.includes("story-cabin-record")||areas.includes("story-cave-record")||state.routeRead)return null;
-  if(!state.toolFound)return "NÁJDI SERVISNÝ NÁSTROJ NA STENE OPROTI RÁDIU.";
-  if(!state.caseUnlatched)return "UVOĽNI ZASEKNUTÚ ZÁPADKU KUFRÍKA PRI RÁDIU.";
-  if(!state.caseOpen)return "ODKLOP VEKO SERVISNÉHO KUFRÍKA.";
-  if(!state.storeroomKeyFound)return "VYBER KĽÚČ OD SKLADU Z KUFRÍKA.";
-  if(!state.storeroomDoorOpen)return "OTVOR DVERE DO SKLADU.";
-  return "V SKLADE NÁJDI MAPU LESNEJ TRASY.";
+  let hint;
+  if(!state.toolFound)hint="Zápis správcu spomína kufrík pri rádiu a servisný nástroj na protiľahlej stene.";
+  else if(!state.caseUnlatched)hint="Servisný kufrík pri rádiu má zaseknutú západku.";
+  else if(!state.caseOpen)hint="Západka povolila. Kufrík už nie je zaistený.";
+  else if(!state.storeroomKeyFound)hint="V otvorenom kufríku je kľúč od skladu.";
+  else if(!state.storeroomDoorOpen)hint="Kľúč zo servisného kufríka patrí k dverám skladu.";
+  else hint="Správca nechal mapu starej lesnej trasy v sklade.";
+  return {location:"Podhorie",objective:state.storeroomDoorOpen?"Preskúmať sklad":"Dostať sa do skladu",hint};
 }
+export function cabinPuzzleObjective(state,areas){return cabinPuzzleGuidance(state,areas)?.objective??null;}
 export function createCabinState(initialSnapshot=null){
   let state=normalize(initialSnapshot)??initial();
   function setDoor(doorId,open){
