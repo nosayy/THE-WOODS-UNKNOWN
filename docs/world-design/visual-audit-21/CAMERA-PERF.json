@@ -1,0 +1,1053 @@
+{
+  "assetReady": {
+    "g": true,
+    "f": true,
+    "u": true,
+    "hdr": true,
+    "entity": true,
+    "remote": true
+  },
+  "probes": [
+    {
+      "p": {
+        "name": "spawn",
+        "x": 0,
+        "z": 11,
+        "yaw": 0,
+        "time": 40
+      },
+      "full": {
+        "calls": 37,
+        "triangles": 118535
+      },
+      "mainShadow": {
+        "calls": 37,
+        "triangles": 118535
+      },
+      "noShadow": {
+        "calls": 33,
+        "triangles": 95785
+      },
+      "shadowDelta": {
+        "calls": 4,
+        "triangles": 22750
+      },
+      "reflection": {
+        "active": true,
+        "kind": "puddle",
+        "frames": 1,
+        "triangles": 3712,
+        "calls": 3,
+        "width": 256,
+        "height": 144
+      },
+      "resources": {
+        "geometry": 750,
+        "materials": 284,
+        "textures": 181,
+        "bufferMiB": 22.35,
+        "approxDecodedTextureMiB": 356.27,
+        "visibleMeshNodes": 230,
+        "visibleCasterNodes": 194,
+        "visibleInstanceSubmissions": 1337,
+        "forestInstances": 129,
+        "understoryInstances": 498,
+        "types": {
+          "SphereGeometry": 19,
+          "BufferGeometry": 2794,
+          "CylinderGeometry": 91,
+          "DodecahedronGeometry": 2,
+          "PlaneGeometry": 197,
+          "BoxGeometry": 282,
+          "IcosahedronGeometry": 16,
+          "LatheGeometry": 6,
+          "CircleGeometry": 36,
+          "TorusGeometry": 10,
+          "RoundedBoxGeometry": 6,
+          "CapsuleGeometry": 6
+        },
+        "rendererMemory": {
+          "geometries": 34,
+          "textures": 26
+        },
+        "programs": 83
+      }
+    },
+    {
+      "p": {
+        "name": "spawn",
+        "x": 0,
+        "z": 11,
+        "yaw": 90,
+        "time": 40
+      },
+      "full": {
+        "calls": 55,
+        "triangles": 126270
+      },
+      "mainShadow": {
+        "calls": 55,
+        "triangles": 126270
+      },
+      "noShadow": {
+        "calls": 46,
+        "triangles": 98659
+      },
+      "shadowDelta": {
+        "calls": 9,
+        "triangles": 27611
+      },
+      "reflection": {
+        "active": true,
+        "kind": "puddle",
+        "frames": 1,
+        "triangles": 3712,
+        "calls": 3,
+        "width": 256,
+        "height": 144
+      },
+      "resources": {
+        "geometry": 750,
+        "materials": 284,
+        "textures": 181,
+        "bufferMiB": 22.35,
+        "approxDecodedTextureMiB": 356.27,
+        "visibleMeshNodes": 230,
+        "visibleCasterNodes": 194,
+        "visibleInstanceSubmissions": 1335,
+        "forestInstances": 127,
+        "understoryInstances": 498,
+        "types": {
+          "SphereGeometry": 19,
+          "BufferGeometry": 2794,
+          "CylinderGeometry": 91,
+          "DodecahedronGeometry": 2,
+          "PlaneGeometry": 197,
+          "BoxGeometry": 282,
+          "IcosahedronGeometry": 16,
+          "LatheGeometry": 6,
+          "CircleGeometry": 36,
+          "TorusGeometry": 10,
+          "RoundedBoxGeometry": 6,
+          "CapsuleGeometry": 6
+        },
+        "rendererMemory": {
+          "geometries": 48,
+          "textures": 27
+        },
+        "programs": 83
+      }
+    },
+    {
+      "p": {
+        "name": "spawn",
+        "x": 0,
+        "z": 11,
+        "yaw": 180,
+        "time": 40
+      },
+      "full": {
+        "calls": 162,
+        "triangles": 191577
+      },
+      "mainShadow": {
+        "calls": 162,
+        "triangles": 191577
+      },
+      "noShadow": {
+        "calls": 132,
+        "triangles": 145606
+      },
+      "shadowDelta": {
+        "calls": 30,
+        "triangles": 45971
+      },
+      "reflection": {
+        "active": true,
+        "kind": "puddle",
+        "frames": 1,
+        "triangles": 3712,
+        "calls": 3,
+        "width": 256,
+        "height": 144
+      },
+      "resources": {
+        "geometry": 750,
+        "materials": 284,
+        "textures": 181,
+        "bufferMiB": 22.14,
+        "approxDecodedTextureMiB": 356.27,
+        "visibleMeshNodes": 230,
+        "visibleCasterNodes": 194,
+        "visibleInstanceSubmissions": 1332,
+        "forestInstances": 124,
+        "understoryInstances": 498,
+        "types": {
+          "SphereGeometry": 19,
+          "BufferGeometry": 2794,
+          "CylinderGeometry": 91,
+          "DodecahedronGeometry": 2,
+          "PlaneGeometry": 197,
+          "BoxGeometry": 282,
+          "IcosahedronGeometry": 16,
+          "LatheGeometry": 6,
+          "CircleGeometry": 36,
+          "TorusGeometry": 10,
+          "RoundedBoxGeometry": 6,
+          "CapsuleGeometry": 6
+        },
+        "rendererMemory": {
+          "geometries": 117,
+          "textures": 55
+        },
+        "programs": 96
+      }
+    },
+    {
+      "p": {
+        "name": "spawn",
+        "x": 0,
+        "z": 11,
+        "yaw": 270,
+        "time": 40
+      },
+      "full": {
+        "calls": 106,
+        "triangles": 151508
+      },
+      "mainShadow": {
+        "calls": 106,
+        "triangles": 151508
+      },
+      "noShadow": {
+        "calls": 96,
+        "triangles": 117927
+      },
+      "shadowDelta": {
+        "calls": 10,
+        "triangles": 33581
+      },
+      "reflection": {
+        "active": true,
+        "kind": "puddle",
+        "frames": 1,
+        "triangles": 3712,
+        "calls": 3,
+        "width": 256,
+        "height": 144
+      },
+      "resources": {
+        "geometry": 750,
+        "materials": 284,
+        "textures": 181,
+        "bufferMiB": 22.35,
+        "approxDecodedTextureMiB": 356.27,
+        "visibleMeshNodes": 230,
+        "visibleCasterNodes": 194,
+        "visibleInstanceSubmissions": 1339,
+        "forestInstances": 131,
+        "understoryInstances": 498,
+        "types": {
+          "SphereGeometry": 19,
+          "BufferGeometry": 2794,
+          "CylinderGeometry": 91,
+          "DodecahedronGeometry": 2,
+          "PlaneGeometry": 197,
+          "BoxGeometry": 282,
+          "IcosahedronGeometry": 16,
+          "LatheGeometry": 6,
+          "CircleGeometry": 36,
+          "TorusGeometry": 10,
+          "RoundedBoxGeometry": 6,
+          "CapsuleGeometry": 6
+        },
+        "rendererMemory": {
+          "geometries": 118,
+          "textures": 55
+        },
+        "programs": 96
+      }
+    },
+    {
+      "p": {
+        "name": "forest",
+        "x": 216,
+        "z": 34,
+        "yaw": 0,
+        "time": 40
+      },
+      "full": {
+        "calls": 48,
+        "triangles": 126790
+      },
+      "mainShadow": {
+        "calls": 48,
+        "triangles": 126790
+      },
+      "noShadow": {
+        "calls": 43,
+        "triangles": 99241
+      },
+      "shadowDelta": {
+        "calls": 5,
+        "triangles": 27549
+      },
+      "reflection": {
+        "active": true,
+        "kind": "puddle",
+        "frames": 2,
+        "triangles": 5308,
+        "calls": 3,
+        "width": 256,
+        "height": 144
+      },
+      "resources": {
+        "geometry": 750,
+        "materials": 284,
+        "textures": 181,
+        "bufferMiB": 22.35,
+        "approxDecodedTextureMiB": 356.27,
+        "visibleMeshNodes": 224,
+        "visibleCasterNodes": 189,
+        "visibleInstanceSubmissions": 1014,
+        "forestInstances": 257,
+        "understoryInstances": 548,
+        "types": {
+          "SphereGeometry": 19,
+          "BufferGeometry": 2794,
+          "CylinderGeometry": 91,
+          "DodecahedronGeometry": 2,
+          "PlaneGeometry": 197,
+          "BoxGeometry": 282,
+          "IcosahedronGeometry": 16,
+          "LatheGeometry": 6,
+          "CircleGeometry": 36,
+          "TorusGeometry": 10,
+          "RoundedBoxGeometry": 6,
+          "CapsuleGeometry": 6
+        },
+        "rendererMemory": {
+          "geometries": 125,
+          "textures": 55
+        },
+        "programs": 96
+      }
+    },
+    {
+      "p": {
+        "name": "forest",
+        "x": 216,
+        "z": 34,
+        "yaw": 90,
+        "time": 40
+      },
+      "full": {
+        "calls": 44,
+        "triangles": 128233
+      },
+      "mainShadow": {
+        "calls": 44,
+        "triangles": 128233
+      },
+      "noShadow": {
+        "calls": 36,
+        "triangles": 97680
+      },
+      "shadowDelta": {
+        "calls": 8,
+        "triangles": 30553
+      },
+      "reflection": {
+        "active": true,
+        "kind": "puddle",
+        "frames": 2,
+        "triangles": 5308,
+        "calls": 3,
+        "width": 256,
+        "height": 144
+      },
+      "resources": {
+        "geometry": 750,
+        "materials": 284,
+        "textures": 181,
+        "bufferMiB": 22.35,
+        "approxDecodedTextureMiB": 356.27,
+        "visibleMeshNodes": 224,
+        "visibleCasterNodes": 189,
+        "visibleInstanceSubmissions": 1033,
+        "forestInstances": 276,
+        "understoryInstances": 548,
+        "types": {
+          "SphereGeometry": 19,
+          "BufferGeometry": 2794,
+          "CylinderGeometry": 91,
+          "DodecahedronGeometry": 2,
+          "PlaneGeometry": 197,
+          "BoxGeometry": 282,
+          "IcosahedronGeometry": 16,
+          "LatheGeometry": 6,
+          "CircleGeometry": 36,
+          "TorusGeometry": 10,
+          "RoundedBoxGeometry": 6,
+          "CapsuleGeometry": 6
+        },
+        "rendererMemory": {
+          "geometries": 129,
+          "textures": 56
+        },
+        "programs": 96
+      }
+    },
+    {
+      "p": {
+        "name": "forest",
+        "x": 216,
+        "z": 34,
+        "yaw": 180,
+        "time": 40
+      },
+      "full": {
+        "calls": 79,
+        "triangles": 137566
+      },
+      "mainShadow": {
+        "calls": 79,
+        "triangles": 137566
+      },
+      "noShadow": {
+        "calls": 72,
+        "triangles": 107747
+      },
+      "shadowDelta": {
+        "calls": 7,
+        "triangles": 29819
+      },
+      "reflection": {
+        "active": true,
+        "kind": "puddle",
+        "frames": 2,
+        "triangles": 5308,
+        "calls": 3,
+        "width": 256,
+        "height": 144
+      },
+      "resources": {
+        "geometry": 750,
+        "materials": 284,
+        "textures": 181,
+        "bufferMiB": 22.35,
+        "approxDecodedTextureMiB": 356.27,
+        "visibleMeshNodes": 224,
+        "visibleCasterNodes": 189,
+        "visibleInstanceSubmissions": 1020,
+        "forestInstances": 263,
+        "understoryInstances": 548,
+        "types": {
+          "SphereGeometry": 19,
+          "BufferGeometry": 2794,
+          "CylinderGeometry": 91,
+          "DodecahedronGeometry": 2,
+          "PlaneGeometry": 197,
+          "BoxGeometry": 282,
+          "IcosahedronGeometry": 16,
+          "LatheGeometry": 6,
+          "CircleGeometry": 36,
+          "TorusGeometry": 10,
+          "RoundedBoxGeometry": 6,
+          "CapsuleGeometry": 6
+        },
+        "rendererMemory": {
+          "geometries": 156,
+          "textures": 57
+        },
+        "programs": 96
+      }
+    },
+    {
+      "p": {
+        "name": "forest",
+        "x": 216,
+        "z": 34,
+        "yaw": 270,
+        "time": 40
+      },
+      "full": {
+        "calls": 49,
+        "triangles": 134417
+      },
+      "mainShadow": {
+        "calls": 49,
+        "triangles": 134417
+      },
+      "noShadow": {
+        "calls": 45,
+        "triangles": 106996
+      },
+      "shadowDelta": {
+        "calls": 4,
+        "triangles": 27421
+      },
+      "reflection": {
+        "active": true,
+        "kind": "puddle",
+        "frames": 2,
+        "triangles": 5308,
+        "calls": 3,
+        "width": 256,
+        "height": 144
+      },
+      "resources": {
+        "geometry": 750,
+        "materials": 284,
+        "textures": 181,
+        "bufferMiB": 22.35,
+        "approxDecodedTextureMiB": 356.27,
+        "visibleMeshNodes": 224,
+        "visibleCasterNodes": 189,
+        "visibleInstanceSubmissions": 995,
+        "forestInstances": 238,
+        "understoryInstances": 548,
+        "types": {
+          "SphereGeometry": 19,
+          "BufferGeometry": 2794,
+          "CylinderGeometry": 91,
+          "DodecahedronGeometry": 2,
+          "PlaneGeometry": 197,
+          "BoxGeometry": 282,
+          "IcosahedronGeometry": 16,
+          "LatheGeometry": 6,
+          "CircleGeometry": 36,
+          "TorusGeometry": 10,
+          "RoundedBoxGeometry": 6,
+          "CapsuleGeometry": 6
+        },
+        "rendererMemory": {
+          "geometries": 156,
+          "textures": 57
+        },
+        "programs": 96
+      }
+    },
+    {
+      "p": {
+        "name": "cabin",
+        "x": -56.5,
+        "z": -66,
+        "yaw": 0,
+        "time": 40
+      },
+      "full": {
+        "calls": 201,
+        "triangles": 131827
+      },
+      "mainShadow": {
+        "calls": 201,
+        "triangles": 131827
+      },
+      "noShadow": {
+        "calls": 138,
+        "triangles": 96739
+      },
+      "shadowDelta": {
+        "calls": 63,
+        "triangles": 35088
+      },
+      "reflection": {
+        "active": true,
+        "kind": "puddle",
+        "frames": 3,
+        "triangles": 10290,
+        "calls": 23,
+        "width": 256,
+        "height": 144
+      },
+      "resources": {
+        "geometry": 751,
+        "materials": 284,
+        "textures": 181,
+        "bufferMiB": 22.33,
+        "approxDecodedTextureMiB": 356.27,
+        "visibleMeshNodes": 283,
+        "visibleCasterNodes": 240,
+        "visibleInstanceSubmissions": 3495,
+        "forestInstances": 106,
+        "understoryInstances": 366,
+        "types": {
+          "SphereGeometry": 19,
+          "BufferGeometry": 2794,
+          "CylinderGeometry": 91,
+          "DodecahedronGeometry": 2,
+          "PlaneGeometry": 197,
+          "BoxGeometry": 282,
+          "IcosahedronGeometry": 16,
+          "LatheGeometry": 6,
+          "CircleGeometry": 36,
+          "TorusGeometry": 10,
+          "RoundedBoxGeometry": 6,
+          "CapsuleGeometry": 6
+        },
+        "rendererMemory": {
+          "geometries": 177,
+          "textures": 73
+        },
+        "programs": 106
+      }
+    },
+    {
+      "p": {
+        "name": "cabin",
+        "x": -56.5,
+        "z": -66,
+        "yaw": 90,
+        "time": 40
+      },
+      "full": {
+        "calls": 216,
+        "triangles": 160779
+      },
+      "mainShadow": {
+        "calls": 216,
+        "triangles": 160779
+      },
+      "noShadow": {
+        "calls": 143,
+        "triangles": 109033
+      },
+      "shadowDelta": {
+        "calls": 73,
+        "triangles": 51746
+      },
+      "reflection": {
+        "active": true,
+        "kind": "puddle",
+        "frames": 3,
+        "triangles": 10290,
+        "calls": 23,
+        "width": 256,
+        "height": 144
+      },
+      "resources": {
+        "geometry": 751,
+        "materials": 284,
+        "textures": 181,
+        "bufferMiB": 22.13,
+        "approxDecodedTextureMiB": 356.27,
+        "visibleMeshNodes": 283,
+        "visibleCasterNodes": 240,
+        "visibleInstanceSubmissions": 3506,
+        "forestInstances": 117,
+        "understoryInstances": 366,
+        "types": {
+          "SphereGeometry": 19,
+          "BufferGeometry": 2794,
+          "CylinderGeometry": 91,
+          "DodecahedronGeometry": 2,
+          "PlaneGeometry": 197,
+          "BoxGeometry": 282,
+          "IcosahedronGeometry": 16,
+          "LatheGeometry": 6,
+          "CircleGeometry": 36,
+          "TorusGeometry": 10,
+          "RoundedBoxGeometry": 6,
+          "CapsuleGeometry": 6
+        },
+        "rendererMemory": {
+          "geometries": 187,
+          "textures": 76
+        },
+        "programs": 108
+      }
+    },
+    {
+      "p": {
+        "name": "cabin",
+        "x": -56.5,
+        "z": -66,
+        "yaw": 180,
+        "time": 40
+      },
+      "full": {
+        "calls": 144,
+        "triangles": 123732
+      },
+      "mainShadow": {
+        "calls": 144,
+        "triangles": 123732
+      },
+      "noShadow": {
+        "calls": 90,
+        "triangles": 84426
+      },
+      "shadowDelta": {
+        "calls": 54,
+        "triangles": 39306
+      },
+      "reflection": {
+        "active": true,
+        "kind": "puddle",
+        "frames": 3,
+        "triangles": 10290,
+        "calls": 23,
+        "width": 256,
+        "height": 144
+      },
+      "resources": {
+        "geometry": 751,
+        "materials": 284,
+        "textures": 181,
+        "bufferMiB": 22.33,
+        "approxDecodedTextureMiB": 356.27,
+        "visibleMeshNodes": 283,
+        "visibleCasterNodes": 240,
+        "visibleInstanceSubmissions": 3491,
+        "forestInstances": 102,
+        "understoryInstances": 366,
+        "types": {
+          "SphereGeometry": 19,
+          "BufferGeometry": 2794,
+          "CylinderGeometry": 91,
+          "DodecahedronGeometry": 2,
+          "PlaneGeometry": 197,
+          "BoxGeometry": 282,
+          "IcosahedronGeometry": 16,
+          "LatheGeometry": 6,
+          "CircleGeometry": 36,
+          "TorusGeometry": 10,
+          "RoundedBoxGeometry": 6,
+          "CapsuleGeometry": 6
+        },
+        "rendererMemory": {
+          "geometries": 193,
+          "textures": 78
+        },
+        "programs": 111
+      }
+    },
+    {
+      "p": {
+        "name": "cabin",
+        "x": -56.5,
+        "z": -66,
+        "yaw": 270,
+        "time": 40
+      },
+      "full": {
+        "calls": 150,
+        "triangles": 101764
+      },
+      "mainShadow": {
+        "calls": 150,
+        "triangles": 101764
+      },
+      "noShadow": {
+        "calls": 96,
+        "triangles": 71910
+      },
+      "shadowDelta": {
+        "calls": 54,
+        "triangles": 29854
+      },
+      "reflection": {
+        "active": true,
+        "kind": "puddle",
+        "frames": 3,
+        "triangles": 10290,
+        "calls": 23,
+        "width": 256,
+        "height": 144
+      },
+      "resources": {
+        "geometry": 751,
+        "materials": 284,
+        "textures": 181,
+        "bufferMiB": 22.33,
+        "approxDecodedTextureMiB": 356.27,
+        "visibleMeshNodes": 283,
+        "visibleCasterNodes": 240,
+        "visibleInstanceSubmissions": 3484,
+        "forestInstances": 95,
+        "understoryInstances": 366,
+        "types": {
+          "SphereGeometry": 19,
+          "BufferGeometry": 2794,
+          "CylinderGeometry": 91,
+          "DodecahedronGeometry": 2,
+          "PlaneGeometry": 197,
+          "BoxGeometry": 282,
+          "IcosahedronGeometry": 16,
+          "LatheGeometry": 6,
+          "CircleGeometry": 36,
+          "TorusGeometry": 10,
+          "RoundedBoxGeometry": 6,
+          "CapsuleGeometry": 6
+        },
+        "rendererMemory": {
+          "geometries": 194,
+          "textures": 79
+        },
+        "programs": 111
+      }
+    },
+    {
+      "p": {
+        "name": "mine",
+        "x": -32.2,
+        "z": 487.4,
+        "yaw": 0,
+        "time": 40
+      },
+      "full": {
+        "calls": 54,
+        "triangles": 108316
+      },
+      "mainShadow": {
+        "calls": 54,
+        "triangles": 108316
+      },
+      "noShadow": {
+        "calls": 33,
+        "triangles": 57442
+      },
+      "shadowDelta": {
+        "calls": 21,
+        "triangles": 50874
+      },
+      "reflection": {
+        "active": false,
+        "kind": null,
+        "frames": 3,
+        "triangles": 10290,
+        "calls": 23,
+        "width": 256,
+        "height": 144
+      },
+      "resources": {
+        "geometry": 751,
+        "materials": 284,
+        "textures": 181,
+        "bufferMiB": 22.25,
+        "approxDecodedTextureMiB": 356.27,
+        "visibleMeshNodes": 282,
+        "visibleCasterNodes": 254,
+        "visibleInstanceSubmissions": 1701,
+        "forestInstances": 0,
+        "understoryInstances": 0,
+        "types": {
+          "SphereGeometry": 19,
+          "BufferGeometry": 2794,
+          "CylinderGeometry": 91,
+          "DodecahedronGeometry": 2,
+          "PlaneGeometry": 197,
+          "BoxGeometry": 282,
+          "IcosahedronGeometry": 16,
+          "LatheGeometry": 6,
+          "CircleGeometry": 36,
+          "TorusGeometry": 10,
+          "RoundedBoxGeometry": 6,
+          "CapsuleGeometry": 6
+        },
+        "rendererMemory": {
+          "geometries": 219,
+          "textures": 88
+        },
+        "programs": 121
+      }
+    },
+    {
+      "p": {
+        "name": "mine",
+        "x": -32.2,
+        "z": 487.4,
+        "yaw": 90,
+        "time": 40
+      },
+      "full": {
+        "calls": 55,
+        "triangles": 104948
+      },
+      "mainShadow": {
+        "calls": 55,
+        "triangles": 104948
+      },
+      "noShadow": {
+        "calls": 30,
+        "triangles": 53038
+      },
+      "shadowDelta": {
+        "calls": 25,
+        "triangles": 51910
+      },
+      "reflection": {
+        "active": false,
+        "kind": null,
+        "frames": 3,
+        "triangles": 10290,
+        "calls": 23,
+        "width": 256,
+        "height": 144
+      },
+      "resources": {
+        "geometry": 751,
+        "materials": 284,
+        "textures": 181,
+        "bufferMiB": 22.25,
+        "approxDecodedTextureMiB": 356.27,
+        "visibleMeshNodes": 282,
+        "visibleCasterNodes": 254,
+        "visibleInstanceSubmissions": 1701,
+        "forestInstances": 0,
+        "understoryInstances": 0,
+        "types": {
+          "SphereGeometry": 19,
+          "BufferGeometry": 2794,
+          "CylinderGeometry": 91,
+          "DodecahedronGeometry": 2,
+          "PlaneGeometry": 197,
+          "BoxGeometry": 282,
+          "IcosahedronGeometry": 16,
+          "LatheGeometry": 6,
+          "CircleGeometry": 36,
+          "TorusGeometry": 10,
+          "RoundedBoxGeometry": 6,
+          "CapsuleGeometry": 6
+        },
+        "rendererMemory": {
+          "geometries": 230,
+          "textures": 91
+        },
+        "programs": 124
+      }
+    },
+    {
+      "p": {
+        "name": "mine",
+        "x": -32.2,
+        "z": 487.4,
+        "yaw": 180,
+        "time": 40
+      },
+      "full": {
+        "calls": 66,
+        "triangles": 122272
+      },
+      "mainShadow": {
+        "calls": 66,
+        "triangles": 122272
+      },
+      "noShadow": {
+        "calls": 38,
+        "triangles": 64942
+      },
+      "shadowDelta": {
+        "calls": 28,
+        "triangles": 57330
+      },
+      "reflection": {
+        "active": false,
+        "kind": null,
+        "frames": 3,
+        "triangles": 10290,
+        "calls": 23,
+        "width": 256,
+        "height": 144
+      },
+      "resources": {
+        "geometry": 751,
+        "materials": 284,
+        "textures": 181,
+        "bufferMiB": 22.25,
+        "approxDecodedTextureMiB": 356.27,
+        "visibleMeshNodes": 282,
+        "visibleCasterNodes": 254,
+        "visibleInstanceSubmissions": 1701,
+        "forestInstances": 0,
+        "understoryInstances": 0,
+        "types": {
+          "SphereGeometry": 19,
+          "BufferGeometry": 2794,
+          "CylinderGeometry": 91,
+          "DodecahedronGeometry": 2,
+          "PlaneGeometry": 197,
+          "BoxGeometry": 282,
+          "IcosahedronGeometry": 16,
+          "LatheGeometry": 6,
+          "CircleGeometry": 36,
+          "TorusGeometry": 10,
+          "RoundedBoxGeometry": 6,
+          "CapsuleGeometry": 6
+        },
+        "rendererMemory": {
+          "geometries": 237,
+          "textures": 91
+        },
+        "programs": 125
+      }
+    },
+    {
+      "p": {
+        "name": "mine",
+        "x": -32.2,
+        "z": 487.4,
+        "yaw": 270,
+        "time": 40
+      },
+      "full": {
+        "calls": 217,
+        "triangles": 138442
+      },
+      "mainShadow": {
+        "calls": 217,
+        "triangles": 138442
+      },
+      "noShadow": {
+        "calls": 141,
+        "triangles": 72798
+      },
+      "shadowDelta": {
+        "calls": 76,
+        "triangles": 65644
+      },
+      "reflection": {
+        "active": false,
+        "kind": null,
+        "frames": 3,
+        "triangles": 10290,
+        "calls": 23,
+        "width": 256,
+        "height": 144
+      },
+      "resources": {
+        "geometry": 751,
+        "materials": 284,
+        "textures": 181,
+        "bufferMiB": 22.25,
+        "approxDecodedTextureMiB": 356.27,
+        "visibleMeshNodes": 282,
+        "visibleCasterNodes": 254,
+        "visibleInstanceSubmissions": 1701,
+        "forestInstances": 0,
+        "understoryInstances": 0,
+        "types": {
+          "SphereGeometry": 19,
+          "BufferGeometry": 2794,
+          "CylinderGeometry": 91,
+          "DodecahedronGeometry": 2,
+          "PlaneGeometry": 197,
+          "BoxGeometry": 282,
+          "IcosahedronGeometry": 16,
+          "LatheGeometry": 6,
+          "CircleGeometry": 36,
+          "TorusGeometry": 10,
+          "RoundedBoxGeometry": 6,
+          "CapsuleGeometry": 6
+        },
+        "rendererMemory": {
+          "geometries": 335,
+          "textures": 102
+        },
+        "programs": 133
+      }
+    }
+  ],
+  "errors": []
+}

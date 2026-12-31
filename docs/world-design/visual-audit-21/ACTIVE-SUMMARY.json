@@ -1,0 +1,1404 @@
+{
+  "policy": "adaptive",
+  "includeInvestigation": true,
+  "completed": true,
+  "error": null,
+  "initial": {
+    "t": 0,
+    "stage": "spawn",
+    "objective": "Preskúmať opustený tábor",
+    "quest": "find_notebook",
+    "player": [
+      0,
+      1.68,
+      11
+    ],
+    "entity": [
+      10,
+      0,
+      -59
+    ],
+    "distance": 70.71,
+    "visible": false,
+    "state": "dormant",
+    "phase": "idle",
+    "health": 100,
+    "battery": 100,
+    "torch": true,
+    "stamina": 100,
+    "safe": false,
+    "paused": false,
+    "progress": 0,
+    "profile": {
+      "difficulty": "survival",
+      "seed": 4
+    },
+    "area": "forest",
+    "pressure": {
+      "remaining": 0,
+      "pressure": 0,
+      "protectedFor": 0,
+      "releasing": false
+    }
+  },
+  "final": {
+    "t": 332.95,
+    "stage": "cabin-radio-choice",
+    "objective": "Spojenie ukončené",
+    "quest": "stalking",
+    "player": [
+      -55.453,
+      1.68,
+      -65.764
+    ],
+    "entity": [
+      13.26,
+      0,
+      -61.64
+    ],
+    "distance": 68.84,
+    "visible": true,
+    "state": "roaming",
+    "phase": "idle",
+    "health": 65,
+    "battery": 64.167,
+    "torch": true,
+    "stamina": 100,
+    "safe": false,
+    "paused": true,
+    "progress": 1102.517687819831,
+    "profile": {
+      "difficulty": "survival",
+      "seed": 4
+    },
+    "area": "cabin",
+    "pressure": {
+      "remaining": 0,
+      "pressure": 0,
+      "protectedFor": 0,
+      "releasing": false
+    }
+  },
+  "seconds": 332.94868159452085,
+  "frameCount": 6697,
+  "activeTime": 320.9486815945181,
+  "movingTime": 297.99868159451296,
+  "pausedTime": 12.000000000000036,
+  "threatTime": 21.817396381460146,
+  "nearTime": 39.88548367317525,
+  "safeTime": 2.8793651209681794,
+  "blockedTime": 2.000000000000001,
+  "walked": 1102.517687819831,
+  "repeated2mCellTravelMeters": 63.56959540730474,
+  "undergroundTime": 33.93064016240371,
+  "entityUndergroundTime": 30.972649235535258,
+  "bothUndergroundTime": 26.032091685806645,
+  "sameLayerTime": 308.1095755681896,
+  "batteryDrainPaused": 0,
+  "firstEncounter": {
+    "t": 19.14,
+    "stage": "footprints",
+    "objective": "Zistiť, kam vedú stopy",
+    "quest": "follow_tracks",
+    "player": [
+      9.295,
+      1.68,
+      -39.488
+    ],
+    "entity": [
+      12.921,
+      0.052,
+      -64.784
+    ],
+    "distance": 25.55,
+    "visible": true,
+    "state": "chasing",
+    "phase": "idle",
+    "health": 100,
+    "battery": 98.096,
+    "torch": true,
+    "stamina": 100,
+    "safe": false,
+    "paused": false,
+    "progress": 57.62159739772965,
+    "profile": {
+      "difficulty": "survival",
+      "seed": 4
+    },
+    "area": "forest",
+    "pressure": {
+      "remaining": 0,
+      "pressure": 0,
+      "protectedFor": 0,
+      "releasing": false
+    }
+  },
+  "chaseIntervals": [
+    [
+      19.14,
+      36.05
+    ],
+    [
+      171.29,
+      172.35
+    ],
+    [
+      230.43,
+      234.27
+    ]
+  ],
+  "quietIntervals": [
+    [
+      36.05,
+      69.1
+    ],
+    [
+      142.32,
+      146.34
+    ],
+    [
+      177.29,
+      181.31
+    ],
+    [
+      216.5,
+      225.45
+    ],
+    [
+      234.27,
+      264.29
+    ]
+  ],
+  "modalProbes": [],
+  "listenCount": 0,
+  "unique2mCells": 601,
+  "nearest": 0.8,
+  "stateTime": {
+    "roaming": 214.8057573742359,
+    "chasing": 23.108170850332172,
+    "retreating": 76.06037073571065,
+    "investigating": 4.874382634213632,
+    "attacking": 2.1000000000000005
+  },
+  "zoneTime": {
+    "forest": 171.07983413729147,
+    "cabin": 13.928722567104117,
+    "cave": 15.828487014630866,
+    "facility": 23.16359853512168,
+    "darkwood": 94.06867421936518,
+    "tower": 2.8793651209681794
+  },
+  "attackPhases": {
+    "windup": 1,
+    "strike": 1,
+    "recovery": 1,
+    "idle": 1
+  },
+  "attackTransitions": [
+    {
+      "t": 232.17,
+      "stage": "return to Podhorie",
+      "objective": "Preskúmať nový prenos v Podhorí",
+      "quest": "stalking",
+      "player": [
+        276.105,
+        1.734,
+        -129.107
+      ],
+      "entity": [
+        274.784,
+        0.154,
+        -128.007
+      ],
+      "distance": 1.72,
+      "visible": true,
+      "state": "attacking",
+      "phase": "windup",
+      "health": 100,
+      "battery": 75.364,
+      "torch": true,
+      "stamina": 73.6,
+      "safe": false,
+      "paused": false,
+      "progress": 741.8535135684726,
+      "profile": {
+        "difficulty": "survival",
+        "seed": 4
+      },
+      "area": "darkwood",
+      "pressure": {
+        "remaining": 0,
+        "pressure": 1.6414378213957195,
+        "protectedFor": 0,
+        "releasing": false
+      },
+      "clip": "Pounce",
+      "hit": false,
+      "playerSpeed": 6.100000000000424,
+      "entityFootY": 0.15360825466377084,
+      "playerFootY": 0.05418961489369694
+    },
+    {
+      "t": 233.02,
+      "stage": "return to Podhorie",
+      "objective": "Preskúmať nový prenos v Podhorí",
+      "quest": "stalking",
+      "player": [
+        275.418,
+        1.785,
+        -128.503
+      ],
+      "entity": [
+        274.785,
+        0.154,
+        -128.008
+      ],
+      "distance": 0.8,
+      "visible": true,
+      "state": "attacking",
+      "phase": "strike",
+      "health": 65,
+      "battery": 75.27,
+      "torch": true,
+      "stamina": 70,
+      "safe": false,
+      "paused": false,
+      "progress": 743.0735135684729,
+      "profile": {
+        "difficulty": "survival",
+        "seed": 4
+      },
+      "area": "darkwood",
+      "pressure": {
+        "remaining": 0,
+        "pressure": 1.216437821395721,
+        "protectedFor": 0,
+        "releasing": false
+      },
+      "clip": "Pounce",
+      "hit": true,
+      "playerSpeed": 0,
+      "entityFootY": 0.15355495325786567,
+      "playerFootY": 0.10501066768516763
+    },
+    {
+      "t": 233.22,
+      "stage": "return to Podhorie",
+      "objective": "Preskúmať nový prenos v Podhorí",
+      "quest": "stalking",
+      "player": [
+        275.418,
+        1.785,
+        -128.503
+      ],
+      "entity": [
+        274.785,
+        0.154,
+        -128.008
+      ],
+      "distance": 0.8,
+      "visible": true,
+      "state": "attacking",
+      "phase": "recovery",
+      "health": 65,
+      "battery": 75.247,
+      "torch": true,
+      "stamina": 70,
+      "safe": false,
+      "paused": false,
+      "progress": 743.0735135684729,
+      "profile": {
+        "difficulty": "survival",
+        "seed": 4
+      },
+      "area": "darkwood",
+      "pressure": {
+        "remaining": 0,
+        "pressure": 1.1164378213957213,
+        "protectedFor": 0,
+        "releasing": false
+      },
+      "clip": "Pounce",
+      "hit": true,
+      "playerSpeed": 0,
+      "entityFootY": 0.15355495325786567,
+      "playerFootY": 0.10501066768516763
+    },
+    {
+      "t": 234.27,
+      "stage": "return to Podhorie",
+      "objective": "Preskúmať nový prenos v Podhorí",
+      "quest": "stalking",
+      "player": [
+        275.418,
+        1.785,
+        -128.503
+      ],
+      "entity": [
+        274.785,
+        0.154,
+        -128.008
+      ],
+      "distance": 0.8,
+      "visible": true,
+      "state": "retreating",
+      "phase": "idle",
+      "health": 65,
+      "battery": 75.131,
+      "torch": true,
+      "stamina": 70,
+      "safe": false,
+      "paused": false,
+      "progress": 743.0735135684729,
+      "profile": {
+        "difficulty": "survival",
+        "seed": 4
+      },
+      "area": "darkwood",
+      "pressure": {
+        "remaining": 30,
+        "pressure": 0,
+        "protectedFor": 2.5,
+        "releasing": true
+      },
+      "clip": "Attack",
+      "hit": false,
+      "playerSpeed": 0,
+      "entityFootY": 0.15355495325786567,
+      "playerFootY": 0.10501066768516763
+    }
+  ],
+  "evidence": [
+    "field-notebook",
+    "field-recording-01",
+    "cabin-record",
+    "cabin-route-map",
+    "investigation-roster",
+    "cave-record",
+    "investigation-cave-tag",
+    "bunker-record",
+    "lab-report",
+    "investigation-lumen-trace",
+    "lumen-transmission",
+    "investigation-tower-log"
+  ],
+  "storyCues": [
+    "cave-steps",
+    "lumen-sag",
+    "mast-static",
+    "return-relay-east",
+    "return-relay-west"
+  ],
+  "wallSeconds": 48.11371093699999,
+  "pageErrors": [],
+  "visualFrames": [
+    {
+      "t": 0.05,
+      "stage": "spawn",
+      "objective": "Preskúmať opustený tábor",
+      "quest": "find_notebook",
+      "player": [
+        0,
+        1.68,
+        11
+      ],
+      "entity": [
+        10.043,
+        0,
+        -58.962
+      ],
+      "distance": 70.68,
+      "visible": true,
+      "state": "roaming",
+      "phase": "idle",
+      "health": 100,
+      "battery": 99.994,
+      "torch": true,
+      "stamina": 100,
+      "safe": false,
+      "paused": false,
+      "progress": 0,
+      "profile": {
+        "difficulty": "survival",
+        "seed": 4
+      },
+      "area": "forest",
+      "pressure": {
+        "remaining": 0,
+        "pressure": 0,
+        "protectedFor": 0,
+        "releasing": false
+      },
+      "tag": "route",
+      "calls": 164,
+      "triangles": 221650,
+      "file": "00-spawn.jpg"
+    },
+    {
+      "t": 14.12,
+      "stage": "field-recording-01",
+      "objective": "Zistiť, kam vedú stopy",
+      "quest": "follow_tracks",
+      "player": [
+        4.667,
+        1.68,
+        -29.865
+      ],
+      "entity": [
+        15.952,
+        0,
+        -62.055
+      ],
+      "distance": 34.11,
+      "visible": true,
+      "state": "roaming",
+      "phase": "idle",
+      "health": 100,
+      "battery": 98.542,
+      "torch": true,
+      "stamina": 100,
+      "safe": false,
+      "paused": false,
+      "progress": 43.523388585308595,
+      "profile": {
+        "difficulty": "survival",
+        "seed": 4
+      },
+      "area": "forest",
+      "pressure": {
+        "remaining": 0,
+        "pressure": 0,
+        "protectedFor": 0,
+        "releasing": false
+      },
+      "tag": "route",
+      "calls": 178,
+      "triangles": 189485,
+      "file": "01-field-recording-01.jpg"
+    },
+    {
+      "t": 28.22,
+      "stage": "Podhorie approach",
+      "objective": "Preveriť Podhorie",
+      "quest": "stalking",
+      "player": [
+        -18.428,
+        1.736,
+        -50.755
+      ],
+      "entity": [
+        -13.451,
+        0,
+        -49.52
+      ],
+      "distance": 5.13,
+      "visible": true,
+      "state": "chasing",
+      "phase": "idle",
+      "health": 100,
+      "battery": 97.086,
+      "torch": true,
+      "stamina": 0,
+      "safe": false,
+      "paused": false,
+      "progress": 99.50033256896813,
+      "profile": {
+        "difficulty": "survival",
+        "seed": 4
+      },
+      "area": "forest",
+      "pressure": {
+        "remaining": 0,
+        "pressure": 8.18031399994212,
+        "protectedFor": 0,
+        "releasing": false
+      },
+      "tag": "route",
+      "calls": 151,
+      "triangles": 160735,
+      "file": "02-Podhorie_approach.jpg"
+    },
+    {
+      "t": 42.29,
+      "stage": "cabin-record",
+      "objective": "Dostať sa do skladu",
+      "quest": "stalking",
+      "player": [
+        -55.453,
+        1.68,
+        -66.214
+      ],
+      "entity": [
+        -32.86,
+        1.484,
+        -52.182
+      ],
+      "distance": 26.6,
+      "visible": true,
+      "state": "retreating",
+      "phase": "idle",
+      "health": 100,
+      "battery": 95.634,
+      "torch": true,
+      "stamina": 88.92,
+      "safe": false,
+      "paused": false,
+      "progress": 146.05671134339826,
+      "profile": {
+        "difficulty": "survival",
+        "seed": 4
+      },
+      "area": "cabin",
+      "pressure": {
+        "remaining": 24.760271460113252,
+        "pressure": 0,
+        "protectedFor": 0,
+        "releasing": true
+      },
+      "tag": "route",
+      "calls": 219,
+      "triangles": 259774,
+      "file": "03-cabin-record.jpg"
+    },
+    {
+      "t": 56.36,
+      "stage": "cabin-route-map",
+      "objective": "Preskúmať Jaskyňu tieňov",
+      "quest": "stalking",
+      "player": [
+        -66.937,
+        1.68,
+        -57.314
+      ],
+      "entity": [
+        -31.617,
+        1.663,
+        -49.296
+      ],
+      "distance": 36.22,
+      "visible": true,
+      "state": "retreating",
+      "phase": "idle",
+      "health": 100,
+      "battery": 94.182,
+      "torch": true,
+      "stamina": 100,
+      "safe": false,
+      "paused": false,
+      "progress": 176.05014078303316,
+      "profile": {
+        "difficulty": "survival",
+        "seed": 4
+      },
+      "area": "forest",
+      "pressure": {
+        "remaining": 11.692893531446177,
+        "pressure": 0,
+        "protectedFor": 0,
+        "releasing": true
+      },
+      "tag": "route",
+      "calls": 83,
+      "triangles": 100899,
+      "file": "04-cabin-route-map.jpg"
+    },
+    {
+      "t": 70.45,
+      "stage": "bridge",
+      "objective": "Preskúmať Jaskyňu tieňov",
+      "quest": "stalking",
+      "player": [
+        -98.335,
+        2.665,
+        -37.453
+      ],
+      "entity": [
+        -38.811,
+        1.216,
+        -47.331
+      ],
+      "distance": 60.34,
+      "visible": true,
+      "state": "roaming",
+      "phase": "idle",
+      "health": 100,
+      "battery": 92.728,
+      "torch": true,
+      "stamina": 100,
+      "safe": false,
+      "paused": false,
+      "progress": 223.25988288283568,
+      "profile": {
+        "difficulty": "survival",
+        "seed": 4
+      },
+      "area": "forest",
+      "pressure": {
+        "remaining": 0,
+        "pressure": 0,
+        "protectedFor": 0,
+        "releasing": false
+      },
+      "tag": "route",
+      "calls": 64,
+      "triangles": 103341,
+      "file": "05-bridge.jpg"
+    },
+    {
+      "t": 84.52,
+      "stage": "bridge",
+      "objective": "Preskúmať Jaskyňu tieňov",
+      "quest": "stalking",
+      "player": [
+        -140.845,
+        1.84,
+        -9.815
+      ],
+      "entity": [
+        -92.81,
+        1.219,
+        -39.826
+      ],
+      "distance": 56.64,
+      "visible": true,
+      "state": "roaming",
+      "phase": "idle",
+      "health": 100,
+      "battery": 91.165,
+      "torch": true,
+      "stamina": 100,
+      "safe": false,
+      "paused": false,
+      "progress": 274.6233545641891,
+      "profile": {
+        "difficulty": "survival",
+        "seed": 4
+      },
+      "area": "forest",
+      "pressure": {
+        "remaining": 0,
+        "pressure": 0,
+        "protectedFor": 0,
+        "releasing": false
+      },
+      "tag": "route",
+      "calls": 56,
+      "triangles": 57856,
+      "file": "06-bridge.jpg"
+    },
+    {
+      "t": 98.58,
+      "stage": "shadow-cave-in",
+      "objective": "Preskúmať Jaskyňu tieňov",
+      "quest": "stalking",
+      "player": [
+        -189.46,
+        3.531,
+        0.848
+      ],
+      "entity": [
+        -142.232,
+        0.16,
+        -8.914
+      ],
+      "distance": 48.23,
+      "visible": true,
+      "state": "roaming",
+      "phase": "idle",
+      "health": 100,
+      "battery": 89.602,
+      "torch": true,
+      "stamina": 100,
+      "safe": false,
+      "paused": false,
+      "progress": 325.9532872835677,
+      "profile": {
+        "difficulty": "survival",
+        "seed": 4
+      },
+      "area": "forest",
+      "pressure": {
+        "remaining": 0,
+        "pressure": 0,
+        "protectedFor": 0,
+        "releasing": false
+      },
+      "tag": "route",
+      "calls": 60,
+      "triangles": 135335,
+      "file": "07-shadow-cave-in.jpg"
+    },
+    {
+      "t": 112.68,
+      "stage": "shadow-cave-in",
+      "objective": "Preskúmať Jaskyňu tieňov",
+      "quest": "stalking",
+      "player": [
+        -235.835,
+        4.797,
+        22.125
+      ],
+      "entity": [
+        -197.226,
+        2.179,
+        5.933
+      ],
+      "distance": 41.87,
+      "visible": true,
+      "state": "roaming",
+      "phase": "idle",
+      "health": 100,
+      "battery": 88.036,
+      "torch": true,
+      "stamina": 100,
+      "safe": false,
+      "paused": false,
+      "progress": 377.41008948650676,
+      "profile": {
+        "difficulty": "survival",
+        "seed": 4
+      },
+      "area": "forest",
+      "pressure": {
+        "remaining": 0,
+        "pressure": 0,
+        "protectedFor": 0,
+        "releasing": false
+      },
+      "tag": "route",
+      "calls": 98,
+      "triangles": 127409,
+      "file": "08-shadow-cave-in.jpg"
+    },
+    {
+      "t": 126.76,
+      "stage": "shadow-cave-in",
+      "objective": "Preskúmať Jaskyňu tieňov",
+      "quest": "stalking",
+      "player": [
+        -285.841,
+        1.68,
+        26.196
+      ],
+      "entity": [
+        -251.953,
+        2.315,
+        22.445
+      ],
+      "distance": 34.1,
+      "visible": true,
+      "state": "roaming",
+      "phase": "idle",
+      "health": 100,
+      "battery": 86.471,
+      "torch": true,
+      "stamina": 100,
+      "safe": false,
+      "paused": false,
+      "progress": 428.7975894865069,
+      "profile": {
+        "difficulty": "survival",
+        "seed": 4
+      },
+      "area": "forest",
+      "pressure": {
+        "remaining": 0,
+        "pressure": 0,
+        "protectedFor": 0,
+        "releasing": false
+      },
+      "tag": "route",
+      "calls": 138,
+      "triangles": 185915,
+      "file": "09-shadow-cave-in.jpg"
+    },
+    {
+      "t": 140.82,
+      "stage": "investigation-cave-tag",
+      "objective": "Preniknúť do bunkra",
+      "quest": "stalking",
+      "player": [
+        -32.2,
+        1.68,
+        485.8
+      ],
+      "entity": [
+        -293.06,
+        0,
+        17.318
+      ],
+      "distance": 536.21,
+      "visible": true,
+      "state": "roaming",
+      "phase": "idle",
+      "health": 100,
+      "battery": 84.959,
+      "torch": true,
+      "stamina": 100,
+      "safe": false,
+      "paused": false,
+      "progress": 467.7065670899098,
+      "profile": {
+        "difficulty": "survival",
+        "seed": 4
+      },
+      "area": "cave",
+      "pressure": {
+        "remaining": 0,
+        "pressure": 0,
+        "protectedFor": 0,
+        "releasing": false
+      },
+      "tag": "route",
+      "calls": 216,
+      "triangles": 140317,
+      "file": "10-investigation-cave-tag.jpg"
+    },
+    {
+      "t": 154.91,
+      "stage": "bunker-lab-door",
+      "objective": "Získať prístup do laboratória",
+      "quest": "stalking",
+      "player": [
+        -62.471,
+        1.68,
+        485.855
+      ],
+      "entity": [
+        -27.471,
+        0,
+        485.843
+      ],
+      "distance": 35,
+      "visible": true,
+      "state": "roaming",
+      "phase": "idle",
+      "health": 100,
+      "battery": 83.504,
+      "torch": true,
+      "stamina": 100,
+      "safe": false,
+      "paused": false,
+      "progress": 503.9880563157534,
+      "profile": {
+        "difficulty": "survival",
+        "seed": 4
+      },
+      "area": "facility",
+      "pressure": {
+        "remaining": 0,
+        "pressure": 0,
+        "protectedFor": 0,
+        "releasing": false
+      },
+      "tag": "route",
+      "calls": 220,
+      "triangles": 75145,
+      "file": "11-bunker-lab-door.jpg"
+    },
+    {
+      "t": 168.99,
+      "stage": "bunker-power-console",
+      "objective": "Zrekonštruovať posledný prenos",
+      "quest": "stalking",
+      "player": [
+        -75.43,
+        1.68,
+        484.15
+      ],
+      "entity": [
+        -49.625,
+        0,
+        485.8
+      ],
+      "distance": 25.86,
+      "visible": true,
+      "state": "roaming",
+      "phase": "idle",
+      "health": 100,
+      "battery": 82.162,
+      "torch": true,
+      "stamina": 100,
+      "safe": false,
+      "paused": false,
+      "progress": 533.8565577739512,
+      "profile": {
+        "difficulty": "survival",
+        "seed": 4
+      },
+      "area": "facility",
+      "pressure": {
+        "remaining": 0,
+        "pressure": 0,
+        "protectedFor": 0,
+        "releasing": false
+      },
+      "tag": "route",
+      "calls": 56,
+      "triangles": 45797,
+      "file": "12-bunker-power-console.jpg"
+    },
+    {
+      "t": 183.09,
+      "stage": "watchtower-ladder",
+      "objective": "Overiť signál pri strážnej veži",
+      "quest": "stalking",
+      "player": [
+        168.37,
+        8.18,
+        -152.566
+      ],
+      "entity": [
+        143.928,
+        0,
+        -158.007
+      ],
+      "distance": 25.04,
+      "visible": true,
+      "state": "roaming",
+      "phase": "idle",
+      "health": 100,
+      "battery": 80.707,
+      "torch": true,
+      "stamina": 100,
+      "safe": false,
+      "paused": false,
+      "progress": 578.1872875714278,
+      "profile": {
+        "difficulty": "survival",
+        "seed": 4
+      },
+      "area": "darkwood",
+      "pressure": {
+        "remaining": 0,
+        "pressure": 0,
+        "protectedFor": 0,
+        "releasing": false
+      },
+      "tag": "route",
+      "calls": 79,
+      "triangles": 155423,
+      "file": "13-watchtower-ladder.jpg"
+    },
+    {
+      "t": 197.18,
+      "stage": "watchtower-ladder",
+      "objective": "Overiť signál pri strážnej veži",
+      "quest": "stalking",
+      "player": [
+        218.882,
+        7.339,
+        -144.13
+      ],
+      "entity": [
+        191.314,
+        7.718,
+        -145.56
+      ],
+      "distance": 27.61,
+      "visible": true,
+      "state": "roaming",
+      "phase": "idle",
+      "health": 100,
+      "battery": 79.14,
+      "torch": true,
+      "stamina": 100,
+      "safe": false,
+      "paused": false,
+      "progress": 629.6471021971561,
+      "profile": {
+        "difficulty": "survival",
+        "seed": 4
+      },
+      "area": "darkwood",
+      "pressure": {
+        "remaining": 0,
+        "pressure": 0,
+        "protectedFor": 0,
+        "releasing": false
+      },
+      "tag": "route",
+      "calls": 98,
+      "triangles": 128955,
+      "file": "14-watchtower-ladder.jpg"
+    },
+    {
+      "t": 211.27,
+      "stage": "watchtower-ladder",
+      "objective": "Overiť signál pri strážnej veži",
+      "quest": "stalking",
+      "player": [
+        270.045,
+        2.29,
+        -139.439
+      ],
+      "entity": [
+        249.922,
+        4.915,
+        -141.869
+      ],
+      "distance": 20.27,
+      "visible": true,
+      "state": "roaming",
+      "phase": "idle",
+      "health": 100,
+      "battery": 77.575,
+      "torch": true,
+      "stamina": 100,
+      "safe": false,
+      "paused": false,
+      "progress": 681.0659153230603,
+      "profile": {
+        "difficulty": "survival",
+        "seed": 4
+      },
+      "area": "darkwood",
+      "pressure": {
+        "remaining": 0,
+        "pressure": 0,
+        "protectedFor": 0,
+        "releasing": false
+      },
+      "tag": "route",
+      "calls": 134,
+      "triangles": 129419,
+      "file": "15-watchtower-ladder.jpg"
+    },
+    {
+      "t": 225.35,
+      "stage": "signal-mast-return",
+      "objective": "Preskúmať nový prenos v Podhorí",
+      "quest": "stalking",
+      "player": [
+        294.69,
+        1.68,
+        -141.625
+      ],
+      "entity": [
+        279.515,
+        0,
+        -132.795
+      ],
+      "distance": 17.56,
+      "visible": true,
+      "state": "retreating",
+      "phase": "idle",
+      "health": 100,
+      "battery": 76.122,
+      "torch": true,
+      "stamina": 100,
+      "safe": false,
+      "paused": false,
+      "progress": 718.4012316375619,
+      "profile": {
+        "difficulty": "survival",
+        "seed": 4
+      },
+      "area": "darkwood",
+      "pressure": {
+        "remaining": 0.0957457685624246,
+        "pressure": 0,
+        "protectedFor": 0,
+        "releasing": true
+      },
+      "tag": "route",
+      "calls": 101,
+      "triangles": 125890,
+      "file": "16-signal-mast-return.jpg"
+    },
+    {
+      "t": 239.42,
+      "stage": "return to Podhorie",
+      "objective": "Preskúmať nový prenos v Podhorí",
+      "quest": "stalking",
+      "player": [
+        261.399,
+        3.787,
+        -116.256
+      ],
+      "entity": [
+        271.784,
+        0.975,
+        -111.859
+      ],
+      "distance": 11.28,
+      "visible": true,
+      "state": "retreating",
+      "phase": "idle",
+      "health": 65,
+      "battery": 74.559,
+      "torch": true,
+      "stamina": 100,
+      "safe": false,
+      "paused": false,
+      "progress": 761.5060135684733,
+      "profile": {
+        "difficulty": "survival",
+        "seed": 4
+      },
+      "area": "darkwood",
+      "pressure": {
+        "remaining": 24.849999999999927,
+        "pressure": 0,
+        "protectedFor": 0,
+        "releasing": true
+      },
+      "tag": "route",
+      "calls": 39,
+      "triangles": 134075,
+      "file": "17-return_to_Podhorie.jpg"
+    },
+    {
+      "t": 253.48,
+      "stage": "return to Podhorie",
+      "objective": "Preskúmať nový prenos v Podhorí",
+      "quest": "stalking",
+      "player": [
+        220.124,
+        3.329,
+        -85.874
+      ],
+      "entity": [
+        282.079,
+        1.052,
+        -109.868
+      ],
+      "distance": 66.44,
+      "visible": true,
+      "state": "retreating",
+      "phase": "idle",
+      "health": 65,
+      "battery": 72.996,
+      "torch": true,
+      "stamina": 100,
+      "safe": false,
+      "paused": false,
+      "progress": 812.8344902223454,
+      "profile": {
+        "difficulty": "survival",
+        "seed": 4
+      },
+      "area": "darkwood",
+      "pressure": {
+        "remaining": 10.787403656473504,
+        "pressure": 0,
+        "protectedFor": 0,
+        "releasing": true
+      },
+      "tag": "route",
+      "calls": 46,
+      "triangles": 147480,
+      "file": "18-return_to_Podhorie.jpg"
+    },
+    {
+      "t": 267.54,
+      "stage": "return to Podhorie",
+      "objective": "Preskúmať nový prenos v Podhorí",
+      "quest": "stalking",
+      "player": [
+        169.541,
+        4.847,
+        -81.905
+      ],
+      "entity": [
+        269.748,
+        0.952,
+        -116.363
+      ],
+      "distance": 105.97,
+      "visible": true,
+      "state": "roaming",
+      "phase": "idle",
+      "health": 65,
+      "battery": 71.434,
+      "torch": true,
+      "stamina": 100,
+      "safe": false,
+      "paused": false,
+      "progress": 864.1320803918521,
+      "profile": {
+        "difficulty": "survival",
+        "seed": 4
+      },
+      "area": "darkwood",
+      "pressure": {
+        "remaining": 0,
+        "pressure": 0,
+        "protectedFor": 0,
+        "releasing": false
+      },
+      "tag": "route",
+      "calls": 75,
+      "triangles": 145459,
+      "file": "19-return_to_Podhorie.jpg"
+    },
+    {
+      "t": 281.59,
+      "stage": "return to Podhorie",
+      "objective": "Preskúmať nový prenos v Podhorí",
+      "quest": "stalking",
+      "player": [
+        118.26,
+        3.52,
+        -81.513
+      ],
+      "entity": [
+        220.729,
+        1.732,
+        -90.273
+      ],
+      "distance": 102.84,
+      "visible": true,
+      "state": "roaming",
+      "phase": "idle",
+      "health": 65,
+      "battery": 69.873,
+      "torch": true,
+      "stamina": 100,
+      "safe": false,
+      "paused": false,
+      "progress": 915.4145803918534,
+      "profile": {
+        "difficulty": "survival",
+        "seed": 4
+      },
+      "area": "forest",
+      "pressure": {
+        "remaining": 0,
+        "pressure": 0,
+        "protectedFor": 0,
+        "releasing": false
+      },
+      "tag": "route",
+      "calls": 128,
+      "triangles": 85931,
+      "file": "20-return_to_Podhorie.jpg"
+    },
+    {
+      "t": 295.66,
+      "stage": "return to Podhorie",
+      "objective": "Preskúmať nový prenos v Podhorí",
+      "quest": "stalking",
+      "player": [
+        68.162,
+        4.679,
+        -72.342
+      ],
+      "entity": [
+        164.909,
+        3.105,
+        -81.884
+      ],
+      "distance": 97.22,
+      "visible": true,
+      "state": "roaming",
+      "phase": "idle",
+      "health": 65,
+      "battery": 68.31,
+      "torch": true,
+      "stamina": 100,
+      "safe": false,
+      "paused": false,
+      "progress": 966.7649429455735,
+      "profile": {
+        "difficulty": "survival",
+        "seed": 4
+      },
+      "area": "forest",
+      "pressure": {
+        "remaining": 0,
+        "pressure": 0,
+        "protectedFor": 0,
+        "releasing": false
+      },
+      "tag": "route",
+      "calls": 125,
+      "triangles": 126808,
+      "file": "21-return_to_Podhorie.jpg"
+    },
+    {
+      "t": 309.75,
+      "stage": "return to Podhorie",
+      "objective": "Preskúmať nový prenos v Podhorí",
+      "quest": "stalking",
+      "player": [
+        16.989,
+        1.92,
+        -68.608
+      ],
+      "entity": [
+        105.908,
+        2.036,
+        -80.248
+      ],
+      "distance": 89.68,
+      "visible": true,
+      "state": "roaming",
+      "phase": "idle",
+      "health": 65,
+      "battery": 66.744,
+      "torch": true,
+      "stamina": 100,
+      "safe": false,
+      "paused": false,
+      "progress": 1018.2211981537251,
+      "profile": {
+        "difficulty": "survival",
+        "seed": 4
+      },
+      "area": "forest",
+      "pressure": {
+        "remaining": 0,
+        "pressure": 0,
+        "protectedFor": 0,
+        "releasing": false
+      },
+      "tag": "route",
+      "calls": 134,
+      "triangles": 126195,
+      "file": "22-return_to_Podhorie.jpg"
+    },
+    {
+      "t": 323.82,
+      "stage": "return to Podhorie",
+      "objective": "Preskúmať nový prenos v Podhorí",
+      "quest": "stalking",
+      "player": [
+        -33.994,
+        2.624,
+        -62.883
+      ],
+      "entity": [
+        48.665,
+        2.444,
+        -71.399
+      ],
+      "distance": 83.1,
+      "visible": true,
+      "state": "roaming",
+      "phase": "idle",
+      "health": 65,
+      "battery": 65.181,
+      "torch": true,
+      "stamina": 100,
+      "safe": false,
+      "paused": false,
+      "progress": 1069.546935400666,
+      "profile": {
+        "difficulty": "survival",
+        "seed": 4
+      },
+      "area": "forest",
+      "pressure": {
+        "remaining": 0,
+        "pressure": 0,
+        "protectedFor": 0,
+        "releasing": false
+      },
+      "tag": "route",
+      "calls": 240,
+      "triangles": 190419,
+      "file": "23-return_to_Podhorie.jpg"
+    }
+  ]
+}

@@ -1,0 +1,349 @@
+{
+  "definition": "Dry nonblocked samples, flat if 1m neighbours differ in height by <0.02m; region circles 2m pitch, global 6m pitch; water cross sections 0.25m",
+  "zones": [
+    {
+      "name": "camp",
+      "x": 3,
+      "z": -25,
+      "r": 30,
+      "dry": 709,
+      "flat": 575,
+      "flatPct": 81.1,
+      "zero": 575,
+      "zeroPct": 81.1,
+      "min": 0,
+      "max": 1.16
+    },
+    {
+      "name": "northern-ridges",
+      "x": 0,
+      "z": -222.4702380952381,
+      "r": 24,
+      "dry": 441,
+      "flat": 0,
+      "flatPct": 0,
+      "zero": 0,
+      "zeroPct": 0,
+      "min": 23.84,
+      "max": 50.21
+    },
+    {
+      "name": "silent-lake",
+      "x": -357.14285714285717,
+      "z": -96.72619047619048,
+      "r": 24,
+      "dry": 0,
+      "flat": 0,
+      "flatPct": null,
+      "zero": 0,
+      "zeroPct": null,
+      "min": null,
+      "max": null
+    },
+    {
+      "name": "valley-outpost",
+      "x": -56.54761904761905,
+      "z": -66.96428571428572,
+      "r": 24,
+      "dry": 441,
+      "flat": 192,
+      "flatPct": 43.5,
+      "zero": 194,
+      "zeroPct": 44,
+      "min": 0,
+      "max": 1.1
+    },
+    {
+      "name": "rocky-barrens",
+      "x": -380.95238095238096,
+      "z": 49.10714285714286,
+      "r": 24,
+      "dry": 441,
+      "flat": 0,
+      "flatPct": 0,
+      "zero": 0,
+      "zeroPct": 0,
+      "min": 4.13,
+      "max": 11.82
+    },
+    {
+      "name": "shadow-cave",
+      "x": -293.1547619047619,
+      "z": 23.06547619047619,
+      "r": 24,
+      "dry": 441,
+      "flat": 169,
+      "flatPct": 38.3,
+      "zero": 185,
+      "zeroPct": 42,
+      "min": 0,
+      "max": 2.08
+    },
+    {
+      "name": "mine-cavern",
+      "x": -369.7916666666667,
+      "z": 108.63095238095238,
+      "r": 24,
+      "dry": 441,
+      "flat": 155,
+      "flatPct": 35.1,
+      "zero": 181,
+      "zeroPct": 41,
+      "min": 0,
+      "max": 3.39
+    },
+    {
+      "name": "lumen-facility",
+      "x": 140.625,
+      "z": -166.66666666666669,
+      "r": 24,
+      "dry": 441,
+      "flat": 158,
+      "flatPct": 35.8,
+      "zero": 182,
+      "zeroPct": 41.3,
+      "min": 0,
+      "max": 5.16
+    },
+    {
+      "name": "watchtower",
+      "x": 288.6904761904762,
+      "z": -140.625,
+      "r": 24,
+      "dry": 441,
+      "flat": 169,
+      "flatPct": 38.3,
+      "zero": 187,
+      "zeroPct": 42.4,
+      "min": 0,
+      "max": 4.32
+    },
+    {
+      "name": "darkwood",
+      "x": 395.0892857142857,
+      "z": -48.36309523809524,
+      "r": 24,
+      "dry": 441,
+      "flat": 3,
+      "flatPct": 0.7,
+      "zero": 0,
+      "zeroPct": 0,
+      "min": 1.68,
+      "max": 4.45
+    },
+    {
+      "name": "fishers-camp",
+      "x": 95.98214285714286,
+      "z": 149.55357142857144,
+      "r": 24,
+      "dry": 396,
+      "flat": 207,
+      "flatPct": 52.3,
+      "zero": 252,
+      "zeroPct": 63.6,
+      "min": -0.78,
+      "max": 0.88
+    },
+    {
+      "name": "twin-lakes-west",
+      "x": -133.18452380952382,
+      "z": 189.73214285714286,
+      "r": 24,
+      "dry": 0,
+      "flat": 0,
+      "flatPct": null,
+      "zero": 0,
+      "zeroPct": null,
+      "min": null,
+      "max": null
+    },
+    {
+      "name": "twin-lakes-east",
+      "x": 198.66071428571428,
+      "z": 185.26785714285714,
+      "r": 24,
+      "dry": 0,
+      "flat": 0,
+      "flatPct": null,
+      "zero": 0,
+      "zeroPct": null,
+      "min": null,
+      "max": null
+    },
+    {
+      "name": "bridge1",
+      "x": -134.67261904761907,
+      "z": -14.136904761904763,
+      "r": 25,
+      "dry": 335,
+      "flat": 106,
+      "flatPct": 31.6,
+      "zero": 154,
+      "zeroPct": 46,
+      "min": -0.57,
+      "max": 0.65
+    },
+    {
+      "name": "bridge2",
+      "x": -84.07738095238095,
+      "z": 47.61904761904762,
+      "r": 25,
+      "dry": 336,
+      "flat": 105,
+      "flatPct": 31.3,
+      "zero": 145,
+      "zeroPct": 43.2,
+      "min": -0.54,
+      "max": 0.55
+    },
+    {
+      "name": "forest-route",
+      "x": 216,
+      "z": 34,
+      "r": 25,
+      "dry": 484,
+      "flat": 3,
+      "flatPct": 0.6,
+      "zero": 0,
+      "zeroPct": 0,
+      "min": 0.97,
+      "max": 3.93
+    }
+  ],
+  "samples": [
+    {
+      "segment": 1,
+      "wetWidth": 12,
+      "renderWidth": 11.75,
+      "wetOnly": 1,
+      "renderedOnly": 0,
+      "centerDepth": 0.75,
+      "depthMin": 0.153,
+      "depthMax": 0.75,
+      "flow": {
+        "x": 0.22282480150214054,
+        "z": 0.9748585065718673
+      }
+    },
+    {
+      "segment": 2,
+      "wetWidth": 16.25,
+      "renderWidth": 16,
+      "wetOnly": 1,
+      "renderedOnly": 0,
+      "centerDepth": 0.75,
+      "depthMin": 0.624,
+      "depthMax": 0.75,
+      "flow": {
+        "x": 0,
+        "z": 0
+      }
+    },
+    {
+      "segment": 3,
+      "wetWidth": 12.25,
+      "renderWidth": 11.75,
+      "wetOnly": 2,
+      "renderedOnly": 0,
+      "centerDepth": 0.75,
+      "depthMin": -0.131,
+      "depthMax": 0.75,
+      "flow": {
+        "x": 0.8541985556144386,
+        "z": 0.5199469468957452
+      }
+    },
+    {
+      "segment": 4,
+      "wetWidth": 11.75,
+      "renderWidth": 11.75,
+      "wetOnly": 0,
+      "renderedOnly": 0,
+      "centerDepth": 0.75,
+      "depthMin": 0.676,
+      "depthMax": 0.75,
+      "flow": {
+        "x": 0.8765785507795943,
+        "z": 0.48125881219271854
+      }
+    },
+    {
+      "segment": 5,
+      "wetWidth": 12.25,
+      "renderWidth": 11.75,
+      "wetOnly": 2,
+      "renderedOnly": 0,
+      "centerDepth": 0.75,
+      "depthMin": 0.219,
+      "depthMax": 0.75,
+      "flow": {
+        "x": 0.6337451669877054,
+        "z": 0.7735418949996989
+      }
+    },
+    {
+      "segment": 6,
+      "wetWidth": 12,
+      "renderWidth": 11.75,
+      "wetOnly": 1,
+      "renderedOnly": 0,
+      "centerDepth": 0.75,
+      "depthMin": 0.143,
+      "depthMax": 0.75,
+      "flow": {
+        "x": 0.4770918629042341,
+        "z": 0.8788534316656945
+      }
+    },
+    {
+      "segment": 7,
+      "wetWidth": 12,
+      "renderWidth": 11.75,
+      "wetOnly": 1,
+      "renderedOnly": 0,
+      "centerDepth": 0.75,
+      "depthMin": -0.068,
+      "depthMax": 0.75,
+      "flow": {
+        "x": 0.8888614815565536,
+        "z": 0.4581760214209039
+      }
+    },
+    {
+      "segment": 8,
+      "wetWidth": 11.75,
+      "renderWidth": 11.75,
+      "wetOnly": 0,
+      "renderedOnly": 0,
+      "centerDepth": 0.75,
+      "depthMin": 0.431,
+      "depthMax": 0.75,
+      "flow": {
+        "x": 0.8985675159864318,
+        "z": 0.4388352985050015
+      }
+    },
+    {
+      "segment": 9,
+      "wetWidth": 12,
+      "renderWidth": 11.75,
+      "wetOnly": 1,
+      "renderedOnly": 0,
+      "centerDepth": 0.75,
+      "depthMin": 0.266,
+      "depthMax": 0.75,
+      "flow": {
+        "x": 0.9574070061993647,
+        "z": 0.2887417955204438
+      }
+    }
+  ],
+  "global": {
+    "total": 17820,
+    "globalFlat": 526,
+    "flatPercent": 2.951739618406285,
+    "wetN": 1333,
+    "trailN": 578,
+    "nearSite": 246
+  }
+}

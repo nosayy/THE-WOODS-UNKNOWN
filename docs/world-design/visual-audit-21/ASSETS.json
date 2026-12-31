@@ -1,0 +1,226 @@
+{
+  "forest-predator-v4.glb": {
+    "bytes": 12286972,
+    "triangles": 49300,
+    "primitives": [
+      {
+        "material": "LUMEN Predator PBR \u2022 Mobile",
+        "triangles": 49300,
+        "vertices": 42774,
+        "uv": true
+      }
+    ],
+    "joints": 51,
+    "nonzeroSkinWeightCounts": {
+      "2": 2609,
+      "3": 8491,
+      "4": 21354,
+      "1": 10320
+    },
+    "images": [
+      {
+        "mime": "image/png",
+        "name": "Predator_Emissive"
+      },
+      {
+        "mime": "image/webp",
+        "name": "Predator_Normal"
+      },
+      {
+        "mime": "image/webp",
+        "name": "Predator_ORM"
+      },
+      {
+        "mime": "image/webp",
+        "name": "Predator_BaseColor"
+      }
+    ],
+    "animations": [
+      {
+        "name": "Attack",
+        "channels": 153
+      },
+      {
+        "name": "Crawl",
+        "channels": 153
+      },
+      {
+        "name": "Death",
+        "channels": 153
+      },
+      {
+        "name": "Idle",
+        "channels": 153
+      },
+      {
+        "name": "Listen",
+        "channels": 153
+      },
+      {
+        "name": "Pounce",
+        "channels": 153
+      },
+      {
+        "name": "Retreat",
+        "channels": 153
+      },
+      {
+        "name": "Roar",
+        "channels": 153
+      },
+      {
+        "name": "Run",
+        "channels": 153
+      },
+      {
+        "name": "Search",
+        "channels": 153
+      },
+      {
+        "name": "Stagger",
+        "channels": 153
+      },
+      {
+        "name": "TurnLeft",
+        "channels": 153
+      },
+      {
+        "name": "TurnRight",
+        "channels": 153
+      },
+      {
+        "name": "Walk",
+        "channels": 153
+      }
+    ]
+  },
+  "researcher.glb": {
+    "bytes": 846236,
+    "triangles": 9788,
+    "primitives": [
+      {
+        "material": "Field jacket",
+        "triangles": 1774,
+        "vertices": 1184,
+        "uv": true
+      },
+      {
+        "material": "Weathered cargo",
+        "triangles": 1252,
+        "vertices": 834,
+        "uv": true
+      },
+      {
+        "material": "Mask and hood lining",
+        "triangles": 660,
+        "vertices": 479,
+        "uv": true
+      },
+      {
+        "material": "Skin",
+        "triangles": 3156,
+        "vertices": 1685,
+        "uv": true
+      },
+      {
+        "material": "Muted sclera",
+        "triangles": 216,
+        "vertices": 136,
+        "uv": true
+      },
+      {
+        "material": "Iris and pupil",
+        "triangles": 180,
+        "vertices": 132,
+        "uv": true
+      },
+      {
+        "material": "Seams and webbing",
+        "triangles": 422,
+        "vertices": 476,
+        "uv": true
+      },
+      {
+        "material": "Buckles and torch",
+        "triangles": 340,
+        "vertices": 304,
+        "uv": true
+      },
+      {
+        "material": "Boots and gloves",
+        "triangles": 1332,
+        "vertices": 1106,
+        "uv": true
+      },
+      {
+        "material": "Canvas field pack",
+        "triangles": 404,
+        "vertices": 315,
+        "uv": true
+      },
+      {
+        "material": "Torch lens",
+        "triangles": 52,
+        "vertices": 58,
+        "uv": true
+      }
+    ],
+    "joints": 17,
+    "nonzeroSkinWeightCounts": {
+      "1": 6519,
+      "2": 190
+    },
+    "images": [
+      {
+        "mime": "image/png",
+        "name": "Textile normal"
+      },
+      {
+        "mime": "image/png",
+        "name": "Weathered woven canvas"
+      },
+      {
+        "mime": "image/png",
+        "name": "Canvas roughness"
+      }
+    ],
+    "animations": [
+      {
+        "name": "Idle",
+        "channels": 51
+      },
+      {
+        "name": "Walk",
+        "channels": 51
+      },
+      {
+        "name": "Run",
+        "channels": 51
+      },
+      {
+        "name": "CrouchIdle",
+        "channels": 51
+      },
+      {
+        "name": "CrouchWalk",
+        "channels": 51
+      },
+      {
+        "name": "Airborne",
+        "channels": 51
+      },
+      {
+        "name": "Downed",
+        "channels": 51
+      },
+      {
+        "name": "Interact",
+        "channels": 51
+      },
+      {
+        "name": "Revive",
+        "channels": 51
+      }
+    ]
+  }
+}

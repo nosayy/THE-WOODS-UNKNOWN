@@ -1,0 +1,242 @@
+[
+  {
+    "file": "00-spawn.jpg",
+    "stage": "spawn",
+    "t": 0.05,
+    "triangles": 221650,
+    "calls": 164,
+    "centerNearWhitePct": 0.0,
+    "centerDarkPct": 4.52,
+    "lumaP95": 74.4
+  },
+  {
+    "file": "01-field-recording-01.jpg",
+    "stage": "field-recording-01",
+    "t": 14.12,
+    "triangles": 189485,
+    "calls": 178,
+    "centerNearWhitePct": 0.0,
+    "centerDarkPct": 6.69,
+    "lumaP95": 51.4
+  },
+  {
+    "file": "02-Podhorie_approach.jpg",
+    "stage": "Podhorie approach",
+    "t": 28.22,
+    "triangles": 160735,
+    "calls": 151,
+    "centerNearWhitePct": 0.0,
+    "centerDarkPct": 1.41,
+    "lumaP95": 70.4
+  },
+  {
+    "file": "03-cabin-record.jpg",
+    "stage": "cabin-record",
+    "t": 42.29,
+    "triangles": 259774,
+    "calls": 219,
+    "centerNearWhitePct": 0.0,
+    "centerDarkPct": 6.88,
+    "lumaP95": 214.8
+  },
+  {
+    "file": "04-cabin-route-map.jpg",
+    "stage": "cabin-route-map",
+    "t": 56.36,
+    "triangles": 100899,
+    "calls": 83,
+    "centerNearWhitePct": 0.0,
+    "centerDarkPct": 14.85,
+    "lumaP95": 162.1
+  },
+  {
+    "file": "05-bridge.jpg",
+    "stage": "bridge",
+    "t": 70.45,
+    "triangles": 103341,
+    "calls": 64,
+    "centerNearWhitePct": 0.0,
+    "centerDarkPct": 1.62,
+    "lumaP95": 51.4
+  },
+  {
+    "file": "06-bridge.jpg",
+    "stage": "bridge",
+    "t": 84.52,
+    "triangles": 57856,
+    "calls": 56,
+    "centerNearWhitePct": 0.0,
+    "centerDarkPct": 2.57,
+    "lumaP95": 51.6
+  },
+  {
+    "file": "07-shadow-cave-in.jpg",
+    "stage": "shadow-cave-in",
+    "t": 98.58,
+    "triangles": 135335,
+    "calls": 60,
+    "centerNearWhitePct": 0.0,
+    "centerDarkPct": 3.53,
+    "lumaP95": 55.0
+  },
+  {
+    "file": "08-shadow-cave-in.jpg",
+    "stage": "shadow-cave-in",
+    "t": 112.68,
+    "triangles": 127409,
+    "calls": 98,
+    "centerNearWhitePct": 0.0,
+    "centerDarkPct": 1.28,
+    "lumaP95": 48.8
+  },
+  {
+    "file": "09-shadow-cave-in.jpg",
+    "stage": "shadow-cave-in",
+    "t": 126.76,
+    "triangles": 185915,
+    "calls": 138,
+    "centerNearWhitePct": 0.0,
+    "centerDarkPct": 18.34,
+    "lumaP95": 55.8
+  },
+  {
+    "file": "10-investigation-cave-tag.jpg",
+    "stage": "investigation-cave-tag",
+    "t": 140.82,
+    "triangles": 140317,
+    "calls": 216,
+    "centerNearWhitePct": 0.0,
+    "centerDarkPct": 25.84,
+    "lumaP95": 156.6
+  },
+  {
+    "file": "11-bunker-lab-door.jpg",
+    "stage": "bunker-lab-door",
+    "t": 154.91,
+    "triangles": 75145,
+    "calls": 220,
+    "centerNearWhitePct": 1.43,
+    "centerDarkPct": 18.97,
+    "lumaP95": 223.3
+  },
+  {
+    "file": "12-bunker-power-console.jpg",
+    "stage": "bunker-power-console",
+    "t": 168.99,
+    "triangles": 45797,
+    "calls": 56,
+    "centerNearWhitePct": 0.0,
+    "centerDarkPct": 0.67,
+    "lumaP95": 226.4
+  },
+  {
+    "file": "13-watchtower-ladder.jpg",
+    "stage": "watchtower-ladder",
+    "t": 183.09,
+    "triangles": 155423,
+    "calls": 79,
+    "centerNearWhitePct": 0.0,
+    "centerDarkPct": 4.2,
+    "lumaP95": 71.4
+  },
+  {
+    "file": "14-watchtower-ladder.jpg",
+    "stage": "watchtower-ladder",
+    "t": 197.18,
+    "triangles": 128955,
+    "calls": 98,
+    "centerNearWhitePct": 0.0,
+    "centerDarkPct": 3.03,
+    "lumaP95": 59.4
+  },
+  {
+    "file": "15-watchtower-ladder.jpg",
+    "stage": "watchtower-ladder",
+    "t": 211.27,
+    "triangles": 129419,
+    "calls": 134,
+    "centerNearWhitePct": 0.0,
+    "centerDarkPct": 0.85,
+    "lumaP95": 51.4
+  },
+  {
+    "file": "16-signal-mast-return.jpg",
+    "stage": "signal-mast-return",
+    "t": 225.35,
+    "triangles": 125890,
+    "calls": 101,
+    "centerNearWhitePct": 0.0,
+    "centerDarkPct": 3.57,
+    "lumaP95": 49.4
+  },
+  {
+    "file": "17-return_to_Podhorie.jpg",
+    "stage": "return to Podhorie",
+    "t": 239.42,
+    "triangles": 134075,
+    "calls": 39,
+    "centerNearWhitePct": 0.0,
+    "centerDarkPct": 3.79,
+    "lumaP95": 52.7
+  },
+  {
+    "file": "18-return_to_Podhorie.jpg",
+    "stage": "return to Podhorie",
+    "t": 253.48,
+    "triangles": 147480,
+    "calls": 46,
+    "centerNearWhitePct": 0.0,
+    "centerDarkPct": 7.0,
+    "lumaP95": 47.4
+  },
+  {
+    "file": "19-return_to_Podhorie.jpg",
+    "stage": "return to Podhorie",
+    "t": 267.54,
+    "triangles": 145459,
+    "calls": 75,
+    "centerNearWhitePct": 0.0,
+    "centerDarkPct": 8.68,
+    "lumaP95": 40.4
+  },
+  {
+    "file": "20-return_to_Podhorie.jpg",
+    "stage": "return to Podhorie",
+    "t": 281.59,
+    "triangles": 85931,
+    "calls": 128,
+    "centerNearWhitePct": 0.0,
+    "centerDarkPct": 3.19,
+    "lumaP95": 55.2
+  },
+  {
+    "file": "21-return_to_Podhorie.jpg",
+    "stage": "return to Podhorie",
+    "t": 295.66,
+    "triangles": 126808,
+    "calls": 125,
+    "centerNearWhitePct": 0.0,
+    "centerDarkPct": 3.98,
+    "lumaP95": 53.1
+  },
+  {
+    "file": "22-return_to_Podhorie.jpg",
+    "stage": "return to Podhorie",
+    "t": 309.75,
+    "triangles": 126195,
+    "calls": 134,
+    "centerNearWhitePct": 0.0,
+    "centerDarkPct": 4.2,
+    "lumaP95": 47.6
+  },
+  {
+    "file": "23-return_to_Podhorie.jpg",
+    "stage": "return to Podhorie",
+    "t": 323.82,
+    "triangles": 190419,
+    "calls": 240,
+    "centerNearWhitePct": 0.0,
+    "centerDarkPct": 1.48,
+    "lumaP95": 59.9
+  }
+]
