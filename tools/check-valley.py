@@ -28,6 +28,8 @@ with sync_playwright() as pw:
             # Step the actual frame callback manually on software WebGL.
             code = path.read_text().replace("renderer.setAnimationLoop(", "window.renderOnce=(")
             test_script=Path("tools/mobile-views.js" if "--mobile" in sys.argv else "tools/check-valley-browser.js").read_text()
+            if "--hiding" in sys.argv:
+                test_script+="\n"+Path("tools/check-hiding-browser.js").read_text()
             if "--touch-save" in sys.argv:
                 test_script+="\n"+Path("tools/check-touch-save-browser.js").read_text()
             if "--navigation" in sys.argv:
@@ -51,6 +53,33 @@ with sync_playwright() as pw:
 
     page.route("**/*",serve)
     page.goto("http://localhost/?debug=entity" if "--sound-design" in sys.argv or "--debug" in sys.argv or "--stealth" in sys.argv or "--distraction" in sys.argv or "--cabin-puzzle" in sys.argv else "http://localhost/")
+    if "--hiding" in sys.argv:
+        page.locator("#enter-button").tap()
+        for id in ["hide-podhorie-bed","hide-ranger-bed","hide-lumen-locker"]:
+            assert page.evaluate("hidePlace",id)==id
+            # A visible close enemy must not permit instant invisibility.
+            assert page.evaluate("hideThreat",id)["exitBlocked"]
+            page.evaluate("hidePlace",id)
+            page.locator("#interaction-button").tap()
+            entered=page.evaluate("hideFrames(18)")
+            assert entered["state"]=="hidden" and entered["spot"]==id and not entered["torch"] and entered["blocked"],entered
+            moved=page.evaluate("hideFrames(20,'KeyW')")
+            assert entered["pos"]==moved["pos"],moved
+            near=page.evaluate("(id)=>hideThreat(id,true)",id)
+            assert not near["canSee"] and near["exitBlocked"],near
+            hunt=page.evaluate("hideHunt()")
+            assert hunt["hpBefore"]==hunt["hpAfter"] and hunt["attacks"]==0 and hunt["sameSpot"],hunt
+            if "--screenshots" in sys.argv:
+                import base64
+                target=Path(sys.argv[sys.argv.index("--screenshots")+1]);target.mkdir(exist_ok=True,parents=True)
+                (target/(id+".jpg")).write_bytes(base64.b64decode(page.evaluate("hideScreenshot()").split(",")[1]))
+            page.evaluate("(id)=>hideThreat(id,false)",id)
+            page.locator("#interaction-button").tap()
+            left=page.evaluate("hideFrames(18)")
+            assert left["state"] is None and not left["blocked"] and left["crouch"],left
+            print({"spot":id,"inside":entered["pos"],"exit":left["pos"],"bodyOccluded":not near["canSee"],"movementLocked":moved["pos"]==entered["pos"],"hunt":hunt},flush=True)
+        assert not errors,errors
+        browser.close();sys.exit(0)
     if "--touch-save" in sys.argv:
         page.locator("#enter-button").tap()
         page.wait_for_function("document.fullscreenElement?.id === 'game'")

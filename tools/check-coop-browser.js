@@ -17,6 +17,7 @@ window.netPlace=(location)=>{
   if(location==="cabin-out"){x=village.x;z=village.z+3.2;}
   else if(location==="cabin-record"){x=village.x+1.1;z=village.z+.75;}
   else if(location==="radio"){x=village.x+1.1;z=village.z+1.2;}
+  else if(location==="hide-bed"){const s=hideSpots.find(s=>s.id==="hide-podhorie-bed");x=s.entry.x;z=s.entry.z;}
   else if(location==="cabin-key"||location==="cabin-case"){x=village.x+1.1;z=village.z+1.7;}
   else if(location==="cabin-tool"){x=village.x-1.7;z=village.z+.75;}
   else if(location==="cabin-store"){x=village.x;z=village.z+.65;}
@@ -77,3 +78,5 @@ window.netPrepareEnding=()=>{
 };
 window.netOpenEndingVote=()=>openRadioChoice();
 window.netEnding=()=>({open:journalOpen,kind:journalKind,title:journalTitle.textContent,outcome:getRadioChoiceOutcome(getCampaignUnlockedAreas())});
+
+window.netHideFacts=()=>({phase:activeHiding?.phase??null,hidden:activeHiding?.phase==="hidden",spot:activeHiding?.spot.id??null,remoteVisible:remotePlayerRoot.visible,available:mayEnterHide(hideSpots[0]),occupant:remoteHideOccupant(hideSpots[0]),selected:interactionSystem.update(camera.position,true)?.id});

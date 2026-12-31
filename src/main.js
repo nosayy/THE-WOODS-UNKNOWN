@@ -48,7 +48,8 @@ import { loadForestEntityModel } from "./entity-model.js";
 import { getAtmosphereProfile, seedMistPositions, updateMistPositions } from "./atmosphere.js";
 import { clearSight } from "./sight.js";
 import { buildValley } from "./world-v2/valley-scene.js";
-import { inTimberBuilding, blocked, floorAt, UNDERGROUND_Z, sites, trailDistance, onBridge, shoreDistance, bridges } from "./world-v2/valley.js";
+import { hidingSpots, hidingSpotAt, canEnterHiding, hidingPose } from "./world-v2/hiding-spots.js";
+import { inTimberBuilding, blocked, floorAt, UNDERGROUND_Z, sites, villageOffsets, trailDistance, onBridge, shoreDistance, bridges } from "./world-v2/valley.js";
 import { FISHER_PIER,onFishingPier,waterAmbienceGain,bridgePoint } from "./world-v2/water-layout.js";
 import { supplyLayout, supplyHeight, restoreSupplySlot, supplyCollider, supplyApproaches, SUPPLY_SCALE } from "./world-v2/supply-placement.js";
 import { createSupplyCrate } from "./world-v2/supply-art.js";
@@ -487,7 +488,7 @@ function refreshStoneButton(){
   const amount=state?.remaining[guest?1:0];
   const pending=pendingStoneRequest&&performance.now()-pendingStoneRequest.at<2500;
   if(pendingStoneRequest&&!pending)pendingStoneRequest=null;
-  const label="KAMEŇ "+(amount??"…"), disabled=amount===0||Boolean(pending)||performance.now()<localStoneCooldown;
+  const label="KAMEŇ "+(amount??"…"), disabled=Boolean(activeHiding)||amount===0||Boolean(pending)||performance.now()<localStoneCooldown;
   const aria=amount===0?"Žiadne kamene":"Hodiť kameň, zostáva "+(amount??"neznáme");
   if(stoneButton.textContent!==label)stoneButton.textContent=label;
   if(stoneButton.disabled!==disabled)stoneButton.disabled=disabled;
@@ -530,7 +531,7 @@ function acceptStoneThrow(slot,requestId){
   refreshStoneButton();return true;
 }
 function handleLocalStoneThrow(){
-  if(!sceneStarted||coopSessionSuspended||entityCaught||journalOpen||inventoryOpen||evidenceArchiveOpen||consumableSystem.isActive()
+  if(activeHiding||!sceneStarted||coopSessionSuspended||entityCaught||journalOpen||inventoryOpen||evidenceArchiveOpen||consumableSystem.isActive()
     ||(!touchPlaying&&!controls.isLocked)||!isGrounded||healthSystem.getSnapshot().current<=0)return false;
   refreshStoneButton();if(stoneButton.disabled)return false;
   const id="stone-"+Date.now().toString(36)+"-"+(++stoneRequestSerial).toString(36);
@@ -575,6 +576,7 @@ stoneButton.addEventListener("pointerdown",event=>{
   event.preventDefault();event.stopPropagation();handleLocalStoneThrow();
 });
 let crouching=false;
+let activeHiding=null;
 let stanceEyeHeight=PLAYER_EYE_HEIGHT;
 function setCrouching(enabled, immediate=false){
   crouching=Boolean(enabled);
@@ -585,6 +587,7 @@ function setCrouching(enabled, immediate=false){
   crouchButton.setAttribute("aria-pressed",String(crouching));
 }
 function toggleCrouch(){
+  if(activeHiding)return;
   if(!sceneStarted||coopSessionSuspended||entityCaught||journalOpen||inventoryOpen||evidenceArchiveOpen||consumableSystem.isActive()
     ||!isGrounded||(!touchPlaying&&!controls.isLocked))return;
   setCrouching(!crouching);audioEngine.playCue("cloth");
@@ -1372,6 +1375,32 @@ const tunnelCap = new THREE.Mesh(new THREE.BoxGeometry(.4,6,9.5),caveWallMateria
 tunnelCap.position.set(-13.9,2,-34.2);
 cave.add(tunnelCap);
 placeColliders(tunnelStart,0,UNDERGROUND_Z);
+
+// Physical hiding furniture: the two beds are part of the shared village
+// geometry; the steel locker uses the same fixed collision volume for both
+// clients and for the entity. Its front opens only during the interaction.
+const hideSpots=hidingSpots(sites,villageOffsets,UNDERGROUND_Z);
+const lockerSpot=hideSpots.find(s=>s.kind==="locker");
+const lockerRoot=new THREE.Group(),lockerDoor=new THREE.Group();
+lockerRoot.position.set(lockerSpot.x,0,lockerSpot.z);
+const lockerPaint=facilityMaterial("steel",0x576954,{metalness:.22,roughness:.83});
+const lockerEdge=new THREE.MeshStandardMaterial({color:0x303a33,roughness:.9});
+function lockerPart(root,mat,x,y,z,w,h,d){
+  const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+  mesh.position.set(x,y,z);root.add(mesh);return mesh;
+}
+for(const side of [-1,1])lockerPart(lockerRoot,lockerPaint,side*.54,1.08,0,.08,2.1,1.04);
+lockerPart(lockerRoot,lockerPaint,0,1.08,.49,1.08,2.1,.07);
+for(const y of [.05,2.11])lockerPart(lockerRoot,lockerPaint,0,y,0,1.12,.09,1.06);
+lockerDoor.position.set(-.53,0,-.52);lockerRoot.add(lockerDoor);
+lockerPart(lockerDoor,lockerPaint,.53,.59,0,1.05,1.1,.075);
+lockerPart(lockerDoor,lockerPaint,.53,1.69,0,1.05,.87,.075);
+for(const side of [.05,1.01])lockerPart(lockerDoor,lockerEdge,side,1.2,0,.08,.23,.09);
+for(const y of [1.155,1.245])lockerPart(lockerDoor,lockerEdge,.53,y,-.014,.86,.018,.055);
+lockerPart(lockerDoor,lockerEdge,.91,1.09,-.08,.055,.26,.09);
+scene.add(lockerRoot);
+colliders.push({type:"box",minX:lockerSpot.x-.56-PLAYER_RADIUS,maxX:lockerSpot.x+.56+PLAYER_RADIUS,
+  minZ:lockerSpot.z-.53-PLAYER_RADIUS,maxZ:lockerSpot.z+.53+PLAYER_RADIUS});
 const houseStart = colliders.length;
 function addCabinCollider(minX, maxX, minZ, maxZ) {
   colliders.push({
@@ -1672,6 +1701,67 @@ function hasEntityVisualSight(fromX,fromZ,toX,toZ,targetCrouching=false){
   const target={x:toX,z:toZ,y:floorAt(toX,toZ)+stanceProfile(targetCrouching).eyeHeight};
   return !lowCoverBoxes.some(box=>lowCoverBlocksSight(box,source,target));
 }
+function remoteHideOccupant(spot){
+  const r=coopConnected?remoteSnapshotBuffer.sample():null;
+  return Boolean(r&&hidingSpotAt(hideSpots,{x:r.position[0],z:r.position[2]},r.crouching)?.id===spot.id);
+}
+function mayEnterHide(spot){
+  return canEnterHiding({spot,player:camera.position,blocked:isBlocked,clear:hasLineOfSightXZ,
+    entity:entityGroup.position,entityVisible:entityGroup.visible&&stalkStarted&&!stalkFinished,entityState:entityAI.getSnapshot().state,
+    visibleToEntity:hasEntityVisualSight(entityGroup.position.x,entityGroup.position.z,camera.position.x,camera.position.z,crouching),
+    occupied:remoteHideOccupant(spot)});
+}
+function mayLeaveHide(spot){
+  return !isBlocked(spot.entry.x,spot.entry.z)&&!(entityGroup.visible&&
+    Math.hypot(entityGroup.position.x-spot.entry.x,entityGroup.position.z-spot.entry.z)<1.02);
+}
+function useHideSpot(spot){
+  if(activeHiding){
+    if(activeHiding.spot!==spot||activeHiding.phase!=="hidden"||!mayLeaveHide(spot))return false;
+    activeHiding={spot,phase:"exiting",elapsed:0,from:camera.position.toArray(),to:[spot.entry.x,floorAt(spot.entry.x,spot.entry.z)+stanceProfile(true).eyeHeight,spot.entry.z]};
+    audioEngine.playCue(spot.kind==="locker"?"door":"cloth",{gain:.38});return true;
+  }
+  if(!mayEnterHide(spot)||!isGrounded||entityCaught)return false;
+  activeHiding={spot,phase:"entering",elapsed:0,from:camera.position.toArray(),to:[spot.x,floorAt(spot.x,spot.z)+spot.eye,spot.z]};
+  releaseAllTouchInputs();pressedKeys.clear();
+  setCrouching(true);setFlashlightEnabled(false);audioEngine.playCue(spot.kind==="locker"?"door":"cloth",{gain:.38});
+  for(const button of [crouchButton,jumpButton,sprintButton,flashlightButton])button.disabled=true;
+  entityPerception.emitNoise({x:spot.entry.x,z:spot.entry.z,loudness:.13,kind:"quiet-step"});
+  return true;
+}
+for(const spot of hideSpots)interactionSystem.register({
+  id:spot.id,priority:12,radius:1.45,getPosition:()=>activeHiding?.spot===spot?spot:spot.entry,
+  isVisible:()=>!activeHiding||activeHiding.spot===spot,
+  getPrompt:()=>{
+    const active=activeHiding?.spot===spot;
+    const available=active?activeHiding.phase==="hidden"&&mayLeaveHide(spot):mayEnterHide(spot);
+    return {description:spot.label,actionLabel:active?(activeHiding.phase!=="hidden"?"CHRÁNIM SA…":available?"OPUSTIŤ ÚKRYT":"POČKAJ / VÝCHOD BLOKOVANÝ"):available?"SKRYŤ SA":"TERAZ SA NEDÁ SKRYŤ",
+      disabled:!available,ariaLabel:active?"Opustiť fyzický úkryt":"Skryť sa v úkryte"};
+  },
+  action:()=>useHideSpot(spot)
+});
+function updateHiding(delta){
+  if(!activeHiding)return false;
+  const h=activeHiding;
+  if(h.phase==="hidden")return true;
+  if((!touchPlaying&&!controls.isLocked)||journalOpen||inventoryOpen||!pauseMenu.hidden)return true;
+  h.elapsed+=delta;const t=Math.min(1,h.elapsed/.78);
+  camera.position.fromArray(hidingPose(h.from,h.to,t,h.spot.kind,h.phase==="entering"));
+  isGrounded=true;verticalVelocity=0;
+  if(h.spot.kind==="locker")lockerDoor.rotation.y=Math.sin(t*Math.PI)*1.3;
+  if(t===1){
+    lockerDoor.rotation.y=0;
+    if(h.phase==="entering"){
+      h.phase="hidden";camera.lookAt(h.spot.x+h.spot.look.x,camera.position.y,h.spot.z+h.spot.look.z);
+      statusLabel.textContent="V ÚKRYTE / POČÚVAJ";
+    }else{
+      activeHiding=null;stanceEyeHeight=stanceProfile(true).eyeHeight;
+      for(const button of [crouchButton,jumpButton,sprintButton,flashlightButton])button.disabled=false;
+      statusLabel.textContent="MIMO ÚKRYTU / ZOSTAŇ POTICHU";
+    }
+  }
+  return true;
+}
 function updateMovement(delta) {
   if(coopSessionSuspended)return;
   const localCoopStatus = coopConnected && latestCoopReviveSnapshot
@@ -1689,6 +1779,7 @@ function updateMovement(delta) {
     else return;
   }
   if (journalOpen || inventoryOpen || (!controls.isLocked && !touchPlaying)) return;
+  if(updateHiding(delta))return;
   const startX = camera.position.x;
   const startZ = camera.position.z;
   const wasGrounded = isGrounded;
@@ -3341,7 +3432,7 @@ function openJournal() {
   return showJournalPage("field-notebook", {
     eyebrow: "OSOBNÝ ZÁPISNÍK / ZÁZNAM 04", title: "NIEČO JE V LESE",
     paragraphs: [
-      "V tábore sme mali zostať len jednu noc. Už tretiu noc počujem kroky okolo stanu aj chaty. Vždy sa zastavia, keď vyjdem von.",
+      "V tábore sme mali zostať len jednu noc. Už tretiu noc počujem kroky okolo stanu aj chaty. V ubytovni na západnom okraji Podhoria som sa tej noci skryl pod posteľou. Kroky chvíľu krúžili okolo domu a potom stíchli.",
       "Záznamník zostal na stole spojenia, hlavné rádio som nechal v Podhorí. Od tábora sa drž žltých značiek na severozápad. Dnes som našiel stopy v blate. Viedli až k okraju stromov… a potom sa náhle skončili. Žiadne stopy späť. Ak toto niekto nájde: nechoď za hlasom, ktorý ťa volá z lesa.",
     ],
     signature: "— M. / posledný záznam", status: "ČÍTANIE ZÁPISNÍKA / ZÁZNAM 04",
@@ -3811,7 +3902,8 @@ function validateCheckpoint(snapshot) {
 }
 
 function applyCheckpoint(snapshot) {
-  pendingCampaignEnding=null;entityPassageTrail=null;
+  pendingCampaignEnding=null;entityPassageTrail=null;activeHiding=null;lockerDoor.rotation.y=0;
+  for(const button of [crouchButton,jumpButton,sprintButton,flashlightButton])button.disabled=false;
   if (!validateCheckpoint(snapshot)) return false;
   isRestoringCheckpoint = true;
   const previousInventory = inventory.getSnapshot();
@@ -4087,6 +4179,11 @@ function applyCheckpoint(snapshot) {
     }
     if(spot)pos.set(spot[0],floorAt(...spot)+(pos===camera.position?PLAYER_EYE_HEIGHT:0),spot[1]);
   }
+  // Old saves may stand where the newly installed locker now exists.
+  for(const pos of [camera.position,entityGroup.position]){
+    if(Math.hypot(pos.x-lockerSpot.x,pos.z-lockerSpot.z)<1.2&&isBlocked(pos.x,pos.z)&&!isBlocked(lockerSpot.entry.x,lockerSpot.entry.z))
+      pos.set(lockerSpot.entry.x,floorAt(lockerSpot.entry.x,lockerSpot.entry.z)+(pos===camera.position?PLAYER_EYE_HEIGHT:0),lockerSpot.entry.z);
+  }
   camera.quaternion.fromArray(snapshot.player.transform.quaternion);
   flashlightCharge = snapshot.player.flashlight.charge;
   setFlashlightEnabled(snapshot.player.flashlight.enabled);
@@ -4114,6 +4211,7 @@ function canSaveSafely(){
 async function saveCheckpoint({automatic=false}={}) {
   if(coopSessionSuspended||new URLSearchParams(location.search).get("debug")==="entity"||checkpointWriting)return false;
   if(!sceneStarted||(!automatic&&pauseMenu.hidden)||inventoryOpen||journalOpen||entityCaught)return false;
+  if(activeHiding){if(!automatic)pauseCheckpointStatus.textContent="NA ULOŽENIE NAJPRV OPUSTI ÚKRYT.";return false;}
   if(automatic&&(coopConnected||!isGrounded||isBlocked(camera.position.x,camera.position.z)||!pauseMenu.hidden))return false;
   if(isStoneGuest()&&(!guestStoneState||pendingStoneRequest)){
     pauseCheckpointStatus.textContent="ČAKÁM NA POTVRDENIE STAVU KAMEŇOV OD HOSTITEĽA.";return false;
@@ -4388,7 +4486,7 @@ function updateFlashlightBattery(delta, elapsed) {
 }
 
 function toggleFlashlight() {
-  if (flashlightCharge <= 0) return;
+  if(activeHiding||flashlightCharge<=0)return;
   setFlashlightEnabled(!flashlightOn);audioEngine.playCue("switch");
 }
 
@@ -5742,7 +5840,8 @@ if (entityDebug) {
       return;
     }
     storyPreview=null;
-    encounterPacing.reset();roamWaypoint=null;roamRetry=0;entityBlockedSeconds=retreatBlockedSeconds=0;
+    encounterPacing.reset();roamWaypoint=null;roamRetry=0;entityBlockedSeconds=retreatBlockedSeconds=0;activeHiding=null;lockerDoor.rotation.y=0;
+    for(const button of [crouchButton,jumpButton,sprintButton,flashlightButton])button.disabled=false;
     healthSystem.restore({current:100,max:100});
     tracksFollowed = entitySeen = entityGone = stalkStarted = stalkSpawned = true;
     stalkFinished = entityCaught = entityHiddenForReposition = false;
@@ -5848,6 +5947,7 @@ if (entityDebug) {
     ["Bunker: vstup",-46,UNDERGROUND_Z-34.2,-58,UNDERGROUND_Z-34.2],
     ["Bunker: archív",-54,UNDERGROUND_Z-34.2,-56.3,UNDERGROUND_Z-37.2],
     ["LUMEN: laboratórium",-66,UNDERGROUND_Z-34.2,-74,UNDERGROUND_Z-34.2],
+    ...hideSpots.map(s=>[s.kind==="locker"?"Úkryt: skriňa LUMEN":s.id.includes("podhorie")?"Úkryt: posteľ Podhorie":"Úkryt: posteľ hliadky",s.entry.x,s.entry.z,s.x,s.z]),
   ]){
     const button=document.createElement("button");
     button.textContent=name;button.style.cssText="display:block;width:100%;margin:4px 0;padding:7px;color:white;background:#253c2e;border:1px solid #769780;border-radius:4px";
@@ -5890,6 +5990,10 @@ if (entityDebug) {
         output.textContent="Najprv spusti novú sólo hru.";return;
       }
       // Isolated presentation preview; no quest flags, doors, pickups or health edits.
+      activeHiding=null;lockerDoor.rotation.y=0;
+      for(const button of [crouchButton,jumpButton,sprintButton,flashlightButton])button.disabled=false;
+      activeHiding=null;lockerDoor.rotation.y=0;
+      for(const button of [crouchButton,jumpButton,sprintButton,flashlightButton])button.disabled=false;
       releaseAllTouchInputs();pressedKeys.clear();
       setCrouching(false);stanceEyeHeight=PLAYER_EYE_HEIGHT;
       camera.position.set(x,floorAt(x,z)+PLAYER_EYE_HEIGHT,z);
@@ -6003,7 +6107,7 @@ renderer.setAnimationLoop(() => {
     }
   }
   if (remoteState) {
-    remotePlayerRoot.visible = true;
+    remotePlayerRoot.visible = !hidingSpotAt(hideSpots,{x:remoteState.position[0],z:remoteState.position[2]},remoteState.crouching);
     remotePlayerRoot.position.set(
       remoteState.position[0],
       remoteState.grounded?floorAt(remoteState.position[0],remoteState.position[2]):remoteState.position[1]-stanceProfile(remoteState.crouching).eyeHeight,

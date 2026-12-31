@@ -154,6 +154,19 @@ try:
             assert p.locator("#objective-text").inner_text()=="Preskúmať Jaskyňu tieňov"
             assert "západný most" in p.locator("#objective-hint").text_content()
         print("Guest tool, host latch/lid, guest key, map and guidance synchronized; premature key rejected",flush=True)
+        host.evaluate("netPlace('hide-bed')");guest.evaluate("netPlace('hide-bed')")
+        step(3)
+        assert guest.evaluate("netHideFacts().selected")=="hide-podhorie-bed"
+        guest.locator("#interaction-button").tap()
+        until(lambda:guest.evaluate("netHideFacts().hidden") and host.evaluate("netHideFacts().occupant") and not host.evaluate("netHideFacts().remoteVisible"))
+        assert not host.evaluate("netHideFacts().available"),"Host can occupy the same shelter"
+        guest.evaluate("netHideFacts()")
+        guest.locator("#interaction-button").tap()
+        until(lambda:guest.evaluate("netHideFacts().phase") is None and not host.evaluate("netHideFacts().occupant") and host.evaluate("netHideFacts().remoteVisible"))
+        guest.locator("#crouch-button").tap()
+        guest.locator("#flashlight-button").tap()
+        until(lambda:hs()["remote"] and not hs()["remote"]["crouching"] and hs()["remote"]["flashlightOn"])
+        print("Guest physically hides; host sees occlusion and cannot occupy same bed; exit synchronizes",flush=True)
         assert guest.evaluate("netInvalid()")
         until(lambda:not gs()["pending"])
         assert not gs()["world"]["doors"]["bunker-lab-door"]

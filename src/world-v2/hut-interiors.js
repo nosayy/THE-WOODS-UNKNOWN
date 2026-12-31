@@ -49,13 +49,17 @@ export function dressHut(part,block,x,z,role){
   // Back-right workstation: distinct silhouettes, never block the centre lane.
   if(role==='quarters'||role==='ranger'){
     solid(2.15,-1.68,1.44,2.1);
-    p(2.15,.40,-1.68,1.44,.15,2.1,dark);
-    for(const u of [1.55,2.75])for(const v of [-2.54,-.84])p(u,.22,v,.12,.43,.13,wood);
-    p(2.15,.54,-1.68,1.34,.19,2.02,0x807b68,'beam');
-    p(2.16,.68,-2.26,1.06,.22,.46,0x9c967c,'beam');
-    p(2.15,.68,-1.33,1.32,.12,1.19,cloth,'beam');
-    for(let i=0;i<5;i++)p(1.59+i*.27,.755,-1.33,.038,.019,1.12,0x494e40,'beam');
-    p(2.15,.86,-2.69,1.43,.88,.12,wood);
+    p(2.15,.63,-1.68,1.44,.15,2.1,dark);
+    for(const u of [1.55,2.75])for(const v of [-2.54,-.84])p(u,.33,v,.12,.66,.13,wood);
+    p(2.15,.77,-1.68,1.34,.19,2.02,0x807b68,'beam');
+    p(2.16,.91,-2.26,1.06,.22,.46,0x9c967c,'beam');
+    p(2.15,.91,-1.33,1.32,.12,1.19,cloth,'beam');
+    for(let i=0;i<5;i++)p(1.59+i*.27,.985,-1.33,.038,.019,1.12,0x494e40,'beam');
+    p(2.15,1.09,-2.69,1.43,.88,.12,wood);
+    // Cloth hanging over the far edge and foot conceals a crouched body;
+    // an open side is reserved for the crawl-in/crawl-out interaction.
+    p(2.79,.65,-1.42,.06,.57,1.8,cloth,'beam');
+    p(2.15,.65,-.66,1.33,.57,.055,cloth,'beam');
     // Folded coat, rucksack and boots at the shelf, not floating decor.
     p(-2.52,.98,-1.7,.45,.18,.47,cloth,'beam');
     p(-2.55,1.38,-2.38,.46,.54,.23,canvas,'beam');
@@ -98,8 +102,8 @@ export function dressHut(part,block,x,z,role){
     for(let i=0;i<6;i++)p(-1.85+i*.065,1.045,-1.60,.021,.12,.02,0x222724,'beam');
     p(-1.41,1.30,-1.9,.028,.42,.028,dark,'beam',0,-.25);
   }else if(role==="quarters"){
-    p(2.55,.76,-1.14,.42,.16,.50,0x9c906e,'beam');
-    p(2.55,.855,-1.14,.38,.04,.45,canvas,'beam');
+    p(2.55,.99,-1.14,.42,.16,.50,0x9c906e,'beam');
+    p(2.55,1.085,-1.14,.38,.04,.45,canvas,'beam');
   }else if(role==="boat-repair"){
     p(1.42,.84,-1.60,.13,.12,.62,steel,'beam',.36);
     p(1.42,.85,-1.60,.32,.16,.12,dark,'beam',.36);
