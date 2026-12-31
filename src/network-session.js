@@ -1,4 +1,4 @@
-import { createNetworkMessage, validateNetworkMessage } from "./network-protocol.js";
+import { createNetworkMessage, validateNetworkMessage,NETWORK_PROTOCOL_VERSION } from "./network-protocol.js";
 
 const DEFAULTS = Object.freeze({
   heartbeatIntervalMs: 3000,
@@ -43,6 +43,7 @@ export function createNetworkSession({
   let openedAt = 0;
   let remoteHello = false;
   let remotePlayerSlot = null;
+  let supportsNewPresentation=false;
   let localHelloAck = false;
   let closeReason = null;
   let generation = 0;
@@ -65,7 +66,7 @@ export function createNetworkSession({
     lastReceivedAt = 0;
     openedAt = 0;
     remoteHello = false;
-    remotePlayerSlot = null;
+    remotePlayerSlot = null;supportsNewPresentation=false;
     localHelloAck = false;
   }
   function send(type, payload = {}) {
@@ -141,6 +142,7 @@ export function createNetworkSession({
         return;
       }
       remotePlayerSlot = message.payload.playerSlot;
+      supportsNewPresentation=typeof message.payload.displayName==="string"&&message.payload.displayName.endsWith(" [TWU8]");
       remoteHello = true;
       send("hello_ack", { accepted: true });
       if (localHelloAck) setState("connected", { remoteRole: message.payload.role, remotePlayerSlot, displayName: message.payload.displayName ?? "" });
@@ -220,7 +222,7 @@ export function createNetworkSession({
     getSnapshot: () => Object.freeze({
       state, sessionId, localPeerId, remotePeerId, role, lastReceivedAt, closeReason,
       remotePlayerSlot, localPlayerSlot: role === "host" ? "player-1" : "player-2",
-      protocolVersion: 6, generation,
+      protocolVersion: NETWORK_PROTOCOL_VERSION, generation,supportsNewPresentation,
     }),
   });
   return api;

@@ -13,5 +13,5 @@ window.checkAdaptiveResolution=()=>{
  for(let i=0;i<300;i++)graphicsSettings.frame(time+=40,true);
  const manualAfter=renderer.getPixelRatio();
  set(quality);graphicsSettings.frame(time,false);
- return {baseline,slower,recovered,initialWidth,lowerWidth,manual,manualAfter};
+ return {baseline,slower,recovered,initialWidth,lowerWidth,manual,manualAfter,countsNested:!renderer.info.autoReset};
 };

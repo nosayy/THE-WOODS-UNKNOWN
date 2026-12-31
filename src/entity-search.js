@@ -14,7 +14,7 @@ export function getEntitySearchTarget({
   source = "sight",
 } = {}) {
   if (![entityX, entityZ, memoryX, memoryZ, memoryAge].every(Number.isFinite)
-    || memoryAge < 0 || !["sight", "movement", "footstep", "sprint", "jump", "landing", "interaction", "impact", "quiet-step"].includes(source)) {
+    || memoryAge < 0 || !["sight", "movement", "footstep", "sprint", "jump", "landing", "interaction", "impact", "quiet-step", "door", "gate", "lumen-power"].includes(source)) {
     return null;
   }
   if(source==="impact"&&memoryAge<=9)

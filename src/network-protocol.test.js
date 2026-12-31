@@ -130,3 +130,44 @@ test("protocol v7 validates area unlock events and bounded area snapshots", () =
     ...snapshot, payload: { ...snapshot.payload, unlockedAreas: ["bad area"] },
   }).ok, false);
 });
+
+test("support protocol accepts only bounded transfer and fixed radio payloads",()=>{
+ const id="player-2-supply-123";
+ for(const [type,payload] of [
+  ["supply_request",{id,itemId:"flashlight-battery"}],
+  ["supply_prepare",{id,itemId:"first-aid-kit",donor:"player-2"}],
+  ["supply_ready",{id,accepted:true,slots:[{itemId:"first-aid-kit",quantity:1},...Array(7).fill(null)],reason:"ready"}],
+  ["supply_result",{id,itemId:"first-aid-kit",donor:"player-2",committed:true,reason:"ready"}],
+  ["supply_ack",{id}],["radio_request",{id:"player-2-radio-2",code:"distract"}],
+  ["radio_event",{id:"player-2-radio-2",slot:"player-2",code:"distract",position:[1,1.7,-10]}],
+ ])assert.equal(validateNetworkMessage(createNetworkMessage({...metadata,type,payload})).ok,true,type);
+ for(const [type,payload] of [
+  ["supply_request",{id,itemId:"first-aid-kit",quantity:100}],
+  ["supply_request",{id,itemId:"unlimited-loot"}],
+  ["supply_ready",{id,accepted:true,slots:[{itemId:"first-aid-kit",quantity:99},...Array(7).fill(null)],reason:"ready"}],
+  ["supply_result",{id,itemId:"first-aid-kit",donor:"player-3",committed:true,reason:"ready"}],
+  ["radio_request",{id,code:"custom free-form text"}],
+  ["radio_request",{id,code:["ready"]}],
+  ["radio_event",{id,slot:"player-2",code:"hide",position:[1,1,10001]}],
+ ])assert.throws(()=>createNetworkMessage({...metadata,type,payload}),TypeError,type);
+});
+
+
+test("optional predator presentation sync is bounded and backward compatible",()=>{
+ const base={tick:1,position:[0,0,9],rotation:[0],visible:true,state:"attacking",alertLevel:.9,phase:"attacking"};
+ for(const extra of [{},{visualPhase:"attacking",attackClip:"Pounce",attackTime:1.2,voiceCue:"growl",voiceCueSeq:3},{visualPhase:"turn-right"}])
+   assert.equal(validateNetworkMessage(createNetworkMessage({...metadata,type:"entity_snapshot",payload:{...base,...extra}})).ok,true);
+ for(const extra of [{visualPhase:"unknown"},{attackClip:"Idle"},{attackTime:-1},{attackTime:4},{attackTime:NaN},{voiceCue:"unknown"},{voiceCueSeq:-1},{voiceCueSeq:1.2}])
+   assert.throws(()=>createNetworkMessage({...metadata,type:"entity_snapshot",payload:{...base,...extra}}),TypeError);
+});
+
+test('entity snapshot carries bounded optional predator presentation while accepting legacy snapshots',()=>{
+ const payload={tick:12,position:[1,0,2],rotation:[0],visible:true,state:'attacking',alertLevel:1,phase:'attacking'};
+ const base={...metadata,type:'entity_snapshot',payload};
+ assert.ok(validateNetworkMessage(createNetworkMessage(base)).ok);
+ const current={...payload,visualPhase:'attacking',attackClip:'Pounce',attackTime:1,voiceCue:'mimic',voiceCueSeq:3};
+ assert.ok(validateNetworkMessage(createNetworkMessage({...base,payload:current})).ok);
+ for(const field of [{visualPhase:'bad'},{attackClip:'Death'},{attackTime:10},{voiceCue:'bogus'},{voiceCueSeq:-1},{voiceCueSeq:3.1},{evil:1}]){
+  assert.equal(validateNetworkMessage({...createNetworkMessage(base),payload:{...current,...field}}).ok,false);
+ }
+});

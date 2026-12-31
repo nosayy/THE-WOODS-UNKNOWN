@@ -26,7 +26,14 @@ export function moveEntityTowardTarget({
   const directX = x + directionX * step;
   const directZ = z + directionZ * step;
 
-  if (!isBlocked(directX, directZ)) {
+  // Sample the complete segment; at a low frame rate an endpoint alone
+  // can jump through a narrow panel even though the path query was clear.
+  const sweptClear=(tx,tz)=>{
+    const steps=Math.max(1,Math.ceil(Math.hypot(tx-x,tz-z)/.08));
+    for(let i=1;i<=steps;i++)if(isBlocked(x+(tx-x)*i/steps,z+(tz-z)*i/steps))return false;
+    return true;
+  };
+  if (sweptClear(directX, directZ)) {
     return { x: directX, z: directZ, moveSide, sideClock, moved: true };
   }
 
@@ -44,7 +51,7 @@ export function moveEntityTowardTarget({
       z: z + (directionZ * 0.35 + sideZ * 0.94) * step },
     { x: x + (directionX * 0.35 - sideX * 0.94) * step,
       z: z + (directionZ * 0.35 - sideZ * 0.94) * step },
-  ].filter((option) => !isBlocked(option.x, option.z));
+  ].filter((option) => sweptClear(option.x, option.z));
 
   if (!options.length) {
     return { x, z, moveSide: nextSide, sideClock: nextSideClock, moved: false };

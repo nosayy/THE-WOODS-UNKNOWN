@@ -74,6 +74,7 @@ export function createEntityPerception(options = {}) {
     player,
     lineOfSight = () => true,
     visualLineOfSight = lineOfSight,
+    hearingSourceAllowed = () => true,
     flashlightOnTarget = false,
   } = {}) {
     const safeDelta = Number.isFinite(delta) && delta > 0 ? Math.min(delta, 0.1) : 0;
@@ -104,7 +105,7 @@ export function createEntityPerception(options = {}) {
     const sightRange = (flashlightDetected ? config.flashlightSightRange : config.sightRange)*stanceProfile(player.crouching===true,player.flashlightOn===true||flashlightDetected).sightMultiplier;
     const sightHalfAngle = flashlightDetected ? config.flashlightSightHalfAngle : config.sightHalfAngle;
     const inSightCone = facingDot >= Math.cos(sightHalfAngle);
-    const visibleThroughWorld = Boolean(visualLineOfSight(entity.x, entity.z, player.x, player.z));
+    const visibleThroughWorld = (entity.z>400)===(player.z>400)&&Boolean(visualLineOfSight(entity.x, entity.z, player.x, player.z));
     canSeePlayer = distance <= sightRange && visibleThroughWorld
       && (inSightCone || flashlightDetected || distance<=(player.crouching?1.6:2.8));
 
@@ -117,7 +118,7 @@ export function createEntityPerception(options = {}) {
     let bestNoise = null;
     let bestScore = -Infinity;
     for (const noise of noises) {
-      if (noise.heard) continue;
+      if (noise.heard || (noise.z>400)!==(entity.z>400) || !hearingSourceAllowed(noise.x,noise.z)) continue;
       const noiseDistance = Math.hypot(noise.x - entity.x, noise.z - entity.z);
       const unobstructed = Boolean(lineOfSight(entity.x, entity.z, noise.x, noise.z));
       const range = (config.hearingBaseRange + noise.loudness * config.hearingLoudnessRange)

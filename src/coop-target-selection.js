@@ -34,8 +34,8 @@ export function selectEntityTarget({
     const [x, z] = player.position;
     const distance = Math.hypot(x - entityPosition[0], z - entityPosition[1]);
     if (distance > maxDistance) continue;
-    const visible = Boolean(lineOfSight(entityPosition[0], entityPosition[1], x, z))
-      && (isPreferredTarget === null || Boolean(isPreferredTarget(player.slot, [x, z])));
+    const visible = (isPreferredTarget === null || Boolean(isPreferredTarget(player.slot, [x, z])))
+      && Boolean(lineOfSight(entityPosition[0], entityPosition[1], x, z));
     const threat = Number.isFinite(player.threat) ? Math.max(0, Math.min(1, player.threat)) : 0;
     candidates.push({ slot: player.slot, position: [x, z], distance, visible, threat, score: distance - threat * threatWeight });
   }

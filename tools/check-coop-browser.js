@@ -23,6 +23,7 @@ window.netPlace=(location)=>{
   else if(location==="cabin-tool"){x=village.x-1.7;z=village.z+.75;}
   else if(location==="cabin-store"){x=village.x;z=village.z+.65;}
   else if(location==="cabin-route"){x=village.x-1.5;z=village.z-.72;}
+  else if(location==="relay"){const p=COOP_RELAY_STATIONS[coopController.getSnapshot().localPlayerSlot];x=p.x;z=UNDERGROUND_Z+p.z+p.side*.8;}
   else if(location==="plate"){const p=coopPuzzlePlates.get(coopController.getSnapshot().localPlayerSlot).group.position;x=p.x;z=p.z;}
   else if(location==="combat"){x=0;z=coopController.getSnapshot().role==="guest"?11:5;}
   else if(location==="swap"){x=0;z=coopController.getSnapshot().role==="guest"?5:11;}
@@ -53,7 +54,7 @@ window.netCombat=()=>{
   entityGroup.position.set(0,floorAt(0,12.3),12.3);entityGroup.lookAt(0,0,11);entityGroup.visible=true;
 };
 window.netStopCombat=()=>{stalkFinished=true;stalkStarted=stalkSpawned=false;entityAttackSequence.cancel();entityGroup.visible=false;};
-window.netDamage=()=>{for(let i=0;i<2;i++)coopReviveAuthority.applyDamage("player-2",35);};
+window.netDamage=(slot="player-2",count=2)=>{for(let i=0;i<count;i++)coopReviveAuthority.applyDamage(slot,35);};
 window.netRevive=()=>handleLocalReviveAction();
 window.netBreak=()=>{
   const conn=Object.values(window.testPeer.connections).flat().find(c=>c.label==="twu-control-v6"&&c.open);
@@ -88,3 +89,37 @@ window.netOpenEndingVote=()=>openRadioChoice();
 window.netEnding=()=>({open:journalOpen,kind:journalKind,title:journalTitle.textContent,outcome:getRadioChoiceOutcome(getCampaignUnlockedAreas())});
 
 window.netHideFacts=()=>({phase:activeHiding?.phase??null,hidden:activeHiding?.phase==="hidden",spot:activeHiding?.spot.id??null,remoteVisible:remotePlayerRoot.visible,available:mayEnterHide(hideSpots[0]),occupant:remoteHideOccupant(hideSpots[0]),selected:interactionSystem.update(camera.position,true)?.id});
+
+// Support actions exercise real inventory, contextual prompt and network channel.
+window.netSupportFacts=()=>({
+  ...coopSupport?.snapshot(),counts:Object.fromEntries(SUPPLY_ITEMS.map(id=>[id,inventory.getCount(id)])),
+  near:canSupportTransfer(),radio:coopRadioLast,radioText:coopRadioToast.textContent,radioVisible:!coopRadioToast.hidden,
+  inventory:inventoryOpen,shareDisabled:inventoryShareButton.disabled,
+  shareLabel:inventoryFeedback.textContent,
+});
+window.netSupportSeed=(item,count)=>inventory.addItem(item,count);
+window.netSupportClear=()=>inventory.restore({slots:Array(8).fill(null)});
+window.netSupportOpen=()=>{pauseGame();openInventory();};
+window.netSupportSelect=item=>{selectedInventorySlot=inventory.getSnapshot().slots.findIndex(s=>s?.itemId===item);if(selectedInventorySlot<0)throw Error("Missing supply");renderInventory();};
+window.netSupportResume=()=>resumeGameplayFromInventory();
+
+window.netRelayFacts=()=>({snapshot:latestCoopRelaySnapshot,light:coopRelayArt.root.visible&&coopRelayArt.root.children.at(-1).visible,distance:coopRelayDistance(coopController.getSnapshot().localPlayerSlot),world:coopWorldState?.getSnapshot().doors[COOP_RELAY_CONFIG.puzzleId]===true});
+window.netInvalidRelay=()=>commitSharedWorldChange("door_state_changed",COOP_RELAY_CONFIG.puzzleId,true);
+window.netSupplyInvalid=id=>commitSharedWorldChange("pickup_collected",id);
+window.netSupplyPlace=()=>{
+  const p=batteryPickups[0],x=p.x,z=p.z+1.5;
+  if(isBlocked(x,z))throw Error("Supply approach blocked");
+  camera.position.set(x,floorAt(x,z)+PLAYER_EYE_HEIGHT,z);hasPreviousSnapshotPosition=false;
+};
+// Simulate a real connection loss just after the host commits, before the
+// guest receives its definitive decision. The old channel's result is lost;
+// the ordinary reconnect flow must resend it exactly once.
+window.netBreakOnSupplyResult=()=>{
+  const conn=Object.values(window.testPeer.connections).flat().find(c=>c.label==="twu-control-v6"&&c.open);
+  if(!conn)throw Error("No reliable connection");
+  const original=conn.send.bind(conn);
+  conn.send=message=>{
+    if(message.type==="supply_result"&&message.payload.committed){window.netSupplyResultDropped=true;conn.send=original;conn.close();return;}
+    original(message);
+  };
+};

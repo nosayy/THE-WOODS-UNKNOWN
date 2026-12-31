@@ -4,6 +4,7 @@ window.checkCombat = () => {
   const rows=[];
   const place=(px,pz,ex,ez,state="chasing")=>{
     if(typeof encounterPacing!=="undefined"){encounterPacing.reset();roamWaypoint=null;roamRetry=0;}
+    if(typeof resetPredatorBehavior==="function")resetPredatorBehavior();
     entityPassageTrail=null;
     sceneStarted=touchPlaying=true;
     journalOpen=inventoryOpen=false;
@@ -33,7 +34,9 @@ window.checkCombat = () => {
     updateEntity(.05,elapsed);
     if(isBlocked(entityGroup.position.x,entityGroup.position.z))throw Error("Entity entered collider "+entityGroup.position.toArray());
     const moved=before.distanceTo(entityGroup.position);
-    return {moved,phase:entityAttackSequence.getSnapshot().phase,clip:importedEntity.controller.activeName,hp:healthSystem.getSnapshot().current,state:entityAI.getSnapshot().state};
+    const clip=importedEntity.controller.activeName;
+    const time=importedEntity.mixer.clipAction(importedEntity.clips.find(c=>c.name===clip)).time;
+    return {moved,phase:entityAttackSequence.getSnapshot().phase,clip,frame:time*30,hp:healthSystem.getSnapshot().current,state:entityAI.getSnapshot().state};
   }
   // With no sensory stimulus or remembered position, the model must stand still.
   place(0,11,0,6,"listening");
@@ -128,6 +131,28 @@ window.checkCombat = () => {
     if(r.phase==="windup"){lightWindup=true;break;}
   }
   rows.push({scenario:"flashlight pursuit",minChase,maxChaseSpeed,lightWindup});
+  // Momentum in clear, flat forest activates a real second attack. The
+  // primary bite and leap must not be visual-only or duplicate health hits.
+  place(0,11,0,4,"chasing");setFlashlightEnabled(false);
+  let pounceWindup=null,pounceHit=null,pounceMaxStep=0;
+  for(let i=0;i<130;i++){
+    const r=step();pounceMaxStep=Math.max(pounceMaxStep,r.moved);
+    if(!pounceWindup&&r.phase==="windup")pounceWindup=r;
+    if(!pounceHit&&r.hp<100)pounceHit=r;
+    if(pounceHit&&r.state==="retreating")break;
+  }
+  rows.push({scenario:"open momentum pounce",windup:pounceWindup,hit:pounceHit,maxStep:pounceMaxStep,hp:healthSystem.getSnapshot().current});
+  // Remembered sound behind closed cabin should trigger a real outside
+  // window approach, never point to a live player position or hit through wall.
+  place(village.x,village.z+1.25,village.x,village.z+4.3,"investigating");
+  cabinState.setDoor("entry",false);setCabinDoorVisual("entry",false);
+  let windowPoint=null,searchClipSeen=false;
+  for(let i=0;i<100;i++){
+    const r=step(i===0);
+    if(predatorWindowCheck)windowPoint=predatorWindowCheck.point;
+    if(r.clip==="Search")searchClipSeen=true;
+  }
+  rows.push({scenario:"closed window investigation",windowPoint,searchClipSeen,hp:healthSystem.getSnapshot().current});
   // Deliberately close in during a quiet window: an exposed player cannot
   // walk into the creature and exploit a forced retreat forever.
   place(0,11,0,7,"retreating");encounterPacing.release(30);

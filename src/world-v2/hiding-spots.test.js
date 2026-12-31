@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {hidingSpots,hidingSpotAt,canEnterHiding,hidingPose} from './hiding-spots.js';
-const spots=hidingSpots([{id:'valley-outpost',x:10,z:10},{id:'hut1200',x:100,z:100}],[[1,2]],520);
-test('three distinct physical shelters, two timber beds and a bunker locker',()=>{
- assert.equal(spots.length,3);assert.equal(spots[2].z,488.6);
+const spots=hidingSpots([{id:'valley-outpost',x:10,z:10},{id:'hut1200',x:100,z:100}],[[1,2],[8,6]],520);
+test('four distinct physical shelters, two beds, workbench and locker',()=>{
+ assert.equal(spots.length,4);assert.equal(spots[3].z,488.6);
  for(const spot of spots){assert.equal(hidingSpotAt(spots,spot,true),spot);assert.equal(hidingSpotAt(spots,spot,false),null);}
 });
 test('a witnessed entrance or occupied spot does not grant invulnerability',()=>{

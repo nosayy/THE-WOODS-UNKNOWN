@@ -92,6 +92,16 @@ export function createRiggedModelController({
     action.setEffectiveTimeScale(rate);
     return true;
   }
+  // Correction for a network/simulation-authoritative contact instant.
+  // Seek only the active action; fading and the mixer remain intact.
+  function seek(time){
+    const action=activeName?getAction(activeName):null;
+    if(!action||!Number.isFinite(time)||time<0||typeof action.getClip!=='function')return false;
+    action.time=Math.min(action.getClip().duration,time);
+    mixer.update(0);
+    return true;
+  }
+
   function update(delta) {
     if (disposed || !Number.isFinite(delta) || delta <= 0) return false;
     mixer.update(Math.min(delta, 0.1));
@@ -115,6 +125,7 @@ export function createRiggedModelController({
   return Object.freeze({
     play,
     setPlaybackRate,
+    seek,
     update,
     stop,
     dispose,

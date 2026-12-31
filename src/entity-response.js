@@ -5,6 +5,11 @@ const RESPONSES = Object.freeze({
   jump: Object.freeze({ awareness: 0.78, approachMultiplier: 1.08, responseRate: 3.4 }),
   landing: Object.freeze({ awareness: 1, approachMultiplier: 1.16, responseRate: 4.2 }),
   impact: Object.freeze({ awareness: 1, approachMultiplier: 1.18, responseRate: 4.2 }),
+  door: Object.freeze({awareness:.64,approachMultiplier:.97,responseRate:3.3}),
+  gate: Object.freeze({awareness:.92,approachMultiplier:1.13,responseRate:4.1}),
+  "lumen-power": Object.freeze({awareness:.96,approachMultiplier:1.08,responseRate:4.2}),
+  "quiet-step": Object.freeze({awareness:.18,approachMultiplier:.76,responseRate:2.4}),
+  interaction: Object.freeze({awareness:.44,approachMultiplier:.86,responseRate:2.9}),
   sight: Object.freeze({ awareness: 0.58, approachMultiplier: 1, responseRate: 2.6 }),
   light: Object.freeze({ awareness: 0.82, approachMultiplier: 0.88, responseRate: 4 }),
 });

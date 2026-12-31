@@ -1,3 +1,4 @@
+import {investigationEndingDetail} from "./campaign-investigation.js";
 // Final chapter resolves the missing-patrol thread without over-explaining
 // what LUMEN is. This is narrative presentation only; existing vote IDs and
 // world milestones remain the authority for outcome/save/network decisions.
@@ -16,4 +17,9 @@ const ENDINGS=Object.freeze({
   "LUMEN nereaguje iba na slová. Záznam o dvoch operátoroch už nie je teória. Hliadka zostáva nezvestná a kanál sa zmenil."
  ],signature:"— prenos rozdelený / neznáma odozva"})
 });
-export function campaignEnding(outcome){return ENDINGS[outcome]??null;}
+export function campaignEnding(outcome,areas=[]){
+ const base=ENDINGS[outcome]??null;
+ if(!base)return null;
+ const detail=investigationEndingDetail(outcome,areas);
+ return detail?{...base,paragraphs:[...base.paragraphs,detail]}:base;
+}

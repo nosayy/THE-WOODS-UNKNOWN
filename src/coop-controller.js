@@ -208,7 +208,7 @@ export function createCoopController({
     }
     session = createNetworkSession({
       sessionId, localPeerId, remotePeerId, role,
-      displayName: role === "host" ? "Hostiteľ" : "Hosť",
+      displayName: role === "host" ? "Hostiteľ [TWU8]" : "Hosť [TWU8]",
       now, setIntervalFn, clearIntervalFn,
       onStatus: (snapshot) => {
         if (snapshot.state === "connected") {
@@ -217,7 +217,7 @@ export function createCoopController({
           pendingGuestConnection = false;
           report("connected", { sessionId, remotePeerId, localPlayerSlot: role === "host" ? "player-1" : "player-2",
             remotePlayerSlot: snapshot.detail?.remotePlayerSlot ?? (role === "host" ? "player-2" : "player-1"),
-            connectionGeneration: snapshot.generation });
+            connectionGeneration: snapshot.generation,supportsNewPresentation:session.getSnapshot().supportsNewPresentation });
           if (role === "guest") startRealtimeRetry();
         } else if (snapshot.state === "disconnected") {
           clearConnectionTimer();
@@ -395,6 +395,11 @@ export function createCoopController({
     const channel = realtimeConnection.dataChannel;
     if (Number.isFinite(channel?.bufferedAmount) && channel.bufferedAmount > 64 * 1024) return false;
     try {
+      // Old v7 clients reject unknown optional presentation keys. Keep the
+      // baseline fields on their realtime channel; new peers opt in at hello.
+      if(type==="entity_snapshot"&&!session.getSnapshot().supportsNewPresentation){
+        const {visualPhase,attackClip,attackTime,voiceCue,voiceCueSeq,...legacy}=payload;payload=legacy;
+      }
       const message = createNetworkMessage({
         type, sessionId: session.getSnapshot().sessionId, senderId: localPeerId,
         sequence: realtimeSequence++, sentAt: now(), payload,
@@ -413,6 +418,10 @@ export function createCoopController({
   }
   function send(type, payload) {
     if (!session || session.getSnapshot().state !== "connected") return false;
+    if(!session.getSnapshot().supportsNewPresentation&&(
+      type.startsWith("supply_")||type==="radio_request"||type==="radio_event"||
+      ((type==="puzzle_request"||type==="puzzle_state")&&payload?.puzzleId==="lumen-relay-02")
+    ))return false;
     return session.send(type, payload);
   }
   return Object.freeze({ host, join, cancel, resume, send, sendRealtime, getSnapshot });

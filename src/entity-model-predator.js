@@ -3,9 +3,9 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { loadRiggedAsset, createRiggedModelController } from './rigged-model.js';
 import { validateRiggedAssetClips } from './rigged-asset-contract.js';
 
-// Only imported by predator-test.html. The production loader and model stay unchanged.
+// Shared between the production entry and the isolated review entry; save databases remain separate.
 export const ENTITY_MODEL_URL = new URL('../assets/entities/forest-predator-v4.glb', import.meta.url).href;
-const DURATIONS = Object.freeze({ Idle:4, Walk:31/30, Run:19/30, Attack:2.8, Death:89/30 });
+const DURATIONS = Object.freeze({ Idle:4, Walk:31/30, Run:19/30, Attack:2.8, Death:89/30, Listen:2, Search:3, Roar:2.4, Stagger:1.2, Retreat:42/30, Crawl:2, TurnLeft:.8, TurnRight:.8, Pounce:2 });
 export function predatorVisualFit(bounds) {
   const size=bounds.getSize(new Vector3());
   if (!Number.isFinite(size.y)||size.y<=.1||!Number.isFinite(size.x)||size.x<=.1) throw new Error('Invalid predator dimensions');
@@ -41,12 +41,12 @@ export async function loadForestEntityModel() {
   // The authored stride length was measured at the old 2.65m normalization.
   // Correct playback cadence for the smaller doorway-fit visual, not AI speed.
   const strideCorrection=(2.65/1.9)/fit.scale;
-  const rateFor=(name,rate)=>['Walk','Run'].includes(name)?rate*strideCorrection:rate;
+  const rateFor=(name,rate)=>['Walk','Run','Crawl','Retreat'].includes(name)?rate*strideCorrection:rate;
   const controller=Object.freeze({
-    get activeName(){return base.activeName;},get clipNames(){return base.clipNames;},
+    get activeName(){return base.activeName;},get clipNames(){return base.clipNames;},predatorTimedAttack:true,
     play(name,options={}){return base.play(name,{...options,timeScale:rateFor(name,options.timeScale??1)});},
     setPlaybackRate(rate){return base.setPlaybackRate(rateFor(base.activeName,rate));},
-    update(delta){return base.update(delta);},stop(){return base.stop();},dispose(){return base.dispose();}
+    seek(time){return base.seek(time);},update(delta){return base.update(delta);},stop(){return base.stop();},dispose(){return base.dispose();}
   });
   return {holder,root,mixer,controller,clips:animations,fit};
 }

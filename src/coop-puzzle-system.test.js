@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createCoopPuzzleSystem, COOP_PUZZLE_CONFIG } from "./coop-puzzle-system.js";
+import { createCoopPuzzleSystem, COOP_PUZZLE_CONFIG,COOP_RELAY_CONFIG } from "./coop-puzzle-system.js";
 
 function setup() {
   let now = 1000;
@@ -86,4 +86,16 @@ test("guest applies monotonic authoritative snapshots but cannot author state", 
   assert.equal(guest.applySnapshot(snapshot), true);
   assert.equal(guest.applySnapshot({ ...snapshot, revision: 0 }), false);
   assert.equal(guest.activate("player-2", { commandId: "guest-1", inRange: true }).reason, "host_authority_required");
+});
+
+
+test("LUMEN relay is independent, has a longer simultaneous hold and rejects gate snapshots",()=>{
+ const gate=createCoopPuzzleSystem();const relay=createCoopPuzzleSystem({config:COOP_RELAY_CONFIG});
+ activate(gate,"player-1","gate-1");activate(gate,"player-2","gate-2");
+ activate(relay,"player-1","relay-1");activate(relay,"player-2","relay-2");
+ assert.equal(gate.update(2500).solved,true);
+ assert.equal(relay.update(2500).solved,false);
+ assert.equal(relay.restore(gate.snapshot()),false);
+ assert.equal(relay.update(3399).solved,false);
+ assert.equal(relay.update(3400).solved,true);
 });

@@ -51,3 +51,10 @@ test("invalid or absent perception safely returns neutral response", () => {
     kind: "none", awareness: 0, approachMultiplier: 1, responseRate: 2.8,
   });
 });
+
+test('door creak, heavy gate and machinery drive distinct sensory responses',()=>{
+ const quiet=getEntityStimulusResponse({lastKnownSource:'quiet-step'});
+ const door=getEntityStimulusResponse({lastKnownSource:'door'});
+ const gate=getEntityStimulusResponse({lastKnownSource:'gate'});
+ assert.ok(quiet.awareness<door.awareness&&door.awareness<gate.awareness);
+});

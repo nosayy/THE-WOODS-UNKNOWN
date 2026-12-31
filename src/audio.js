@@ -1,3 +1,4 @@
+import {createInteriorAcoustics} from "./interior-acoustics.js";
 import {FoleyBank} from "./foley-bank.js";
 import {SAMPLE_CUES,FALLBACK_CUES,spatialCue,ambienceDuck,stressLevel} from "./sound-cues.js";
 import { createValleyAudio, relativePan } from "./valley-audio.js";
@@ -89,6 +90,7 @@ export class ForestAudio {
     for(const bus of [this.worldBus,this.threatBus,this.ambienceBus])bus.connect(this.mix);
     this.foley=createValleyAudio(ctx,this.worldBus,this.effectNoiseBuffer,{threatBus:this.threatBus,ambienceBus:this.ambienceBus});
     this.bank=new FoleyBank(ctx);
+    this.interiorAcoustics=createInteriorAcoustics(ctx,this.worldBus,this.mix,this.ambienceBus,this.effectNoiseBuffer);
 
     this.windSource = this.context.createBufferSource();
     this.windSource.buffer = this.noiseBuffer;
@@ -213,6 +215,27 @@ export class ForestAudio {
     this.waterTarget=target;const now=this.context.currentTime;
     this.waterGain.gain.setTargetAtTime(target*(this.recordedWater?.20:1),now,.25);
     this.recordedWaterGain?.gain.setTargetAtTime(this.recordedWater?target*1.6:0,now,.25);
+  }
+
+  updateInteriorAcoustics(profile,strength){
+    if(!this.canPlay())return;
+    this.interiorAcoustics?.update(profile,strength);
+    const now=this.context.currentTime;
+    const timber=['story-front','story-store','fishers','boat','forest-service','ranger','quarters','workshop','provisions'].includes(profile);
+    if(this.lastInteriorProfile!==profile){
+      this.lastInteriorProfile=profile;this.roofCreakAt=now+12+Math.random()*12;
+    }
+    if(timber&&strength>.36&&now>=this.roofCreakAt){
+      // A rare real timber groan follows storm gusts, and never masks a hunt.
+      if(this.entityThreat<.40)this.playCue('wood-creak',{gain:.59,pan:Math.random()>.5?.54:-.54});
+      this.roofCreakAt=now+19+Math.random()*12;
+    }
+  }
+
+  playInspectDevice(kind,pan=0){
+    if(!this.canPlay()||!['radio','crt'].includes(kind))return false;
+    this.foley.effect(kind==='radio'?'story-static':'crt-static',pan,.50);
+    return true;
   }
 
   updateSoundscape(zone, dx, dz, fx, fz) {

@@ -30,3 +30,22 @@ test('a passage transition never interpolates across the valley',()=>{
  assert.deepEqual(b.sample(1050).position,[-20,0,-80]);
  assert.deepEqual(b.sample(1100).position,[-16,0,484]);
 });
+
+test('guest interpolates host attack presentation time without inventing phase or damage',()=>{
+ const b=createEntitySnapshotBuffer({interpolationDelayMs:0});
+ assert.ok(b.push(make(1,0,0,{state:'attacking',phase:'attacking',visualPhase:'attacking',attackClip:'Pounce',attackTime:.8}),1000));
+ assert.ok(b.push(make(2,0,0,{state:'attacking',phase:'attacking',visualPhase:'attacking',attackClip:'Pounce',attackTime:1.2}),1100));
+ const s=b.sample(1050);
+ assert.equal(s.attackClip,'Pounce');assert.equal(s.attackTime,1);
+ assert.equal(s.visualPhase,'attacking');assert.equal(s.damage,undefined);
+ assert.equal(b.push(make(3,0,0,{visualPhase:'teleport'}),1200),false);
+ assert.equal(b.push(make(3,0,0,{attackTime:99}),1200),false);
+});
+
+test('rare spatial cue keeps its authority sequence through interpolation',()=>{
+ const b=createEntitySnapshotBuffer({interpolationDelayMs:0});
+ assert.ok(b.push(make(1,0,0,{voiceCue:'mimic',voiceCueSeq:8}),1000));
+ assert.ok(b.push(make(2,0,0,{voiceCue:'mimic',voiceCueSeq:8}),1100));
+ assert.equal(b.sample(1050).voiceCue,"mimic");assert.equal(b.sample(1050).voiceCueSeq,8);
+ assert.equal(b.push(make(3,0,0,{voiceCue:"fake",voiceCueSeq:9}),1200),false);
+});

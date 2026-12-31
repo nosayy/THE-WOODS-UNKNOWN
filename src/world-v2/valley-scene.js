@@ -294,13 +294,15 @@ export function buildValley(scene, texture, mobile = false) {
   function cabin(x, z, id,index=0) {
     // Match exterior and interior timber faces; collision-only walls no longer
     // cover the wood grain with a plain box visible from inside.
-    obstacles.add(x,z-3,7,.25);
+    const role=hutRole(id,index);
+    if(role==="workshop"){
+      for(const s of [-1,1])obstacles.add(x+s*2.30,z-3,2.40,.25);
+    }else obstacles.add(x,z-3,7,.25);
     for (const side of [-1, 1]) {
       obstacles.add(x+side*3.4,z,.25,6);
       obstacles.add(x+side*2.5,z+3,2,.25);
     }
-    const role=hutRole(id,index);
-    buildingBatch=id+"-"+index;buildingLocation={x,z};
+    buildingBatch=id+"-"+index;buildingLocation={x,z,role};
     buildHouse(part,x,z,id,role);
     buildingBatch+="-inside";interiorBatch=true;
     dressHut(part,obstacles.add,x,z,role);
@@ -494,7 +496,7 @@ export function buildValley(scene, texture, mobile = false) {
           // Detailed wall shell and pitched roof never change silhouette.
           // Hidden room props and sub-pixel shingle relief are culled at distance.
           if(mesh.userData.architectureInside){
-            const dx=Math.abs(x-building.x),dz=z-building.z;
+            const dx=Math.abs(x-building.x),rawZ=z-building.z,dz=building.role==="workshop"?Math.abs(rawZ):rawZ;
             // Only the front aperture admits an exterior sightline into a hut.
             // Generous margin reveals furniture before the portal can expose it.
             const within=dx<=3.9&&Math.abs(dz)<=3.6;

@@ -8,6 +8,15 @@ const PHASE_CLIP_CANDIDATES = Object.freeze({
   chasing: Object.freeze(["Run", "Running", "Run Forward", "Sprint"]),
   attacking: Object.freeze(["Attack", "Attacking", "Punch", "Claw Attack"]),
   dead: Object.freeze(["Dead", "Death", "Dying"]),
+  listening: Object.freeze(["Listen","Idle"]),
+  searching: Object.freeze(["Search","Listen","Idle"]),
+  roaring: Object.freeze(["Roar","Idle"]),
+  staggering: Object.freeze(["Stagger","Idle"]),
+  retreating: Object.freeze(["Retreat","Walk","Walking"]),
+  crawling: Object.freeze(["Crawl","Walk","Walking"]),
+  "turn-left": Object.freeze(["TurnLeft","Idle"]),
+  "turn-right": Object.freeze(["TurnRight","Idle"]),
+
 });
 
 function resolvePhaseClip(clipNames, phase) {
@@ -37,23 +46,25 @@ export function createEntityAnimationBridge({
     usingRig = false;
   }
 
-  function update({ elapsed, swayTime = 0, phase = "stalking", delta = 0, speed } = {}) {
+  function update({ elapsed, swayTime = 0, phase = "stalking", delta = 0, speed, attackTime, attackClip } = {}) {
     // Movement speed is measured from the real world transform; a slow
     // stalk must not play a full-speed running cycle.
-    const locomotion=Number.isFinite(speed)&&(phase==="stalking"||phase==="chasing");
-    const rate=locomotion?Math.max(.35,Math.min(1.65,speed/(phase==="stalking"?1.15:3.2))):phase==="attacking"?2.8/2.13:1;
-    const clipName = resolvePhaseClip(rigController?.clipNames, phase);
+    const baseSpeed={stalking:1.15,chasing:3.2,crawling:.9,retreating:1.35}[phase];
+    const locomotion=Number.isFinite(speed)&&Number.isFinite(baseSpeed);
+    const rate=locomotion?Math.max(.35,Math.min(1.65,speed/baseSpeed)):phase==="attacking"?2.8/2.13:1;
+    const clipName = phase==="attacking"&&attackClip==="Pounce"&&rigController?.clipNames?.includes("Pounce")
+      ? "Pounce" : resolvePhaseClip(rigController?.clipNames, phase);
 
     if (clipName) {
       if (!usingRig || activePhase !== phase || activeClipName !== clipName
         || rigController.activeName !== clipName) {
-        const once = phase === "attacking" || phase === "dead";
+        const once = ["attacking","dead","roaring","staggering","turn-left","turn-right"].includes(phase) && !["Idle"].includes(clipName);
         const started = rigController.play(clipName, { loop: !once, clampWhenFinished: once, timeScale: rate });
         if (!started) {
           usingRig = false;
           activePhase = null;
           activeClipName = null;
-          fallback(entity, { elapsed, swayTime, phase });
+          fallback(entity, { elapsed, swayTime, phase: ["crawling","retreating"].includes(phase)?"stalking": ["listening","searching","roaring","staggering","turn-left","turn-right"].includes(phase)?"watching":phase });
           return "fallback";
         }
       }
@@ -62,6 +73,7 @@ export function createEntityAnimationBridge({
       activeClipName = clipName;
       if(locomotion)rigController.setPlaybackRate?.(rate);
       rigController.update(delta);
+      if(phase==="attacking" && rigController.predatorTimedAttack && Number.isFinite(attackTime)) rigController.seek?.(attackTime);
       return "rig";
     }
 
@@ -69,7 +81,7 @@ export function createEntityAnimationBridge({
     usingRig = false;
     activePhase = phase;
     activeClipName = null;
-    fallback(entity, { elapsed, swayTime, phase });
+    fallback(entity, { elapsed, swayTime, phase: ["crawling","retreating"].includes(phase)?"stalking": ["listening","searching","roaring","staggering","turn-left","turn-right"].includes(phase)?"watching":phase });
     return "fallback";
   }
 

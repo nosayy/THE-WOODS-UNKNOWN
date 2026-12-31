@@ -147,7 +147,7 @@ window.checkValley = () => {
 };
 
 // Exercise real movement and interaction through the entire campaign.
-window.checkCampaign = async () => {
+window.checkCampaign = async (includeInvestigation=false) => {
   const {createGridNavigator} = await import("./entity-navigation.js");
   const {bridges} = await import("./world-v2/valley.js");
   const navigationBlocked=(x,z)=>[[0,0],[.22,0],[-.22,0],[0,.22],[0,-.22]].some(([dx,dz])=>isBlocked(x+dx,z+dz));
@@ -223,6 +223,26 @@ window.checkCampaign = async () => {
     if(journalOpen&&!journalParagraphs[2].hidden)throw Error("Unrelated repeated text on "+id);
     if (journalOpen && id !== "cabin-radio-choice") closeJournal();
   }
+  function investigate(index){
+    if(!includeInvestigation)return;
+    const site=investigationPositions[index];
+    const {x,z}=site.approach;
+    const oldReward=JSON.stringify(evidenceArchive.getSnapshot().objectives["field-archivist"]);
+    if(index===2){walk(camera.position.x,UNDERGROUND_Z-34.2);walk(x,UNDERGROUND_Z-34.2);walk(x,z);}
+    else if(index===3)walk(x,z); // deck footprint is blocked to ground navigation
+    else travel(x,z);
+    if(index===3?!onDeck(tower,x,z):isBlocked(x,z))throw Error("Investigation approach blocked "+site.id);
+    if(!canReadInvestigation(site))throw Error("Investigation approach unavailable "+site.id+" "+camera.position.toArray());
+    if(!investigationArt.get(site.id).visible)throw Error("Investigation prop missing "+site.id);
+    if(index===3){
+      const target=interactionSystem.update(camera.position,true);
+      if(target?.id!==site.id||!interactionSystem.interact()||!journalOpen)throw Error("Tower log unreachable");
+      events.push(site.id);closeJournal();
+    }else use(site.id,x,z);
+    if(!evidenceArchive.getSnapshot().discoveredEvidence.includes(site.id)||investigationArt.get(site.id).visible)throw Error("Investigation did not collect "+site.id);
+    if(JSON.stringify(evidenceArchive.getSnapshot().objectives["field-archivist"])!==oldReward)throw Error("Optional evidence changed original archivist reward");
+    if(index===2)walk(x,UNDERGROUND_Z-34.2);
+  }
   // Actual movement on the new fishing landing and both existing crossings.
   const waterSave={world:structuredClone(createWorldSaveSnapshot()),player:structuredClone(createPlayerSaveSnapshot())};
   const pier=FISHER_PIER;
@@ -286,6 +306,7 @@ window.checkCampaign = async () => {
   hint("Preskúmať Jaskyňu tieňov");
   walk(village.x, village.z - 1);
   walk(village.x, village.z + 3.4);
+  investigate(0);
   const caveMouth = sites.find((p) => p.id === "shadow-cave");
   const bridge=bridges[0], dx=Math.sin(bridge.angle), dz=-Math.cos(bridge.angle);
   travel(bridge.x+14*dx,bridge.z+14*dz);
@@ -303,6 +324,7 @@ window.checkCampaign = async () => {
     throw Error("Old checkpoint at mining stand not relocated safely");
   below("cave-record", -17.2, -33.25);
   hint("Preniknúť do bunkra");
+  investigate(1);
   walk(-32.2, UNDERGROUND_Z - 34.2);
   expectCue("cave-steps");
   below("cave-wheel", -32.2, -32.6);
@@ -316,6 +338,7 @@ window.checkCampaign = async () => {
   hint("Objasniť výskum projektu LUMEN");
   below("lab-report", -68.7, -36);
   hint("Obnoviť núdzové napájanie");
+  investigate(2);
   const facilityLamps=bunker.children.filter(o=>o.isPointLight);
   if(facilityLamps.length!==5||facilityLamps.some(o=>o.intensity!==facilityLighting(false).intensity)||lumenTerminalScreenMaterial.map)throw Error("LUMEN circuit lit before power");
   const action=id=>{const p=LUMEN_ACTIONS[id];below(id,p.x,p.z);};
@@ -349,6 +372,7 @@ window.checkCampaign = async () => {
     throw Error("Deck restore failed");
   if (hasLineOfSightXZ(tower.x, tower.z + 4, tower.x, tower.z + 2)) throw Error("Attack crosses deck floor");
   walk(tower.x, tower.z - 2);
+  investigate(3);
   walk(tower.x, tower.z + 2.1);
   const ladder = interactionSystem.update(camera.position, true);
   if (ladder?.id !== "watchtower-ladder" || !interactionSystem.interact() || camera.position.y > 2)
@@ -375,11 +399,18 @@ window.checkCampaign = async () => {
       throw Error("Missing " + choice);
     hint("Spojenie ukončené");
     if(!journalOpen||journalKind!=='ending'||journalTitle.textContent!==campaignEnding(choice).title
-      ||!journalParagraphs[2].hidden)throw Error('Missing distinct ending '+choice);
+      ||journalParagraphs[2].hidden===includeInvestigation)throw Error('Missing distinct ending '+choice);
+    if(includeInvestigation!==getCampaignUnlockedAreas().includes(INVESTIGATION_FILED))throw Error("Dossier result was not frozen");
+    if(includeInvestigation&&!journalParagraphs[2].textContent.includes("Marta"))throw Error("Dossier conclusion not shown");
     closeJournal();
   }
   const evidence=evidenceArchive.getSnapshot().discoveredEvidence;
-  if (!EVIDENCE_IDS.every(id=>evidence.includes(id))) throw Error("Missing archive evidence "+EVIDENCE_IDS.filter(id=>!evidence.includes(id)));
+  if(includeInvestigation){
+    if(!INVESTIGATION_IDS.every(id=>evidence.includes(id)))throw Error("Missing investigation sources");
+    renderEvidenceArchive();
+    if(!evidenceArchiveList.textContent.includes("Overený záchranný protokol")||!evidenceArchiveProgress.textContent.includes("4/4"))throw Error("Missing post-ending archive");
+  }
+  if (!CORE_EVIDENCE_IDS.every(id=>evidence.includes(id))) throw Error("Missing archive evidence "+CORE_EVIDENCE_IDS.filter(id=>!evidence.includes(id)));
   if (!caveState.getSnapshot().crystalFound) throw Error("Mineral not collected");
   const saved=JSON.parse(JSON.stringify({world:createWorldSaveSnapshot(),player:createPlayerSaveSnapshot()}));
   if(!applyCheckpoint(saved)||storySuspense.snapshot().played.length!==4)throw Error("Suspense checkpoint restore failed");

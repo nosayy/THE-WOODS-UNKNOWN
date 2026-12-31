@@ -3,12 +3,19 @@ export const COOP_PUZZLE_CONFIG = Object.freeze({
   holdDurationMs: 1_500,
   maxInteractionDistance: 2.2,
 });
+// Separate paired breaker; independent state and timings from the forest gate.
+export const COOP_RELAY_CONFIG=Object.freeze({
+  puzzleId:"lumen-relay-02",
+  holdDurationMs:2_400,
+  maxInteractionDistance:1.75,
+});
+export const COOP_PUZZLE_IDS=Object.freeze([COOP_PUZZLE_CONFIG.puzzleId,COOP_RELAY_CONFIG.puzzleId]);
 const SLOTS = Object.freeze(["player-1", "player-2"]);
 const validSlot = (slot) => SLOTS.includes(slot);
 
-function validSnapshot(value) {
+function validSnapshot(value,config) {
   return value && typeof value === "object" && !Array.isArray(value)
-    && value.puzzleId === COOP_PUZZLE_CONFIG.puzzleId
+    && value.puzzleId === config.puzzleId
     && Number.isSafeInteger(value.revision) && value.revision >= 0
     && Array.isArray(value.activeSlots) && value.activeSlots.length <= 2
     && value.activeSlots.every(validSlot) && new Set(value.activeSlots).size === value.activeSlots.length
@@ -20,9 +27,10 @@ function validSnapshot(value) {
 
 // Host-authoritative paired pressure plates. The caller supplies proximity
 // from the latest validated player snapshots; guests only submit intent.
-export function createCoopPuzzleSystem({ role = "host", now = () => Date.now(), onChange = () => {} } = {}) {
+export function createCoopPuzzleSystem({ role = "host",config=COOP_PUZZLE_CONFIG, now = () => Date.now(), onChange = () => {} } = {}) {
+  if(![COOP_PUZZLE_CONFIG,COOP_RELAY_CONFIG].includes(config))throw TypeError("Invalid cooperative mechanism");
   let state = {
-    puzzleId: COOP_PUZZLE_CONFIG.puzzleId,
+    puzzleId: config.puzzleId,
     revision: 0,
     activeSlots: [],
     chargingSince: null,
@@ -65,7 +73,7 @@ export function createCoopPuzzleSystem({ role = "host", now = () => Date.now(), 
     if (role !== "host") return { ok: false, reason: "host_authority_required", ...snapshot() };
     if (!Number.isFinite(nowMs) || nowMs < 0) return { ok: false, reason: "invalid_time", ...snapshot() };
     if (!state.solved && state.activeSlots.length === 2 && state.chargingSince !== null
-      && nowMs - state.chargingSince >= COOP_PUZZLE_CONFIG.holdDurationMs) {
+      && nowMs - state.chargingSince >= config.holdDurationMs) {
       state = { ...state, solved: true, solvedAt: nowMs };
       publish();
       return { ok: true, solved: true, ...snapshot() };
@@ -79,13 +87,13 @@ export function createCoopPuzzleSystem({ role = "host", now = () => Date.now(), 
     return true;
   }
   function restore(value) {
-    if (role !== "host" || !validSnapshot(value) || value.revision < state.revision) return false;
+    if (role !== "host" || !validSnapshot(value,config) || value.revision < state.revision) return false;
     state = { ...value, activeSlots: [...value.activeSlots] };
     onChange(snapshot());
     return true;
   }
   function applySnapshot(value) {
-    if (role !== "guest" || !validSnapshot(value) || value.revision < state.revision) return false;
+    if (role !== "guest" || !validSnapshot(value,config) || value.revision < state.revision) return false;
     state = { ...value, activeSlots: [...value.activeSlots] };
     onChange(snapshot());
     return true;

@@ -62,15 +62,16 @@ export function createEntityAttack(options = {}) {
     playerZ,
     lineOfSight = () => true,
   } = {}) {
+    if(phase==="idle")return getSnapshot({strikeStarted:false,resolved:false,damage:0});
     const safeDelta = Number.isFinite(delta) && delta > 0 ? Math.min(delta, 0.1) : 0;
     phaseTime += safeDelta;
     let strikeStarted = false;
     let resolved = false;
     let damage = 0;
 
-    if (phase === "windup" && phaseTime >= config.windupSeconds) {
+    if (phase === "windup" && phaseTime + 1e-9 >= config.windupSeconds) {
       phase = "strike";
-      phaseTime = 0;
+      phaseTime = Math.max(0,phaseTime-config.windupSeconds);
       strikeStarted = true;
     }
 
@@ -93,11 +94,12 @@ export function createEntityAttack(options = {}) {
         contactResolved = true;
       }
 
-      if (phaseTime >= config.activeSeconds) {
+      if (phaseTime + 1e-9 >= config.activeSeconds) {
         phase = "recovery";
-        phaseTime = 0;
+        phaseTime = Math.max(0,phaseTime-config.activeSeconds);
       }
-    } else if (phase === "recovery" && phaseTime >= config.recoverySeconds) {
+    }
+    if (phase === "recovery" && phaseTime + 1e-9 >= config.recoverySeconds) {
       phase = "idle";
       phaseTime = 0;
       resolved = true;

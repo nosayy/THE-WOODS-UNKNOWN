@@ -2,11 +2,17 @@ import {LUMEN_ACTIONS,LUMEN_FLAGS,circuitFrom,canOperateCircuit,circuitEffects,c
 import {buildLumenCircuitArt} from "./world-v2/lumen-circuit-art.js";
 import { attachGraphicsSettings } from "./graphics-settings.js";
 import { CAMPAIGN_INTRO, campaignEnding } from "./campaign-ending.js";
+import { INVESTIGATION_IDS, INVESTIGATION_FILED, INVESTIGATION_ARCHIVE_ENTRIES,
+  investigationRecord, investigationProgress, investigationSites, mayReadInvestigation,
+  mayFileInvestigation, postEndingArchive } from "./campaign-investigation.js";
+import { createInvestigationArt } from "./world-v2/investigation-art.js";
 import {interactionCue,sharedCue} from "./sound-cues.js";
 import { createStoneAuthority, validStoneSnapshot, stonePositionAt, STONE_COOLDOWN_MS, STONE_IMPACT_LOUDNESS } from "./distraction.js";
 import { stanceProfile, stepStanceHeight, lowCoverBlocksSight } from "./stealth.js";
 import { cabinBoardTexture } from "./world-v2/cabin-art.js";
 import {architectureMaterial} from "./world-v2/architecture-materials.js";
+import {acousticRooms,roomAt} from "./world-v2/interior-atmosphere-layout.js";
+import {createInteriorAtmosphere} from "./world-v2/interior-atmosphere-art.js";
 import {decorateStoryCabin,decorateBunkerArchitecture} from "./world-v2/architecture-interiors.js";
 import {INTRO_STATIONS,introStationCollider,createIntroStation,notebookPageTexture} from "./world-v2/intro-station.js";
 import {createIntroCamp} from "./world-v2/intro-camp.js";
@@ -17,7 +23,7 @@ import {subterraneanDetails} from "./world-v2/cavern.js";
 import {facilityMaterial,facilityBox,facilityPaper,facilityScreen,decorateFacility} from "./world-v2/lumen-art.js";
 import {facilityLighting,torchNearFactor} from "./world-v2/lumen-art-data.js";
 import {caveStoneMaterial,stoneMassGeometry,dripstoneGeometry,addMineralDeposit,miningLogTexture} from "./world-v2/cave-art.js";
-import {onDeck, registerLadder} from "./world-v2/lookout.js";
+import {onDeck, registerLadder, DECK_Y} from "./world-v2/lookout.js";
 import { createPassageLinks, registerPassages } from "./world-v2/passages.js";
 import { witnessedPassage,advancePassage } from "./entity-passage.js";
 import * as THREE from "three";
@@ -31,6 +37,9 @@ import { createInventory, ITEM_DEFINITIONS } from "./inventory-system.js";
 import { createSaveSystem } from "./save-system.js";
 import { createCabinState,validCabinSnapshot,CABIN_PUZZLE_TARGETS,canCabinPuzzleAction,cabinPuzzleGuidance,cabinStateFromWorld } from "./cabin-state.js";
 import { createCabinPuzzleArt } from "./world-v2/cabin-puzzle-art.js";
+import {INTERIOR_FLAGS as INTERIOR,createInteriorLayout,interiorIntent,canInteriorCommand,interiorCollider,interiorCartSweep,isInteriorFlag,interiorFlagSnapshot,interiorNoise,canTakeInteriorSupply} from "./world-v2/interior-actions.js";
+import {createWorkshopProps,createCellarArt,createAtticArt} from "./world-v2/interior-props.js";
+import {CELLAR,inCellar,ATTIC,inAttic} from "./world-v2/cellar-layout.js";
 import { createCaveState } from "./cave-state.js";
 import { createBunkerState } from "./bunker-state.js";
 import { createEvidenceArchive } from "./evidence-system.js";
@@ -45,6 +54,9 @@ import { createStaminaSystem } from "./stamina-system.js";
 import { createEntityAI } from "./entity-ai.js";
 import { createEncounterPacing, chooseRoamWaypoint, locomotionPhase, turnTowardYaw, provokedAtCloseRange, entityApproachSpeed } from "./entity-encounter.js";
 import { createEntityDirector } from "./entity-director.js";
+import { createPredatorBehavior, chooseTerritoryAnchor, chooseTerritoryPatrol, chooseMemoryApproach, predatorVisualPhase, attackClipTime, choosePredatorAttackClip, predatorStoryProfile, predatorSimulationActive } from "./predator-behavior.js";
+import { createPredatorVoice } from "./predator-voice.js";
+import { createPredatorDenArt } from "./world-v2/predator-den-art.js";
 import { moveEntityTowardTarget } from "./entity-movement.js";
 import { updateEntityAnimation } from "./entity-presentation.js";
 import { createEntityAnimationBridge } from "./entity-animation-bridge.js";
@@ -70,7 +82,9 @@ import { createEntitySnapshotBuffer } from "./entity-snapshot-buffer.js";
 import { createCoopWorldState } from "./coop-world-state.js";
 import { selectEntityTarget } from "./coop-target-selection.js";
 import { createCoopReviveAuthority } from "./coop-revive-authority.js";
-import { createCoopPuzzleSystem, COOP_PUZZLE_CONFIG } from "./coop-puzzle-system.js";
+import { createCoopPuzzleSystem, COOP_PUZZLE_CONFIG,COOP_RELAY_CONFIG } from "./coop-puzzle-system.js";
+import { createCoopRelayArt,COOP_RELAY_STATIONS } from "./world-v2/coop-relay-art.js";
+import { createCoopSupport, RADIO_CODES, SUPPLY_RANGE, SUPPLY_ITEMS } from "./coop-support.js";
 
 const gameRoot = document.querySelector("#game");
 const statusLabel = document.querySelector("#scene-status");
@@ -172,9 +186,11 @@ let coopActive = false;
 let coopConnected = false;
 let coopSessionSuspended = false;
 let coopWorldState = null;
+let coopSupport = null;
 let persistedCoopWorldSnapshot = null;
 let coopReviveAuthority = null;
 let coopPuzzleSystem = null;
+let coopRelaySystem=null,latestCoopRelaySnapshot=null,pendingCoopRelaySnapshot=null,lastRelayStateJson="";
 let latestCoopPuzzleSnapshot = null;
 let pendingCoopPuzzleSnapshot = null;
 let puzzleCommandCounter = 0;
@@ -239,6 +255,8 @@ const interactionSystem = createInteractionSystem({
     const cue=interactionCue(id,Boolean(coopConnected&&coopWorldState));
     if(cue==='passage')audioEngine.playCue(cue);
     else if(cue)playWorldCue(cue,position);
+    if(!coopConnected&&["door","metal-gate","stone-gate"].includes(cue)&&position)
+      entityPerception.emitNoise({x:position.x,z:position.z,loudness:cue==="door"?.62:1.04,kind:cue==="door"?"door":"gate"});
   },
   onTargetChange: (target) => {
     interactionPrompt.hidden = !target;
@@ -265,7 +283,7 @@ const inventory = createInventory({
   },
 });
 
-const EVIDENCE_IDS = Object.freeze([
+const CORE_EVIDENCE_IDS = Object.freeze([
   "field-notebook",
   "cabin-record",
   "cabin-route-map",
@@ -275,6 +293,7 @@ const EVIDENCE_IDS = Object.freeze([
   "lumen-transmission",
   "field-recording-01",
 ]);
+const EVIDENCE_IDS=Object.freeze([...CORE_EVIDENCE_IDS,...INVESTIGATION_IDS]);
 const evidenceArchive = createEvidenceArchive({
   evidenceDefinitions: Object.fromEntries(EVIDENCE_IDS.map((id) => [id, { id }])),
   objectiveDefinitions: {
@@ -284,6 +303,7 @@ const evidenceArchive = createEvidenceArchive({
 });
 
 function tryClaimEvidenceReward() {
+  if(coopSupport?.locked())return false;
   const objective = evidenceArchive.getSnapshot().objectives["field-archivist"];
   if (!objective || objective.status !== "completed" || objective.rewardClaimed
     || !inventory.canAddItem("flashlight-battery", 1)) return false;
@@ -300,17 +320,24 @@ function tryClaimEvidenceReward() {
 
 function recordArchiveEvidence(evidenceId) {
   if (!evidenceArchive.recordEvidence(evidenceId)) return false;
-  evidenceArchive.addObjectiveProgress("field-archivist", 1);
-  const snapshot = evidenceArchive.getSnapshot();
-  const objective = snapshot.objectives["field-archivist"];
-  if (objective.status === "completed") {
-    if (!isRestoringCheckpoint) tryClaimEvidenceReward();
-  } else if (!isRestoringCheckpoint) {
-    statusLabel.textContent = `DÔKAZ ZAZNAMENANÝ / ARCHÍV ${objective.progress}/${objective.target}`;
+  if (INVESTIGATION_IDS.includes(evidenceId)) {
+    const progress=investigationProgress(evidenceArchive.getSnapshot().discoveredEvidence);
+    refreshInvestigationArt();
+    if (!isRestoringCheckpoint) statusLabel.textContent = progress.complete
+      ? "PÁTRANIE / ŠTYRI ZÁZNAMY PREPOJENÉ" : "PÁTRANIE / NEZÁVISLÁ STOPA "+progress.count+"/"+progress.total;
+  } else {
+    evidenceArchive.addObjectiveProgress("field-archivist", 1);
+    const objective = evidenceArchive.getSnapshot().objectives["field-archivist"];
+    if (objective.status === "completed") {
+      if (!isRestoringCheckpoint) tryClaimEvidenceReward();
+    } else if (!isRestoringCheckpoint) {
+      statusLabel.textContent = "DÔKAZ ZAZNAMENANÝ / ARCHÍV "+objective.progress+"/"+objective.target;
+    }
   }
   if (evidenceArchiveOpen) renderEvidenceArchive();
   return true;
 }
+
 let audioMuted = false;
 const isTouchDevice = window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
 let touchPlaying = false;
@@ -617,6 +644,18 @@ floorTexture.wrapS = THREE.RepeatWrapping;
 floorTexture.wrapT = THREE.RepeatWrapping;
 floorTexture.colorSpace = THREE.SRGBColorSpace;
 const valley = buildValley(scene, floorTexture, isTouchDevice);
+const atmosphericRooms=acousticRooms(sites,villageOffsets);
+const interiorAtmosphere=createInteriorAtmosphere(scene,atmosphericRooms,{mobile:isTouchDevice});
+interiorAtmosphere.register(interactionSystem,{
+  notice:kind=>{statusLabel.textContent=kind==="crt"?"TELEVÍZOR / NEZNÁMY SIGNÁL":"VYSIELAČKA / KRÁTKY ŠUM";},
+  isInside:r=>roomAt(camera.position.x,camera.position.z,atmosphericRooms)?.id===r.id,
+  read:p=>showJournalPage(p.id,{eyebrow:"OPUSTENÁ BUDOVA / VOLITEĽNÁ STOPA",title:p.title,paragraphs:p.paragraphs,signature:"— zanechané pred zmiznutím hliadky",status:"MIESTNA STOPA / PRIESKUM"}),
+  play:(kind,r,p)=>{
+    if(kind==="paper")return playWorldCue("paper",{x:r.x+p.x,z:r.z+p.z},7);
+    const look=camera.getWorldDirection(new THREE.Vector3()),dx=r.x+p.x-camera.position.x,dz=r.z+p.z-camera.position.z;
+    return audioEngine.playInspectDevice(kind,Math.max(-1,Math.min(1,(dz*look.x-dx*look.z)/Math.max(.01,Math.hypot(dx,dz)))));
+  }
+});
 
 // Moonlight and a restrained ambient fill keep silhouettes readable.
 const ambientLight = new THREE.HemisphereLight(0xa6c2df, 0x736658, atmosphereProfile.ambientIntensity * 1.6);
@@ -703,12 +742,6 @@ function storyWood(kind,tint,repeat){
 const wallMaterial = storyWood("boards",0x8c806e,[2.5,2.4]);
 const doorMaterial = storyWood("boards",0x6a5947,[1.3,1.4]);
 for(const key of ["map","normalMap","roughnessMap"]){doorMaterial[key].center.set(.5,.5);doorMaterial[key].rotation=Math.PI/2;}
-const windowMaterial = new THREE.MeshStandardMaterial({
-  color: 0x343b3c,
-  emissive: 0x111519,
-  emissiveIntensity: 0.22,
-});
-
 const cabinFloorMaterial = storyWood("floor",0x948573,[2,3]);
 const cabinInteriorMaterial = storyWood("boards",0x9b8b73,[1.5,2.5]);
 const cabinFloor = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.18, 4.8), cabinFloorMaterial);
@@ -721,8 +754,13 @@ const cabinWallParts = [
   { size: [0.24, 3.2, 4.8], pos: [-2.58, 1.6, 0] },
   { size: [0.24, 3.2, 4.8], pos: [2.58, 1.6, 0] },
   { size: [5.2, 3.2, 0.24], pos: [0, 1.6, -2.38] },
-  { size: [1.95, 3.2, 0.24], pos: [-1.62, 1.6, 2.38] },
-  { size: [1.95, 3.2, 0.24], pos: [1.62, 1.6, 2.38] },
+  // Split around the already-authored window aperture. Physical collider remains solid.
+  ...[-1,1].flatMap(side=>[
+    {size:[.565,3.2,.24],pos:[side*.9275,1.6,2.38]},
+    {size:[.505,3.2,.24],pos:[side*2.3425,1.6,2.38]},
+    {size:[.88,1.59,.24],pos:[side*1.65,.795,2.38]},
+    {size:[.88,.89,.24],pos:[side*1.65,2.755,2.38]},
+  ]),
   { size: [1.35, 0.48, 0.24], pos: [0, 2.96, 2.38] },
 ];
 for (const part of cabinWallParts) {
@@ -809,15 +847,6 @@ for (const y of [0.45, 1.05, 1.62]) {
   const shelf = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.08, 0.48), cabinFloorMaterial);
   shelf.position.set(-1.65, y, -1.55);
   cabin.add(shelf);
-}
-
-for (const x of [-1.65, 1.65]) {
-  const window = new THREE.Mesh(
-    new THREE.BoxGeometry(0.72, 0.65, 0.1),
-    windowMaterial,
-  );
-  window.position.set(x, 1.95, 2.46);
-  cabin.add(window);
 }
 
 // Modular wall-bound joinery, floorboards, recessed windows and layered chimney.
@@ -1247,6 +1276,7 @@ const setFacilityLighting=decorateFacility(bunker,bunkerLabDoorPivot,bunkerPower
 setFacilityLighting(false);
 decorateBunkerArchitecture(bunker);
 const lumenCircuitArt=buildLumenCircuitArt(bunker);
+const coopRelayArt=createCoopRelayArt(bunker);
 lumenCircuitArt.update(circuitFrom(bunkerState.getSnapshot()),0,true);
 scene.add(bunker);
 // Optical response only: no change to AI flashlight perception or battery drain.
@@ -1655,7 +1685,9 @@ function isBlocked(x, z) {
   });
 }
 
+function isHumanShelter(x,z){return inCellar(x,z)||inAttic(x,z);}
 function hasLineOfSightXZ(fromX, fromZ, toX, toZ, ignoreLowCover=false) {
+  if(inCellar(fromX,fromZ)!==inCellar(toX,toZ)||inAttic(fromX,fromZ)!==inAttic(toX,toZ))return false;
   if (onDeck(tower,fromX,fromZ)!==onDeck(tower,toX,toZ)) return false;
   if ((fromZ>400)!==(toZ>400)) return false;
   if (!clearSight(colliders, PLAYER_RADIUS, fromX, fromZ, toX, toZ, c=>!ignoreLowCover||!c.lowCover)) return false;
@@ -1682,6 +1714,8 @@ function playWorldCue(kind,position,maxDistance=24){
   return audioEngine.playSpatialCue(kind,dx,dz,look.x,look.z,occluded,maxDistance);
 }
 function soundSurface(x,z){
+  if(inCellar(x,z))return {surface:"cave",inCave:true,inFacility:false,cabin:false,below:true,onPlatform:false};
+  if(inAttic(x,z))return {surface:"wood",inCave:false,inFacility:false,cabin:true,below:true,onPlatform:false};
   const onPlatform=onDeck(tower,x,z),below=z>400,site=sites.find(p=>Math.abs(p.x-x)<(p.kind==='cave'?2:9)&&z>=p.z-11&&z<=p.z+(p.kind==='cave'?0:5));
   const inCave=site?.kind==='cave'||below&&x>=-44,inFacility=site?.kind==='facility'||below&&x< -44,cabin=inTimberBuilding(x,z);
   return {surface:inFacility?'metal':inCave?'cave':onPlatform||cabin||onBridge(x,z)||onFishingPier(x,z)?'wood':trailDistance(x,z)<2.1?'trail':'forest',inCave,inFacility,cabin,below,onPlatform};
@@ -1829,7 +1863,7 @@ function updateMovement(delta) {
   stanceEyeHeight=stepStanceHeight(stanceEyeHeight,stance.eyeHeight,delta);
   const eyeLevel = stanceEyeHeight + floorAt(camera.position.x, camera.position.z);
   if (isGrounded) camera.position.y = eyeLevel;
-  if (pressedKeys.has("Space") && isGrounded && !crouching) {
+  if (pressedKeys.has("Space") && isGrounded && !crouching && !isHumanShelter(camera.position.x,camera.position.z)) {
     audioEngine.playJump();
     entityPerception.emitNoise({ x: camera.position.x, z: camera.position.z, loudness: 0.9, kind: "jump" });
     verticalVelocity = 5.1;
@@ -2339,6 +2373,29 @@ interactionSystem.register({
   },
 });
 
+// Four optional independent sources, registered with the same contextual
+// interaction system as the campaign. The current room and physical floor are
+// part of validation, so a clue cannot be read through a wall or from the tower base.
+const investigationPositions=investigationSites({village,tower,villageOffsets,undergroundZ:UNDERGROUND_Z,deckY:DECK_Y});
+const investigationArt=createInvestigationArt(investigationPositions);
+for(const object of investigationArt.values())scene.add(object);
+function refreshInvestigationArt(){
+  const discovered=evidenceArchive.getSnapshot().discoveredEvidence;
+  for(const [id,object] of investigationArt)object.visible=!discovered.includes(id);
+}
+function canReadInvestigation(site,player=camera.position,pickups=evidenceArchive.getSnapshot().discoveredEvidence,areas=getCampaignUnlockedAreas()){
+  return mayReadInvestigation(site,player,pickups,areas);
+}
+for(const site of investigationPositions){
+  const entry=investigationRecord(site.id);
+  interactionSystem.register({id:site.id,priority:3,radius:1.25,
+    getPosition:()=>site.approach,
+    isVisible:()=>canReadInvestigation(site)&&!pendingWorldTargets.has(site.id),
+    getPrompt:()=>({description:entry.label,actionLabel:"PREČÍTAŤ STOPU",ariaLabel:"Prečítať stopu: "+entry.title,disabled:false}),
+    action:()=>canReadInvestigation(site)&&showJournalPage(site.id,{...entry,status:"PÁTRANIE / NOVÁ NEZÁVISLÁ STOPA"}),
+  });
+}
+
 // Block 44: the paired mechanism controls a persistent physical forest gate.
 const coopGate = new THREE.Group();
 const coopGateFrameMaterial = new THREE.MeshStandardMaterial({
@@ -2484,6 +2541,63 @@ for (const slot of ["player-1", "player-2"]) {
     }),
     action: () => requestCoopPuzzleActivation(slot),
   });
+}
+
+// Optional post-power dual relay. Different players hold stations at
+// opposite ends of the bunker corridor, restoring emergency guide lights.
+function relayPowered(){return bunkerState.getSnapshot().powerRestored===true;}
+function coopRelayDistance(slot){
+  const pos=slot==="player-1"?camera.position.toArray():remoteSnapshotBuffer.latest()?.position;
+  const point=COOP_RELAY_STATIONS[slot];
+  if(!pos||!point||pos[2]<400)return Infinity;
+  const z=UNDERGROUND_Z+point.z;
+  if(!hasLineOfSightXZ(pos[0],pos[2],point.x,z,true))return Infinity;
+  return Math.hypot(pos[0]-point.x,pos[2]-z);
+}
+function relayPlayerActive(slot){
+  if(!relayPowered()||!sceneStarted||coopSessionSuspended)return false;
+  return slot==="player-1"?healthSystem.getSnapshot().current>0&&isGrounded&&!activeHiding&&!consumableSystem?.isActive()
+    :remotePlayerHealth>0&&remoteSnapshotBuffer.latest()?.grounded===true;
+}
+function renderCoopRelaySnapshot(snapshot){
+  const previous=latestCoopRelaySnapshot;latestCoopRelaySnapshot=snapshot;
+  if(!snapshot.solved&&snapshot.activeSlots.length===2)statusLabel.textContent="DVOJITÉ RELÉ LUMEN / PODRŽTE OBE PÁKY";
+  if(snapshot.solved&&!previous?.solved){
+    statusLabel.textContent="NÚDZOVÉ RELÉ LUMEN / KORIDOR OSVETLENÝ";
+    audioEngine.queueCue("power");
+  }
+  if(snapshot.solved&&coopConnected&&coopController?.getSnapshot().role==="host"&&coopWorldState
+      &&coopWorldState.getSnapshot().doors[COOP_RELAY_CONFIG.puzzleId]!==true){
+    commitHostWorldCommand(coopWorldState.createCommand("door_state_changed",COOP_RELAY_CONFIG.puzzleId,true),"player-1");
+  }
+}
+function requestRelayActivation(slot){
+  if(!coopConnected||!relayPowered()||!latestCoopRelaySnapshot||latestCoopRelaySnapshot.solved||latestCoopRelaySnapshot.activeSlots.includes(slot))return false;
+  const commandId=`${slot}-relay-${++puzzleCommandCounter}`;
+  if(coopController.getSnapshot().role==="host")return Boolean(coopRelaySystem?.activate(slot,{
+    commandId,inRange:relayPlayerActive(slot)&&coopRelayDistance(slot)<=COOP_RELAY_CONFIG.maxInteractionDistance,
+  }).ok);
+  return coopController.send("puzzle_request",{action:"activate",puzzleId:COOP_RELAY_CONFIG.puzzleId,commandId});
+}
+for(const [slot,p] of Object.entries(COOP_RELAY_STATIONS)){
+  interactionSystem.register({
+    id:`coop-lumen-relay-${slot}`,priority:2,radius:COOP_RELAY_CONFIG.maxInteractionDistance,
+    getPosition:()=>({x:p.x,z:UNDERGROUND_Z+p.z}),
+    isVisible:()=>coopConnected&&Boolean(coopRelaySystem)&&relayPowered()&&coopController?.getSnapshot().localPlayerSlot===slot
+      &&!latestCoopRelaySnapshot?.solved&&!latestCoopRelaySnapshot?.activeSlots.includes(slot),
+    getPrompt:()=>({description:`POMOCNÉ RELÉ LUMEN / ${p.label}`,actionLabel:"PODRŽAŤ PÁKU",disabled:false,ariaLabel:`Podržať relé ${p.label}`}),
+    action:()=>requestRelayActivation(slot),
+  });
+}
+function updateCoopRelay(){
+  if(coopConnected&&coopRelaySystem&&coopController?.getSnapshot().role==="host"){
+    for(const slot of coopRelaySystem.snapshot().activeSlots)
+      if(!relayPlayerActive(slot)||coopRelayDistance(slot)>COOP_RELAY_CONFIG.maxInteractionDistance)coopRelaySystem.deactivate(slot);
+    coopRelaySystem.update(Date.now());
+  }
+  const solved=latestCoopRelaySnapshot?.solved===true||persistedCoopWorldSnapshot?.doors[COOP_RELAY_CONFIG.puzzleId]===true;
+  coopRelayArt.update({visible:coopConnected&&Boolean(coopRelaySystem)&&relayPowered()&&camera.position.z>400,solved,
+    activeSlots:latestCoopRelaySnapshot?.activeSlots??[],x:camera.position.x,z:camera.position.z-UNDERGROUND_Z});
 }
 
 const footprintsGroup = new THREE.Group();
@@ -2639,9 +2753,11 @@ loadForestEntityModel().then(model => {
   entityAnimationBridge.setController(model.controller);
 }).catch(error => console.warn("Entity model unavailable; using procedural fallback.", error));
 
-let entityVisualPhase = "watching";
+let entityVisualPhase = "watching",entityVisualAttackTime=null,entityVisualAttackClip="Attack",predatorAttackClip="Attack";
 function updateEntityVisual(parameters) {
   entityVisualPhase = parameters.phase;
+  entityVisualAttackTime=parameters.phase==="attacking"&&Number.isFinite(parameters.attackTime)?parameters.attackTime:null;
+  entityVisualAttackClip=parameters.attackClip==="Pounce"?"Pounce":"Attack";
   const mode = entityAnimationBridge.update(parameters);
   const rigVisible = mode === "rig" && importedEntity !== null;
   for (const part of proceduralEntityParts) part.visible = !rigVisible;
@@ -2670,6 +2786,150 @@ const entityNavigator = createGridNavigator({
   worldLimit: WORLD_LIMIT,
   cellSize: GAME_CONFIG.ENTITY_NAV_CELL_SIZE,
   maxExpandedNodes: GAME_CONFIG.ENTITY_NAV_MAX_EXPANDED_NODES,
+});
+// Optional physical workshop loop. Flags live in the existing authoritative
+// world doors map, so saves from the original campaign require no migration.
+const workshopOrigin={x:village.x+villageOffsets[1][0],z:village.z+villageOffsets[1][1]};
+const workshopLayout=createInteriorLayout(workshopOrigin);
+const workshopArt=createWorkshopProps(scene,workshopOrigin);
+const cellarArt=createCellarArt(scene,workshopOrigin,CELLAR);
+const rangerOrigin=sites.find(p=>p.id==="hut1200");
+const atticEntry={x:rangerOrigin.x,z:rangerOrigin.z-2.20};
+const atticArt=createAtticArt(scene,rangerOrigin,ATTIC);
+for(const c of [...cellarArt.crates,...atticArt.solids]){
+  colliders.push({type:"box",minX:c.x-c.width/2-PLAYER_RADIUS,maxX:c.x+c.width/2+PLAYER_RADIUS,
+    minZ:c.z-c.depth/2-PLAYER_RADIUS,maxZ:c.z+c.depth/2+PLAYER_RADIUS});
+}
+const cellarItems={
+  [INTERIOR.cellarBattery]:"flashlight-battery",
+  [INTERIOR.cellarMedkit]:"first-aid-kit",
+};
+const cellarHatch={x:workshopOrigin.x,z:workshopOrigin.z-.91};
+
+let workshopColliders=[],workshopState={},workshopCartSweeping=false;
+function workshopFlags(){
+  return interiorFlagSnapshot(coopWorldState?.getSnapshot().doors??persistedCoopWorldSnapshot?.doors);
+}
+function applyWorkshopFlags(flags,snap=false){
+  const next=interiorFlagSnapshot(flags);
+  // A corrupt legacy snapshot must never trap a player behind both exits.
+  if(next[INTERIOR.barricade]&&!next[INTERIOR.exit])next[INTERIOR.barricade]=false;
+  const changed=next[INTERIOR.barricade]!==workshopState[INTERIOR.barricade]||next[INTERIOR.exit]!==workshopState[INTERIOR.exit]||!workshopColliders.length||snap;
+  workshopState=next;workshopArt.setFlags(next,snap);
+  if(changed)refreshWorkshopCollision();
+}
+function refreshWorkshopCollision(){
+  for(const c of workshopColliders){const index=colliders.indexOf(c);if(index>=0)colliders.splice(index,1);}
+  workshopCartSweeping=workshopArt.cartMoving();
+  workshopColliders=[interiorCollider(workshopOrigin,"exit",!workshopState[INTERIOR.exit],PLAYER_RADIUS),
+    workshopCartSweeping?interiorCartSweep(workshopOrigin,PLAYER_RADIUS):interiorCollider(workshopOrigin,"barricade",workshopState[INTERIOR.barricade]===true,PLAYER_RADIUS)].filter(Boolean);
+  colliders.push(...workshopColliders);entityNavigator.invalidate();
+}
+function workshopStep(delta){
+  workshopArt.update(delta);
+  if(workshopCartSweeping&&!workshopArt.cartMoving())refreshWorkshopCollision();
+}
+function workshopOccupants(){
+  const remote=coopConnected?remoteSnapshotBuffer.latest():null,positions=[];
+  if(remote&&remotePlayerHealth>0)positions.push({x:remote.position[0],z:remote.position[2]});
+  positions.push(camera.position);
+  if(entityGroup.visible&&stalkStarted&&!stalkFinished)positions.push(entityGroup.position);
+  return positions;
+}
+function workshopNote(){
+  return showJournalPage("interior-note",{
+    eyebrow:"PODHORIE / SÚKROMNÝ ZÁZNAM",title:"POD DREVENOU DOSKOU",
+    paragraphs:["Keď zhasnú svetlá, ozve sa to pri prednom vchode. Z doliny príde hlas, potom už len škriabanie po doskách. Neotváraj mu.",
+     "Zadný servisný východ sa dá odistiť zvnútra aj zvonka. Malý poklop pred zadnou stenou vedie do servisnej pivnice; ukryl som tam poslednú batériu a lekárničku. Vozík posuň cez predný vchod až po otvorení zadnej cesty."],
+    signature:"— záznam údržbára, neznámy dátum",status:"NEPOVINNÝ ZÁZNAM / DIELŇA"
+  });
+}
+function applyWorkshopEvent(id,value,local){
+  applyWorkshopFlags(workshopFlags());
+  playWorldCue(workshopLayout[id].cue,workshopLayout[id].point,16);
+  if(local&&id===INTERIOR.note&&value)workshopNote();
+  if(local&&id===INTERIOR.atticNote&&value)showJournalPage("interior-loft-note",{
+    eyebrow:"STRÁŽNA CHATA / NOČNÁ HLIADKA",title:"POD STRECHOU",
+    paragraphs:["Na povale som čakal, až prestane obchádzať chatu. Vietor utíchol, potom som počul, ako dlhé pazúry prechádzajú po vonkajších doskách.",
+     "Z rebríka bolo vidieť svetlo pri mohutnom vývrate na okraji lesa. V rádiu sa chrapľavý hlas ozval dvakrát, ale druhý strážca tú noc nedorazil."],
+    signature:"— strážca lesnej služby",status:"NEPOVINNÝ ZÁZNAM / POVALA"
+  });
+  if(local&&cellarItems[id]&&value){
+    const added=inventory.addItem(cellarItems[id],1);
+    statusLabel.textContent=added.added===1?"PIVNICA / NÚDZOVÁ ZÁSOBA ULOŽENÁ":"BATOH PLNÝ";
+  }
+  if(local&&id===INTERIOR.power)statusLabel.textContent=value?"DIELŇA / NÚDZOVÝ OKRUH OBNOVENÝ":"DIELŇA / OKRUH VYPNUTÝ";
+  if(local&&id===INTERIOR.fuse)statusLabel.textContent="DIELŇA / NÁHRADNÁ POISTKA PRIPRAVENÁ";
+  if(local&&id===INTERIOR.barricade)statusLabel.textContent=value?"PREDNÝ VCHOD ZAISTENÝ / ZADNÝ VÝCHOD VOĽNÝ":"PREDNÝ VCHOD OTVORENÝ";
+  if(local&&!coopConnected||coopController?.getSnapshot().role==="host"){
+    entityPerception.emitNoise({x:workshopLayout[id].point.x,z:workshopLayout[id].point.z,
+      ...interiorNoise(id)});
+  }
+}
+function canTakeCellarSupply(id){
+  return canTakeInteriorSupply({pending:pendingWorldTargets.size,locked:Boolean(coopSupport?.locked()),roomInInventory:inventory.canAddItem(cellarItems[id],1)});
+}
+function useWorkshopAction(id){
+  const flags=workshopFlags(),value=interiorIntent(workshopLayout,id,flags);
+  if(id===INTERIOR.note&&flags[INTERIOR.note]&&flags[INTERIOR.floorboard])return workshopNote();
+  const command={kind:"door_state_changed",targetId:id,value};
+  if(cellarItems[id]&&!canTakeCellarSupply(id))return false;
+  if(!canInteriorCommand(workshopLayout,flags,command,camera.position,healthSystem.getSnapshot().current>0,workshopOccupants()))return false;
+  if(coopConnected&&coopWorldState)return commitSharedWorldChange(command.kind,id,value);
+  const current=persistedCoopWorldSnapshot??createCurrentCoopWorldSnapshot();
+  current.doors[id]=value;persistedCoopWorldSnapshot=current;
+  applyWorkshopEvent(id,value,true);return true;
+}
+applyWorkshopFlags({},true);
+for(const [id,target] of Object.entries(workshopLayout))interactionSystem.register({
+  id,priority:id===INTERIOR.fuse||id===INTERIOR.note?9:4,radius:target.radius,
+  getPosition:()=>target.point,
+  isVisible:()=>{
+    if(activeHiding)return false;
+    const s=workshopFlags();
+    if(cellarItems[id])return inCellar(camera.position.x,camera.position.z)&&!s[id];
+    if(id===INTERIOR.atticNote)return inAttic(camera.position.x,camera.position.z)&&!s[id];
+    if(id===INTERIOR.fuse)return s[INTERIOR.drawer]&&!s[INTERIOR.fuse];
+    if(id===INTERIOR.drawer&&s[INTERIOR.drawer]&&!s[INTERIOR.fuse])return false;
+    if(id===INTERIOR.note)return s[INTERIOR.floorboard]&&!s[INTERIOR.note];
+    if(id===INTERIOR.floorboard&&s[INTERIOR.floorboard]&&!s[INTERIOR.note])return false;
+    return id===INTERIOR.exit||(Math.abs(camera.position.x-workshopOrigin.x)<3.22&&Math.abs(camera.position.z-workshopOrigin.z)<2.9);
+  },
+  getPrompt:()=>{
+    const s=workshopFlags(),value=interiorIntent(workshopLayout,id,s);
+    const allowed=canInteriorCommand(workshopLayout,s,{kind:"door_state_changed",targetId:id,value},
+      camera.position,healthSystem.getSnapshot().current>0,workshopOccupants())&&!pendingWorldTargets.has(id)&&(!cellarItems[id]||canTakeCellarSupply(id));
+    const why=cellarItems[id]?"BATOH PLNÝ":id===INTERIOR.power&&!s[INTERIOR.fuse]?"CHÝBA POISTKA":id===INTERIOR.barricade&&!s[INTERIOR.exit]?"NAJPRV OTVOR ZADNÝ VÝCHOD":
+      id===INTERIOR.exit&&s[INTERIOR.barricade]?"NAJPRV ODSUŇ VOZÍK":"UVOĽNI PRIESTOR";
+    return {description:target.description,actionLabel:allowed?(value?target.on:target.off):why,disabled:!allowed,ariaLabel:target.description};
+  },
+  action:()=>useWorkshopAction(id)
+});
+// These transitions deliberately use the existing human movement hook but are
+// not listed in entity passage links. The narrow hatch is intentional refuge.
+interactionSystem.register({
+ id:"workshop-cellar-in",priority:7,radius:.82,getPosition:()=>cellarHatch,
+ isVisible:()=>!activeHiding&&workshopFlags()[INTERIOR.note]===true,
+ getPrompt:()=>({description:"SKRYTÁ SERVISNÁ PIVNICA",actionLabel:"ZOSTÚPIŤ",disabled:isBlocked(CELLAR.arrival.x,CELLAR.arrival.z),ariaLabel:"Zostúpiť po rebríku do pivnice"}),
+ action:()=>{if(isBlocked(CELLAR.arrival.x,CELLAR.arrival.z))return false;moveBetweenLevels(CELLAR.arrival.x,CELLAR.arrival.z,Math.PI);audioEngine.playEffect("ladder");return true;}
+});
+interactionSystem.register({
+ id:"workshop-cellar-out",priority:7,radius:1.55,getPosition:()=>CELLAR.ladder,
+ isVisible:()=>inCellar(camera.position.x,camera.position.z),
+ getPrompt:()=>({description:"REBRÍK / DIELŇA",actionLabel:"VYLIEZŤ",disabled:isBlocked(cellarHatch.x,cellarHatch.z),ariaLabel:"Vrátiť sa do dielne"}),
+ action:()=>{if(isBlocked(cellarHatch.x,cellarHatch.z))return false;moveBetweenLevels(cellarHatch.x,cellarHatch.z,0);audioEngine.playEffect("ladder");return true;}
+});
+interactionSystem.register({
+ id:"ranger-attic-in",priority:7,radius:1.05,getPosition:()=>atticEntry,
+ isVisible:()=>!activeHiding&&Math.abs(camera.position.x-rangerOrigin.x)<3.22&&Math.abs(camera.position.z-rangerOrigin.z)<2.9,
+ getPrompt:()=>({description:"REBRÍK NA POVALU",actionLabel:"VYLIEZŤ",disabled:isBlocked(ATTIC.arrival.x,ATTIC.arrival.z),ariaLabel:"Vyliezť na povalu strážnej chaty"}),
+ action:()=>{if(isBlocked(ATTIC.arrival.x,ATTIC.arrival.z))return false;moveBetweenLevels(ATTIC.arrival.x,ATTIC.arrival.z,Math.PI);audioEngine.playEffect("ladder");return true;}
+});
+interactionSystem.register({
+ id:"ranger-attic-out",priority:7,radius:1.4,getPosition:()=>ATTIC.ladder,
+ isVisible:()=>inAttic(camera.position.x,camera.position.z),
+ getPrompt:()=>({description:"POKLOP / REBRÍK",actionLabel:"ZLIEZŤ",disabled:isBlocked(atticEntry.x,atticEntry.z),ariaLabel:"Zliezť do strážnej chaty"}),
+ action:()=>{if(isBlocked(atticEntry.x,atticEntry.z))return false;moveBetweenLevels(atticEntry.x,atticEntry.z,0);audioEngine.playEffect("ladder");return true;}
 });
 let entityPath = [];
 let entityPathIndex = 0;
@@ -2702,9 +2962,42 @@ const entityAttackSequence = createEntityAttack({
 });
 const entityDirector = createEntityDirector();
 const encounterPacing=createEncounterPacing();
+const predatorBehavior=createPredatorBehavior();
+const predatorVoice=createPredatorVoice();
+const predatorHouses=[{x:village.x,z:village.z,half:2.7,depth:2.5},...villageOffsets.map(([x,z])=>({x:village.x+x,z:village.z+z,half:3.4,depth:3})),
+  ...sites.filter(site=>site.kind==="hut"||site.kind==="settlement"&&site.id!==village.id).map(site=>({...site,half:3.4,depth:3}))];
+function denSite(x,z,id){
+  for(const [dx,dz] of [[6,-5],[-7,-6],[8,3],[-7,4],[0,-9],[0,9]]){
+    const a={id,x:x+dx,z:z+dz};
+    // Choose only an existing dry forest clearing, off the campaign trail.
+    if(trailDistance(a.x,a.z)<3.8||predatorHouses.some(h=>Math.hypot(a.x-h.x,a.z-h.z)<8))continue;
+    if([[0,0],[1.8,0],[-1.8,0],[0,1.4],[0,-1.4]].every(([u,v])=>!isBlocked(a.x+u,a.z+v))
+      &&entityNavigator.hasClearPath(x,z,a.x,a.z))return a;
+  }
+  return null;
+}
+const predatorDens=[denSite(entityPosition[0],entityPosition[1],"reveal-den"),
+  ...sites.filter(site=>site.id==="shadow-cave"||site.id==="mine-cavern").map(site=>denSite(site.x,site.z+5,site.id+"-den"))].filter(Boolean);
+const predatorDenArt=createPredatorDenArt(predatorDens,floorAt);scene.add(predatorDenArt);
+const territoryHomes=[...predatorDens,{id:"reveal-territory",x:entityPosition[0],z:entityPosition[1]},
+  {id:"cave-territory",x:-22,z:UNDERGROUND_Z-34.2},{id:"mine-territory",x:-42,z:UNDERGROUND_Z-34.2},
+  {id:"bunker-territory",x:-58,z:UNDERGROUND_Z-34.2}];
+let predatorWindowCheck=null,predatorTerritory=null,predatorAllSafe=false;
+function resetPredatorBehavior(){predatorBehavior.reset();predatorWindowCheck=null;predatorAttackClip="Attack";predatorTerritory=null;predatorAllSafe=false;}
+const predatorAttackTiming={windup:GAME_CONFIG.ENTITY_ATTACK_WINDUP,active:GAME_CONFIG.ENTITY_ATTACK_ACTIVE,recovery:GAME_CONFIG.ENTITY_ATTACK_RECOVERY};
+
 let roamWaypoint=null,roamRetry=0,roamRetreating=false;
 let entityBlockedSeconds=0,retreatBlockedSeconds=0;
-let remoteVisualSpeed=0,remoteAttackAudible=false;
+let remoteVisualSpeed=0,remoteAttackAudible=false,remoteLastVoiceCueSeq=null;
+let predatorVoiceCue=null,predatorVoiceCueSeq=0,predatorVoiceCueTtl=0;
+function playPredatorSpatialCue(cue,listenerDistance){
+  if(listenerDistance>=18)return;
+  if(cue==="mimic"){
+    if(!predatorVoice.play(audioEngine,listenerDistance,audioEngine.entityPan,audioEngine.entityOccluded))
+      audioEngine.playEntityGrowl(Math.max(.12,1-listenerDistance/18));
+  }else if(cue==="light-warning")audioEngine.playEntityGrowl(Math.max(.18,1-listenerDistance/23));
+  else audioEngine.playEntityGrowl(Math.max(.12,1-listenerDistance/20));
+}
 const storySuspense = createStorySuspense();
 const forestMisdirection = createForestMisdirection();
 const entityAI = createEntityAI({
@@ -2726,16 +3019,22 @@ function observePlayerPassage(from,to,slot){
     memory:entityPerception.getSnapshot(),state:entityAI.getSnapshot().state,slot});
   if(trail)entityPassageTrail=trail;
 }
+// Tower and the isolated human-only cellar are deliberately not monster
+// destinations. The cellar hatch never becomes a witnessed predator portal.
+function safePredatorRefuge(x,z){return onDeck(tower,x,z)||isHumanShelter(x,z);}
 function updateEntity(delta, elapsed) {
+  predatorVoiceCueTtl=Math.max(0,predatorVoiceCueTtl-delta);
   if (coopSessionSuspended) return;
   if (coopConnected && coopController?.getSnapshot().role === "guest") {
     const remoteEntity = remoteEntityBuffer.sample();
     if (!remoteEntity) {
-      entityGroup.visible = false;remoteAttackAudible=false;
+      entityGroup.visible = false;remoteAttackAudible=false;remoteLastVoiceCueSeq=null;
       audioEngine.updateEntityStalking(22, false, delta);
       return;
     }
-    const remoteDistanceMoved=Math.hypot(entityGroup.position.x-remoteEntity.position[0],entityGroup.position.z-remoteEntity.position[2]);
+    const previousRemoteYaw=entityGroup.rotation.y;
+    const remoteDx=remoteEntity.position[0]-entityGroup.position.x,remoteDz=remoteEntity.position[2]-entityGroup.position.z;
+    const remoteDistanceMoved=Math.hypot(remoteDx,remoteDz);
     const measuredSpeed=delta>0&&remoteDistanceMoved<.5?remoteDistanceMoved/delta:0;
     remoteVisualSpeed+=(measuredSpeed-remoteVisualSpeed)*Math.min(1,delta*8);
     entityGroup.position.set(remoteEntity.position[0], remoteEntity.position[1], remoteEntity.position[2]);
@@ -2743,13 +3042,21 @@ function updateEntity(delta, elapsed) {
     entityGroup.visible = remoteEntity.visible;
     entityAttackCue.visible = remoteEntity.phase === "attacking";
     audioEngine.entityOccluded=remoteEntity.visible&&!hasLineOfSightXZ(camera.position.x,camera.position.z,entityGroup.position.x,entityGroup.position.z,true);
+    if(audioEngine.context)predatorVoice.prepare(audioEngine);
+    if(remoteEntity.voiceCue&&Number.isSafeInteger(remoteEntity.voiceCueSeq)&&remoteEntity.voiceCueSeq!==remoteLastVoiceCueSeq){
+      remoteLastVoiceCueSeq=remoteEntity.voiceCueSeq;
+      if(remoteEntity.visible)playPredatorSpatialCue(remoteEntity.voiceCue,Math.hypot(entityGroup.position.x-camera.position.x,entityGroup.position.z-camera.position.z));
+    }
     const audibleAttack=remoteEntity.visible&&remoteEntity.phase==="attacking"&&Math.hypot(entityGroup.position.x-camera.position.x,entityGroup.position.z-camera.position.z)<14;
     if(audibleAttack&&!remoteAttackAudible)audioEngine.playEntityAttackTell(Math.hypot(entityGroup.position.x-camera.position.x,entityGroup.position.z-camera.position.z));
     remoteAttackAudible=audibleAttack;
     entityEyeMaterial.color.setHex(remoteEntity.phase === "attacking" ? 0xffb36b : 0x9bafa0);
     entityEyeMaterial.opacity = remoteEntity.phase === "attacking" ? 1 : 0.72;
-    const phase=remoteEntity.state==="attacking"?"attacking":remoteEntity.phase==="stalking"?locomotionPhase(remoteVisualSpeed):"watching";
-    updateEntityVisual({elapsed,swayTime:elapsed,phase,delta,speed:remoteVisualSpeed});
+    const remoteBackpedal=remoteDistanceMoved>.001&&(Math.sin(remoteEntity.rotation[0])*remoteDx+Math.cos(remoteEntity.rotation[0])*remoteDz)<-remoteDistanceMoved*.6;
+    const phase=remoteEntity.visualPhase??(remoteEntity.state==="attacking"?"attacking":predatorVisualPhase({state:remoteEntity.state,
+      speed:remoteEntity.phase!=="stalking"?0:remoteVisualSpeed,careful:remoteEntity.state==="investigating",backpedal:remoteBackpedal,
+      turnDelta:Math.atan2(Math.sin(remoteEntity.rotation[0]-previousRemoteYaw),Math.cos(remoteEntity.rotation[0]-previousRemoteYaw))}));
+    updateEntityVisual({elapsed,swayTime:elapsed,phase,delta,speed:remoteVisualSpeed,attackClip:remoteEntity.attackClip,attackTime:remoteEntity.attackTime});
     audioEngine.updateEntityStalking(Math.hypot(entityGroup.position.x-camera.position.x,entityGroup.position.z-camera.position.z),remoteEntity.visible,delta,remoteVisualSpeed);
     return;
   }
@@ -2767,8 +3074,8 @@ function updateEntity(delta, elapsed) {
     }
     return;
   }
-  const gameActive = sceneStarted && (touchPlaying || controls.isLocked) && !document.hidden
-    && (coopConnected || !journalOpen&&!inventoryOpen&&!evidenceArchiveOpen);
+  const gameActive=predatorSimulationActive({sceneStarted,documentHidden:document.hidden,localPlaying:touchPlaying||controls.isLocked,
+    menuOpen:journalOpen||inventoryOpen||evidenceArchiveOpen,coopConnected,sessionSuspended:coopSessionSuspended});
   const misdirection = forestMisdirection.update(delta, {
     active: gameActive && !stalkStarted && !stalkFinished && !entityCaught && !storySuspense.isBusy() && ["forest","darkwood"].includes(audioEngine.zone),
     environment: audioEngine.environment,
@@ -2779,6 +3086,7 @@ function updateEntity(delta, elapsed) {
     audioEngine.updateEntityStalking(22, false, delta);
     return;
   }
+  if(audioEngine.context)predatorVoice.prepare(audioEngine);
   if (!stalkStarted) entityAI.update(delta, { enabled: tracksFollowed });
 
   const toEntity = new THREE.Vector3(
@@ -2807,7 +3115,7 @@ function updateEntity(delta, elapsed) {
   if (entitySeen && !entityGone) {
     entitySwayTime+=delta;
     entityGroup.visible=true;
-    updateEntityVisual({elapsed,swayTime:entitySwayTime,phase:"watching",delta});
+    updateEntityVisual({elapsed,swayTime:entitySwayTime,phase:"listening",delta});
     if(entitySwayTime<1.1)return;
     entityGone=true; // Legacy flag now means the first reveal has finished.
     advanceMainQuest("entity_encounter");
@@ -2819,7 +3127,7 @@ function updateEntity(delta, elapsed) {
     stalkStarted=stalkSpawned=true;
     entityGroup.visible=true;
     entityFeintUsed=true;entityHiddenForReposition=false;entityReappearDelay=0;
-    entityPerception.reset();entityAttackSequence.cancel();entityAttackCue.visible=false;
+    entityPerception.reset();resetPredatorBehavior();entityAttackSequence.cancel();entityAttackCue.visible=false;
     roamWaypoint=null;roamRetry=0;
     encounterPacing.release(18);
     entityAI.update(0,{enabled:true,withdraw:true});
@@ -2862,15 +3170,15 @@ function updateEntity(delta, elapsed) {
           const towardEntity = new THREE.Vector3(-dx, 0, -dz).normalize();
           return direction.dot(towardEntity) > Math.cos(flashlight.angle);
         })();
-      return hasEntityVisualSight(entityGroup.position.x,entityGroup.position.z,position[0],position[1],isCrouched)
-        && (flashlightExposed || distance<=GAME_CONFIG.ENTITY_SIGHT_RANGE*stanceProfile(isCrouched,lit).sightMultiplier
-          && facingDot >= Math.cos(GAME_CONFIG.ENTITY_SIGHT_HALF_ANGLE));
+      return (flashlightExposed || distance<=GAME_CONFIG.ENTITY_SIGHT_RANGE*stanceProfile(isCrouched,lit).sightMultiplier
+          && facingDot >= Math.cos(GAME_CONFIG.ENTITY_SIGHT_HALF_ANGLE))
+        && hasEntityVisualSight(entityGroup.position.x,entityGroup.position.z,position[0],position[1],isCrouched);
     },
     players: [
       {
         slot: "player-1",
         position: [camera.position.x, camera.position.z],
-        active: healthSystem.getSnapshot().current > 0 && !onDeck(tower,camera.position.x,camera.position.z),
+        active: healthSystem.getSnapshot().current > 0 && !safePredatorRefuge(camera.position.x,camera.position.z),
         threat: Math.min(1,
           (Math.hypot(localSnapshotVelocity.x, localSnapshotVelocity.z) > 3.2 ? 0.72 : 0)
           + (flashlightOn ? 0.28 : 0)),
@@ -2878,7 +3186,7 @@ function updateEntity(delta, elapsed) {
       ...(remotePlayer ? [{
         slot: "player-2",
         position: [remotePlayer.position[0], remotePlayer.position[2]],
-        active: remotePlayerHealth > 0 && !onDeck(tower,remotePlayer.position[0],remotePlayer.position[2]),
+        active: remotePlayerHealth > 0 && !safePredatorRefuge(remotePlayer.position[0],remotePlayer.position[2]),
         threat: Math.min(1,
           (remotePlayer.sprinting ? 0.72 : remotePlayer.moving ? 0.18 : 0)
           + (remotePlayer.flashlightOn ? 0.28 : 0)),
@@ -2899,7 +3207,8 @@ function updateEntity(delta, elapsed) {
     updateEntityVisual({elapsed,phase:"watching",delta});
     return;
   }
-  if (!selectedTarget && onDeck(tower,camera.position.x,camera.position.z)) {
+  if (!selectedTarget) {
+    if(!predatorAllSafe){encounterPacing.release(8);entityPerception.reset();predatorBehavior.reset();predatorAllSafe=true;}
     entityAttackSequence.cancel();
     entityAttackCue.visible=false;
     if(entityAI.getSnapshot().state==="attacking") {
@@ -2910,6 +3219,7 @@ function updateEntity(delta, elapsed) {
     audioEngine.updateEntityStalking(22,false,delta);
     return;
   }
+  predatorAllSafe=false;
   if (selectedTarget) entityTargetSlot = selectedTarget.slot;
   const targetSlot = selectedTarget?.slot ?? "player-1";
   const targetX = selectedTarget?.position[0] ?? camera.position.x;
@@ -2924,7 +3234,7 @@ function updateEntity(delta, elapsed) {
   if(portalResult.cross&&portal){
     entityGroup.position.set(portal.to.x,floorAt(portal.to.x,portal.to.z),portal.to.z);
     entityPath=[];entityPathIndex=0;entityPathTargetX=NaN;entityPathTargetZ=NaN;
-    entityPerception.reset();entityAttackSequence.cancel();entityAttackCue.visible=false;
+    entityPerception.reset();resetPredatorBehavior();entityAttackSequence.cancel();entityAttackCue.visible=false;
     roamWaypoint=null;roamRetry=0;encounterPacing.release(4);
     entityAI.update(0,{enabled:true,withdraw:true});updateEntityVisual({elapsed,phase:"watching",delta,speed:0});
     return;
@@ -2969,6 +3279,7 @@ function updateEntity(delta, elapsed) {
     player: { x: targetX, z: targetZ, crouching:targetCrouching,flashlightOn:targetFlashlight },
     lineOfSight,
     visualLineOfSight:(a,b,c,d)=>hasEntityVisualSight(a,b,c,d,targetCrouching),
+    hearingSourceAllowed:(x,z)=>!isHumanShelter(x,z),
     flashlightOnTarget: flashlightIlluminatesEntity,
   });
   const hasCover = !lineOfSight(
@@ -2990,15 +3301,17 @@ function updateEntity(delta, elapsed) {
   const withdrawing=pace.releasing&&priorState!=="attacking";
   entityAI.update(delta,{
     enabled:true,heardNoise:perception.heardNoise,playerVisible:perception.canSeePlayer,
-    hasInvestigationTarget:perception.lastKnownSource==="impact"&&Boolean(perception.lastKnownPosition)
+    hasInvestigationTarget:Boolean(perception.lastKnownPosition)
       &&Math.hypot(entityGroup.position.x-perception.lastKnownPosition.x,entityGroup.position.z-perception.lastKnownPosition.z)>1.2,
     withdraw:withdrawing,retreatComplete:!pace.releasing,provoked:provoked&&!pace.releasing,
   });
   // Unscripted gaze no longer hides or freezes the creature. A light beam
   // still slows an approach; the entity can continue moving and react.
+  const previousEntityYaw=entityGroup.rotation.y;
   const stimulusResponse=getEntityStimulusResponse(perception);
   entityAwareness+=(stimulusResponse.awareness-entityAwareness)*Math.min(1,delta*stimulusResponse.responseRate);
-  const choicePressure=getRadioChoiceEntityPressure(getRadioChoiceOutcome(getCampaignUnlockedAreas()));
+  const predatorMilestones=getCampaignUnlockedAreas();
+  const choicePressure=getRadioChoiceEntityPressure(getRadioChoiceOutcome(predatorMilestones));
   const aiState=entityAI.getSnapshot().state;
   const approachSpeed=entityApproachSpeed({state:aiState,awareness:entityAwareness,
     director:directorPresentation.speedMultiplier,flashlight:flashlightIlluminatesEntity,
@@ -3038,6 +3351,30 @@ function updateEntity(delta, elapsed) {
       navigationTargetZ = coverWaypoint.z;
     }
   }
+  // Check a shuttered building's perimeter when a sound/last sight leads to
+  // a room that is closed off. One window check per memory, then resume the
+  // ordinary sweep. It cannot change attack LOS through walls.
+  const closedHouse=!cabinState.getSnapshot().entryDoorOpen
+    ?[predatorHouses[0]]:[];
+  if(!knownTarget||perception.canSeePlayer||
+     predatorWindowCheck&&Math.hypot(knownTarget.x-predatorWindowCheck.memory.x,knownTarget.z-predatorWindowCheck.memory.z)>1.4)
+    predatorWindowCheck=null;
+  if(knownTarget&&!perception.canSeePlayer&&aiState==="investigating"&&!withdrawing&&hasCover&&!predatorWindowCheck){
+    const approach=chooseMemoryApproach({memory:knownTarget,entity:entityGroup.position,buildings:closedHouse,isBlocked,hasClearPath:entityNavigator.hasClearPath});
+    if(approach)predatorWindowCheck={memory:{...knownTarget},point:approach,remaining:4.5};
+  }
+  if(predatorWindowCheck){
+    predatorWindowCheck.remaining=Math.max(0,predatorWindowCheck.remaining-delta);
+    if(cabinState.getSnapshot().entryDoorOpen)predatorWindowCheck.remaining=0;
+    if(predatorWindowCheck.remaining>0&&!perception.canSeePlayer&&aiState==="investigating"){
+      navigationTargetX=predatorWindowCheck.point.x;navigationTargetZ=predatorWindowCheck.point.z;
+    }
+  }
+  const memoryForBeat=predatorWindowCheck?.remaining>0?predatorWindowCheck.point:knownTarget;
+  const predatorReaction=predatorBehavior.update(delta,{active:true,state:aiState,position:entityGroup.position,
+    memory:memoryForBeat,visible:perception.canSeePlayer,flashlight:flashlightIlluminatesEntity,
+    distance:chaseDistance,occluded:hasCover,withdraw:withdrawing,profile:predatorStoryProfile(predatorMilestones),
+    startled:perception.heardNoiseKind==="impact"&&Boolean(knownTarget)&&Math.hypot(entityGroup.position.x-knownTarget.x,entityGroup.position.z-knownTarget.z)<3.5});
   const hasPerceptionTarget = perception.canSeePlayer || Boolean(searchTarget ?? knownTarget);
   const roaming=withdrawing||!hasPerceptionTarget;
   const flee=withdrawing&&chaseDistance<22;
@@ -3047,8 +3384,19 @@ function updateEntity(delta, elapsed) {
     if(roamWaypoint&&Math.hypot(roamWaypoint.x-entityGroup.position.x,roamWaypoint.z-entityGroup.position.z)<.7)roamWaypoint=null;
     if(flee&&roamWaypoint&&Math.hypot(roamWaypoint.x-targetX,roamWaypoint.z-targetZ)<chaseDistance-.3)roamWaypoint=null;
     if(!roamWaypoint&&roamRetry<=0){
-      roamWaypoint=chooseRoamWaypoint({
-        x:entityGroup.position.x,z:entityGroup.position.z,heading:entityGroup.rotation.y,
+      const localHome=!flee?chooseTerritoryAnchor({entity:entityGroup.position,homes:territoryHomes,isBlocked,hasClearPath:entityNavigator.hasClearPath}):null;
+      if(!flee&&(!predatorTerritory||(predatorTerritory.z>400)!==(entityGroup.position.z>400)
+         ||Math.hypot(predatorTerritory.x-entityGroup.position.x,predatorTerritory.z-entityGroup.position.z)>38)){
+        predatorTerritory=localHome??{id:"current-territory",x:entityGroup.position.x,z:entityGroup.position.z};
+      }else if(!flee&&localHome&&predatorTerritory?.id==="current-territory")predatorTerritory=localHome;
+      const home=!flee?predatorTerritory:null;
+      // Travel home by ordinary movement; once in the territory, patrol the
+      // edges instead of walking forever in a straight line.
+      const homeHeading=home&&Math.hypot(home.x-entityGroup.position.x,home.z-entityGroup.position.z)>8
+        ?Math.atan2(home.x-entityGroup.position.x,home.z-entityGroup.position.z):entityGroup.rotation.y;
+      roamWaypoint=home?chooseTerritoryPatrol({entity:entityGroup.position,home,heading:homeHeading,isBlocked,hasClearPath:entityNavigator.hasClearPath}):null;
+      if(!roamWaypoint)roamWaypoint=chooseRoamWaypoint({
+        x:entityGroup.position.x,z:entityGroup.position.z,heading:homeHeading,
         awayFrom:flee?{x:targetX,z:targetZ}:null,
         isBlocked,hasClearPath:entityNavigator.hasClearPath,
       });
@@ -3072,7 +3420,15 @@ function updateEntity(delta, elapsed) {
   const followingPassage=Boolean(entityPassageTrail);
   if(followingPassage){navigationTargetX=entityPassageTrail.link.from.x;navigationTargetZ=entityPassageTrail.link.from.z;}
   const navDistance=Math.hypot(navigationTargetX-entityGroup.position.x,navigationTargetZ-entityGroup.position.z);
-  const shouldMove=followingPassage?navDistance>.22:roaming?Boolean(roamWaypoint):!inStrikeRange&&!nearbyMemory&&navDistance>.18&&hasPerceptionTarget;
+  // Sniff/search beat is bounded. Attack range and actual contact always
+  // win over presentation; returning or following a real portal never pauses.
+  const shouldMove=followingPassage?navDistance>.22:roaming?Boolean(roamWaypoint):
+    !predatorReaction.pause&&!inStrikeRange&&!nearbyMemory&&navDistance>.18&&hasPerceptionTarget;
+  const backpedal=withdrawing&&flee&&!followingPassage&&!hasCover&&chaseDistance>3.6&&chaseDistance<8.5&&pace.protectedFor>.0001;
+  const cautious=aiState==="investigating"&&!perception.canSeePlayer&&perception.lastKnownSource!=="impact"&&navDistance<5.5;
+  if(predatorReaction.pause&&aiState!=="attacking"&&memoryForBeat){
+    entityGroup.rotation.set(0,turnTowardYaw(entityGroup.rotation.y,Math.atan2(memoryForBeat.x-entityGroup.position.x,memoryForBeat.z-entityGroup.position.z),delta),0,"YXZ");
+  }
   if (aiState !== "attacking" && shouldMove) {
     entityPathRetry = Math.max(0, entityPathRetry - delta);
     const targetMoved = !Number.isFinite(entityPathTargetX)
@@ -3121,7 +3477,7 @@ function updateEntity(delta, elapsed) {
       targetX: movementTarget.x,
       targetZ: movementTarget.z,
       delta,
-      speed: followingPassage?3.2:roaming?(flee?(chaseDistance<6?4.1:2.6):1.15):approachSpeed,
+      speed: followingPassage?3.2:roaming?(flee?(backpedal?1.55:chaseDistance<6?4.1:2.6):1.15):cautious?Math.min(1.35,approachSpeed):approachSpeed,
       isBlocked: (x,z) => isBlocked(x,z) || (Math.hypot(x-targetX,z-targetZ)<.8&&Math.hypot(x-targetX,z-targetZ)<=chaseDistance),
       moveSide: entityMoveSide,
       sideClock: entitySideClock,
@@ -3144,7 +3500,10 @@ function updateEntity(delta, elapsed) {
       }
     }else entityBlockedSeconds=0;
     if (movement.moved && Math.hypot(movedX, movedZ) > 0.0001) {
-      entityGroup.rotation.set(0,turnTowardYaw(entityGroup.rotation.y,Math.atan2(movedX,movedZ),delta),0,"YXZ");
+      // Retreat is authored as a backward gait: face the threat only during
+      // this short protected interval, then turn and run normally.
+      const heading=backpedal?Math.atan2(chaseVector.x,chaseVector.z):Math.atan2(movedX,movedZ);
+      entityGroup.rotation.set(0,turnTowardYaw(entityGroup.rotation.y,heading,delta),0,"YXZ");
     }
   }
 
@@ -3154,6 +3513,12 @@ function updateEntity(delta, elapsed) {
   // does not change existence, including for the other CO-OP player.
   entityGroup.visible=true;
   audioEngine.entityOccluded=listenerDistance<26&&!hasLineOfSightXZ(camera.position.x,camera.position.z,entityGroup.position.x,entityGroup.position.z,true);
+  if(predatorReaction.cue){
+    predatorVoiceCue=predatorReaction.cue;predatorVoiceCueSeq++;predatorVoiceCueTtl=.7;
+    // The host chooses the rare cue, but each listener spatializes it relative
+    // to the same actual creature position. A short TTL prevents old calls.
+    playPredatorSpatialCue(predatorReaction.cue,listenerDistance);
+  }
   audioEngine.updateEntityStalking(listenerDistance+(withdrawing?5:0),true,delta,actualEntitySpeed);
   const remainingDistance = Math.hypot(
     entityGroup.position.x - targetX,
@@ -3163,8 +3528,12 @@ function updateEntity(delta, elapsed) {
   if (currentAiState === "chasing" && !pace.releasing
     && remainingDistance <= GAME_CONFIG.ENTITY_ATTACK_RANGE
     && !hasCover && perception.canSeePlayer) {
-    if (remainingDistance > .001) entityGroup.lookAt(targetX, entityGroup.position.y, targetZ);
-    entityAI.update(0, { enabled: true, attackRange: true });
+    const yaw=remainingDistance>.001?Math.atan2(targetX-entityGroup.position.x,targetZ-entityGroup.position.z):entityGroup.rotation.y;
+    entityGroup.rotation.set(0,turnTowardYaw(entityGroup.rotation.y,yaw,delta),0,"YXZ");
+    const error=Math.abs(Math.atan2(Math.sin(yaw-entityGroup.rotation.y),Math.cos(yaw-entityGroup.rotation.y)));
+    // A close player outside the forward arc is not struck instantly by a
+    // visually backwards creature. Orient first, preserve real dodge time.
+    if(error<.29)entityAI.update(0, { enabled: true, attackRange: true });
   }
 
   const attackStateNow = entityAI.getSnapshot().state === "attacking";
@@ -3172,6 +3541,13 @@ function updateEntity(delta, elapsed) {
     entityGroup.visible = true;
     if (entityAttackSequence.getSnapshot().phase === "idle") {
       if (remainingDistance > .001) entityGroup.lookAt(targetX, entityGroup.position.y, targetZ);
+      // A sprint into clear open ground can produce a short leap, never across
+      // a jamb/furniture collider. It shares the same actual hit arc/health
+      // authority; all stationary or indoor attacks retain the original bite.
+      predatorAttackClip=importedEntity?.controller.clipNames.includes("Pounce")?
+        choosePredatorAttackClip({entity:entityGroup.position,target:targetPosition,approachSpeed:actualEntitySpeed,
+          indoor:inTimberBuilding(entityGroup.position.x,entityGroup.position.z)||inTimberBuilding(targetX,targetZ),
+          isBlocked,floorAt}):"Attack";
       if (entityAttackSequence.start({
         entityX: entityGroup.position.x,
         entityZ: entityGroup.position.z,
@@ -3180,7 +3556,7 @@ function updateEntity(delta, elapsed) {
         facingX: Math.sin(entityGroup.rotation.y),
         facingZ: Math.cos(entityGroup.rotation.y),
       })) {
-        audioEngine.playEntityAttackTell();
+        audioEngine.playEntityAttackTell(listenerDistance);
         statusLabel.textContent = "ENTITA SA NAPRIAHLA / UHNI!";
       }
     }
@@ -3192,7 +3568,9 @@ function updateEntity(delta, elapsed) {
       playerZ: targetZ,
       lineOfSight: hasLineOfSightXZ,
     });
-    updateEntityVisual({ elapsed, phase:"attacking", delta });
+    const attackTime=attack.strikeStarted?attackClipTime({phase:"strike",phaseTime:0},predatorAttackTiming,predatorAttackClip)
+      :attackClipTime(attack,predatorAttackTiming,predatorAttackClip);
+    updateEntityVisual({ elapsed, phase:"attacking", delta,attackTime,attackClip:predatorAttackClip });
     const attackIsTelegraphed = attack.phase === "windup" || attack.phase === "strike";
     entityAttackCue.visible = attackIsTelegraphed;
     entityAttackCueMaterial.opacity = attack.phase === "strike"
@@ -3268,7 +3646,7 @@ function updateEntity(delta, elapsed) {
       entityGroup.visible=true;
       entityAttackCue.visible=false;
       entityEyeMaterial.color.setHex(0x9bafa0);entityEyeMaterial.opacity=.72;
-      entityPerception.reset();entityDirector.reset();
+      entityPerception.reset();resetPredatorBehavior();entityDirector.reset();
       entityPath=[];entityPathIndex=0;entityPathTargetX=NaN;entityPathTargetZ=NaN;
       entityPathRetry=0;entityPathBlocked=false;
       roamWaypoint=null;roamRetry=0;entityAwareness=0;entityBlockedSeconds=retreatBlockedSeconds=0;
@@ -3286,7 +3664,16 @@ function updateEntity(delta, elapsed) {
       entityAttackSequence.cancel();
     }
   } else {
-    const phase=locomotionPhase(actualEntitySpeed);
+    const turnDelta=Math.atan2(Math.sin(entityGroup.rotation.y-previousEntityYaw),Math.cos(entityGroup.rotation.y-previousEntityYaw));
+    const retreatFacing=backpedal&&Math.cos(entityGroup.rotation.y-Math.atan2(chaseVector.x,chaseVector.z))>.65;
+    const phase=predatorVisualPhase({state:entityAI.getSnapshot().state,speed:actualEntitySpeed,
+      waiting:predatorReaction.pause,careful:cautious,backpedal:retreatFacing,
+      warning:predatorReaction.warning&&!withdrawing,
+      // Turn clips have a measured 1.183m swept width, wider than the 1.12m
+      // cabin doors. Keep them out of interiors and tight exterior jambs.
+      turnDelta:inTimberBuilding(entityGroup.position.x,entityGroup.position.z)||entityGroup.position.z>400||
+        [[.7,0],[-.7,0],[0,.7],[0,-.7]].some(([x,z])=>isBlocked(entityGroup.position.x+x,entityGroup.position.z+z))?0:turnDelta});
+
     updateEntityVisual({elapsed,phase,delta,speed:actualEntitySpeed});
     entityAttackCue.visible = false;
     entityEyeMaterial.color.setHex(0x9bafa0);
@@ -3374,7 +3761,11 @@ function updateFootprints(elapsed) {
   }
 }
 
-function updateNearbyInteraction(elapsed) {
+function updateNearbyInteraction(elapsed,delta=1/60) {
+  workshopArt.nearby(camera.position.x,camera.position.z);
+  cellarArt.update(camera.position.x,camera.position.z,workshopFlags());
+  atticArt.update(camera.position.x,camera.position.z);
+  workshopStep(delta);
   introCampArt.update(camera.position.x,camera.position.z);
   // Keep the camp silhouette at a longer range than small evidence details.
   for(let i=0;i<INTRO_STATIONS.length;i++){
@@ -3414,7 +3805,7 @@ function showJournalPage(kind, { eyebrow, title, paragraphs, signature, status }
   return true;
 }
 function maybeShowCampaignEnding() {
-  const ending=campaignEnding(pendingCampaignEnding);
+  const ending=campaignEnding(pendingCampaignEnding,getCampaignUnlockedAreas());
   if(!ending||journalOpen||inventoryOpen||evidenceArchiveOpen||entityCaught||!pauseMenu.hidden)return false;
   const opened=showJournalPage("ending",{eyebrow:"KONIEC KAPITOLY / ÚDOLIE SMRČINY",...ending,status:"PRÍPAD HLIADKY / ZÁZNAM UZAVRETÝ"});
   if(opened)pendingCampaignEnding=null;
@@ -3450,12 +3841,15 @@ function openRadioChoice() {
   const localSlot = coopController?.getSnapshot().localPlayerSlot ?? "player-1";
   if (!hasCampaignMilestone(areas, "story-cabin-response")
     || !canSubmitRadioChoice(areas, localSlot)) return false;
+  const file=investigationProgress(evidenceArchive.getSnapshot().discoveredEvidence);
   const opened = showJournalPage("radio-choice", {
     eyebrow: coopConnected?"RÁDIO / SPOLOČNÉ ROZHODNUTIE":"RÁDIO / POSLEDNÝ PRENOS",
     title: "ODPOVEĎ ALEBO TICHO",
     paragraphs: [
       "Prijímač zachytil krátky signál. Je slabý, ale opakuje sa v pravidelných intervaloch.",
-      "Odpoveď môže prezradiť ďalší hlas. Mlčanie znamená, že hliadku už cez tento kanál neoslovíte. Rozhodnutie je na vás.",
+      "Odpoveď môže prezradiť ďalší hlas. Mlčanie znamená, že hliadku už cez tento kanál neoslovíte. "+
+      (file.complete?"Štyri nezávislé záznamy už potvrdili poslednú fyzickú stopu Marty."
+        :"Voliteľné pátranie: "+file.count+"/"+file.total+" nezávislých záznamov. Môžete rozhodnúť teraz alebo najprv dokončiť spis."),
     ],
     signature: "— otvorený kanál",
     status: "ČAKÁ SA NA ROZHODNUTIE",
@@ -3489,6 +3883,7 @@ function submitRadioChoice(choice) {
   const outcome = getRadioChoiceOutcome(current.unlockedAreas);
   const outcomeId = getRadioChoiceOutcomeId(outcome);
   if (!outcomeId) return false;
+  if(mayFileInvestigation(evidenceArchive.getSnapshot().discoveredEvidence,current.unlockedAreas))current.unlockedAreas.push(INVESTIGATION_FILED);
   current.unlockedAreas.push(outcomeId, "story-radio-decision");
   persistedCoopWorldSnapshot = current;
   setCabinRadioChoiceVisual(outcome);
@@ -3523,9 +3918,18 @@ function closeJournal() {
   if (!journalOpen) return;
   journalOpen = false;
   journalOverlay.hidden = true;
-  if (journalKind === "radio-choice" || journalKind === "ending") return;
+  if (journalKind === "radio-choice" || journalKind === "ending" || journalKind?.startsWith("ambient-inspect-") || journalKind === "interior-note" || journalKind === "interior-loft-note") return;
   if(!["field-recording-01","lumen-transmission"].includes(journalKind))audioEngine.playCue("paper",{gain:.38});
   if(journalKind==="cabin-route-map"){performCabinPuzzleAction("cabin-route-map");return;}
+  if(INVESTIGATION_IDS.includes(journalKind)){
+    const site=investigationPositions.find(entry=>entry.id===journalKind);
+    if(!canReadInvestigation(site))return;
+    if(coopConnected&&coopWorldState){
+      if(!commitSharedWorldChange("pickup_collected",journalKind))statusLabel.textContent="STOPU SA NEPODARILO ZDIEĽAŤ. SKÚS ZNOVA.";
+    }else recordArchiveEvidence(journalKind);
+    return;
+  }
+
   if (journalKind === "field-recording-01") {
     if (coopConnected && coopWorldState) {
       if (!commitSharedWorldChange("pickup_collected", "field-recording-01")) {
@@ -3690,7 +4094,7 @@ function createBatteryPickup(x, z, index, { countsForQuest = true, placement = n
       return {
         description: "NÁHRADNÁ BATÉRIA",
         actionLabel: canCarry ? "ZOBRAŤ BATÉRIU" : "BATOH PLNÝ",
-        disabled: !canCarry || pendingWorldTargets.size > 0,
+        disabled: !canCarry || pendingWorldTargets.size > 0 || Boolean(coopSupport?.locked()),
         ariaLabel: canCarry ? "Vložiť náhradnú batériu do batoha" : "Batoh je plný",
       };
     },
@@ -3748,7 +4152,7 @@ function createFirstAidPickup(x, z, index, placement=null) {
       return {
         description: "LEKÁRNIČKA",
         actionLabel: canCarry ? "ZOBRAŤ LEKÁRNIČKU" : "BATOH PLNÝ",
-        disabled: !canCarry || pendingWorldTargets.size > 0,
+        disabled: !canCarry || pendingWorldTargets.size > 0 || Boolean(coopSupport?.locked()),
         ariaLabel: canCarry ? "Vložiť lekárničku do batoha" : "Batoh je plný",
       };
     },
@@ -3952,6 +4356,7 @@ function applyCheckpoint(snapshot) {
   }
   isRestoringCheckpoint = false;
   tryClaimEvidenceReward();
+  refreshInvestigationArt();
   if (evidenceArchive.getSnapshot().discoveredEvidence.includes("field-recording-01")) scene.remove(fieldRecording);
   else scene.add(fieldRecording);
   cabinState.restore(story.cabin ?? {
@@ -3983,6 +4388,7 @@ function applyCheckpoint(snapshot) {
       entityState: story.entityAI?.state ?? "dormant",
     };
   }
+  applyWorkshopFlags(persistedCoopWorldSnapshot.doors,true);
   setBunkerPowerVisual(restoredBunker.powerRestored);updateLumenArt(0,true);
   const legacyStoryMilestones = [
     [cabinState.getSnapshot().recordRead, "story-cabin-record"],
@@ -4033,7 +4439,7 @@ function applyCheckpoint(snapshot) {
   entityPathTargetZ = Number.NaN;
   entityPathRetry = 0;
   entityPathBlocked = false;
-  entityPerception.reset();
+  entityPerception.reset();resetPredatorBehavior();
   entityDirector.reset();
   entityAttackSequence.cancel();
   entityAttackCue.visible = false;
@@ -4131,6 +4537,14 @@ function applyCheckpoint(snapshot) {
     const spot=choices.find(([x,z])=>!isBlocked(x,z));
     if(spot)camera.position.set(spot[0],floorAt(spot[0],spot[1])+PLAYER_EYE_HEIGHT,spot[1]);
   }
+  // Legacy saves may occupy the newly movable workshop cart. Resolve only
+  // occupants of the changed footprint to the original centre aisle.
+  for(const pos of [camera.position,entityGroup.position]){
+    if(!workshopColliders.some(c=>pos.x>c.minX&&pos.x<c.maxX&&pos.z>c.minZ&&pos.z<c.maxZ))continue;
+    const offsets=[[0,.7],[0,-.7],[0,1.3],[0,-2.1],[-.4,0],[.4,0]];
+    const spot=offsets.map(([x,z])=>[workshopOrigin.x+x,workshopOrigin.z+z]).find(([x,z])=>!isBlocked(x,z));
+    if(spot)pos.set(spot[0],floorAt(...spot)+(pos===camera.position?PLAYER_EYE_HEIGHT:0),spot[1]);
+  }
   // Layout v2 checkpoints may predate the solid mining-log stand. Keep
   // both saved actors underground and resolve only the new footprint.
   for(const pos of [camera.position,entityGroup.position]){
@@ -4214,6 +4628,7 @@ function canSaveSafely(){
 async function saveCheckpoint({automatic=false}={}) {
   if(coopSessionSuspended||new URLSearchParams(location.search).get("debug")==="entity"||checkpointWriting)return false;
   if(!sceneStarted||(!automatic&&pauseMenu.hidden)||inventoryOpen||journalOpen||entityCaught)return false;
+  if(coopSupport?.locked()){pauseCheckpointStatus.textContent="ČAKÁM NA POTVRDENIE PREVODU ZÁSOB.";return false;}
   if(activeHiding){if(!automatic)pauseCheckpointStatus.textContent="NA ULOŽENIE NAJPRV OPUSTI ÚKRYT.";return false;}
   if(automatic&&(coopConnected||!isGrounded||isBlocked(camera.position.x,camera.position.z)||!pauseMenu.hidden))return false;
   if(isStoneGuest()&&(!guestStoneState||pendingStoneRequest)){
@@ -4253,19 +4668,24 @@ const EVIDENCE_ARCHIVE_ENTRIES = Object.freeze([
   { id: "bunker-record", title: "Evakuácia sektora", location: "BUNKER", summary: "Interné oznámenie o evakuácii a opakujúcom sa rádiovom signáli." },
   { id: "lab-report", title: "Výskumná správa", location: "LABORATÓRIUM", summary: "Technický dokument z výskumného komplexu." },
   { id: "lumen-transmission", title: "LUMEN / posledný prenos", location: "LABORATÓRIUM", summary: "Zachovaný prenos z terminálu LUMEN." },
+  ...INVESTIGATION_ARCHIVE_ENTRIES,
 ]);
 
 function renderEvidenceArchive() {
   const snapshot = evidenceArchive.getSnapshot();
   const discovered = new Set(snapshot.discoveredEvidence);
   const objective = snapshot.objectives["field-archivist"];
-  evidenceArchiveProgress.textContent = `Dôkazy prípadu · ${discovered.size}/${EVIDENCE_ARCHIVE_ENTRIES.length}`;
+  const file=investigationProgress(snapshot.discoveredEvidence);
+  const post=postEndingArchive(getCampaignUnlockedAreas(),snapshot.discoveredEvidence);
+  for(const entry of post)discovered.add(entry.id);
+  const entries=[...EVIDENCE_ARCHIVE_ENTRIES,...post];
+  evidenceArchiveProgress.textContent = "Dôkazy prípadu · "+discovered.size+"/"+entries.length+" · Pátranie "+file.count+"/"+file.total;
   evidenceArchiveObjective.textContent = objective.status === "completed"
     ? objective.rewardClaimed ? "Archív hliadky · náhradná batéria v batohu"
       : "Archív hliadky · batéria čaká na miesto v batohu"
     : `Archív hliadky · ${objective.progress}/${objective.target} · náhradná batéria`;
   evidenceArchiveList.replaceChildren();
-  for (const entry of EVIDENCE_ARCHIVE_ENTRIES) {
+  for (const entry of entries) {
     const item = document.createElement("article");
     item.className = "evidence-archive-entry";
     item.classList.toggle("is-undiscovered", !discovered.has(entry.id));
@@ -4277,9 +4697,10 @@ function renderEvidenceArchive() {
       location.textContent = entry.location;
       summary.textContent = entry.summary;
     } else {
-      heading.textContent = "NEZAZNAMENANÝ DÔKAZ";
-      location.textContent = "LOKALITA NEZNÁMA";
-      summary.textContent = "Tento záznam sa ešte nepodarilo nájsť.";
+      const optional=INVESTIGATION_IDS.includes(entry.id);
+      heading.textContent = optional?"NEZÁVISLÁ STOPA / VOLITEĽNÉ PÁTRANIE":"NEZAZNAMENANÝ DÔKAZ";
+      location.textContent = optional?entry.location:"LOKALITA NEZNÁMA";
+      summary.textContent = optional?"Preskúmaj toto miesto. Záznam nie je podmienkou hlavného príbehu.":"Tento záznam sa ešte nepodarilo nájsť.";
     }
     item.append(location, heading, summary);
     evidenceArchiveList.append(item);
@@ -4304,6 +4725,15 @@ function closeEvidenceArchive() {
   evidenceArchiveButton.focus();
   statusLabel.textContent = "PAUZA / LES ČAKÁ";
 }
+
+const inventoryShareButton=document.createElement("button");
+inventoryShareButton.id="inventory-share-button";
+inventoryShareButton.type="button";
+inventoryShareButton.className="settings-button";
+inventoryShareButton.textContent="DAŤ SPOLUHRÁČOVI 1";
+inventoryShareButton.hidden=true;
+inventoryShareButton.disabled=true;
+inventoryDropButton.parentElement.append(inventoryShareButton);
 
 function renderInventory() {
   const snapshot = inventory.getSnapshot();
@@ -4341,8 +4771,18 @@ function renderInventory() {
   const canUseBattery = Boolean(selected && selected.itemId === "flashlight-battery" && flashlightCharge < FLASHLIGHT_MAX_CHARGE);
   const canUseMedkit = Boolean(selected && selected.itemId === "first-aid-kit"
     && healthSystem.getSnapshot().current < healthSystem.getSnapshot().max && !consumableSystem.isActive());
-  inventoryUseButton.disabled = !(canUseBattery || canUseMedkit);
-  inventoryDropButton.disabled = !selected || !definition?.droppable;
+  const sharingLocked=Boolean(coopSupport?.locked());
+  inventoryUseButton.disabled = sharingLocked || !(canUseBattery || canUseMedkit);
+  // Dropping a local object was not synchronized before. In online play use
+  // the transactional handoff instead, preventing divergent pickup IDs.
+  inventoryDropButton.hidden=coopConnected;
+  inventoryDropButton.disabled = sharingLocked || coopConnected || !selected || !definition?.droppable;
+  inventoryShareButton.hidden=!coopConnected||!coopSupport;
+  inventoryShareButton.disabled=!selected || !SUPPLY_ITEMS.includes(selected.itemId) || sharingLocked || !canSupportTransfer();
+  inventoryShareButton.textContent=sharingLocked?"POTVRDZUJEM PREVOD…":"DAŤ SPOLUHRÁČOVI 1";
+  inventoryOverlay.querySelector(".inventory-hint").textContent=coopConnected
+    ?(coopSupport?"CO-OP / SVET POKRAČUJE, ZOSTAŇ V BEZPEČÍ":"CO-OP / NA ZDIEĽANIE ZÁSOB OBNOVTE HRU NA OBOCH TELEFÓNOCH")
+    :"HRA JE POČAS SPRÁVY BATOHA POZASTAVENÁ";
   inventoryUseButton.textContent = selected?.itemId === "first-aid-kit"
     ? (healthSystem.getSnapshot().current >= 100 ? "ZDRAVIE JE PLNÉ" : "OŠETRIŤ SA")
     : flashlightCharge >= FLASHLIGHT_MAX_CHARGE ? "BATERKA JE PLNÁ" : "POUŽIŤ";
@@ -4359,7 +4799,7 @@ function openInventory() {
   inventoryFeedback.textContent = "";
   renderInventory();
   inventoryCloseButton.focus();
-  statusLabel.textContent = "INVENTÁR / HRA POZASTAVENÁ";
+  statusLabel.textContent = coopConnected?"INVENTÁR / SPOLOČNÝ SVET POKRAČUJE":"INVENTÁR / HRA POZASTAVENÁ";
 }
 
 function closeInventory() {
@@ -4387,6 +4827,7 @@ function resumeGameplayFromInventory() {
 }
 
 function useSelectedInventoryItem() {
+  if(coopSupport?.locked())return;
   const selected = inventory.getSnapshot().slots[selectedInventorySlot];
   if (!selected) return;
   if (selected.itemId === "flashlight-battery" && flashlightCharge < FLASHLIGHT_MAX_CHARGE) {
@@ -4412,6 +4853,7 @@ function useSelectedInventoryItem() {
 }
 
 function dropSelectedInventoryItem() {
+  if(coopConnected||coopSupport?.locked())return;
   const selected = inventory.getSnapshot().slots[selectedInventorySlot];
   if (!selected) return;
   if (selected.itemId === "flashlight-battery") {
@@ -4439,6 +4881,12 @@ evidenceArchiveCloseButton.addEventListener("click", closeEvidenceArchive);
 inventoryCloseButton.addEventListener("click", closeInventory);
 inventoryUseButton.addEventListener("click", useSelectedInventoryItem);
 inventoryDropButton.addEventListener("click", dropSelectedInventoryItem);
+inventoryShareButton.addEventListener("click",()=>{
+  const selected=inventory.getSnapshot().slots[selectedInventorySlot];
+  if(!selected||!coopSupport?.request(selected.itemId))inventoryFeedback.textContent="SPOLUHRÁČ MUSÍ BYŤ NABLÍZKU A PRI VEDOMÍ.";
+  else inventoryFeedback.textContent="ČAKÁM NA POTVRDENIE OD HOSTITEĽA…";
+  renderInventory();
+});
 
 function campTorchFactor(){
   const {x,z}=INTRO_CAMP.shelter;
@@ -4534,6 +4982,10 @@ function onKeyDown(event) {
     openInventory();
     return;
   }
+  if(coopRadioPanel&&!coopRadioPanel.hidden&&/^Digit[1-6]$/.test(event.code)){
+    event.preventDefault();sendCoopRadio(Object.keys(RADIO_CODES)[Number(event.code.at(-1))-1]);return;
+  }
+  if(event.code==="KeyR"&&!event.repeat&&coopConnected&&coopSupport){event.preventDefault();toggleCoopRadio();return;}
   if (event.code === "KeyC" && !event.repeat) {toggleCrouch();return;}
   if(event.code==="KeyG"&&!event.repeat){handleLocalStoneThrow();return;}
   if (event.code === "KeyF" && !event.repeat) {
@@ -4712,8 +5164,14 @@ function applySharedWorldEvent(event) {
   if (coopWorldState) persistedCoopWorldSnapshot = coopWorldState.getSnapshot();
   pendingWorldTargets.delete(event.targetId);
   const localSlot = coopController?.getSnapshot().localPlayerSlot;
+  if(event.kind==="door_state_changed"&&isInteriorFlag(event.targetId)){applyWorkshopEvent(event.targetId,event.value,event.actorSlot===localSlot);return;}
   const sound=sharedCue(event,localSlot);
   if(sound)playWorldCue(sound.cue,sound.positionId?interactionSystem.positionOf(sound.positionId):coopGate.position);
+  if(sound&&coopController?.getSnapshot().role==="host"&&["door","metal-gate","stone-gate"].includes(sound.cue)){
+    const pos=sound.positionId?interactionSystem.positionOf(sound.positionId):coopGate.position;
+    if(pos)entityPerception.emitNoise({x:pos.x,z:pos.z,loudness:sound.cue==="door"?.62:1.04,kind:sound.cue==="door"?"door":"gate"});
+  }
+
   if(event.kind==="door_state_changed"&&["cabin-case-latch","cabin-case-lid"].includes(event.targetId)&&event.value===true){
     applyCabinPuzzleAction(event.targetId);
   }
@@ -4766,6 +5224,7 @@ function applySharedWorldEvent(event) {
     statusLabel.textContent = outcome === "answer" ? "ODPOVEĎ VYSIELANÁ"
       : outcome === "silence" ? "VYSIELAČKA ZOSTALA TICHÁ" : "HLASY SA ROZDELILI / SIGNÁL SA ZMENIL";
   }
+  if (event.kind==="area_unlocked"&&event.targetId==="story-radio-decision"&&evidenceArchiveOpen)renderEvidenceArchive();
   if (event.kind === "area_unlocked" && event.targetId.startsWith("story-")
     && !isRadioChoiceVoteId(event.targetId) && !event.targetId.startsWith("story-radio-outcome-")) {
     refreshCampaignObjective();
@@ -4840,7 +5299,10 @@ function applySharedWorldEvent(event) {
       : event.targetId === "lab-report" ? "VÝSKUMNÁ SPRÁVA OBJAVENÁ"
       : event.targetId.startsWith("battery-") ? "BATÉRIA ULOŽENÁ V BATOHU"
       : "LEKÁRNIČKA ULOŽENÁ V BATOHU";
-    if (EVIDENCE_IDS.includes(event.targetId)) {
+    if(INVESTIGATION_IDS.includes(event.targetId)){
+      const file=investigationProgress(evidenceArchive.getSnapshot().discoveredEvidence);
+      statusLabel.textContent=file.complete?"PÁTRANIE / ŠTYRI ZÁZNAMY PREPOJENÉ":"PÁTRANIE / NEZÁVISLÁ STOPA "+file.count+"/"+file.total;
+    }else if (EVIDENCE_IDS.includes(event.targetId)) {
       const objective = evidenceArchive.getSnapshot().objectives["field-archivist"];
       statusLabel.textContent = objective.status === "completed"
         ? objective.rewardClaimed
@@ -4853,12 +5315,22 @@ function applySharedWorldEvent(event) {
 
 function applySharedWorldSnapshot(snapshot) {
   persistedCoopWorldSnapshot = JSON.parse(JSON.stringify(snapshot));
+  applyWorkshopFlags(snapshot.doors,true);
   setSignalMastResponseVisual(hasCampaignMilestone(snapshot.unlockedAreas, "story-mast-return"));
   setCabinRadioResponseVisual(hasCampaignMilestone(snapshot.unlockedAreas, "story-cabin-response"));
   setCabinRadioChoiceVisual(getRadioChoiceOutcome(snapshot.unlockedAreas));
-  for (const evidenceId of EVIDENCE_IDS) {
+  // Core evidence preserves legacy semantics; optional records are strictly
+  // authoritative in this shared case, including on reconnect.
+  for (const evidenceId of CORE_EVIDENCE_IDS) {
     if (snapshot.collectedPickups.includes(evidenceId)) recordArchiveEvidence(evidenceId);
   }
+  const archive=evidenceArchive.getSnapshot();
+  archive.discoveredEvidence=[
+    ...archive.discoveredEvidence.filter(id=>!INVESTIGATION_IDS.includes(id)),
+    ...snapshot.collectedPickups.filter(id=>INVESTIGATION_IDS.includes(id)),
+  ];
+  evidenceArchive.restore(archive);refreshInvestigationArt();
+  if(evidenceArchiveOpen)renderEvidenceArchive();
   refreshCampaignObjective();
   pendingWorldTargets.clear();
   cabinRecordRead = snapshot.collectedPickups.includes("cabin-record");
@@ -4922,6 +5394,28 @@ function applySharedWorldSnapshot(snapshot) {
 }
 
 function commitHostWorldCommand(command, actorSlot) {
+  const supplyMatch=command?.kind==="pickup_collected"?/^(battery|first-aid)-(\d+)$/.exec(command.targetId):null;
+  if(supplyMatch){
+    const type=supplyMatch[1],index=Number(supplyMatch[2]);
+    const pickup=(type==="battery"?batteryPickups:firstAidPickups)[index];
+    const remote=actorSlot==="player-2"?remoteSnapshotBuffer.latest():null;
+    const pos=actorSlot==="player-2"?(remote?.grounded?{x:remote.position[0],z:remote.position[2]}:null):camera.position;
+    if(!pickup||pickup.collected||!pos||Math.hypot(pos.x-pickup.x,pos.z-pickup.z)>(type==="battery"?2.65:2.5))return false;
+    if(actorSlot==="player-2"?remotePlayerHealth<=0:healthSystem.getSnapshot().current<=0||coopSupport?.locked()||!inventory.canAddItem(type==="battery"?"flashlight-battery":"first-aid-kit"))return false;
+    if(Math.abs(pickup.x-village.x)<2.48&&pickup.z<village.z-.12&&pickup.z>village.z-2.28&&
+      !(Math.abs(pos.x-village.x)<2.48&&pos.z<village.z-.12&&pos.z>village.z-2.28))return false;
+    if(!supplyReachable(pickup.group,pos.x,pos.z))return false;
+  }
+  if(command?.targetId===COOP_RELAY_CONFIG.puzzleId&&
+    (command.kind!=="door_state_changed"||command.value!==true||actorSlot!=="player-1"||!coopRelaySystem?.snapshot().solved))return false;
+  if(command?.targetId===COOP_PUZZLE_CONFIG.puzzleId&&
+    (command.kind!=="door_state_changed"||command.value!==true||actorSlot!=="player-1"||!coopPuzzleSystem?.snapshot().solved))return false;
+  if(isInteriorFlag(command?.targetId)){
+    const remote=actorSlot==="player-2"?remoteSnapshotBuffer.latest():null;
+    const at=actorSlot==="player-2"?remote?{x:remote.position[0],z:remote.position[2]}:null:camera.position;
+    if(cellarItems[command.targetId]&&actorSlot==="player-1"&&!canTakeCellarSupply(command.targetId))return false;
+    if(!canInteriorCommand(workshopLayout,workshopFlags(),command,at,actorSlot==="player-2"?remotePlayerHealth>0:healthSystem.getSnapshot().current>0,workshopOccupants()))return false;
+  }
   if(command&&Object.prototype.hasOwnProperty.call(CABIN_PUZZLE_TARGETS,command.targetId)){
     const mechanism=command.targetId==="cabin-case-latch"||command.targetId==="cabin-case-lid";
     const remote=actorSlot==="player-2"?remoteSnapshotBuffer.latest():null;
@@ -4939,6 +5433,15 @@ function commitHostWorldCommand(command, actorSlot) {
   }
   const sharedPickups = coopWorldState?.getSnapshot().collectedPickups ?? [];
   const sharedDoors = coopWorldState?.getSnapshot().doors ?? {};
+  if(command&&INVESTIGATION_IDS.includes(command.targetId)){
+    const remote=actorSlot==="player-2"?remoteSnapshotBuffer.latest():null;
+    const pos=actorSlot==="player-2"?(remote?{x:remote.position[0],y:remote.position[1],z:remote.position[2]}:null):camera.position;
+    if(command.kind!=="pickup_collected"||(actorSlot==="player-2"?remotePlayerHealth<=0:healthSystem.getSnapshot().current<=0)
+      ||!canReadInvestigation(investigationPositions.find(site=>site.id===command.targetId),pos,sharedPickups,coopWorldState?.getSnapshot().unlockedAreas??[]))return false;
+  }
+  if(command?.targetId===INVESTIGATION_FILED&&(command.kind!=="area_unlocked"||
+    !mayFileInvestigation(sharedPickups,coopWorldState?.getSnapshot().unlockedAreas??[])))return false;
+  if(command?.kind==="area_unlocked"&&command.targetId==="deep-woods"&&!sharedDoors[COOP_PUZZLE_CONFIG.puzzleId])return false;
   if (command?.kind === "area_unlocked" && command.targetId === "story-cabin-record"
     && !sharedPickups.includes("cabin-record")) return false;
   if (command?.kind === "area_unlocked" && command.targetId === "story-cave-record"
@@ -4995,6 +5498,8 @@ function commitHostWorldCommand(command, actorSlot) {
     const outcome = getRadioChoiceOutcome(coopWorldState.getSnapshot().unlockedAreas);
     const outcomeId = getRadioChoiceOutcomeId(outcome);
     if (outcomeId) {
+      const world=coopWorldState.getSnapshot();
+      if(mayFileInvestigation(world.collectedPickups,world.unlockedAreas))commitHostWorldCommand(coopWorldState.createCommand("area_unlocked",INVESTIGATION_FILED),actorSlot);
       commitHostWorldCommand(coopWorldState.createCommand("area_unlocked", outcomeId), actorSlot);
       commitHostWorldCommand(coopWorldState.createCommand("area_unlocked", "story-radio-decision"), actorSlot);
     }
@@ -5040,7 +5545,7 @@ function commitSharedWorldChange(kind, targetId, value) {
 }
 
 function requestSharedPickup(targetId, itemId) {
-  if (!inventory.canAddItem(itemId, 1) || pendingWorldTargets.size > 0) return false;
+  if (coopSupport?.locked() || !inventory.canAddItem(itemId, 1) || pendingWorldTargets.size > 0) return false;
   return commitSharedWorldChange("pickup_collected", targetId);
 }
 
@@ -5184,9 +5689,111 @@ function handleRealtimeMessage(message) {
   else if (message.type === "entity_snapshot") remoteEntityBuffer.push(message.payload);
 }
 
+// Tactical CO-OP support: limited typed radio calls and transactional item
+// handoff. No microphone permission or external messaging is requested.
+const coopRadioButton=document.createElement("button");
+coopRadioButton.id="coop-radio-button";coopRadioButton.type="button";
+coopRadioButton.className="mobile-action mobile-action--radio";coopRadioButton.textContent="RÁDIO";
+coopRadioButton.setAttribute("aria-label","Vysielačka");coopRadioButton.setAttribute("aria-expanded","false");coopRadioButton.hidden=true;
+mobileControls.querySelector(".mobile-actions").append(coopRadioButton);
+const coopRadioPanel=document.createElement("section");coopRadioPanel.id="coop-radio-panel";
+coopRadioPanel.className="coop-radio-panel";coopRadioPanel.setAttribute("aria-label","Taktické vysielačky");coopRadioPanel.hidden=true;
+const coopRadioLabel=document.createElement("strong");coopRadioLabel.textContent="VYSIELAČKA / KRÁTKE SPRÁVY";coopRadioPanel.append(coopRadioLabel);
+const radioGrid=document.createElement("div");radioGrid.className="coop-radio-options";coopRadioPanel.append(radioGrid);
+const radioLabels=["POĎ SEM","ODLÁKAM HO","NEBEZPEČENSTVO","SCHOVAJ SA","POTREBUJEM ZÁSOBY","PRIPRAVENÝ"];
+Object.keys(RADIO_CODES).forEach((code,index)=>{
+  const button=document.createElement("button");button.type="button";button.textContent=(index+1)+" · "+radioLabels[index];
+  button.dataset.radioCode=code;button.addEventListener("click",()=>sendCoopRadio(code));radioGrid.append(button);
+});
+const radioClose=document.createElement("button");radioClose.type="button";radioClose.textContent="ZAVRIEŤ";
+radioClose.className="coop-radio-close";radioClose.addEventListener("click",()=>toggleCoopRadio(false));coopRadioPanel.append(radioClose);
+gameRoot.append(coopRadioPanel);
+const coopRadioToast=document.createElement("div");coopRadioToast.id="coop-radio-toast";coopRadioToast.className="coop-radio-toast";
+coopRadioToast.setAttribute("role","status");coopRadioToast.setAttribute("aria-live","polite");coopRadioToast.hidden=true;gameRoot.append(coopRadioToast);
+let coopRadioUntil=0,coopRadioLast="";
+function toggleCoopRadio(force){
+  const show=Boolean(coopConnected&&coopSupport&&sceneStarted&&(touchPlaying||controls.isLocked)&&!journalOpen&&!inventoryOpen&&!entityCaught
+    &&(force===undefined?coopRadioPanel.hidden:force));
+  coopRadioPanel.hidden=!show;coopRadioButton.setAttribute("aria-expanded",String(show));return show;
+}
+function sendCoopRadio(code){
+  const sent=Boolean(coopSupport?.radio(code));
+  toggleCoopRadio(false);
+  if(!sent){coopRadioToast.textContent="RÁDIO / POČKAJ NA VOĽNÚ FREKVENCIU";coopRadioToast.hidden=false;coopRadioUntil=Date.now()+2500;}
+  return sent;
+}
+coopRadioButton.addEventListener("click",()=>toggleCoopRadio());
+function canSupportRadio(slot){
+  if(!coopConnected||!sceneStarted||entityCaught||coopSessionSuspended)return false;
+  return slot==="player-1"&&coopController?.getSnapshot().role==="host"||slot==="player-2"&&coopController?.getSnapshot().role==="guest"
+    ?healthSystem.getSnapshot().current>0:remotePlayerHealth>0;
+}
+function canSupportTransfer(){
+  const remote=remoteSnapshotBuffer.latest();
+  if(!coopConnected||!sceneStarted||coopSessionSuspended||!remote||!remote.grounded||!isGrounded||entityCaught||activeHiding
+    ||healthSystem.getSnapshot().current<=0||remotePlayerHealth<=0||consumableSystem?.isActive()||pendingWorldTargets.size)return false;
+  const [x,y,z]=remote.position;
+  if((z>400)!==(camera.position.z>400)||Math.abs(y-camera.position.y)>1.5||onDeck(tower,x,z)!==onDeck(tower,camera.position.x,camera.position.z))return false;
+  const distance=Math.hypot(x-camera.position.x,z-camera.position.z);
+  return distance<=SUPPLY_RANGE&&hasLineOfSightXZ(camera.position.x,camera.position.z,x,z,true);
+}
+const supportReasons={too_far:"SPOLUHRÁČ NIE JE NABLÍZKU ALEBO JE VYRADENÝ.",full:"BATOH PRÍJEMCU JE PLNÝ.",empty:"DARCA UŽ PREDMET NEMÁ.",busy:"PREBIEHA INÝ PREVOD.",expired:"BEZ ODPOVEDE / AK SA TO OPAKUJE, OBNOVTE HRU NA OBOCH TELEFÓNOCH.",unavailable:"PREVOD NIE JE DOSTUPNÝ.",invalid:"PREVOD NEBOL POTVRDENÝ.",limit:"LIMIT PREVODOV RELÁCIE."};
+function notifySupport(event){
+  if(event.kind==="radio"){
+    const own=event.slot===coopController?.getSnapshot().localPlayerSlot;
+    const distance=Math.round(Math.hypot(event.position[0]-camera.position.x,event.position[2]-camera.position.z));
+    coopRadioLast=event.code;
+    coopRadioToast.textContent=`RÁDIO / ${own?"TY":"SPOLUHRÁČ"} · ${RADIO_CODES[event.code]}${own?"":` (${distance} m)`}`;
+    coopRadioToast.hidden=false;coopRadioUntil=Date.now()+5500;
+    audioEngine.queueCue("radio-tune");
+  }else if(event.kind==="transfer-result"){
+    const own=event.donor===coopController?.getSnapshot().localPlayerSlot;
+    const label=inventory.getItemDefinition(event.itemId)?.name??"Predmet";
+    const text=event.committed?`${label.toUpperCase()} / ${own?"ODOVZDANÁ":"PRIJATÁ"}`:(supportReasons[event.reason]??"PREVOD ZAMIETNUTÝ");
+    inventoryFeedback.textContent=text;statusLabel.textContent=text;
+    if(event.committed)audioEngine.queueCue("bag-close");
+  }else if(event.kind==="transfer-error"){
+    inventoryFeedback.textContent="NEPODARILO SA POTVRDIŤ ZÁSOBY / NEUKLADAJ CHECKPOINT, SKONTROLUJ SPOJENIE.";
+  }
+}
+function connectCoopSupport(role){
+  if(!coopSupport)coopSupport=createCoopSupport({
+    role,inventory,eligible:canSupportTransfer,
+    position:()=>camera.position.toArray(),remotePosition:()=>remoteSnapshotBuffer.latest()?.position,
+    mayRadio:canSupportRadio,send:(type,payload)=>coopController?.send(type,payload)??false,
+    onNotice:notifySupport,onChange:()=>{
+      if(inventoryUiReady)renderInventory();
+      if(!coopSupport?.locked())tryClaimEvidenceReward();
+    },
+  });
+  coopSupport.reconnect();
+}
+function updateCoopSupport(){
+  const playing=Boolean(coopConnected&&coopSupport&&sceneStarted&&(touchPlaying||controls.isLocked)&&!entityCaught&&!journalOpen&&!inventoryOpen&&!evidenceArchiveOpen);
+  coopRadioButton.hidden=!playing;
+  if(!playing&&!coopRadioPanel.hidden)toggleCoopRadio(false);
+  if(Date.now()>coopRadioUntil||!coopConnected)coopRadioToast.hidden=true;
+  if(coopConnected)coopSupport?.tick();
+  if(inventoryOpen&&coopConnected){
+    const selected=inventory.getSnapshot().slots[selectedInventorySlot];
+    inventoryShareButton.disabled=!selected||!SUPPLY_ITEMS.includes(selected.itemId)||Boolean(coopSupport?.locked())||!canSupportTransfer();
+  }
+}
+// Contextual proximity target avoids adding a persistent "trade" control to
+// the already compact mobile HUD.
+interactionSystem.register({
+  id:"coop-partner-supplies",radius:SUPPLY_RANGE,priority:-1,
+  getPosition:()=>{const r=remoteSnapshotBuffer.latest();return r?{x:r.position[0],z:r.position[2]}:null;},
+  isVisible:()=>Boolean(coopSupport)&&canSupportTransfer()&&!coopSupport?.locked()&&SUPPLY_ITEMS.some(id=>inventory.getCount(id)>0),
+  getPrompt:()=>({description:"SPOLUHRÁČ / ZÁSOBY",actionLabel:"PODAŤ ZÁSOBY",disabled:false,ariaLabel:"Otvoriť batoh na odovzdanie zásob"}),
+  action:()=>{pauseGame();if(isTouchDevice)openInventory();else setTimeout(openInventory,120);return true;},
+});
+
 function handleCoopMessage(message) {
   const role = coopController?.getSnapshot().role;
-  if(message.type==="distraction_request"&&role==="host"){
+  if(message.type.startsWith("supply_")||message.type==="radio_request"||message.type==="radio_event"){
+    coopSupport?.receive(message.type,message.payload);
+  }else if(message.type==="distraction_request"&&role==="host"){
     acceptStoneThrow("player-2",message.payload.requestId);
   }else if(message.type==="distraction_state"&&role==="guest"){
     applyGuestStoneState(message.payload);
@@ -5216,6 +5823,15 @@ function handleCoopMessage(message) {
   } else if (message.type === "world_snapshot" && role === "guest") {
     if (!coopWorldState) pendingWorldSnapshot = message.payload;
     else if (coopWorldState.restoreSnapshot(message.payload)) applySharedWorldSnapshot(message.payload);
+  } else if(message.type==="puzzle_request"&&message.payload.puzzleId===COOP_RELAY_CONFIG.puzzleId&&role==="host"&&coopRelaySystem){
+    if(message.payload.action==="activate")coopRelaySystem.activate("player-2",{
+      commandId:message.payload.commandId,inRange:relayPlayerActive("player-2")&&coopRelayDistance("player-2")<=COOP_RELAY_CONFIG.maxInteractionDistance,
+    });
+    else coopRelaySystem.deactivate("player-2");
+    coopController.send("puzzle_state",coopRelaySystem.snapshot());
+  } else if(message.type==="puzzle_state"&&message.payload.puzzleId===COOP_RELAY_CONFIG.puzzleId&&role==="guest"){
+    if(!coopRelaySystem)pendingCoopRelaySnapshot=message.payload;
+    else if(coopRelaySystem.applySnapshot(message.payload))renderCoopRelaySnapshot(message.payload);
   } else if (message.type === "puzzle_request" && role === "host" && coopPuzzleSystem) {
     const { action, commandId } = message.payload;
     if (action === "activate") {
@@ -5261,6 +5877,7 @@ function renderCoopStatus(snapshot) {
   coopLeaveGameButton.hidden=!sceneStarted||!(connected||coopSessionSuspended);
   if (!coopConnected) {
     if (coopPuzzleSystem && snapshot.role === "host") coopPuzzleSystem.disconnect("player-2");
+    if(coopRelaySystem&&snapshot.role==="host")coopRelaySystem.disconnect("player-2");
     remoteSnapshotBuffer.reset();
     remoteEntityBuffer.reset();
     remotePlayerRoot.visible = false;
@@ -5271,7 +5888,7 @@ function renderCoopStatus(snapshot) {
       remotePlayerHealth = 100;
       entityTargetSlot = "player-1";
       processedCombatEvents.clear();
-      coopWorldState = null;
+      coopWorldState = null;coopSupport=null;
       pendingWorldSnapshot = null;
       pendingWorldTargets.clear();
       coopReviveAuthority = null;
@@ -5279,6 +5896,7 @@ function renderCoopStatus(snapshot) {
       lastReviveStateJson = "";
       if (coopPuzzleSystem && coopController?.getSnapshot().role === "host") coopPuzzleSystem.disconnect("player-2");
       coopPuzzleSystem = null;
+      coopRelaySystem=null;latestCoopRelaySnapshot=null;pendingCoopRelaySnapshot=null;lastRelayStateJson="";
       latestCoopPuzzleSnapshot = null;
       pendingCoopPuzzleSnapshot = null;
       lastPuzzleStateJson = "";
@@ -5295,6 +5913,28 @@ function renderCoopStatus(snapshot) {
       localPlayerSlot: snapshot.localPlayerSlot,
       ...(role === "host" ? { initialSnapshot: createCurrentCoopWorldSnapshot() } : {}),
     });
+  }
+  if(coopConnected&&!wasConnected&&snapshot.supportsNewPresentation)connectCoopSupport(snapshot.role);
+  if(coopConnected&&snapshot.supportsNewPresentation&&!coopRelaySystem){
+    const role=snapshot.role;
+    coopRelaySystem=createCoopPuzzleSystem({role,config:COOP_RELAY_CONFIG,onChange:state=>{
+      renderCoopRelaySnapshot(state);
+      if(role==="host"&&coopConnected){
+        const encoded=JSON.stringify(state);
+        if(encoded!==lastRelayStateJson){lastRelayStateJson=encoded;coopController?.send("puzzle_state",state);}
+      }
+    }});
+    if(role==="host"&&coopWorldState?.getSnapshot().doors[COOP_RELAY_CONFIG.puzzleId]===true){
+      const restoredAt=Date.now();
+      coopRelaySystem.restore({puzzleId:COOP_RELAY_CONFIG.puzzleId,revision:1,activeSlots:["player-1","player-2"],
+        chargingSince:Math.max(0,restoredAt-COOP_RELAY_CONFIG.holdDurationMs),solved:true,solvedAt:restoredAt});
+    }else if(role==="guest"&&pendingCoopRelaySnapshot){
+      if(coopRelaySystem.applySnapshot(pendingCoopRelaySnapshot))renderCoopRelaySnapshot(pendingCoopRelaySnapshot);
+      pendingCoopRelaySnapshot=null;
+    }else renderCoopRelaySnapshot(coopRelaySystem.snapshot());
+  }
+  if(coopConnected&&snapshot.role==="host"&&coopRelaySystem){
+    const state=coopRelaySystem.snapshot();lastRelayStateJson=JSON.stringify(state);coopController?.send("puzzle_state",state);
   }
   if (coopConnected && !coopPuzzleSystem) {
     const role = snapshot.role;
@@ -5784,6 +6424,8 @@ window.addEventListener("resize", onResize);
 // Block 22 — opt-in performance baseline. Enable with ?debug=perf.
 const performanceDebug = new URLSearchParams(window.location.search).get("debug") === "perf";
 const performanceOverlay=performanceDebug?document.createElement("output"):null;
+// Count nested reflector passes in the genuine on-device debug counters.
+if(performanceDebug)renderer.info.autoReset=false;
 if(performanceOverlay){
  performanceOverlay.id="performance-overlay";
  performanceOverlay.style.cssText="position:fixed;bottom:max(5px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:8000;max-width:95vw;padding:4px 8px;border-radius:4px;background:#06110de0;color:#d7e8d8;font:10px/1.1 monospace;white-space:nowrap;pointer-events:none";
@@ -5796,7 +6438,7 @@ if (entityDebug) {
   const panel = document.createElement("div");
   panel.style.cssText = "position:fixed;top:8px;left:8px;z-index:9999;background:#101812ee;color:white;padding:8px;border:1px solid #769780;border-radius:8px;font:12px system-ui;max-width:230px;max-height:calc(100dvh - 16px);overflow-y:auto;pointer-events:auto";
   const label = document.createElement("div");
-  label.textContent = "ENTITY LAB / 07";
+  label.textContent = "PREDATOR LAB / 08";
   panel.append(label);
   const output = document.createElement("div");
   output.textContent = "Spusti novú sólo hru.";
@@ -5814,9 +6456,34 @@ if (entityDebug) {
     const coverScenario=name==="Krytie: stoj"||name==="Krytie: skrčenie";
     const stoneScenario=name==="Odlákanie kameňom";
     const provocationScenario=name==="Priblíženie k ustupujúcej entite";
+    const pounceScenario=name==="Predátor: výpad skokom";
+    const lightScenario=name==="Predátor: reakcia na baterku";
+    const searchScenario=name==="Predátor: čuchanie a stopa";
+    const denScenario=name==="Predátor: brloh a ústup";
+    const windowScenario=name==="Predátor: pri okne chaty";
     const forward = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
     const sign = behind ? -1 : 1;
     let ex = x + forward.x * distance * sign, ez = z + forward.z * distance * sign;
+    if(pounceScenario||lightScenario||searchScenario){
+      x=0;z=11;ex=0;ez=4;
+      if(searchScenario){ex=2;ez=6.5;}
+      distance=Math.hypot(ex-x,ez-z);
+      camera.position.set(x,floorAt(x,z)+PLAYER_EYE_HEIGHT,z);camera.lookAt(ex,camera.position.y,ez);
+      verticalVelocity=0;isGrounded=true;hasPreviousSnapshotPosition=false;
+      releaseAllTouchInputs();pressedKeys.clear();setFlashlightEnabled(lightScenario);
+    }
+    if(denScenario){
+      const den=predatorDens[0];
+      if(!den){output.textContent="Voľný brloh sa nenašiel.";return;}
+      ex=den.x;ez=den.z;
+      const approach=[[0,6],[0,-6],[6,0],[-6,0]].map(([u,v])=>({x:ex+u,z:ez+v}))
+        .find(p=>!isBlocked(p.x,p.z)&&hasLineOfSightXZ(ex,ez,p.x,p.z));
+      if(!approach){output.textContent="Voľná cesta k brlohu sa nenašla.";return;}
+      x=approach.x;z=approach.z;distance=Math.hypot(ex-x,ez-z);
+      camera.position.set(x,floorAt(x,z)+PLAYER_EYE_HEIGHT,z);camera.lookAt(ex,camera.position.y,ez);
+      verticalVelocity=0;isGrounded=true;hasPreviousSnapshotPosition=false;
+      releaseAllTouchInputs();pressedKeys.clear();setFlashlightEnabled(false);
+    }
     if(name==="Prirodzená hliadka"){
       x=0;z=11;ex=0;ez=7;distance=4;
       camera.position.set(x,floorAt(x,z)+PLAYER_EYE_HEIGHT,z);camera.lookAt(ex,camera.position.y,ez);
@@ -5855,7 +6522,7 @@ if (entityDebug) {
       releaseAllTouchInputs(); pressedKeys.clear();
       distance=Math.hypot(ex-x,ez-z);
     }
-    if (onDeck(tower,x,z) || isBlocked(ex,ez) || (coverScenario&&isBlocked(x,z)) || (cabinDoor === null && !coverScenario && !stoneScenario && !hasLineOfSightXZ(ex,ez,x,z))) {
+    if (safePredatorRefuge(x,z) || isBlocked(ex,ez) || (coverScenario&&isBlocked(x,z)) || (cabinDoor === null && !coverScenario && !stoneScenario && !hasLineOfSightXZ(ex,ez,x,z))) {
       output.textContent = "Nájdi voľný priestor a skús znova.";
       return;
     }
@@ -5869,20 +6536,21 @@ if (entityDebug) {
     entityAwareness = 0.9;
     entityPath = []; entityPathIndex = 0; entityPathTargetX = NaN; entityPathTargetZ = NaN;
     entityPathRetry = 0; entityPathBlocked = false;
-    entityPerception.reset(); entityDirector.reset();
+    entityPerception.reset(); resetPredatorBehavior(); entityDirector.reset();
     if (cabinDoor !== null) entityPerception.emitNoise({x,z,loudness:1,kind:"sprint"});
+    if(searchScenario)entityPerception.emitNoise({x:ex-.65,z:ez,loudness:1.1,kind:"impact"});
     entityAttackSequence.cancel(); entityAttackCue.visible = false;
-    entityAI.restore({state:coverScenario||stoneScenario?"listening":"chasing",stateTime:0,lostTargetTime:0});
+    entityAI.restore({state:searchScenario||windowScenario?"investigating":coverScenario||stoneScenario?"listening":"chasing",stateTime:0,lostTargetTime:0});
     entityGroup.position.set(ex,floorAt(ex,ez),ez);
-    entityGroup.lookAt(x,entityGroup.position.y,stoneScenario?ez-5:z);
+    entityGroup.lookAt(x,entityGroup.position.y,stoneScenario||searchScenario?ez-5:z);
     entityGroup.visible = true;
-    if(name==="Prirodzená hliadka"||provocationScenario){
+    if(name==="Prirodzená hliadka"||provocationScenario||denScenario){
       encounterPacing.release(provocationScenario?30:18);
       entityAI.update(0,{enabled:true,withdraw:true});
     }
     scenario = name; observedWindup = observedStrike = false; initialDistance = distance;
   }
-  for (const [name,distance,behind,cabinDoor] of [["Útok zozadu",1.3,true],["Útok spredu",1.3,false],["Pohľad nezastaví hon",5,false],["Prirodzená hliadka",4,false],["Priblíženie k ustupujúcej entite",4,false],["Chata: zatvorené dvere",0,false,false],["Chata: otvorené dvere",0,false,true],["Krytie: stoj",0,false],["Krytie: skrčenie",0,false],["Odlákanie kameňom",0,false]]) {
+  for (const [name,distance,behind,cabinDoor] of [["Útok zozadu",1.3,true],["Útok spredu",1.3,false],["Pohľad nezastaví hon",5,false],["Prirodzená hliadka",4,false],["Priblíženie k ustupujúcej entite",4,false],["Chata: zatvorené dvere",0,false,false],["Chata: otvorené dvere",0,false,true],["Krytie: stoj",0,false],["Krytie: skrčenie",0,false],["Odlákanie kameňom",0,false],["Predátor: výpad skokom",7,false],["Predátor: reakcia na baterku",7,false],["Predátor: čuchanie a stopa",5,false],["Predátor: brloh a ústup",6,false],["Predátor: pri okne chaty",0,false,false]]) {
     const button = document.createElement("button");
     button.textContent = name;
     button.style.cssText = "display:block;width:100%;margin:4px 0;padding:7px;color:white;background:#253c2e;border:1px solid #769780;border-radius:4px";
@@ -5928,6 +6596,46 @@ if (entityDebug) {
     stalkFinished=true;stalkStarted=stalkSpawned=false;entityGroup.visible=false;entityAttackSequence.cancel();entityAttackCue.visible=false;
     storyPreview=null;scenario="";refreshCampaignObjective();output.textContent="Získaj modul M-07, zvoľ okruh a spusti panel.";
   });panel.append(lumenDebug);
+  // Safe solo debug jump supports mobile inspection without console commands.
+  // Normal checkpoints are disabled for the entity debug URL.
+  const investigationDebug=document.createElement("button");
+  investigationDebug.textContent="Pátranie: ďalšia stopa";investigationDebug.style.cssText=puzzleButton.style.cssText;
+  investigationDebug.addEventListener("pointerdown",event=>event.stopPropagation());
+  investigationDebug.addEventListener("click",event=>{
+    event.stopPropagation();
+    if(!sceneStarted||coopConnected||!touchPlaying&&!controls.isLocked)return;
+    const file=investigationProgress(evidenceArchive.getSnapshot().discoveredEvidence);
+    if(file.complete){output.textContent="Pátranie 4/4. Otvor archív alebo test záverečnej voľby.";return;}
+    const site=investigationPositions.find(row=>row.id===file.next.id),p=site.approach;
+    activeHiding=null;lockerDoor.rotation.y=0;for(const b of [crouchButton,jumpButton,sprintButton,flashlightButton])b.disabled=false;
+    releaseAllTouchInputs();pressedKeys.clear();setCrouching(false,true);setFlashlightEnabled(true);
+    if(site.requires){
+      const world=createCurrentCoopWorldSnapshot();
+      if(!world.unlockedAreas.includes(site.requires))world.unlockedAreas.push(site.requires);
+      persistedCoopWorldSnapshot=world;
+      bunkerState.restore({...bunkerState.getSnapshot(),keycardFound:true,labDoorOpen:true});setBunkerLabDoorVisual(true);
+    }
+    camera.position.set(p.x,floorAt(p.x,p.z)+PLAYER_EYE_HEIGHT,p.z);camera.lookAt(investigationArt.get(site.id).position);
+    verticalVelocity=0;isGrounded=true;hasPreviousSnapshotPosition=false;
+    stalkFinished=true;stalkStarted=stalkSpawned=false;entityGroup.visible=false;entityAttackSequence.cancel();entityAttackCue.visible=false;
+    storyPreview=null;scenario="";output.textContent=file.next.location+" / prečítaj stopu, potom otvor ďalšiu.";
+  });panel.append(investigationDebug);
+  const investigationEndingDebug=document.createElement("button");
+  investigationEndingDebug.textContent="Pátranie: záverečná voľba";investigationEndingDebug.style.cssText=puzzleButton.style.cssText;
+  investigationEndingDebug.addEventListener("pointerdown",event=>event.stopPropagation());
+  investigationEndingDebug.addEventListener("click",event=>{
+    event.stopPropagation();if(!sceneStarted||coopConnected||!touchPlaying&&!controls.isLocked)return;
+    if(!investigationProgress(evidenceArchive.getSnapshot().discoveredEvidence).complete){output.textContent="Najprv získaj štyri voliteľné stopy.";return;}
+    const world=createCurrentCoopWorldSnapshot();
+    world.unlockedAreas=world.unlockedAreas.filter(id=>!isRadioChoiceVoteId(id)&&!id.startsWith("story-radio-outcome-")&&id!=="story-radio-decision"&&id!==INVESTIGATION_FILED);
+    for(const id of ["story-cabin-response","story-mast-return","story-last-transmission"])if(!world.unlockedAreas.includes(id))world.unlockedAreas.push(id);
+    persistedCoopWorldSnapshot=world;setCabinRadioResponseVisual(true);setCabinRadioChoiceVisual(null);pendingCampaignEnding=null;
+    activeHiding=null;lockerDoor.rotation.y=0;releaseAllTouchInputs();pressedKeys.clear();setCrouching(false,true);
+    camera.position.set(village.x+1.1,floorAt(village.x+1.1,village.z+1.2)+PLAYER_EYE_HEIGHT,village.z+1.2);
+    camera.lookAt(cabinRadioWorldPosition);verticalVelocity=0;isGrounded=true;hasPreviousSnapshotPosition=false;
+    stalkFinished=true;stalkStarted=stalkSpawned=false;entityGroup.visible=false;entityAttackSequence.cancel();entityAttackCue.visible=false;
+    storyPreview=null;scenario="";output.textContent="Testovací spis 4/4. Rozhodni pri rádiu a otvor archív.";
+  });panel.append(investigationEndingDebug);
   const audioHeading=document.createElement("div");
   audioHeading.textContent="ZVUKOVÝ TEST";
   audioHeading.style.cssText="margin-top:8px;color:#b6c8b3;font-weight:bold";
@@ -5936,6 +6644,7 @@ if (entityDebug) {
     ["Zvuk: kroky monštra",()=>audioEngine.playEntityStep(.85)],
     ["Zvuk: vrčanie monštra",()=>audioEngine.playEntityGrowl(.85)],
     ["Zvuk: varovanie pred útokom",()=>audioEngine.playEntityAttackTell()],
+    ["Zvuk: napodobnenie hlasu",()=>predatorVoice.prepare(audioEngine).then(ok=>{if(ok)predatorVoice.play(audioEngine,5,0,true);})],
     ["Zvuk: dvere",()=>audioEngine.playCue("door")],
     ["Kroky: les",()=>audioEngine.playFootstep("forest")],
     ["Kroky: štrk",()=>audioEngine.playFootstep("trail")],
@@ -5984,7 +6693,12 @@ if (entityDebug) {
     ["Bunker: vstup",-46,UNDERGROUND_Z-34.2,-58,UNDERGROUND_Z-34.2],
     ["Bunker: archív",-54,UNDERGROUND_Z-34.2,-56.3,UNDERGROUND_Z-37.2],
     ["LUMEN: laboratórium",-66,UNDERGROUND_Z-34.2,-74,UNDERGROUND_Z-34.2],
-    ...hideSpots.map(s=>[s.kind==="locker"?"Úkryt: skriňa LUMEN":s.id.includes("podhorie")?"Úkryt: posteľ Podhorie":"Úkryt: posteľ hliadky",s.entry.x,s.entry.z,s.x,s.z]),
+    ["Dielňa: predný vstup",workshopOrigin.x,workshopOrigin.z+4.4,workshopOrigin.x,workshopOrigin.z],
+    ["Dielňa: poklop do pivnice",cellarHatch.x,cellarHatch.z+.45,cellarHatch.x,cellarHatch.z-.72],
+    ["Pivnica: vnútorný náhľad",CELLAR.arrival.x,CELLAR.arrival.z,CELLAR.x,CELLAR.z+1.3],
+    ["Povala: rebrík strážcu",atticEntry.x,atticEntry.z+.25,atticEntry.x,atticEntry.z-.6],
+    ["Povala: vnútorný náhľad",ATTIC.arrival.x,ATTIC.arrival.z,ATTIC.x,ATTIC.z+1.1],
+    ...hideSpots.map(s=>[s.kind==="locker"?"Úkryt: skriňa LUMEN":s.id.includes("podhorie")?"Úkryt: posteľ Podhorie":s.id.includes("workshop")?"Úkryt: ponk dielne":"Úkryt: posteľ hliadky",s.entry.x,s.entry.z,s.x,s.z]),
   ]){
     const button=document.createElement("button");
     button.textContent=name;button.style.cssText="display:block;width:100%;margin:4px 0;padding:7px;color:white;background:#253c2e;border:1px solid #769780;border-radius:4px";
@@ -5998,10 +6712,12 @@ if (entityDebug) {
       camera.position.set(x,floorAt(x,z)+PLAYER_EYE_HEIGHT,z);
       camera.lookAt(lookX,camera.position.y-(name.includes("zásoby")?1.0:name.includes("most")||name.includes("mólo")?.45:z>400?.65:0),lookZ);
       verticalVelocity=0;isGrounded=true;hasPreviousSnapshotPosition=false;
-      stalkFinished=true;stalkStarted=stalkSpawned=false;entityGroup.visible=false;
-      entityAttackSequence.cancel();entityAttackCue.visible=false;
-      entityAI.restore({state:"dormant",stateTime:0,lostTargetTime:0});
-      audioEngine.updateEntityStalking(22,false,.1);
+      if(!/^(Dielňa|Pivnica|Povala|Úkryt: ponk)/.test(name)){
+        stalkFinished=true;stalkStarted=stalkSpawned=false;entityGroup.visible=false;
+        entityAttackSequence.cancel();entityAttackCue.visible=false;
+        entityAI.restore({state:"dormant",stateTime:0,lostTargetTime:0});
+        audioEngine.updateEntityStalking(22,false,.1);
+      }
       scenario="";storyPreview=null;setFlashlightEnabled(true);
       output.textContent=name+" / náhľad bez zmeny príbehu";
     });
@@ -6075,7 +6791,7 @@ if (entityDebug) {
       + " | vzdialenosť: " + distance.toFixed(2) + " m / štart " + initialDistance
       + " | HP: " + healthSystem.getSnapshot().current
       + " | postoj: "+(crouching?"SKRČENÝ":"STOJ")+" | vidí: "+(entityPerception.getSnapshot().canSeePlayer?"ÁNO":"NIE")+" | zvuk: "+(entityPerception.getSnapshot().lastKnownSource??"–")+" | kamene: "+getStoneState().remaining[0]
-      + " | animácia: " + (importedEntity?.controller.activeName ?? "procedurálna")
+      + " | animácia: " + (importedEntity?.controller.activeName ?? "procedurálna") + (entityVisualAttackTime!==null?" f"+Math.round(entityVisualAttackTime*30):"")
       + " | pokoj: "+encounterPacing.snapshot().remaining.toFixed(1)+" s";
   },100);
 }
@@ -6097,7 +6813,7 @@ renderer.setAnimationLoop(() => {
   updateMovement(delta);
   // The added lab is behind the real access gate and bunker wall, outside
   // sight of surface / native cave. Avoid rendering its subassemblies there.
-  lumenCircuitArt.setVisible(camera.position.z>400&&camera.position.x< -46);
+  lumenCircuitArt.setVisible(camera.position.z>400&&camera.position.x< -46&&camera.position.x>-80);
   if(camera.position.z>400)updateLumenArt(delta);
   updateAutosave(delta);
   if (!hasPreviousSnapshotPosition) {
@@ -6179,11 +6895,18 @@ renderer.setAnimationLoop(() => {
   updateFlashlightBattery(delta, elapsed);
   consumableSystem.update(delta);
   updateCabinPuzzleVisual(delta);
+  // Sub-half-metre notes only need a draw call in their local discovery
+  // neighbourhood; do not render them through the bunker or across the map.
+  for(const [id,object] of investigationArt){
+    const dx=camera.position.x-object.position.x,dz=camera.position.z-object.position.z;
+    object.children[0].visible=dx*dx+dz*dz<7.5*7.5&&Math.abs(camera.position.y-object.position.y)<3;
+  }
   // Small props become indistinguishable in dense fog. Keep distant world
   // caches from consuming draw calls, without changing collision or pickup IDs.
   for(const crate of supplyCrates)crate.visible=Math.hypot(crate.position.x-camera.position.x,crate.position.z-camera.position.z)<(isTouchDevice?34:44);
   for(const p of [...batteryPickups,...firstAidPickups])p.group.visible=!p.collected&&Math.hypot(p.x-camera.position.x,p.z-camera.position.z)<(isTouchDevice?24:32);
-  updateNearbyInteraction(elapsed);
+  updateCoopSupport();updateCoopRelay();
+  updateNearbyInteraction(elapsed,delta);
   updateFootprints(elapsed);
   updateStoneFlights(delta);
   updateEntity(delta, elapsed);
@@ -6197,7 +6920,7 @@ renderer.setAnimationLoop(() => {
       const attackPhase = entityAttackSequence.getSnapshot().phase;
       const phase = attackPhase === "windup" || attackPhase === "strike" ? "attacking"
         : entitySeen && !entityGone ? "watching" : stalkStarted
-          ? entityVisualPhase === "watching" ? "watching" : "stalking" : "hidden";
+          ? ["stalking","chasing","retreating","crawling"].includes(entityVisualPhase) ? "stalking" : "watching" : "hidden";
       coopController.sendRealtime("entity_snapshot", {
         tick: entitySnapshotTick++,
         position: [entityGroup.position.x, entityGroup.position.y, entityGroup.position.z],
@@ -6206,6 +6929,9 @@ renderer.setAnimationLoop(() => {
         state: ai.state,
         alertLevel: ai.alertLevel,
         phase,
+        visualPhase:entityVisualPhase,
+        ...(entityVisualAttackTime!==null?{attackClip:entityVisualAttackClip,attackTime:entityVisualAttackTime}:{}),
+        ...(predatorVoiceCueTtl>0&&predatorVoiceCue?{voiceCue:predatorVoiceCue,voiceCueSeq:predatorVoiceCueSeq}:{}),
       });
     }
   } else {
@@ -6232,6 +6958,10 @@ renderer.setAnimationLoop(() => {
   if(onDeck(tower,camera.position.x,camera.position.z)) scene.fog.density *= .35;
   valley.update(camera.position.x, camera.position.z, elapsed, onDeck(tower, camera.position.x, camera.position.z));
   updateLighting?.(camera.position);
+  const localAtmosphere=interiorAtmosphere.update(camera,sceneStarted?elapsed:0,
+    sceneStarted&&entityGroup.visible&&stalkStarted&&!stalkFinished?{visible:true,x:entityGroup.position.x,z:entityGroup.position.z}:null);
+  if(sceneStarted)audioEngine.updateInteriorAcoustics(localAtmosphere.room,localAtmosphere.rain);
+  if(performanceDebug)renderer.info.reset();
   renderer.render(scene, camera);
 
   if (performanceDebug && measuringGameplay) {
@@ -6242,6 +6972,7 @@ renderer.setAnimationLoop(() => {
     const sampleDuration = performance.now() - performanceSampleStarted;
     if (sampleDuration >= 5000) {
       const report = {
+        build: "HORROR-18",
         fps: Number((performanceFrameCount * 1000 / sampleDuration).toFixed(1)),
         averageFrameMs: Number((performanceFrameTimeTotal / performanceFrameCount).toFixed(2)),
         maxFrameMs: Number(performanceFrameTimeMax.toFixed(2)),

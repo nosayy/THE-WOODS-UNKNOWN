@@ -58,7 +58,7 @@ try:
             p.on("pageerror",lambda e: errors.append(str(e)))
             p.on("console",lambda m: print("console",m.type,m.text[:350],flush=True) if m.type in ["warning","error"] else None)
             p.on("requestfailed",lambda req: print("network failure",urlparse(req.url).hostname,urlparse(req.url).path,req.failure,flush=True))
-            p.route("**/*",serve);p.goto(f"http://127.0.0.1:{port}/")
+            p.route("**/*",serve);p.goto(f"http://127.0.0.1:{port}/",wait_until="domcontentloaded",timeout=120000)
             p.wait_for_function("typeof window.netState==='function'")
             p.evaluate("window.renderOnce();window.netFastFrames()")
             return p
@@ -102,6 +102,67 @@ try:
         for p in (host,guest): p.wait_for_function("netAudio().ready",timeout=15000)
         for p in (host,guest): p.evaluate("netPlace('revive')")
         until(lambda:hs()["latest"] and abs(hs()["latest"]["position"][2]-gs()["local"][2])<.2)
+        # Exercise contextual inventory, both transfer directions, capacity,
+        # and a real received radio message over the reliable control channel.
+        energy="flashlight-battery"; medical="first-aid-kit"
+        def sf(p): return p.evaluate("netSupportFacts()")
+        until(lambda:sf(host)["near"] and sf(guest)["near"])
+        host.evaluate("netSupportSeed('flashlight-battery',2)")
+        guest.evaluate("netSupportSeed('first-aid-kit',2)")
+        host.evaluate("netUse('coop-partner-supplies')")
+        host.evaluate("netSupportSelect('flashlight-battery')")
+        assert host.locator("#inventory-share-button").is_visible() and not sf(host)["shareDisabled"]
+        host.locator("#inventory-share-button").tap()
+        until(lambda:sf(host)["counts"][energy]==1 and sf(guest)["counts"][energy]==1 and not sf(host)["locked"] and not sf(guest)["locked"])
+        host.evaluate("netSupportResume()")
+        guest.evaluate("netSupportOpen()")
+        guest.evaluate("netSupportSelect('first-aid-kit')")
+        guest.locator("#inventory-share-button").tap()
+        until(lambda:sf(host)["counts"][medical]==1 and sf(guest)["counts"][medical]==1 and not sf(host)["locked"] and not sf(guest)["locked"])
+        guest.evaluate("netSupportResume()")
+        step(2)
+        guest.locator("#coop-radio-button").tap()
+        assert guest.locator("#coop-radio-panel").is_visible()
+        guest.locator("[data-radio-code=distract]").tap()
+        until(lambda:sf(host)["radio"]=="distract" and sf(host)["radioVisible"])
+        assert "Odlákam predátora" in sf(host)["radioText"],sf(host)
+        # Full guest cannot receive from host and donor retains item.
+        guest.evaluate("netSupportClear();netSupportSeed('first-aid-kit',16)")
+        host.evaluate("netSupportOpen();netSupportSelect('flashlight-battery')")
+        host.locator("#inventory-share-button").tap()
+        until(lambda:not sf(host)["locked"] and "BATOH PRÍJEMCU JE PLNÝ" in sf(host)["shareLabel"])
+        assert sf(host)["counts"][energy]==1 and sf(guest)["counts"][energy]==0
+        host.evaluate("netSupportResume()")
+        for p in (host,guest):p.evaluate("netSupportClear()")
+        print("Contextual handoff both directions, no loss when recipient full; radio distraction received",flush=True)
+        # Attempt an unknown and far supply ID; host must not consume them.
+        for invalid in ("battery-999","battery-0"):
+            assert guest.evaluate(f"netSupplyInvalid('{invalid}')")
+            until(lambda:not gs()["pending"])
+            assert invalid not in hs()["world"]["collectedPickups"]
+        guest.evaluate("netSupplyPlace()")
+        until(lambda:hs()["latest"] and abs(hs()["latest"]["position"][0]-gs()["local"][0])<.2 and abs(hs()["latest"]["position"][2]-gs()["local"][2])<.2)
+        guest.evaluate("netUse('battery-0')")
+        until(lambda:"battery-0" in gs()["world"]["collectedPickups"] and sf(guest)["counts"][energy]==1)
+        assert sf(host)["counts"][energy]==0
+        print("Host rejects unknown/far supply IDs, approves a real in-range pickup",flush=True)
+        for p in (host,guest):p.evaluate("netPlace('revive')")
+        until(lambda:sf(host)["near"] and sf(guest)["near"])
+        host.evaluate("netBreakOnSupplyResult()")
+        guest.evaluate("netSupportOpen();netSupportSelect('flashlight-battery')")
+        guest.locator("#inventory-share-button").tap()
+        # Relay reconnect can finish between two polling ticks. Observe the
+        # injected dropped packet and the actual suspended/resumed generation.
+        until(lambda:host.evaluate("window.netSupplyResultDropped===true") and hs()["paused"] and gs()["paused"])
+        until(lambda:hs()["connected"] and gs()["connected"] and not sf(host)["locked"] and not sf(guest)["locked"],timeout=25)
+        assert sf(host)["counts"][energy]==1 and sf(guest)["counts"][energy]==0,(sf(host),sf(guest))
+        print("Commit result lost during reconnect: escrow settled exactly once",flush=True)
+        for p in (host,guest):p.locator("#resume-button").tap()
+        for p in (host,guest):p.evaluate("netSupportClear()")
+        until(lambda:hs()["playing"] and gs()["playing"])
+        if "--support-only" in sys.argv:
+            assert not errors,errors
+            browser.close();sys.exit(0)
         old_steps=host.evaluate("netAudio().remoteSteps")
         guest.evaluate("netMove(true)")
         for _ in range(7):step(5)
@@ -199,6 +260,20 @@ try:
         host.evaluate("netRevive()")
         until(lambda:gs()["hp"]>0 and gs()["revive"]["players"][1]["status"]=="active",timeout=12)
         print("Guest downed and revived",gs()["hp"],flush=True)
+        # The host owns the shared AI; a downed host has no active controls,
+        # but must not freeze the threat for the remaining player.
+        for p in (host,guest): p.evaluate("netPlace('combat')")
+        until(lambda:hs()["latest"] and abs(hs()["latest"]["position"][2]-11)<.2)
+        host.evaluate("netCombat();netDamage('player-1',3)")
+        until(lambda:hs()["hp"]==0 and not hs()["playing"])
+        until(lambda:hs()["attack"]=="windup")
+        assert hs()["entityTargetSlot"]=="player-2",(hs(),gs())
+        host.evaluate("netStopCombat()")
+        for p in (host,guest): p.evaluate("netPlace('revive')")
+        until(lambda:gs()["remote"] and abs(gs()["remote"]["position"][2]-hs()["local"][2])<.2)
+        guest.evaluate("netRevive()")
+        until(lambda:hs()["hp"]>0 and hs()["revive"]["players"][0]["status"]=="active",timeout=12)
+        print("Downed host keeps predator simulation active; guest revives host",hs()["hp"],flush=True)
         assert hs()["world"]==gs()["world"] and not errors,errors
         assert host.evaluate("netStageLumen()")
         until(lambda:guest.evaluate("netCircuit().report"))
@@ -216,6 +291,16 @@ try:
         host.evaluate("netPlace('bunker-power-console')");host.evaluate("netUse('bunker-power-console')")
         until(lambda:host.evaluate("netCircuit().powered") and guest.evaluate("netCircuit().powered"))
         print("LUMEN: far command rejected, guest collects/chooses, host installs and restores, both share route/light",flush=True)
+        assert guest.evaluate("netInvalidRelay()")
+        until(lambda:not gs()["pending"])
+        assert not host.evaluate("netRelayFacts().world")
+        for p in (host,guest):p.evaluate("netPlace('relay')")
+        until(lambda:hs()["latest"] and abs(hs()["latest"]["position"][0]-gs()["local"][0])<.2 and abs(hs()["latest"]["position"][2]-gs()["local"][2])<.2)
+        host.evaluate("netUse('coop-lumen-relay-player-1')")
+        guest.evaluate("netUse('coop-lumen-relay-player-2')")
+        until(lambda:host.evaluate("netRelayFacts().world") and guest.evaluate("netRelayFacts().world"))
+        assert host.evaluate("netRelayFacts().light") and guest.evaluate("netRelayFacts().light"),(host.evaluate("netRelayFacts()"),guest.evaluate("netRelayFacts()"))
+        print("Optional LUMEN dual relay: bypass rejected, two separated stations hold and guide lights synchronize",flush=True)
         assert host.evaluate("netPrepareEnding()")
         until(lambda:"story-cabin-response" in gs()["world"]["unlockedAreas"])
         for p in (host,guest):

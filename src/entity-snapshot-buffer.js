@@ -1,5 +1,16 @@
 const ENTITY_STATES = new Set(["dormant", "roaming", "listening", "investigating", "chasing", "attacking", "retreating", "defeated"]);
 const PHASES = new Set(["hidden", "watching", "stalking", "attacking"]);
+const VISUAL_PHASES=new Set(["watching","stalking","chasing","attacking","listening","searching","roaring","staggering","retreating","crawling","turn-left","turn-right"]);
+const ATTACK_CLIPS=new Set(["Attack","Pounce"]);
+const VOICE_CUES=new Set(["mimic","growl","light-warning"]);
+export function validEntityPresentation(s){
+  return (s.visualPhase===undefined||VISUAL_PHASES.has(s.visualPhase))
+    &&(s.attackClip===undefined||ATTACK_CLIPS.has(s.attackClip))
+    &&(s.attackTime===undefined||(Number.isFinite(s.attackTime)&&s.attackTime>=0&&s.attackTime<=2.8))
+    &&(s.voiceCue===undefined||VOICE_CUES.has(s.voiceCue))
+    &&(s.voiceCueSeq===undefined||Number.isSafeInteger(s.voiceCueSeq)&&s.voiceCueSeq>=0);
+}
+
 function validSnapshot(s) {
   return s && typeof s === "object" && Number.isSafeInteger(s.tick) && s.tick >= 0
     && Array.isArray(s.position) && s.position.length === 3
@@ -8,7 +19,7 @@ function validSnapshot(s) {
     && Number.isFinite(s.rotation[0]) && Math.abs(s.rotation[0]) <= Math.PI
     && typeof s.visible === "boolean" && ENTITY_STATES.has(s.state)
     && Number.isFinite(s.alertLevel) && s.alertLevel >= 0 && s.alertLevel <= 1
-    && PHASES.has(s.phase);
+    && PHASES.has(s.phase)&&validEntityPresentation(s);
 }
 const lerpAngle = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
 export function createEntitySnapshotBuffer({ interpolationDelayMs = 100, maxSnapshots = 20, staleAfterMs = 1500, now = () => Date.now() } = {}) {
@@ -38,7 +49,15 @@ export function createEntitySnapshotBuffer({ interpolationDelayMs = 100, maxSnap
       if((a.position[2]>400)!==(b.position[2]>400)){
         const frame=t<1?a:b;return {...frame,position:[...frame.position],rotation:[...frame.rotation]};
       }
+      const selected=t<.5?a:b;
+      const interpolatable=a.state==="attacking"&&b.state==="attacking"&&a.attackClip===b.attackClip&&Number.isFinite(a.attackTime)&&Number.isFinite(b.attackTime)&&b.attackTime>=a.attackTime;
+      const attackTime=interpolatable?a.attackTime+(b.attackTime-a.attackTime)*t:selected.attackTime;
       return {
+        ...(selected.visualPhase!==undefined?{visualPhase:selected.visualPhase}:{}),
+        ...(selected.attackClip!==undefined?{attackClip:selected.attackClip}:{}),
+        ...(attackTime!==undefined?{attackTime}:{}),
+        ...(selected.voiceCue!==undefined?{voiceCue:selected.voiceCue}:{}),
+        ...(selected.voiceCueSeq!==undefined?{voiceCueSeq:selected.voiceCueSeq}:{}),
         tick: Math.round(a.tick + (b.tick - a.tick) * t),
         position: a.position.map((v, axis) => v + (b.position[axis] - v) * t),
         rotation: [lerpAngle(a.rotation[0], b.rotation[0], t)],

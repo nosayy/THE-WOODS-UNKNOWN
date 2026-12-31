@@ -10,3 +10,18 @@ test("an overlapping player cannot permanently jam the attack sequence",()=>{
   assert.equal(damage,35);
   assert.equal(attack.getSnapshot().phase,"idle");
 });
+
+test('uneven simulation deltas preserve authored attack timeline and one-time impact',()=>{
+ const attack=createEntityAttack();attack.start({entityX:0,entityZ:0,targetX:1,targetZ:0});
+ let elapsed=0,damage=0,contact,finish;
+ for(let i=0;i<60;i++){
+  const dt=[.073,.094,.049][i%3];elapsed+=dt;
+  const r=attack.update(dt,{entityX:0,entityZ:0,playerX:1,playerZ:0});
+  damage+=r.damage;
+  if(r.strikeStarted)contact=elapsed-r.phaseTime;
+  if(r.resolved){finish=elapsed;break;}
+ }
+ assert.ok(Math.abs(contact-.9)<1e-8,contact);
+ assert.ok(finish>=2.13&&finish<2.23,finish);
+ assert.equal(damage,35);
+});

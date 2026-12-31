@@ -28,9 +28,8 @@ export function decorateStoryCabin(parent){
   p("arch-beam",side*2.45,3.07,0,.15,.23,4.7,trim);
   p("arch-beam",side*1.6,2.68,-.06,1.85,.13,.20,trim);
   p("arch-beam",side*.61,1.37,-.05,.10,2.74,.19,trim);
-  // A convincing blind recessed inner window: old solid wall remains the collision.
+  // Real slit in the boarded window; old wall collider remains solid.
   const x=side*1.65;
-  p("arch-metal",x,1.95,2.245,.79,.69,.038,0x303b35);
   for(const d of [-1,1]){
    p("arch-beam",x+d*.44,1.95,2.21,.105,.87,.10,trim);
    p("arch-beam",x,1.95+d*.39,2.21,.96,.10,.13,trim);

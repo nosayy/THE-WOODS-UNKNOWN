@@ -54,7 +54,31 @@ with sync_playwright() as pw:
         route.fulfill(path=path,headers={"Access-Control-Allow-Origin":"*"})
 
     page.route("**/*",serve)
-    page.goto("http://localhost/?debug=entity" if "--lumen" in sys.argv or "--sound-design" in sys.argv or "--debug" in sys.argv or "--stealth" in sys.argv or "--distraction" in sys.argv or "--cabin-puzzle" in sys.argv else "http://localhost/")
+    page.goto("http://localhost/?debug=entity" if "--lumen" in sys.argv or "--sound-design" in sys.argv or "--debug" in sys.argv or "--investigation-debug" in sys.argv or "--stealth" in sys.argv or "--distraction" in sys.argv or "--cabin-puzzle" in sys.argv else "http://localhost/")
+    if "--investigation-debug" in sys.argv:
+        page.locator("#enter-button").tap()
+        def choose(name):
+            page.get_by_role("button",name="DEBUG",exact=True).tap()
+            page.get_by_role("button",name=name,exact=True).tap()
+            page.get_by_role("button",name="DEBUG ×",exact=True).tap()
+            page.evaluate("window.renderOnce()")
+        for _ in range(4):
+            choose("Pátranie: ďalšia stopa")
+            assert "PREČÍTAŤ STOPU" in page.locator("#interaction-button").inner_text()
+            page.locator("#interaction-button").tap()
+            page.locator("#journal-close-button").tap()
+        choose("Pátranie: záverečná voľba")
+        page.locator("#interaction-button").tap()
+        page.locator("#radio-choice-silence").tap()
+        assert "Marta" in page.locator("#journal-overlay").inner_text()
+        page.locator("#journal-close-button").tap()
+        page.locator("#pause-button").tap()
+        page.locator("#evidence-archive-button").tap()
+        assert "4/4" in page.locator("#evidence-archive-progress").inner_text()
+        assert "Overený záchranný protokol" in page.locator("#evidence-archive-list").inner_text()
+        assert not errors,errors
+        print("Android-style touch debug: 4 clue interactions, genuine choice and both post-ending archive records.",flush=True)
+        browser.close();sys.exit(0)
     if "--lumen" in sys.argv:
         page.locator("#enter-button").tap()
         page.get_by_role("button",name="DEBUG",exact=True).tap()
@@ -369,7 +393,7 @@ with sync_playwright() as pw:
     assert not result["blockedGates"] and not result["missed"] and not result["blockedItems"]
     assert result["tracks"] and result["draws"] > 0
     assert len({pose[1] for pose in result["poses"]}) == 4
-    print(page.evaluate("window.checkCampaign()"))
+    print(page.evaluate("window.checkCampaign("+("true" if "--investigation" in sys.argv else "false")+")"))
     page.evaluate("window.checkRoofs()")
     if "--campaign-only" not in sys.argv:
         print(page.evaluate("window.checkSounds().then(result => result.peaks)"))

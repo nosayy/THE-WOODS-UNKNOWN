@@ -29,5 +29,6 @@ with sync_playwright() as pw:
     assert result['baseline']==result['recovered']==1.4
     assert result['slower']==1.19 and result['initialWidth']>result['lowerWidth']
     assert result['manual']==result['manualAfter']==1.6
+    assert result['countsNested'], result
     assert not errors,errors
     browser.close()

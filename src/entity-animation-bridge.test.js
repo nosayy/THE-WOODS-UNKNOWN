@@ -87,3 +87,28 @@ test("bridge stops a rig clip before falling back and disposes safely", () => {
 test("bridge validates required dependencies", () => {
   assert.throws(() => createEntityAnimationBridge({ entity: {} }), TypeError);
 });
+
+test('auxiliary predator actions use exact authored names and safe legacy fallbacks',()=>{
+ const clips=['Idle','Walk','Run','Attack','Death','Listen','Search','Roar','Stagger','Retreat','Crawl','TurnLeft','TurnRight','Pounce'];
+ const rig=makeRig(clips);
+ const b=createEntityAnimationBridge({entity:{},controller:rig,fallback(){assert.fail('predator should use imported rig');}});
+ for(const [phase,name] of [['listening','Listen'],['searching','Search'],['roaring','Roar'],['staggering','Stagger'],['retreating','Retreat'],['crawling','Crawl'],['turn-left','TurnLeft'],['turn-right','TurnRight']]){
+  assert.equal(b.update({phase,speed:.9,delta:.05}),'rig');assert.equal(rig.activeName,name);
+ }
+ const old=makeRig(['Idle','Walk','Attack']);b.setController(old);
+ assert.equal(b.update({phase:'searching',delta:.05}),'rig');assert.equal(old.activeName,'Idle');
+ assert.equal(b.update({phase:'crawling',delta:.05,speed:.9}),'rig');assert.equal(old.activeName,'Walk');
+});
+test('attack bridge seeks authoritative contact sample only in fitted predator controller',()=>{
+ let activeName,seeks=[]; const rig={clipNames:['Attack'],predatorTimedAttack:true,get activeName(){return activeName},play(name){activeName=name;return true},update(){},seek(t){seeks.push(t)}};
+ const b=createEntityAnimationBridge({entity:{},controller:rig,fallback(){}});
+ b.update({phase:'attacking',delta:.05,attackTime:35.5/30});
+ assert.deepEqual(seeks,[35.5/30]);
+});
+
+test('pounce is a one-shot authored alternative with the authoritative contact sample',()=>{
+ let activeName,options,seeks=[];const rig={clipNames:['Attack','Pounce'],predatorTimedAttack:true,get activeName(){return activeName},play(name,opts){activeName=name;options=opts;return true},update(){},seek(t){seeks.push(t)}};
+ const b=createEntityAnimationBridge({entity:{},controller:rig,fallback(){}});
+ b.update({phase:'attacking',attackClip:'Pounce',attackTime:1,delta:.05});
+ assert.equal(activeName,'Pounce');assert.equal(options.loop,false);assert.deepEqual(seeks,[1]);
+});

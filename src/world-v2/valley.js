@@ -1,3 +1,4 @@
+import {inCellar,inAttic} from "./cellar-layout.js";
 import { FISHER_PIER,onFishingPier } from "./water-layout.js";
 import { DECK_Y, onDeck } from "./lookout.js";
 import { MAP_BRIDGES, MAP_LANDMARKS, MAP_ROUTES, MAP_WATER_BODIES } from "./map-layout.js";
@@ -99,6 +100,7 @@ export function wet(x, z) {
 }
 export const UNDERGROUND_Z = 520;
 export function blocked(x, z) {
+  if (z > 400 && (inCellar(x,z)||inAttic(x,z)))return false;
   if (z > 400)
     return !Number.isFinite(x) || x < -77.54 || x > -14.4 || Math.abs(z - UNDERGROUND_Z + 34.2) > 3.7;
   return (

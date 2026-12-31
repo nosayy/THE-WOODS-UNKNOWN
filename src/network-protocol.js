@@ -1,4 +1,7 @@
 import { validStoneSnapshot, validStoneFlight } from "./distraction.js";
+import { validSupportPayload } from "./coop-support.js";
+import { COOP_PUZZLE_IDS } from "./coop-puzzle-system.js";
+import { validEntityPresentation } from "./entity-snapshot-buffer.js";
 // Versioned, size-limited message contract shared by both co-op clients.
 export const NETWORK_PROTOCOL_VERSION = 7;
 export const NETWORK_MESSAGE_TYPES = Object.freeze([
@@ -19,6 +22,13 @@ export const NETWORK_MESSAGE_TYPES = Object.freeze([
   "puzzle_state",
   "distraction_request",
   "distraction_state",
+  "supply_request",
+  "supply_prepare",
+  "supply_ready",
+  "supply_result",
+  "supply_ack",
+  "radio_request",
+  "radio_event",
 ]);
 export const NETWORK_LIMITS = Object.freeze({
   maxSessionIdLength: 64,
@@ -143,11 +153,11 @@ function validatePayload(type, payload) {
     case "puzzle_request":
       return hasOnlyKeys(payload, ["action", "puzzleId", "commandId"])
         && ["activate", "deactivate"].includes(payload.action)
-        && payload.puzzleId === "forest-gate-01"
+        && COOP_PUZZLE_IDS.includes(payload.puzzleId)
         && typeof payload.commandId === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(payload.commandId);
     case "puzzle_state":
       return hasOnlyKeys(payload, ["puzzleId", "revision", "activeSlots", "chargingSince", "solved", "solvedAt"])
-        && payload.puzzleId === "forest-gate-01"
+        && COOP_PUZZLE_IDS.includes(payload.puzzleId)
         && Number.isSafeInteger(payload.revision) && payload.revision >= 0
         && Array.isArray(payload.activeSlots) && payload.activeSlots.length <= 2
         && payload.activeSlots.every((slot) => slot === "player-1" || slot === "player-2")
@@ -166,8 +176,15 @@ function validatePayload(type, payload) {
         && (payload.reason===null||["blocked","empty","cooldown","duplicate","unavailable","invalid"].includes(payload.reason))
         && (payload.flight===null||(hasOnlyKeys(payload.flight,["slot","from","to","duration"])
           && ["player-1","player-2"].includes(payload.flight.slot)&&validStoneFlight(payload.flight)));
+    case "supply_request":
+    case "supply_prepare":
+    case "supply_ready":
+    case "supply_result":
+    case "supply_ack":
+    case "radio_request":
+    case "radio_event": return validSupportPayload(type,payload);
     case "entity_snapshot":
-      return hasOnlyKeys(payload, ["tick", "position", "rotation", "visible", "state", "alertLevel", "phase"])
+      return hasOnlyKeys(payload, ["tick", "position", "rotation", "visible", "state", "alertLevel", "phase", "visualPhase", "attackClip", "attackTime", "voiceCue", "voiceCueSeq"])
         && Number.isSafeInteger(payload.tick) && payload.tick >= 0
         && Array.isArray(payload.position) && payload.position.length === 3
         && payload.position.every((value) => Number.isFinite(value) && Math.abs(value) <= NETWORK_LIMITS.maxWorldCoordinate)
@@ -176,7 +193,8 @@ function validatePayload(type, payload) {
         && typeof payload.visible === "boolean"
         && ENTITY_STATES.includes(payload.state)
         && Number.isFinite(payload.alertLevel) && payload.alertLevel >= 0 && payload.alertLevel <= 1
-        && ["hidden", "watching", "stalking", "attacking"].includes(payload.phase);
+        && ["hidden", "watching", "stalking", "attacking"].includes(payload.phase)
+        && validEntityPresentation(payload);
     case "player_snapshot":
       return hasOnlyKeys(payload, ["tick", "position", "rotation", "velocity", "grounded", "moving", "sprinting", "crouching", "flashlightOn"])
         && Number.isSafeInteger(payload.tick) && payload.tick >= 0

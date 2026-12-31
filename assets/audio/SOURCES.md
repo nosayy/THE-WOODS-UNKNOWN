@@ -51,3 +51,5 @@ Times are seconds into the public preview; loops have 0.8 s end-to-start crossfa
 - `water-loop`: river 1.000–13.800s
 
 The project’s other effects are the existing original procedural Web Audio sound design with new original layers, not samples taken from any commercial horror game. No songs or music were downloaded.
+
+- entity-mimic.ogg — original synthetic voice effect created locally with FFmpeg's libflite voice (“help me”), then lowered, filtered, warped and reverberated. No recordings or voice clones used.

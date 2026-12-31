@@ -19,7 +19,10 @@ export function dressHut(part,block,x,z,role){
     for(let i=0;i<8;i++){
       const y=(i+.5)*2.88/8;
       wallStrip(s*3.23,0,5.92,2.88/8+.008,y,Math.PI/2);
-      if(s>0)wallStrip(0,-2.84,6.64,2.88/8+.008,y);
+      if(s>0){
+        if(role==="workshop"&&y<2.25){for(const d of [-1,1])wallStrip(d*2.235,-2.84,2.15,2.88/8+.008,y);}
+        else wallStrip(0,-2.84,6.64,2.88/8+.008,y);
+      }
     }
     const center=s*2.44,lo=s>0?1.50:-3.40,hi=s>0?3.40:-1.50;
     const a=center-.55,b=center+.55,yl=1.65-.39,yh=1.65+.39;
@@ -29,7 +32,6 @@ export function dressHut(part,block,x,z,role){
     }
     for(const v of [-2.7,-.9,.9,2.7])p(s*3.15,1.44,v,.105,2.84,.13,dark,'arch-beam');
     p(s*3.13,.14,0,.14,.24,5.8,dark,'arch-beam');
-    p(center,1.65,2.94,1.13,.78,.08,0x293832,'arch-metal');
     for(const d of [-1,1]){
       p(center+d*.57,1.65,2.78,.09,.91,.11,dark,'arch-beam');
       p(center,1.65+d*.41,2.78,1.28,.09,.12,dark,'arch-beam');
@@ -55,7 +57,7 @@ export function dressHut(part,block,x,z,role){
     p(u,y+h*.5,v,r*2,h,r*2,tint,'prop-cylinder');
     p(u,y+h,v,r*2.08,.035,r*2.08,dark,'prop-cylinder');
   };
-  for(let i=0;i<4;i++){crate(-2.78+i*.49,.82,-1.87,.36,.25,.38,i%2?0x776b54:0x665848);tin(-2.8+i*.49,1.37,-2.57,.14,.24,i%2?0x768079:0x71634b);}
+  for(let i=0;i<4;i++){if(!(["ranger","forest-service"].includes(role)&&i>=2))crate(-2.78+i*.49,.82,-1.87,.36,.25,.38,i%2?0x776b54:0x665848);tin(-2.8+i*.49,1.37,-2.57,.14,.24,i%2?0x768079:0x71634b);}
   for(let i=0;i<3;i++)crate(-2.73+i*.69,1.96,-2.55,.54,.27,.39);
   // Back-right workstation: distinct silhouettes, never block the centre lane.
   if(role==='quarters'||role==='ranger'){
@@ -109,9 +111,7 @@ export function dressHut(part,block,x,z,role){
   }
   // Distinct evidence of the work done here, not interchangeable empty shells.
   if(role==="ranger"){
-    p(-1.65,1.03,-1.8,.57,.28,.37,steel,'beam');
-    for(let i=0;i<6;i++)p(-1.85+i*.065,1.045,-1.60,.021,.12,.02,0x222724,'beam');
-    p(-1.41,1.30,-1.9,.028,.42,.028,dark,'beam',0,-.25);
+    // Functional close-range radio is attached here by interior-atmosphere-art.
   }else if(role==="quarters"){
     p(2.55,.99,-1.14,.42,.16,.50,0x9c906e,'beam');
     p(2.55,1.085,-1.14,.38,.04,.45,canvas,'beam');
@@ -123,12 +123,12 @@ export function dressHut(part,block,x,z,role){
     p(2.35,.965,-1.64,.72,.07,.17,0x8c7855,'plank',.34);
     p(2.63,1.03,-1.56,.25,.16,.20,steel,'beam',.34);
   }else if(role==="workshop"){
+    p(2.81,.44,-1.86,.075,.73,1.03,cloth,'arch-wood');
+    p(2.29,.40,-1.31,1.48,.65,.055,cloth,'arch-wood');
+    p(2.50,.40,-2.37,1.10,.65,.055,cloth,'arch-wood');
     p(2.5,1.07,-1.7,.49,.25,.37,0x474747,'beam');
     p(2.3,1.22,-1.7,.11,.14,.42,steel,'beam');
     p(2.7,1.22,-1.7,.11,.14,.42,steel,'beam');
   }
-  // Opposite the entrance: one lamp fixture, warm but non-emissive shade.
-  p(0,2.55,-1.25,.07,.51,.07,steel,'beam');
-  p(0,2.31,-1.25,.42,.20,.42,0x5d5c50,'prop-cylinder');
-  p(0,2.20,-1.25,.23,.035,.23,0x9c8356,'beam');
+  // The actual hanging lamp is moved independently by the atmosphere scene.
 }

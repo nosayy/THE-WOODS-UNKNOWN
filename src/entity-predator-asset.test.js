@@ -53,3 +53,13 @@ test('predator test maps only its own loader and separate save database',()=>{
   const variant=readFileSync(new URL('./save-system-predator-test.js',import.meta.url),'utf8');
   assert.equal(variant,original.replace('the-woods-unknown-saves','the-woods-unknown-predator-v4-test-saves'));
 });
+
+test('production loader selects predator with legacy fallback and original save database intact',()=>{
+ const loader=readFileSync(new URL('./entity-model.js',import.meta.url),'utf8');
+ assert.match(loader,/loadForestEntityModel as loadPredator/);
+ assert.match(loader,/return await loadPredator\(\)/);
+ assert.match(loader,/return loadLegacyForestEntityModel\(\)/);
+ const original=readFileSync(new URL('./save-system.js',import.meta.url),'utf8');
+ assert.match(original,/the-woods-unknown-saves/);
+ assert.doesNotMatch(original,/predator-v4-test-saves/);
+});

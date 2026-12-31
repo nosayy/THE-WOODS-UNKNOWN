@@ -108,8 +108,7 @@ export function buildHouse(part,x,z,kind,role=kind==="story"?"story":kind==="fis
   faceRect(front,w+ww,hi,yBase,top);
   faceRect(front,w-ww,w+ww,yBase,wy-wh);
   faceRect(front,w-ww,w+ww,wy+wh,top);
-  // Recessed pane is behind the exterior skin, over the existing solid interior.
-  p("arch-metal",w,wy,depth-.08,s.windowW+.06,s.windowH+.05,.042,0x263230);
+  // Real slat gaps admit visual inspection; the original wall collision remains solid.
   for(const a of [-1,1]){
    beam(w+a*(ww+.045),wy,depth+.045,.115,s.windowH+.22,.15);
    beam(w,wy+a*(wh+.045),depth+.045,s.windowW+.22,.105,.17);
@@ -150,8 +149,13 @@ export function buildHouse(part,x,z,kind,role=kind==="story"?"story":kind==="fis
   // Adjustable only visually, no step height in the centre walking lane.
   if(!story)for(let j=0;j<2;j++)beam(side*(gap+.38),.025,depth+.24+j*.16,.67,.05,.29,timber);
  }
- faceRect(back,-half,half,yBase,top);
- for(let u=-half+.25;u<half;u+=.47)stone(u,.13,-depth+.025,.48,.29,.25,shade(0x6a6b60,.8+random()*.35));
+ if(role==="workshop"){
+  faceRect(back,-half,-1.1,yBase,top);faceRect(back,1.1,half,yBase,top);
+  faceRect(back,-1.1,1.1,2.25,top);
+  beam(0,2.28,-depth-.04,2.4,.15,.19,trim);
+  for(const sgn of [-1,1])beam(sgn*1.16,1.12,-depth-.04,.13,2.24,.19,trim);
+ }else faceRect(back,-half,half,yBase,top);
+ for(let u=-half+.25;u<half;u+=.47)if(role!=="workshop"||Math.abs(u)>1.34)stone(u,.13,-depth+.025,.48,.29,.25,shade(0x6a6b60,.8+random()*.35));
  beam(0,2.38,depth+.015,gap*2+.32,.17,.22,trim);
  faceRect(front,-gap,gap,2.48,top,"horizontal");
  // Real roof plane plus staggered three-dimensional shingles. Both roof

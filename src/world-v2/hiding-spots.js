@@ -3,8 +3,11 @@
 export function hidingSpots(sites,offsets,undergroundZ){
   const village=sites.find(p=>p.id==="valley-outpost"),ranger=sites.find(p=>p.id==="hut1200");
   const [dx,dz]=offsets[0],beds=[{id:"hide-podhorie-bed",x:village.x+dx,z:village.z+dz},{id:"hide-ranger-bed",x:ranger.x,z:ranger.z}];
+  const [wx,wz]=offsets[1];
   return [...beds.map(b=>({id:b.id,kind:"bed",x:b.x+2.15,z:b.z-1.68,
     entry:{x:b.x+.78,z:b.z-1.68},eye:.32,look:{x:-1,z:0},label:"POSTEĽ / ÚKRYT"})),
+    {id:"hide-workshop-bench",kind:"bed",x:village.x+wx+2.05,z:village.z+wz-1.85,
+      entry:{x:village.x+wx+.48,z:village.z+wz-1.85},eye:.30,look:{x:-1,z:0},label:"POD PONKOM / ÚKRYT"},
     {id:"hide-lumen-locker",kind:"locker",x:-50.7,z:undergroundZ-31.4,
       entry:{x:-50.7,z:undergroundZ-32.45},eye:1.20,look:{x:0,z:-1},label:"SKRIŇA / ÚKRYT"}];
 }

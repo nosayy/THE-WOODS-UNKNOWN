@@ -39,3 +39,14 @@ test("reset clears remembered noise intensity and type", () => {
   assert.equal(snapshot.heardNoiseLoudness, 0);
   assert.equal(snapshot.heardNoiseKind, null);
 });
+
+test('isolated shelter sound is not remembered by the predator through a disconnected level',()=>{
+ const perception=createEntityPerception({updateInterval:.01});
+ const entity={x:-82,z:485,facingX:1,facingZ:0},player={x:-40,z:485};
+ perception.emitNoise({x:-94,z:485,loudness:1.5,kind:'sprint'});
+ const first=perception.update(.1,{entity,player,lineOfSight:()=>false,hearingSourceAllowed:(x,z)=>x>=-87});
+ assert.equal(first.heardNoise,false);assert.equal(first.lastKnownPosition,null);
+ perception.emitNoise({x:-78,z:485,loudness:.8,kind:'door'});
+ const next=perception.update(.1,{entity,player,lineOfSight:()=>false,hearingSourceAllowed:(x,z)=>x>=-87});
+ assert.equal(next.heardNoise,true);assert.equal(next.lastKnownSource,'door');
+});

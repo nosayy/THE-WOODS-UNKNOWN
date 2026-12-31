@@ -126,3 +126,13 @@ test("a telegraphed attack cannot transfer to another player after target select
   assert.equal(selectEntityTarget({...base,lockedTargetSlot:"player-2",players:players.slice(0,1)}),null);
   assert.equal(selectEntityTarget({...base,lockedTargetSlot:"player-2",players:[players[0],{...players[1],active:false}]}),null);
 });
+
+test('out-of-cone or distant candidates do not invoke expensive geometry raycasts',()=>{
+ const rays=[];
+ const target=selectEntityTarget({entityPosition:[0,0],players:[
+  {slot:'player-1',position:[0,300]},
+  {slot:'player-2',position:[0,5]},
+ ],isPreferredTarget:(_slot,pos)=>pos[1]<26,lineOfSight:(_x,_z,x,z)=>{rays.push([x,z]);return true;}});
+ assert.deepEqual(rays,[[0,5]]);
+ assert.equal(target.slot,'player-2');
+});

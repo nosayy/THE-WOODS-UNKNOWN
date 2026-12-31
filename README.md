@@ -1,5 +1,12 @@
 # THE WOODS: UNKNOWN
-Aktuálny stav k 31.12.2026: [Servisné laboratórium LUMEN 17](docs/world-design/LUMEN-PASS-17.md), [Fyzické úkryty 16](docs/world-design/HIDE-PASS-16.md), [Komplexný audit 15 a ďalšie priority](docs/world-design/RELEASE-AUDIT-15.md). Jedna hrateľná príbehová kapitola, mobilné testy v Chromium, 2-player CO-OP otestované cez lokálny testovací relay; reálne internetové spojenie Androidov ešte nepotvrdené. Staršie bloky nižšie sú historický vývojový záznam, nie dnešný stav. Predchádzajúca mapa: [audit Údolia Smrčiny](docs/world-design/VALLEY-AUDIT.md).
+Aktuálny stav k 31.12.2026: **HORROR UPDATE 18**. Nový vizuál 18 lokalít, funkčná dielňa, pivnica a povala, audio atmosféra, pátranie, nové správanie a 14 animácií LUMEN predátora, synchronizované odovzdávanie zásob, vysielačky a duálny núdzový okruh v CO-OP. [Úplný zoznam implementácie a overenia](docs/2027-HORROR-UPGRADE.md).
+
+- Hra: https://nosayy.github.io/THE-WOODS-UNKNOWN/
+- Diagnostika mechaník: https://nosayy.github.io/THE-WOODS-UNKNOWN/?debug=entity
+- FPS / draw calls: https://nosayy.github.io/THE-WOODS-UNKNOWN/?debug=perf
+- Predátor a animácie: https://nosayy.github.io/THE-WOODS-UNKNOWN/predator-viewer.html
+
+Jedna hrateľná kapitola; staršie vývojové záznamy nižšie sú historické. Fyzické FPS na Androidoch a reálne internetové spojenie CO-OP zostávajú samostatnou validáciou. Predchádzajúce bloky: [LUMEN 17](docs/world-design/LUMEN-PASS-17.md), [úkryty 16](docs/world-design/HIDE-PASS-16.md), [audit 15](docs/world-design/RELEASE-AUDIT-15.md), [Údolie Smrčiny](docs/world-design/VALLEY-AUDIT.md).
 
 
 THE WOODS: UNKNOWN je first-person survival horror pre Android v horizontálnej orientácii. Cieľová hra podporuje online CO-OP pre dvoch hráčov. P2P lobby používa časovo obmedzené pozvánky; PeerJS Cloud slúži iba na signalizáciu a herné dáta sa prenášajú priamo cez WebRTC. Základná synchronizácia hráčov (10 Hz snapshoty, interpolácia) a hostiteľská synchronizácia spoločného sveta, pickupov, úloh a transformácie lesnej entity sú implementované. Hosť zobrazuje hostiteľom simulovanú entitu; hostiteľ vyberá cieľ medzi aktívnymi hráčmi a spoľahlivo synchronizuje zásahy na hosťa. Živé dvere, príbehové udalosti a hostiteľská autorita sú implementované. Inventár je individuálny. Fyzický test dvoch Android zariadení cez internet je potrebný pred označením multiplayeru ako stabilného.

@@ -2,12 +2,14 @@ import { Box3, Vector3, Group, AnimationMixer, LoopOnce, LoopRepeat, MeshStandar
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { loadRiggedAsset, createRiggedModelController } from './rigged-model.js';
 import { validateRiggedAssetClips } from './rigged-asset-contract.js';
+import { loadForestEntityModel as loadPredator } from './entity-model-predator.js';
 
 // The gameplay entity owns all position, turning, perception and damage. The GLB is presentation only.
-export const ENTITY_MODEL_URL = new URL('../assets/entities/forest-entity.glb', import.meta.url).href;
+export { ENTITY_MODEL_URL } from './entity-model-predator.js';
+export const LEGACY_ENTITY_MODEL_URL = new URL('../assets/entities/forest-entity.glb', import.meta.url).href;
 const CLIPS = Object.freeze(['Idle','Walk','Run','Attack','Death']);
-export async function loadForestEntityModel() {
-  const {root, animations} = await loadRiggedAsset(new GLTFLoader(), ENTITY_MODEL_URL);
+export async function loadLegacyForestEntityModel() {
+  const {root, animations} = await loadRiggedAsset(new GLTFLoader(), LEGACY_ENTITY_MODEL_URL);
   const validated = validateRiggedAssetClips(animations.map(clip=>clip.name), {required:CLIPS});
   if (!validated.valid) throw new Error('Entity animation clips missing or duplicated: '+validated.missing.join(', '));
   const bounds = new Box3().setFromObject(root, true);
@@ -24,5 +26,12 @@ export async function loadForestEntityModel() {
   root.traverse(node=>{if(node.isMesh){node.material=material;node.castShadow=false;node.receiveShadow=true; if(node.isSkinnedMesh)node.frustumCulled=false;}});
   const mixer=new AnimationMixer(root);
   const controller=createRiggedModelController({root,mixer,clips:animations,repeatMode:LoopRepeat,onceMode:LoopOnce});
+  holder.userData.variant='legacy-entity';
   return {holder,root,mixer,controller,clips:animations};
+}
+
+// Default to the reviewed quadruped; the prior asset remains a genuine fallback.
+export async function loadForestEntityModel(){
+  try{return await loadPredator();}
+  catch(error){console.warn('Predator model unavailable; trying original entity.',error);return loadLegacyForestEntityModel();}
 }

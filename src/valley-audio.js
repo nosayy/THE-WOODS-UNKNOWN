@@ -126,6 +126,14 @@ export function createValleyAudio(ctx, master, noise, {threatBus=master,ambience
         layer(.32,1.13,.09,.13,1150,1950,2);
         layer(1.55,.29,.02,.1,2200,430,2);
         break;
+      case "crt-static":
+        // Electrical relay snap followed by a short noisy interference bed.
+        // No tonal tune, speech or new story transmission.
+        layer(0,.14,.006,.15,860,280,2.5);
+        layer(.12,.95,.15,.11,2700,1550,.8);
+        layer(.84,1.03,.045,.08,1730,2400,1.35);
+        layer(1.71,.19,.015,.08,1400,320,2.2);
+        break;
       case "case-latch":
         layer(0,.12,.012,.085,750,390,3);
         layer(.10,.075,.003,.15,1650,420,2.1);

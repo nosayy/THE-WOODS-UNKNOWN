@@ -11,7 +11,7 @@ class FakeConnection {
   receive(message) { for (const fn of this.handlers.get("data") ?? []) fn(message); }
 }
 
-function createPair(role = "host", remoteSlot = role === "host" ? "player-2" : "player-1") {
+function createPair(role = "host", remoteSlot = role === "host" ? "player-2" : "player-1",remoteName="Tester") {
   const connection = new FakeConnection();
   const states = [];
   const session = createNetworkSession({
@@ -30,7 +30,7 @@ function createPair(role = "host", remoteSlot = role === "host" ? "player-2" : "
     sessionId: "0123456789abcdef0123456789abcdef",
     senderId: role === "host" ? "peer-guest-123456" : "peer-host-123456",
     sequence: 0,
-    payload: { role: remoteRole, playerSlot: remoteSlot, displayName: "Tester" },
+    payload: { role: remoteRole, playerSlot: remoteSlot, displayName: remoteName },
   }));
   return { connection, session, states };
 }
@@ -164,4 +164,13 @@ test("validated player snapshots are delivered to the gameplay callback", () => 
   assert.equal(received[0].type, "player_snapshot");
   assert.deepEqual(received[0].payload, payload);
   session.close();
+});
+
+
+test("hello marker negotiates optional support without changing protocol or old handshake",()=>{
+ const old=createPair("host");assert.equal(old.session.getSnapshot().supportsNewPresentation,false);
+ const fresh=createPair("host","player-2","Hosť [TWU8]");
+ assert.equal(fresh.session.getSnapshot().supportsNewPresentation,true);
+ assert.equal(fresh.session.getSnapshot().protocolVersion,7);
+ fresh.connection.close();assert.equal(fresh.session.getSnapshot().supportsNewPresentation,false);
 });

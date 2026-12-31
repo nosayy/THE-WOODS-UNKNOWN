@@ -307,3 +307,20 @@ test('unopened WebRTC channel timeout transitions even when close never emits an
  assert.ok(connection.closed);
  await controller.cancel();
 });
+
+test("old v7 peers receive only legacy predator fields; capable peers receive tactical support",async()=>{
+ for(const marker of [false,true]){
+  const invite=createInvitation({hostPeerId:"peer-host-123456"}),{controller}=createHarness();
+  const result=await controller.join({code:invite.code});assert.equal(result.ok,true);
+  const peer=FakePeer.instances.at(-1),control=peer.connections[0];control.openNow();
+  control.emit("data",createNetworkMessage({type:"hello",sessionId:invite.sessionId,senderId:"peer-host-123456",sequence:0,
+    payload:{role:"host",playerSlot:"player-1",displayName:marker?"Hostiteľ [TWU8]":"Hostiteľ"}}));
+  control.emit("data",createNetworkMessage({type:"hello_ack",sessionId:invite.sessionId,senderId:"peer-host-123456",sequence:1,payload:{accepted:true}}));
+  const realtime=peer.connections.find(connection=>connection.label===NETWORK_REALTIME_CHANNEL);realtime.openNow();
+  assert.equal(controller.sendRealtime("entity_snapshot",{tick:1,position:[0,0,9],rotation:[0],visible:true,state:"attacking",alertLevel:.9,phase:"attacking",visualPhase:"attacking",attackClip:"Pounce",attackTime:1.2,voiceCue:"growl",voiceCueSeq:3}),true);
+  assert.equal(Object.hasOwn(realtime.sent.at(-1).payload,"attackClip"),marker);
+  assert.equal(Object.hasOwn(realtime.sent.at(-1).payload,"voiceCue"),marker);
+  assert.equal(controller.send("radio_request",{id:"player-2-radio-test",code:"ready"}),marker);
+  await controller.cancel();
+ }
+});
