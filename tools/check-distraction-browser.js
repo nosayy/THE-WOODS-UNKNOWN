@@ -23,7 +23,7 @@ window.stoneRestore=()=>{
 };
 
 window.stoneSound=async()=>{
-  const {createValleyAudio}=await import("./valley-audio.js");
+  const {createValleyAudio}=await import("./audio/valley-audio.js");
   const rate=24000,ctx=new OfflineAudioContext(2,rate,rate);
   const buffer=ctx.createBuffer(1,rate*3,rate),data=buffer.getChannelData(0);
   let seed=82;for(let i=0;i<data.length;i++){seed=Math.imul(seed,1664525)+1013904223>>>0;data[i]=seed/2147483648-1;}

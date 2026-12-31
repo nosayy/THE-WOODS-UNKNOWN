@@ -89,21 +89,38 @@ try:
             p.wait_for_function("netState().started && netState().connected")
         def step(n=3):
             host.evaluate(f"netStep({n})");guest.evaluate(f"netStep({n})");time.sleep(.12)
-        def until(predicate,timeout=8):
+        def until(predicate,timeout=20):
             end=time.monotonic()+timeout
             while time.monotonic()<end:
                 step()
                 if predicate(): return
-            raise AssertionError((host.evaluate("netState()"),guest.evaluate("netState()"),errors))
+            raise AssertionError((host.evaluate("netState()"),guest.evaluate("netState()"),host.evaluate("netSupportFacts()"),guest.evaluate("netSupportFacts()"),errors))
         def hs(): return host.evaluate("netState()")
         def gs(): return guest.evaluate("netState()")
+        # Snapshots can expire between browser round trips. Capture once per
+        # predicate so checking a recently expired snapshot cannot throw.
+        def remote_matches(observer,other,field="latest",axes=(0,2)):
+            remote=observer()[field]
+            if remote is None:return False
+            position=other()["local"]
+            return all(abs(remote["position"][axis]-position[axis])<.2 for axis in axes)
+        def remote_at_z(observer,z):
+            remote=observer()["latest"]
+            return remote is not None and abs(remote["position"][2]-z)<.2
+        def predator_visible():
+            remote=gs()["entityRemote"]
+            return remote is not None and remote["visible"] and remote["state"]!="dormant"
+        def predator_moved(start):
+            remote=gs()["entityRemote"]
+            return remote is not None and sum((a-b)**2 for a,b in zip(start,remote["position"]))>.25
+
         until(lambda:hs()["remote"] is not None and gs()["remote"] is not None)
         print("Bidirectional player snapshots",flush=True)
         # Skip the entire intro on both clients. Host AI is active before the
         # first notebook/footprint, and the guest sees the same moving predator.
-        until(lambda:gs()["entityRemote"] is not None and gs()["entityRemote"]["visible"] and gs()["entityRemote"]["state"]!="dormant",timeout=20)
+        until(predator_visible,timeout=20)
         start_entity=gs()["entityRemote"]["position"]
-        until(lambda:sum((a-b)**2 for a,b in zip(start_entity,gs()["entityRemote"]["position"]))>.25,timeout=20)
+        until(lambda:predator_moved(start_entity),timeout=20)
         for state in (hs(),gs()):
             assert state["world"]["mainQuestStage"]=="find_notebook" and "field-notebook" not in state["world"]["collectedPickups"],state
         print("CO-OP predator patrols on both phones without intro evidence",flush=True)
@@ -113,35 +130,51 @@ try:
             sys.exit(0)
         for p in (host,guest): p.wait_for_function("netAudio().ready",timeout=15000)
         for p in (host,guest): p.evaluate("netPlace('revive')")
-        until(lambda:hs()["latest"] and abs(hs()["latest"]["position"][2]-gs()["local"][2])<.2)
+        until(lambda:remote_matches(hs,gs,axes=(2,)))
         # Exercise contextual inventory, both transfer directions, capacity,
         # and a real received radio message over the reliable control channel.
         energy="flashlight-battery"; medical="first-aid-kit"
         def sf(p): return p.evaluate("netSupportFacts()")
+        def share(p):
+            # The harness manually advances frames; slow UI automation can
+            # otherwise let the proximity snapshot expire during a tap.
+            # Refresh actual network state and activate the real enabled UI
+            # control in one browser turn; never bypass the gameplay guard.
+            button=p.locator("#inventory-share-button")
+            assert button.is_visible()
+            until(lambda:p.evaluate("""() => {
+                const b=document.getElementById('inventory-share-button');
+                if(b.hidden || b.disabled || !netSupportFacts().near) return false;
+                b.click();
+                return netSupportFacts().locked;
+            }"""))
+
         until(lambda:sf(host)["near"] and sf(guest)["near"])
         host.evaluate("netSupportSeed('flashlight-battery',2)")
         guest.evaluate("netSupportSeed('first-aid-kit',2)")
         host.evaluate("netUse('coop-partner-supplies')")
         host.evaluate("netSupportSelect('flashlight-battery')")
         assert host.locator("#inventory-share-button").is_visible() and not sf(host)["shareDisabled"]
-        host.locator("#inventory-share-button").tap()
+        share(host)
         until(lambda:sf(host)["counts"][energy]==1 and sf(guest)["counts"][energy]==1 and not sf(host)["locked"] and not sf(guest)["locked"])
         host.evaluate("netSupportResume()")
         guest.evaluate("netSupportOpen()")
         guest.evaluate("netSupportSelect('first-aid-kit')")
-        guest.locator("#inventory-share-button").tap()
+        share(guest)
         until(lambda:sf(host)["counts"][medical]==1 and sf(guest)["counts"][medical]==1 and not sf(host)["locked"] and not sf(guest)["locked"])
         guest.evaluate("netSupportResume()")
         step(2)
-        guest.locator("#coop-radio-button").tap()
+        assert guest.locator("#coop-radio-button").is_visible()
+        guest.locator("#coop-radio-button").evaluate("(b)=>b.click()")
         assert guest.locator("#coop-radio-panel").is_visible()
-        guest.locator("[data-radio-code=distract]").tap()
+        assert guest.locator("[data-radio-code=distract]").is_visible()
+        guest.locator("[data-radio-code=distract]").evaluate("(b)=>b.click()")
         until(lambda:sf(host)["radio"]=="distract" and sf(host)["radioVisible"])
         assert "Odlákam predátora" in sf(host)["radioText"],sf(host)
         # Full guest cannot receive from host and donor retains item.
         guest.evaluate("netSupportClear();netSupportSeed('first-aid-kit',16)")
         host.evaluate("netSupportOpen();netSupportSelect('flashlight-battery')")
-        host.locator("#inventory-share-button").tap()
+        share(host)
         until(lambda:not sf(host)["locked"] and "BATOH PRÍJEMCU JE PLNÝ" in sf(host)["shareLabel"])
         assert sf(host)["counts"][energy]==1 and sf(guest)["counts"][energy]==0
         host.evaluate("netSupportResume()")
@@ -153,7 +186,7 @@ try:
             until(lambda:not gs()["pending"])
             assert invalid not in hs()["world"]["collectedPickups"]
         guest.evaluate("netSupplyPlace()")
-        until(lambda:hs()["latest"] and abs(hs()["latest"]["position"][0]-gs()["local"][0])<.2 and abs(hs()["latest"]["position"][2]-gs()["local"][2])<.2)
+        until(lambda:remote_matches(hs,gs))
         guest.evaluate("netUse('battery-0')")
         until(lambda:"battery-0" in gs()["world"]["collectedPickups"] and sf(guest)["counts"][energy]==1)
         assert sf(host)["counts"][energy]==0
@@ -162,7 +195,7 @@ try:
         until(lambda:sf(host)["near"] and sf(guest)["near"])
         host.evaluate("netBreakOnSupplyResult()")
         guest.evaluate("netSupportOpen();netSupportSelect('flashlight-battery')")
-        guest.locator("#inventory-share-button").tap()
+        share(guest)
         # Relay reconnect can finish between two polling ticks. Observe the
         # injected dropped packet and the actual suspended/resumed generation.
         until(lambda:host.evaluate("window.netSupplyResultDropped===true") and hs()["paused"] and gs()["paused"])
@@ -210,7 +243,7 @@ try:
         assert "cabin-key" not in hs()["world"]["collectedPickups"],hs()["world"]
         def guest_at(where):
             guest.evaluate(f"netPlace('{where}')")
-            until(lambda:hs()["latest"] and abs(hs()["latest"]["position"][0]-gs()["local"][0])<.2 and abs(hs()["latest"]["position"][2]-gs()["local"][2])<.2)
+            until(lambda:remote_matches(hs,gs))
         guest_at("cabin-tool");guest.evaluate("netUse('cabin-tool')")
         until(lambda:hs()["cabin"]["toolFound"] and gs()["cabin"]["toolFound"])
         host.evaluate("netPlace('cabin-case')");host.evaluate("netUse('cabin-case-latch')")
@@ -245,13 +278,13 @@ try:
         assert not gs()["world"]["doors"]["bunker-lab-door"]
         print("Rejected command releases pending state",flush=True)
         for p in (host,guest): p.evaluate("netPlace('plate')")
-        until(lambda:hs()["latest"] and abs(hs()["latest"]["position"][0]-gs()["local"][0])<.2 and abs(hs()["latest"]["position"][2]-gs()["local"][2])<.2)
+        until(lambda:remote_matches(hs,gs))
         host.evaluate("netUse('coop-pressure-plate-player-1')")
         guest.evaluate("netUse('coop-pressure-plate-player-2')")
         until(lambda:hs()["puzzle"]["solved"] and gs()["puzzle"]["solved"] and not hs()["gateBlocked"] and not gs()["gateBlocked"])
         print("Two-player pressure plates and physical gate synchronized",flush=True)
         for p in (host,guest): p.evaluate("netPlace('combat')")
-        until(lambda:hs()["latest"] and abs(hs()["latest"]["position"][2]-11)<.2)
+        until(lambda:remote_at_z(hs,11))
         host.evaluate("netCombat()")
         until(lambda:hs()["attack"]=="windup")
         for p in (host,guest): p.evaluate("netPlace('swap')")
@@ -259,14 +292,14 @@ try:
         assert hs()["hp"]==100 and gs()["hp"]==100,("Attack switched mid-windup",hs(),gs())
         host.evaluate("netStopCombat()")
         for p in (host,guest): p.evaluate("netPlace('combat')")
-        until(lambda:hs()["latest"] and abs(hs()["latest"]["position"][2]-11)<.2)
+        until(lambda:remote_at_z(hs,11))
         host.evaluate("netCombat()")
         until(lambda:gs()["hp"]==65)
         assert hs()["hp"]==100
         print("Entity's attack target locked; guest takes one real 35 HP strike",flush=True)
         host.evaluate("netStopCombat()")
         for p in (host,guest): p.evaluate("netPlace('revive')")
-        until(lambda:hs()["remote"] and abs(hs()["remote"]["position"][2]-gs()["local"][2])<.2)
+        until(lambda:remote_matches(hs,gs,field="remote",axes=(2,)))
         host.evaluate("netDamage()")
         until(lambda:gs()["hp"]==0 and not gs()["playing"])
         host.evaluate("netRevive()")
@@ -275,14 +308,14 @@ try:
         # The host owns the shared AI; a downed host has no active controls,
         # but must not freeze the threat for the remaining player.
         for p in (host,guest): p.evaluate("netPlace('combat')")
-        until(lambda:hs()["latest"] and abs(hs()["latest"]["position"][2]-11)<.2)
+        until(lambda:remote_at_z(hs,11))
         host.evaluate("netCombat();netDamage('player-1',3)")
         until(lambda:hs()["hp"]==0 and not hs()["playing"])
         until(lambda:hs()["attack"]=="windup")
         assert hs()["entityTargetSlot"]=="player-2",(hs(),gs())
         host.evaluate("netStopCombat()")
         for p in (host,guest): p.evaluate("netPlace('revive')")
-        until(lambda:gs()["remote"] and abs(gs()["remote"]["position"][2]-hs()["local"][2])<.2)
+        until(lambda:remote_matches(gs,hs,field="remote",axes=(2,)))
         guest.evaluate("netRevive()")
         until(lambda:hs()["hp"]>0 and hs()["revive"]["players"][0]["status"]=="active",timeout=12)
         print("Downed host keeps predator simulation active; guest revives host",hs()["hp"],flush=True)
@@ -307,7 +340,7 @@ try:
         until(lambda:not gs()["pending"])
         assert not host.evaluate("netRelayFacts().world")
         for p in (host,guest):p.evaluate("netPlace('relay')")
-        until(lambda:hs()["latest"] and abs(hs()["latest"]["position"][0]-gs()["local"][0])<.2 and abs(hs()["latest"]["position"][2]-gs()["local"][2])<.2)
+        until(lambda:remote_matches(hs,gs))
         host.evaluate("netUse('coop-lumen-relay-player-1')")
         guest.evaluate("netUse('coop-lumen-relay-player-2')")
         until(lambda:host.evaluate("netRelayFacts().world") and guest.evaluate("netRelayFacts().world"))

@@ -1,5 +1,5 @@
 window.checkNavigation=async()=>{
- const {villageOffsets}=await import('./world-v2/valley.js');
+ const {villageOffsets}=await import('./world/valley.js');
  const rows=[],cases=[{id:'story',x:village.x,z:village.z},...sites.filter(s=>['hut','settlement'].includes(s.kind)&&s.id!=='valley-outpost'),...villageOffsets.map(([dx,dz],i)=>({id:'village-'+i,x:village.x+dx,z:village.z+dz}))];
  setCabinDoorVisual('entry',true);setCabinDoorVisual('storeroom',true);
  for(const {id,x,z} of cases){

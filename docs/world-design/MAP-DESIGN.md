@@ -4,7 +4,7 @@
 
 ## Authoritative reference
 
-[1798619439514.png](./1798619439514.png) is the primary, authoritative world map supplied for this project. It must remain in the repository and guide the complete new world layout. Do not replace it with a redraw, substitute map, or legacy runtime coordinates.
+[1798619439514.png](../../assets/maps/1798619439514.png) is the primary, authoritative world map supplied for this project. It must remain in the repository and guide the complete new world layout. Do not replace it with a redraw, substitute map, or legacy runtime coordinates.
 
 The illustration identifies Northern Ridges, Silent Lake, Valley Outpost, Shadow Cave, Rocky Barrens, Mine Cavern, LUMEN Facility, Watchtower, Darkwood, Fisher's Camp and Twin Lakes. Its legend identifies settlements, the watchtower, LUMEN facility, caves, bridges, trails and river.
 
@@ -16,13 +16,12 @@ The old terrain, paths, vegetation layout and spatial composition are not the ba
 
 Existing gameplay systems may be reused only after review. Their old world coordinates, colliders, trigger volumes, spawn points, navigation data and scene geometry are not automatically reusable.
 
-## Active implementation
+## Current runtime and archived foundation
 
-- [NEW-WORLD-BUILD-PLAN.md](./NEW-WORLD-BUILD-PLAN.md) is the active production plan.
-- `src/world-v2/map-projection.js` is an isolated coordinate projection foundation. Its calibration remains provisional pending exact pixel measurement of the scale bar and playable frame.
-- `src/world-v2/map-layout.js` contains a first-pass trace of landmark anchors, broad region boundaries, water outlines, route centerlines and bridge anchors in source-image pixels. These traces are design data, not final runtime placements.
-- `src/world-v2/map-terrain.js` turns selected map-pixel landmarks into a first-pass elevation greybox: a northern mountain backbone, rocky uplands, a lower valley corridor and gentle Darkwood relief. Heights are design estimates, not measured elevations.
-- `src/world-v2/terrain-chunks.js` builds indexed Three.js terrain chunk geometry with world-space height samples and matching edge normals. It is an isolated foundation, not yet connected to the playable scene.
+- [NEW-WORLD-BUILD-PLAN.md](./NEW-WORLD-BUILD-PLAN.md) records the approved original production plan.
+- `src/world/map-projection.js` supplies live coordinate projection. Geographic calibration and playable-frame assumptions are documented in [VALLEY-AUDIT.md](VALLEY-AUDIT.md).
+- `src/world/map-layout.js` supplies the traced map data used by the current world.
+- The standalone map/terrain preview and generic greybox heightfield foundations were succeeded by the integrated world. Their source remains in Git history; the live terrain and walkability queries are in `src/world/valley.js`, with rendering in `src/world/valley-scene.js`.
 
 ## Coordinate and terrain requirements
 
@@ -30,7 +29,7 @@ Before using projected positions as final runtime coordinates, verify the origin
 
 The new world should be data-driven. Region shapes, elevation design, water boundaries, road/trail centerlines, bridge locations and landmark footprints must share one reviewed layout dataset. Rendered terrain, player ground sampling, collision and AI navigation must agree on the same terrain definition.
 
-Build the new terrain module in parallel with the legacy scene. Start with a low-cost greybox of the complete map silhouette and major routes. Do not replace the live scene until the new foundation is traversable and validated.
+The original design required validating a complete low-cost greybox before integration. The live world now supersedes that isolated preview; additional changes must continue to preserve traversability and shared rendering/collision data.
 
 ## Android-first implementation principles
 
@@ -43,4 +42,4 @@ Build the new terrain module in parallel with the legacy scene. Start with a low
 
 ## Current status
 
-The supplied PNG remains the authoritative world map. New chunk geometry, projection utilities, first-pass pixel-traced map layout data and a provisional map-derived elevation profile exist in isolation. The elevation profile is a greybox estimate, not final terrain. No new playable world terrain or gameplay scene has been implemented yet, and existing runtime world objects have not been relocated.
+The supplied PNG remains the authoritative world map. The current playable world uses the map-derived layout and has an implemented chapter, paths, water, structures and collision; see the Valley audit and subsequent implementation records. The exploratory previews are retired, not live entrypoints.

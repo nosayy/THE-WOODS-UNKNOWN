@@ -1,5 +1,7 @@
 # THE WOODS: UNKNOWN — vývojový plán 40 blokov
 
+> Historický plán a rozhodnutia. Aktuálnu implementáciu a overenia sleduj v [README](README.md) a [Horror Upgrade](docs/2027-HORROR-UPGRADE.md). Stavové označenia nižšie zachytávajú stav pri jednotlivých vývojových blokoch, nie nový audit.
+
 **Rozsah:** bloky 21–60  
 **Cieľ:** plnohodnotný mobilný first-person survival horror pre dvoch hráčov.  
 **Primárna platforma:** Android, horizontálna orientácia.  
@@ -39,16 +41,16 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 
 ### Blok 24 — modulárna architektúra
 - [x] Vytvorený `ARCHITECTURE.md` s pravidlami závislostí a cieľovými hranicami modulov.
-- [x] Pridaný `src/game-config.js` na centralizáciu zdieľaných konštánt a rozsahov nastavení.
-- [x] Vyčlenený modul `src/control-settings.js` pre validáciu, lokálne ukladanie a väzby UI nastavení ovládania.
-- [x] `src/audio.js` zostáva samostatným audio modulom; `src/main.js` je kompozičný bod.
+- [x] Pridaný `src/core/game-config.js` na centralizáciu zdieľaných konštánt a rozsahov nastavení.
+- [x] Vyčlenený modul `src/ui/control-settings.js` pre validáciu, lokálne ukladanie a väzby UI nastavení ovládania.
+- [x] `src/audio/audio.js` zostáva samostatným audio modulom; `src/main.js` je kompozičný bod.
 - [ ] V ďalších etapách vyčleniť pohyb/kameru, interakcie, svet, AI, UI a ukladanie bez zmeny správania hry.
 - Stav: prvá vrstva modularizácie hotová; runtime regresný test čaká.
 
 ## Etapa 2 — herná slučka
 
 ### Blok 25 — systém úloh
-- [x] Pridaný `src/quest-system.js` s definíciami hlavnej a vedľajšej úlohy a stavovým manažérom.
+- [x] Pridaný `src/campaign/quest-system.js` s definíciami hlavnej a vedľajšej úlohy a stavovým manažérom.
 - [x] Hlavná úloha „Stopy v lese“ napojená na zápisník, stopy a prvé stretnutie s entitou.
 - [x] Vedľajšia úloha „Náhradné batérie“ počíta tri zberateľné batérie a eviduje dokončenie.
 - [x] HUD zobrazuje hlavný cieľ aj samostatný vedľajší cieľ.
@@ -56,7 +58,7 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - Stav: implementované; runtime test čaká.
 
 ### Blok 26 — interakcie
-- [x] Pridaný `src/interaction-system.js` s registráciou objektov, dosahom, prioritou, dostupnosťou a jednotným spustením akcie.
+- [x] Pridaný `src/core/interaction-system.js` s registráciou objektov, dosahom, prioritou, dostupnosťou a jednotným spustením akcie.
 - [x] Zápisník a tri batérie používajú jediný kontextový prompt; duplicitný prompt batérií odstránený.
 - [x] Jedna interakčná akcia funguje cez dotykové tlačidlo aj kláves E.
 - [x] Kontextové tlačidlo má minimálnu výšku 48 CSS px a nezobrazuje sa mimo dosahu objektu.
@@ -124,7 +126,7 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 ### Blok 33 — AI architektúra
 - [x] Samostatný FSM modul: dormant, roaming, listening, investigating, chasing, attacking, retreating a defeated.
 - [x] Prechody reagujú na odhalenie hráča, hluk, viditeľnosť cieľa, stratu cieľa, dosah útoku, výsledok zásahu a dokončenie ústupu.
-- [x] Rozhodovanie oddelené v `src/entity-ai.js`; pohyb a obchádzanie prekážok v `src/entity-movement.js`; animácia a viditeľnosť v `src/entity-presentation.js`; zvuková hrozba zostáva v `src/audio.js`.
+- [x] Rozhodovanie oddelené v `src/entities/entity-ai.js`; pohyb a obchádzanie prekážok v `src/entities/entity-movement.js`; animácia a viditeľnosť v `src/entities/entity-presentation.js`; zvuková hrozba zostáva v `src/audio/audio.js`.
 - [x] AI stav sa ukladá do world checkpointu; staršie checkpointy bez AI snapshotu sa obnovia odvodeným počiatočným stavom.
 - [ ] Plná percepcia zraku/sluchu, navigácia a testovanie viacerých hráčov patria do blokov 34–37.
 - Stav: architektúra implementovaná; runtime a fyzický Android test čakajú.
@@ -161,9 +163,9 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 
 ### Blok 37 — sieťová vrstva
 - [x] Technické vyhodnotenie PeerJS/WebRTC: PeerJS zabezpečuje signalizáciu, samotné dáta tečú cez WebRTC P2P; pri obmedzujúcom NAT/firewalle môže byť potrebný TURN relay.
-- [x] Pridaný src/network-protocol.js: protokol v6, povolené typy správ, kontrola session/peer ID, sekvencie, časovej značky, payload polí a limit 4 096 znakov.
-- [x] Pridaný src/network-session.js: handshake host/guest, stavy idle/connecting/connected/degraded/closed, heartbeat každé 3 s, timeout 10 s, handshake timeout 12 s, ochrana pred opakovanými/starými správami a limit odosielacej fronty.
-- [x] Pridaný src/network-peerjs.js: oddelený PeerJS adaptér s JSON a spoľahlivým riadiacim kanálom; PeerJS konštruktor a ICE/STUN/TURN konfigurácia sa dodávajú zvonka.
+- [x] Pridaný src/network/network-protocol.js: protokol v6, povolené typy správ, kontrola session/peer ID, sekvencie, časovej značky, payload polí a limit 4 096 znakov.
+- [x] Pridaný src/network/network-session.js: handshake host/guest, stavy idle/connecting/connected/degraded/closed, heartbeat každé 3 s, timeout 10 s, handshake timeout 12 s, ochrana pred opakovanými/starými správami a limit odosielacej fronty.
+- [x] Pridaný src/network/network-peerjs.js: oddelený PeerJS adaptér s JSON a spoľahlivým riadiacim kanálom; PeerJS konštruktor a ICE/STUN/TURN konfigurácia sa dodávajú zvonka.
 - [x] Sieťové moduly nie sú previazané s DOM, Three.js ani lokálnymi hernými systémami. PeerJS peer ID je iba transportný identifikátor, nie overená identita hráča.
 - [ ] Reálne spojenie dvoch zariadení, NAT typy, Wi-Fi ↔ mobilné dáta, TURN relay a výpadky sa otestujú až po dokončení hry.
 - [ ] P2P hostiteľ je iba dočasná autorita pre ďalšie herné udalosti; anti-cheat a bezpečnostné hranice musia byť vyhodnotené pred vydaním.
@@ -206,13 +208,13 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 
 ### Blok 42 — spoločný svet a úlohy
 - [x] Protokol v6 pridáva validované world_command, world_event, world_snapshot, entity_snapshot a player_damage správy.
-- [x] `src/coop-world-state.js` zavádza hostiteľskú autoritu, monotónne revízie, deduplikáciu príkazov, idempotentné udalosti a obnovu hosťa zo snapshotu.
+- [x] `src/network/coop-world-state.js` zavádza hostiteľskú autoritu, monotónne revízie, deduplikáciu príkazov, idempotentné udalosti a obnovu hosťa zo snapshotu.
 - [x] Model stavu pokrýva vyzdvihnuté predmety, stavy dverí, postup hlavnej/vedľajšej úlohy a stav entity.
 - [x] Lobby posiela po spojení úvodný snapshot; hostiteľ spracúva požiadavky hosťa a vysiela potvrdené udalosti.
 - [x] Zbieranie zápisníka, batérií a lekárničiek a postup úloh používajú spoločný hostiteľský stav; získané predmety zostávajú v osobnom inventári hráča, ktorý ich vyzdvihol.
 - [x] Samostatný PeerJS realtime kanál s neusporiadaným doručovaním oddeľuje snímky postáv/entity od spoľahlivých udalostí sveta.
 - [x] Hostiteľ ako jediný simuluje AI entity; hosť interpoluje jej transformáciu a prezentáciu z validovaných snapshotov.
-- [x] `src/coop-target-selection.js` vyberá medzi aktívnymi hráčmi podľa vzdialenosti a priechodnej viditeľnosti; hysterézia obmedzuje rýchle prepínanie cieľa.
+- [x] `src/network/coop-target-selection.js` vyberá medzi aktívnymi hráčmi podľa vzdialenosti a priechodnej viditeľnosti; hysterézia obmedzuje rýchle prepínanie cieľa.
 - [x] Hostiteľ aplikuje poškodenie vzdialenému hráčovi a odosiela validovanú, deduplikovanú `player_damage` udalosť cez spoľahlivý kanál; hosť aktualizuje vlastný health systém iba z hostiteľskej udalosti.
 - [x] Zmeny AI stavov sa zapisujú do spoločnej revízie sveta a posielajú ako potvrdené udalosti.
 - [ ] Doplniť synchronizáciu dverí a ďalších príbehových udalostí.
@@ -256,7 +258,7 @@ Tieto rozhodnutia sú záväzné pre návrh ďalších systémov:
 - [x] Pridať interaktívne vstupné a skladové dvere; stav sa synchronizuje cez autoritatívne `door_state_changed` udalosti a ukladá do checkpointu. Hostiteľ odmieta otvorenie skladu bez zdieľaného stavu získaného kľúča.
 - [x] Doplniť stôl, rádio, police, svetelný zdroj a príbehovú poznámku s vlastným čítacím záznamom.
 - [x] Pridať voliteľnú batériu a lekárničku do skladu cez existujúci inventár, interakcie, spoločné pickupy a ukladanie.
-- [x] Pridať `src/cabin-state.js` s validáciou, snapshotom a obnovou stavu dverí a prečítanej poznámky.
+- [x] Pridať `src/campaign/cabin-state.js` s validáciou, snapshotom a obnovou stavu dverí a prečítanej poznámky.
 - [x] Automatické testy stavu chaty a kontroly syntaxe.
 - [ ] Overiť priechodnosť oboch dverí, kolízie nábytku, osvetlenie a výkon na fyzických Android zariadeniach.
 

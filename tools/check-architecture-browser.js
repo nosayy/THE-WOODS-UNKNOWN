@@ -1,6 +1,6 @@
 // Test-only harness; loaded into the actual game module by check-architecture.py.
 window.architectureAudit=async(capture=false)=>{
- const {villageOffsets}=await import('./world-v2/valley.js');
+ const {villageOffsets}=await import('./world/valley.js');
  const huts=[{id:'story',x:village.x,z:village.z},...sites.filter(s=>['hut','settlement'].includes(s.kind)&&s.id!=='valley-outpost'),...villageOffsets.map(([dx,dz],i)=>({id:'village-'+i,x:village.x+dx,z:village.z+dz}))];
  const facilities=sites.filter(s=>['watchtower','facility','cave'].includes(s.kind));
  const all=[...huts,...facilities,{id:"camp",x:3.45,z:-28.9},{id:"bunker",x:-61,z:485.8}];

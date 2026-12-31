@@ -4,7 +4,7 @@
 
 **Status:** Greenfield world rebuild approved as the active direction.
 **Authority:** The supplied Valley of Smrčina illustration is the geographic and visual reference.
-**Runtime status:** No existing world objects are being relocated. This document defines a new world build; it does not claim that the new world is implemented.
+**Runtime status at the time of this plan:** Pre-integration greenfield rebuild. The live Valley now supersedes the standalone previews; this historical plan preserves approved design decisions, not the current release checklist.
 
 ## 1. Decision: rebuild, do not migrate
 

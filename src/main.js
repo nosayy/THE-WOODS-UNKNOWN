@@ -1,90 +1,92 @@
-import {LUMEN_ACTIONS,LUMEN_FLAGS,circuitFrom,canOperateCircuit,circuitEffects,circuitGuidance,lumenRoomLayout} from "./world-v2/lumen-circuit.js";
-import {buildLumenCircuitArt} from "./world-v2/lumen-circuit-art.js";
-import { attachGraphicsSettings } from "./graphics-settings.js";
-import { CAMPAIGN_INTRO, campaignEnding } from "./campaign-ending.js";
+import {LUMEN_ACTIONS,LUMEN_FLAGS,circuitFrom,canOperateCircuit,circuitEffects,circuitGuidance,lumenRoomLayout} from "./world/lumen-circuit.js";
+import {buildLumenCircuitArt} from "./world/lumen-circuit-art.js";
+import { attachGraphicsSettings } from "./ui/graphics-settings.js";
+import { CAMPAIGN_INTRO, campaignEnding } from "./campaign/campaign-ending.js";
 import { INVESTIGATION_IDS, INVESTIGATION_FILED, INVESTIGATION_ARCHIVE_ENTRIES,
   investigationRecord, investigationProgress, investigationSites, mayReadInvestigation,
-  mayFileInvestigation, postEndingArchive } from "./campaign-investigation.js";
-import { createInvestigationArt } from "./world-v2/investigation-art.js";
-import {interactionCue,sharedCue} from "./sound-cues.js";
-import { createStoneAuthority, validStoneSnapshot, stonePositionAt, STONE_COOLDOWN_MS, STONE_IMPACT_LOUDNESS } from "./distraction.js";
-import { stanceProfile, stepStanceHeight, lowCoverBlocksSight } from "./stealth.js";
-import { cabinBoardTexture } from "./world-v2/cabin-art.js";
-import {architectureMaterial} from "./world-v2/architecture-materials.js";
-import {acousticRooms,roomAt} from "./world-v2/interior-atmosphere-layout.js";
-import {createInteriorAtmosphere} from "./world-v2/interior-atmosphere-art.js";
-import {decorateStoryCabin,decorateBunkerArchitecture} from "./world-v2/architecture-interiors.js";
-import {INTRO_STATIONS,introStationCollider,createIntroStation,notebookPageTexture} from "./world-v2/intro-station.js";
-import {createIntroCamp} from "./world-v2/intro-camp.js";
-import {INTRO_CAMP,campColliders,campRecoveryCandidates} from "./world-v2/intro-camp-layout.js";
-import { mobileLighting } from "./world-v2/mobile-lighting.js";
-import { soilCanvas } from "./world-v2/ground-detail.js";
-import {subterraneanDetails} from "./world-v2/cavern.js";
-import {facilityMaterial,facilityBox,facilityPaper,facilityScreen,decorateFacility} from "./world-v2/lumen-art.js";
-import {facilityLighting,torchNearFactor} from "./world-v2/lumen-art-data.js";
-import {caveStoneMaterial,stoneMassGeometry,dripstoneGeometry,addMineralDeposit,miningLogTexture} from "./world-v2/cave-art.js";
-import {onDeck, registerLadder, DECK_Y} from "./world-v2/lookout.js";
-import { createPassageLinks, registerPassages } from "./world-v2/passages.js";
-import { witnessedPassage,advancePassage } from "./entity-passage.js";
+  mayFileInvestigation, postEndingArchive } from "./campaign/campaign-investigation.js";
+import { createInvestigationArt } from "./world/investigation-art.js";
+import {interactionCue,sharedCue} from "./audio/sound-cues.js";
+import { createStoneAuthority, validStoneSnapshot, stonePositionAt, STONE_COOLDOWN_MS, STONE_IMPACT_LOUDNESS } from "./player/distraction.js";
+import { stanceProfile, stepStanceHeight, lowCoverBlocksSight } from "./player/stealth.js";
+import { cabinBoardTexture } from "./world/cabin-art.js";
+import {architectureMaterial} from "./world/architecture-materials.js";
+import {acousticRooms,roomAt} from "./world/interior-atmosphere-layout.js";
+import {createInteriorAtmosphere} from "./world/interior-atmosphere-art.js";
+import {decorateStoryCabin,decorateBunkerArchitecture} from "./world/architecture-interiors.js";
+import {INTRO_STATIONS,introStationCollider,createIntroStation,notebookPageTexture} from "./world/intro-station.js";
+import {createIntroCamp} from "./world/intro-camp.js";
+import {INTRO_CAMP,campColliders,campRecoveryCandidates} from "./world/intro-camp-layout.js";
+import { mobileLighting } from "./world/mobile-lighting.js";
+import { soilCanvas } from "./world/ground-detail.js";
+import {subterraneanDetails} from "./world/cavern.js";
+import {facilityMaterial,facilityBox,facilityPaper,facilityScreen,decorateFacility} from "./world/lumen-art.js";
+import {facilityLighting,torchNearFactor} from "./world/lumen-art-data.js";
+import {caveStoneMaterial,stoneMassGeometry,dripstoneGeometry,addMineralDeposit,miningLogTexture} from "./world/cave-art.js";
+import {onDeck, registerLadder, DECK_Y} from "./world/lookout.js";
+import { createPassageLinks, registerPassages } from "./world/passages.js";
+import { witnessedPassage,advancePassage } from "./entities/entity-passage.js";
 import * as THREE from "three";
 import { PointerLockControls } from "three/addons/controls/PointerLockControls.js";
-import { ForestAudio } from "./audio.js";
-import { createControlSettings } from "./control-settings.js";
-import { GAME_CONFIG } from "./game-config.js";
-import { createQuestManager, QUEST_DEFINITIONS, getOpeningGuidance, nextPredatorGuidance } from "./quest-system.js";
-import { createInteractionSystem } from "./interaction-system.js";
-import { createInventory, ITEM_DEFINITIONS } from "./inventory-system.js";
-import { createSaveSystem } from "./save-system.js";
-import { createCabinState,validCabinSnapshot,CABIN_PUZZLE_TARGETS,canCabinPuzzleAction,cabinPuzzleGuidance,cabinStateFromWorld } from "./cabin-state.js";
-import { createCabinPuzzleArt } from "./world-v2/cabin-puzzle-art.js";
-import {INTERIOR_FLAGS as INTERIOR,createInteriorLayout,interiorIntent,canInteriorCommand,interiorCollider,interiorCartSweep,isInteriorFlag,interiorFlagSnapshot,interiorNoise,canTakeInteriorSupply} from "./world-v2/interior-actions.js";
-import {createWorkshopProps,createCellarArt,createAtticArt} from "./world-v2/interior-props.js";
-import {CELLAR,inCellar,ATTIC,inAttic} from "./world-v2/cellar-layout.js";
-import { createCaveState } from "./cave-state.js";
-import { createBunkerState } from "./bunker-state.js";
-import { createEvidenceArchive } from "./evidence-system.js";
-import { getCampaignChapter, getCampaignGuidance, hasCampaignMilestone } from "./campaign-story.js";
+import { ForestAudio } from "./audio/audio.js";
+import { createControlSettings } from "./ui/control-settings.js";
+import { GAME_CONFIG } from "./core/game-config.js";
+import { createQuestManager, QUEST_DEFINITIONS, getOpeningGuidance, nextPredatorGuidance } from "./campaign/quest-system.js";
+import { MAX_BATTERY_PICKUPS, findBatteryDropSlot, normalizeOversizedBatteryCheckpoint, rebuildBatteryPickupIds } from "./player/battery-pool.js";
+import { validSharedWorldSnapshot, createEmptySharedWorldSnapshot } from "./network/world-contract.js";
+import { createInteractionSystem } from "./core/interaction-system.js";
+import { createInventory, ITEM_DEFINITIONS } from "./player/inventory-system.js";
+import { createSaveSystem } from "./persistence/save-system.js";
+import { createCabinState,validCabinSnapshot,CABIN_PUZZLE_TARGETS,canCabinPuzzleAction,cabinPuzzleGuidance,cabinStateFromWorld } from "./campaign/cabin-state.js";
+import { createCabinPuzzleArt } from "./world/cabin-puzzle-art.js";
+import {INTERIOR_FLAGS as INTERIOR,createInteriorLayout,interiorIntent,canInteriorCommand,interiorCollider,interiorCartSweep,isInteriorFlag,interiorFlagSnapshot,interiorNoise,canTakeInteriorSupply} from "./world/interior-actions.js";
+import {createWorkshopProps,createCellarArt,createAtticArt} from "./world/interior-props.js";
+import {CELLAR,inCellar,ATTIC,inAttic} from "./world/cellar-layout.js";
+import { createCaveState } from "./campaign/cave-state.js";
+import { createBunkerState } from "./campaign/bunker-state.js";
+import { createEvidenceArchive } from "./campaign/evidence-system.js";
+import { getCampaignChapter, getCampaignGuidance, hasCampaignMilestone } from "./campaign/campaign-story.js";
 import {
   canAcceptRadioChoiceVote, canSubmitRadioChoice, getRadioChoiceEntityPressure,
   getRadioChoiceOutcome, getRadioChoiceOutcomeId, getRadioChoiceVoteId, isRadioChoiceVoteId,
-} from "./campaign-decisions.js";
-import { createHealthSystem } from "./health-system.js";
-import { createConsumableSystem } from "./consumable-system.js";
-import { createStaminaSystem } from "./stamina-system.js";
-import { createEntityAI } from "./entity-ai.js";
-import { createEncounterPacing, chooseRoamWaypoint, locomotionPhase, turnTowardYaw, provokedAtCloseRange, entityApproachSpeed } from "./entity-encounter.js";
-import { createEntityDirector } from "./entity-director.js";
-import { createPredatorBehavior, chooseTerritoryAnchor, chooseTerritoryPatrol, chooseMemoryApproach, predatorVisualPhase, attackClipTime, choosePredatorAttackClip, predatorStoryProfile, predatorSimulationActive } from "./predator-behavior.js";
-import { createPredatorVoice } from "./predator-voice.js";
-import { createPredatorDenArt } from "./world-v2/predator-den-art.js";
-import { moveEntityTowardTarget } from "./entity-movement.js";
-import { updateEntityAnimation } from "./entity-presentation.js";
-import { createEntityAnimationBridge } from "./entity-animation-bridge.js";
-import { loadForestEntityModel } from "./entity-model.js";
-import { getAtmosphereProfile, seedMistPositions, updateMistPositions } from "./atmosphere.js";
-import { clearSight } from "./sight.js";
-import { buildValley } from "./world-v2/valley-scene.js";
-import { hidingSpots, hidingSpotAt, canEnterHiding, hidingPose } from "./world-v2/hiding-spots.js";
-import { inTimberBuilding, blocked, floorAt, UNDERGROUND_Z, sites, villageOffsets, trailDistance, onBridge, shoreDistance, bridges } from "./world-v2/valley.js";
-import { FISHER_PIER,onFishingPier,waterAmbienceGain,bridgePoint } from "./world-v2/water-layout.js";
-import { supplyLayout, supplyHeight, restoreSupplySlot, supplyCollider, supplyApproaches, SUPPLY_SCALE } from "./world-v2/supply-placement.js";
-import { createSupplyCrate } from "./world-v2/supply-art.js";
-import { createGridNavigator } from "./entity-navigation.js";
-import { getEntitySearchTarget } from "./entity-search.js";
-import { getEntityStimulusResponse } from "./entity-response.js";
-import { createStorySuspense, selectStoryCue, storyCueDim } from "./story-suspense.js";
-import { createForestMisdirection } from "./forest-misdirection.js";
-import { getEntityCoverWaypoint } from "./entity-cover-behavior.js";
-import { createEntityPerception } from "./entity-perception.js";
-import { createEntityAttack } from "./entity-attack.js";
-import { createRemotePlayerBuffer } from "./remote-player-buffer.js";
-import { createEntitySnapshotBuffer } from "./entity-snapshot-buffer.js";
-import { createCoopWorldState } from "./coop-world-state.js";
-import { selectEntityTarget } from "./coop-target-selection.js";
-import { createCoopReviveAuthority } from "./coop-revive-authority.js";
-import { createCoopPuzzleSystem, COOP_PUZZLE_CONFIG,COOP_RELAY_CONFIG } from "./coop-puzzle-system.js";
-import { createCoopRelayArt,COOP_RELAY_STATIONS } from "./world-v2/coop-relay-art.js";
-import { createCoopSupport, RADIO_CODES, SUPPLY_RANGE, SUPPLY_ITEMS } from "./coop-support.js";
+} from "./campaign/campaign-decisions.js";
+import { createHealthSystem } from "./player/health-system.js";
+import { createConsumableSystem } from "./player/consumable-system.js";
+import { createStaminaSystem } from "./player/stamina-system.js";
+import { createEntityAI } from "./entities/entity-ai.js";
+import { createEncounterPacing, chooseRoamWaypoint, turnTowardYaw, provokedAtCloseRange, entityApproachSpeed } from "./entities/entity-encounter.js";
+import { createEntityDirector } from "./entities/entity-director.js";
+import { createPredatorBehavior, chooseTerritoryAnchor, chooseTerritoryPatrol, chooseMemoryApproach, predatorVisualPhase, attackClipTime, choosePredatorAttackClip, predatorStoryProfile, predatorSimulationActive } from "./entities/predator-behavior.js";
+import { createPredatorVoice } from "./audio/predator-voice.js";
+import { createPredatorDenArt } from "./world/predator-den-art.js";
+import { moveEntityTowardTarget } from "./entities/entity-movement.js";
+import { updateEntityAnimation } from "./entities/entity-presentation.js";
+import { createEntityAnimationBridge } from "./entities/entity-animation-bridge.js";
+import { loadForestEntityModel } from "./entities/entity-model.js";
+import { getAtmosphereProfile, seedMistPositions, updateMistPositions } from "./core/atmosphere.js";
+import { clearSight } from "./core/sight.js";
+import { buildValley } from "./world/valley-scene.js";
+import { hidingSpots, hidingSpotAt, canEnterHiding, hidingPose } from "./world/hiding-spots.js";
+import { inTimberBuilding, blocked, floorAt, UNDERGROUND_Z, sites, villageOffsets, trailDistance, onBridge, shoreDistance, bridges } from "./world/valley.js";
+import { FISHER_PIER,onFishingPier,waterAmbienceGain,bridgePoint } from "./world/water-layout.js";
+import { supplyLayout, supplyHeight, restoreSupplySlot, supplyCollider, supplyApproaches, SUPPLY_SCALE } from "./world/supply-placement.js";
+import { createSupplyCrate } from "./world/supply-art.js";
+import { createGridNavigator } from "./entities/entity-navigation.js";
+import { getEntitySearchTarget } from "./entities/entity-search.js";
+import { getEntityStimulusResponse } from "./entities/entity-response.js";
+import { createStorySuspense, selectStoryCue, storyCueDim } from "./campaign/story-suspense.js";
+import { createForestMisdirection } from "./audio/forest-misdirection.js";
+import { getEntityCoverWaypoint } from "./entities/entity-cover-behavior.js";
+import { createEntityPerception } from "./entities/entity-perception.js";
+import { createEntityAttack } from "./entities/entity-attack.js";
+import { createRemotePlayerBuffer } from "./network/remote-player-buffer.js";
+import { createEntitySnapshotBuffer } from "./network/entity-snapshot-buffer.js";
+import { createCoopWorldState } from "./network/coop-world-state.js";
+import { selectEntityTarget } from "./network/coop-target-selection.js";
+import { createCoopReviveAuthority } from "./network/coop-revive-authority.js";
+import { createCoopPuzzleSystem, COOP_PUZZLE_CONFIG,COOP_RELAY_CONFIG } from "./network/coop-puzzle-system.js";
+import { createCoopRelayArt,COOP_RELAY_STATIONS } from "./world/coop-relay-art.js";
+import { createCoopSupport, RADIO_CODES, SUPPLY_RANGE, SUPPLY_ITEMS } from "./network/coop-support.js";
 
 const gameRoot = document.querySelector("#game");
 const statusLabel = document.querySelector("#scene-status");
@@ -1011,12 +1013,7 @@ function setCaveGateOpen(open) {
   if (coopConnected && coopWorldState) {
     return commitSharedWorldChange("door_state_changed", "cave-stone-gate", open);
   }
-  const current = persistedCoopWorldSnapshot ?? {
-    revision: 0, collectedPickups: [], doors: {}, unlockedAreas: ["forest-trail"],
-    mainQuestStage: questManager.getSnapshot().main.stageId,
-    sideQuestProgress: questManager.getSnapshot().side.progress,
-    entityState: entityAI.getSnapshot().state,
-  };
+  const current = persistedCoopWorldSnapshot ?? createCampaignWorldDefaults();
   current.doors["cave-stone-gate"] = open;
   persistedCoopWorldSnapshot = current;
   caveState.setGateOpen(open);
@@ -1486,12 +1483,7 @@ function setCabinDoorOpen(doorId, open) {
   if (coopConnected && coopWorldState) {
     if (!commitSharedWorldChange("door_state_changed", cabinDoorTargetId(doorId), open)) return false;
   } else {
-    const current = persistedCoopWorldSnapshot ?? {
-      revision: 0, collectedPickups: [], doors: {}, unlockedAreas: ["forest-trail"],
-      mainQuestStage: questManager.getSnapshot().main.stageId,
-      sideQuestProgress: questManager.getSnapshot().side.progress,
-      entityState: entityAI.getSnapshot().state,
-    };
+    const current = persistedCoopWorldSnapshot ?? createCampaignWorldDefaults();
     current.doors[cabinDoorTargetId(doorId)] = open;
     persistedCoopWorldSnapshot = current;
   }
@@ -3856,12 +3848,7 @@ function submitRadioChoice(choice) {
     if(!maybeShowCampaignEnding()&&journalKind!=="ending")statusLabel.textContent = "VOĽBA ZAZNAMENANÁ / ČAKÁ SA NA DRUHÉHO HRÁČA";
     return true;
   }
-  const current = persistedCoopWorldSnapshot ?? {
-    revision: 0, collectedPickups: [], doors: {}, unlockedAreas: ["forest-trail"],
-    mainQuestStage: questManager.getSnapshot().main.stageId,
-    sideQuestProgress: questManager.getSnapshot().side.progress,
-    entityState: entityAI.getSnapshot().state,
-  };
+  const current = persistedCoopWorldSnapshot ?? createCampaignWorldDefaults();
   current.unlockedAreas.push(voteId, getRadioChoiceVoteId("player-2", choice));
   const outcome = getRadioChoiceOutcome(current.unlockedAreas);
   const outcomeId = getRadioChoiceOutcomeId(outcome);
@@ -4245,27 +4232,11 @@ function validateCheckpoint(snapshot) {
     || (story.cave.gateOpen && !story.cave.recordRead))) return false;
   if (story.bunker !== undefined && !bunkerState.validateSnapshot(story.bunker)) return false;
   if (story.evidenceArchive !== undefined && !evidenceArchive.validateSnapshot(story.evidenceArchive)) return false;
-  if (story.coopWorldSnapshot !== undefined && story.coopWorldSnapshot !== null) {
-    const shared = story.coopWorldSnapshot;
-    const validId = (id) => typeof id === "string" && /^[a-z0-9][a-z0-9_-]{0,47}$/.test(id);
-    if (!Number.isSafeInteger(shared.revision) || shared.revision < 0
-      || !Array.isArray(shared.collectedPickups) || shared.collectedPickups.length > 128
-      || !shared.collectedPickups.every(validId) || new Set(shared.collectedPickups).size !== shared.collectedPickups.length
-      || !shared.doors || typeof shared.doors !== "object" || Array.isArray(shared.doors)
-      || Object.keys(shared.doors).length > 64
-      || !Object.entries(shared.doors).every(([id, open]) => validId(id) && typeof open === "boolean")
-      || !Array.isArray(shared.unlockedAreas) || shared.unlockedAreas.length > 32
-      || !shared.unlockedAreas.every(validId) || new Set(shared.unlockedAreas).size !== shared.unlockedAreas.length
-      || !["find_notebook", "follow_tracks", "tracks_end", "entity_encounter", "stalking", "caught"].includes(shared.mainQuestStage)
-      || !Number.isInteger(shared.sideQuestProgress) || shared.sideQuestProgress < 0 || shared.sideQuestProgress > 3
-      || !["dormant", "roaming", "listening", "investigating", "chasing", "attacking", "retreating", "defeated"].includes(shared.entityState)) return false;
-  }
-  if (!isFiniteVector(story.entityPosition, 3) || !Array.isArray(world.pickups) || world.pickups.length < 3 || world.pickups.length > 50) return false;
+  if (story.coopWorldSnapshot !== undefined && story.coopWorldSnapshot !== null
+    && !validSharedWorldSnapshot(story.coopWorldSnapshot)) return false;
+  if (!isFiniteVector(story.entityPosition, 3) || !Array.isArray(world.pickups) || world.pickups.length < 3 || world.pickups.length > MAX_BATTERY_PICKUPS) return false;
   if (!world.pickups.every((pickup) => pickup && Number.isFinite(pickup.x) && Number.isFinite(pickup.z)
     && typeof pickup.collected === "boolean" && typeof pickup.countsForQuest === "boolean")) return false;
-  if (world.medkits !== undefined && (!Array.isArray(world.medkits) || world.medkits.length > 30
-    || !world.medkits.every((pickup) => pickup && Number.isFinite(pickup.x) && Number.isFinite(pickup.z)
-      && typeof pickup.collected === "boolean"))) return false;
   if (world.medkits !== undefined && (!Array.isArray(world.medkits) || world.medkits.length > 30
     || !world.medkits.every((pickup) => pickup && Number.isFinite(pickup.x) && Number.isFinite(pickup.z)
       && typeof pickup.collected === "boolean"))) return false;
@@ -4282,9 +4253,10 @@ function validateCheckpoint(snapshot) {
 }
 
 function applyCheckpoint(snapshot) {
+  snapshot=normalizeOversizedBatteryCheckpoint(snapshot,fixedBatteries);
+  if (!validateCheckpoint(snapshot)) return false;
   pendingCampaignEnding=null;entityPassageTrail=null;activeHiding=null;lockerDoor.rotation.y=0;
   for(const button of [crouchButton,jumpButton,sprintButton,flashlightButton])button.disabled=false;
-  if (!validateCheckpoint(snapshot)) return false;
   isRestoringCheckpoint = true;
   const previousInventory = inventory.getSnapshot();
   const previousQuests = questManager.getSnapshot();
@@ -4364,12 +4336,7 @@ function applyCheckpoint(snapshot) {
   persistedCoopWorldSnapshot = story.coopWorldSnapshot
     ? JSON.parse(JSON.stringify(story.coopWorldSnapshot)) : null;
   if (!persistedCoopWorldSnapshot) {
-    persistedCoopWorldSnapshot = {
-      revision: 0, collectedPickups: [], doors: {}, unlockedAreas: ["forest-trail"],
-      mainQuestStage: questManager.getSnapshot().main.stageId,
-      sideQuestProgress: questManager.getSnapshot().side.progress,
-      entityState: story.entityAI?.state ?? "dormant",
-    };
+    persistedCoopWorldSnapshot = createCampaignWorldDefaults(story.entityAI?.state ?? "dormant");
   }
   applyWorkshopFlags(persistedCoopWorldSnapshot.doors,true);
   setBunkerPowerVisual(restoredBunker.powerRestored);updateLumenArt(0,true);
@@ -4475,6 +4442,7 @@ function applyCheckpoint(snapshot) {
     pickup.collected=!fixed;pickup.group.visible=Boolean(fixed);
     if(fixed)scene.add(pickup.group);else scene.remove(pickup.group);
   }
+  persistedCoopWorldSnapshot=rebuildBatteryPickupIds(persistedCoopWorldSnapshot,batteryPickups);
   for (let index = 0; index < (snapshot.world.medkits ?? []).length; index += 1) {
     const savedPickup = restoreSupplySlot(snapshot.world.medkits[index],fixedSupplies.medkits[index]);
     let pickup = firstAidPickups[index];
@@ -4625,7 +4593,9 @@ async function saveCheckpoint({automatic=false}={}) {
   const key=checkpointKey();
   if(!automatic)pauseCheckpointStatus.textContent="UKLADÁM CHECKPOINT…";
   try{
-    const result=await saveSystem.save({world:createWorldSaveSnapshot(),player:createPlayerSaveSnapshot()});
+    const snapshot={world:createWorldSaveSnapshot(),player:createPlayerSaveSnapshot()};
+    if(!validateCheckpoint(snapshot))throw Error("Neplatný stav hry. Predchádzajúci checkpoint zostal zachovaný.");
+    const result=await saveSystem.save(snapshot);
     lastAutosaveKey=key;
     pauseCheckpointStatus.textContent=`${automatic?"AUTOMATICKÝ ":""}CHECKPOINT ULOŽENÝ · ${new Date(result.savedAt).toLocaleTimeString()}`;
     checkpointStatus.textContent="CHECKPOINT JE PRIPRAVENÝ NA OBNOVENIE.";
@@ -4848,8 +4818,22 @@ function dropSelectedInventoryItem() {
       inventoryFeedback.textContent="NA TOMTO MIESTE SA BATÉRIA NEDÁ ODLOŽIŤ";
       return;
     }
+    const index=findBatteryDropSlot(batteryPickups,fixedBatteries);
+    if(index===null){inventoryFeedback.textContent="PRÍLIŠ VEĽA ODLOŽENÝCH BATÉRIÍ / NAJPRV NIEKTORÚ ZDVIHNI.";return;}
     if (inventory.removeFromSlot(selectedInventorySlot, 1) !== 1) return;
-    createBatteryPickup(dropX, dropZ, batteryPickups.length, { countsForQuest: false });audioEngine.queueCue("battery-drop");
+    const existing=batteryPickups[index];
+    if(existing){
+      existing.x=dropX;existing.z=dropZ;existing.countsForQuest=false;existing.collected=false;
+      delete existing.group.userData.supportCollider;
+      prepareSupply(existing.group,"battery",dropX,dropZ,null);
+      existing.group.visible=true;scene.add(existing.group);
+    }else createBatteryPickup(dropX,dropZ,index,{countsForQuest:false});
+    // A new solo drop may reuse or append a slot referenced by an earlier
+    // CO-OP checkpoint. Remove only this stale dynamic ID.
+    const shared=persistedCoopWorldSnapshot;
+    if(Array.isArray(shared?.collectedPickups)&&shared.collectedPickups.includes(`battery-${index}`))
+      persistedCoopWorldSnapshot={...shared,collectedPickups:shared.collectedPickups.filter(id=>id!==`battery-${index}`)};
+    audioEngine.queueCue("battery-drop");
     inventoryFeedback.textContent = "BATÉRIA ODLOŽENÁ NA ZEM";
     statusLabel.textContent = "PREDMET ODLOŽENÝ";
     renderInventory();
@@ -5036,7 +5020,7 @@ async function startGame({ loadSaved = false } = {}) {
   if (loadSaved) {
     checkpointStatus.textContent = "OBNOVUJEM CHECKPOINT…";
     try {
-      const saved = await saveSystem.load();
+      const saved = await saveSystem.load({validate: candidate=>validateCheckpoint(normalizeOversizedBatteryCheckpoint(candidate,fixedBatteries))});
       if (!saved || !applyCheckpoint(saved)) throw new Error("Checkpoint sa nenašiel alebo obsahuje neplatné údaje.");
       restoredFromBackup = saved.recovered;
       checkpointStatus.textContent = saved.recovered ? "OBNOVENÁ ZÁLOŽNÁ KÓPIA CHECKPOINTU." : "CHECKPOINT OBNOVENÝ.";
@@ -5067,8 +5051,8 @@ async function ensureCoopController() {
   coopControllerPromise = (async () => {
     const [{ Peer }, { createCoopController }, { fetchTurnIceServers }] = await Promise.all([
       import("https://cdn.jsdelivr.net/npm/peerjs@1.5.5/+esm"),
-      import("./coop-controller.js"),
-      import("./turn-config.js"),
+      import("./network/coop-controller.js"),
+      import("./network/turn-config.js"),
     ]);
     if (typeof Peer !== "function") throw new Error("PeerJS sa nepodarilo načítať.");
     let iceServers;
@@ -5092,6 +5076,11 @@ async function ensureCoopController() {
   finally { coopControllerPromise = null; }
 }
 
+function createCampaignWorldDefaults(entityState=entityAI.getSnapshot().state){
+  const quests=questManager.getSnapshot();
+  return createEmptySharedWorldSnapshot({unlockedAreas:["forest-trail"],mainQuestStage:quests.main.stageId,
+    sideQuestProgress:quests.side.progress,entityState});
+}
 function createCurrentCoopWorldSnapshot() {
   const quests = questManager.getSnapshot();
   const collectedPickups = [];
@@ -5549,12 +5538,7 @@ function unlockCampaignMilestone(milestoneId) {
   if (milestoneId === "story-mast-return" && !hasCampaignMilestone(unlockedAreas, "story-last-transmission")) return false;
   if (milestoneId === "story-radio-decision" && !unlockedAreas.some((id) => id.startsWith("story-radio-outcome-"))) return false;
   if (coopConnected && coopWorldState) return commitSharedWorldChange("area_unlocked", milestoneId);
-  const current = persistedCoopWorldSnapshot ?? {
-    revision: 0, collectedPickups: [], doors: {}, unlockedAreas: ["forest-trail"],
-    mainQuestStage: questManager.getSnapshot().main.stageId,
-    sideQuestProgress: questManager.getSnapshot().side.progress,
-    entityState: entityAI.getSnapshot().state,
-  };
+  const current = persistedCoopWorldSnapshot ?? createCampaignWorldDefaults();
   if (!current.unlockedAreas.includes(milestoneId)) current.unlockedAreas.push(milestoneId);
   persistedCoopWorldSnapshot = current;
   if (milestoneId === "story-mast-return") setSignalMastResponseVisual(true);
@@ -5607,7 +5591,6 @@ function applyCoopReviveSnapshot(snapshot) {
     touchPlaying = false;
   }
   const now = Date.now();
-  const target = revive ? snapshot.players.find((player) => player.slot === revive.targetSlot) : null;
   revivePrompt.hidden = !coopConnected || !remote || remote.status !== "downed" || !local || local.status !== "active";
   if (revivePrompt.hidden) {
     reviveProgressFill.style.width = "0%";
@@ -6728,8 +6711,6 @@ if (entityDebug) {
       // Isolated presentation preview; no quest flags, doors, pickups or health edits.
       activeHiding=null;lockerDoor.rotation.y=0;
       for(const button of [crouchButton,jumpButton,sprintButton,flashlightButton])button.disabled=false;
-      activeHiding=null;lockerDoor.rotation.y=0;
-      for(const button of [crouchButton,jumpButton,sprintButton,flashlightButton])button.disabled=false;
       releaseAllTouchInputs();pressedKeys.clear();
       setCrouching(false);stanceEyeHeight=PLAYER_EYE_HEIGHT;
       camera.position.set(x,floorAt(x,z)+PLAYER_EYE_HEIGHT,z);
@@ -6836,7 +6817,7 @@ renderer.setAnimationLoop(() => {
     const localMoving = Math.hypot(localSnapshotVelocity.x, localSnapshotVelocity.z) > 0.12;
     coopReviveAuthority.updatePlayer("player-1", [camera.position.x, camera.position.z], localMoving);
     if (remoteState) coopReviveAuthority.updatePlayer("player-2", [remoteState.position[0], remoteState.position[2]], Boolean(remoteState.moving));
-    const updated = coopReviveAuthority.update();
+    coopReviveAuthority.update();
     const current = coopReviveAuthority.snapshot();
     broadcastCoopReviveState(current);
     const local = current.players.find((player) => player.slot === "player-1");
@@ -6880,7 +6861,7 @@ renderer.setAnimationLoop(() => {
   updateCabinPuzzleVisual(delta);
   // Sub-half-metre notes only need a draw call in their local discovery
   // neighbourhood; do not render them through the bunker or across the map.
-  for(const [id,object] of investigationArt){
+  for(const object of investigationArt.values()){
     const dx=camera.position.x-object.position.x,dz=camera.position.z-object.position.z;
     object.children[0].visible=dx*dx+dz*dz<7.5*7.5&&Math.abs(camera.position.y-object.position.y)<3;
   }
@@ -6955,7 +6936,7 @@ renderer.setAnimationLoop(() => {
     const sampleDuration = performance.now() - performanceSampleStarted;
     if (sampleDuration >= 5000) {
       const report = {
-        build: "HORROR-18.1",
+        build: "HORROR-18.2",
         fps: Number((performanceFrameCount * 1000 / sampleDuration).toFixed(1)),
         averageFrameMs: Number((performanceFrameTimeTotal / performanceFrameCount).toFixed(2)),
         maxFrameMs: Number(performanceFrameTimeMax.toFixed(2)),

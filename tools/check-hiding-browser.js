@@ -25,7 +25,7 @@ window.hideThreat=(id,near=true)=>{
  return {canSee:hasEntityVisualSight(lx,lz,camera.position.x,camera.position.z,crouching),exitBlocked:interactionButton.disabled};
 };
 window.hideHunt=()=>{
- const spot=activeHiding.spot,enemy=entityGroup.position.clone(),hp=healthSystem.getSnapshot().current;
+ const spot=activeHiding.spot,hp=healthSystem.getSnapshot().current;
  tracksFollowed=entitySeen=entityGone=stalkStarted=stalkSpawned=true;stalkFinished=false;
  encounterPacing.reset();roamWaypoint=null;roamRetry=0;entityPerception.reset();entityAttackSequence.cancel();
  const p=entityGroup.position;let moved=0,attacks=0;

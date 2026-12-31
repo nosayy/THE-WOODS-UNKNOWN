@@ -1,6 +1,6 @@
 // Audit every timber interior using actual collision/movement and renderer.
 window.checkInteriors=async(capture=false)=>{
- const {villageOffsets,inTimberBuilding}=await import('./world-v2/valley.js');
+ const {villageOffsets,inTimberBuilding}=await import('./world/valley.js');
  const rows=[],saves={world:createWorldSaveSnapshot(),player:createPlayerSaveSnapshot()};
  const cabins=[...sites.filter(s=>['hut','settlement'].includes(s.kind)),...villageOffsets.map(([dx,dz],i)=>({id:'podhorie-'+(i+1),x:village.x+dx,z:village.z+dz}))];
  const prior=touchPlaying;touchPlaying=true;setCabinDoorVisual('entry',true);setCabinDoorVisual('storeroom',true);

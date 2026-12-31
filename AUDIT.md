@@ -3,7 +3,7 @@
 
 
 **Dátum auditu:** 29. 12. 2026  
-**Rozsah:** aktuálna vetva `main`, zdrojové súbory `index.html`, `src/main.js`, `src/audio.js`, `src/style.css` a `README.md`.  
+**Rozsah:** aktuálna vetva `main`, zdrojové súbory `index.html`, `src/main.js`, `src/audio/audio.js`, `src/ui/style.css` a `README.md`.
 **Typ kontroly:** statická kontrola zdrojového kódu a dokumentácie. Hra nebola spustená v prehliadači ani na fyzickom Androide; výsledky preto nepotvrdzujú funkčnosť runtime.
 
 ## Zhrnutie

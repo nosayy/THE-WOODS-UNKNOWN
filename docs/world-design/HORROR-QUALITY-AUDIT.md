@@ -6,7 +6,7 @@ Máme technický základ hry, ale ešte nie presvedčivý herný zážitok. Funk
 
 **Hlavný cieľ:** vytvoriť atmosférický, uzemnený psychologický survival horor v opustenom slovenskom údolí. Nesnažiť sa nahradiť atmosféru stovkami strašení, väčšou mapou či počtom polygónov.
 
-Zachovať schválenú geografiu z [MAP-DESIGN.md](MAP-DESIGN.md) a pôvodný [obrázok](1798619439514.png), kampaň LUMEN, súčasný technický základ a možnosť hry vo dvojici. Konkrétne príbehové doplnky v tomto audite sú návrhy.
+Zachovať schválenú geografiu z [MAP-DESIGN.md](MAP-DESIGN.md) a pôvodný [obrázok](../../assets/maps/1798619439514.png), kampaň LUMEN, súčasný technický základ a možnosť hry vo dvojici. Konkrétne príbehové doplnky v tomto audite sú návrhy.
 
 ## 2. Čo bolo overené
 - Prečítané aktuálne zdrojové súbory sveta, atmosféry, kampane, menu a rozhrania; vizuálna kontrola reálnych scén v izolovanom Chromium v mobilnom rozlíšení.

@@ -4,7 +4,7 @@ Východiskom je commit `0cc6034`. Výsledok je hrateľný prototyp pre Three.js 
 
 ## Mapa a priechodnosť
 
-Podklad [1798619439514.png](1798619439514.png) má 1600 × 1000 px. Mierka 0 až 150 m siaha približne od x = 95 po 305 pri y = 895. Súradnice existujúceho nákresu sú na 96 % pôvodnej veľkosti. Vnútorný rám približne x = 51 až 1549 a y = 51 až 947 dáva svet asi 1070 × 640 m. Reliéf, brehy, polohy vstupov a doplnkové cesty sú autorské odhady. Smer severu zodpovedá zápornému Z.
+Podklad [1798619439514.png](../../assets/maps/1798619439514.png) má 1600 × 1000 px. Mierka 0 až 150 m siaha približne od x = 95 po 305 pri y = 895. Súradnice existujúceho nákresu sú na 96 % pôvodnej veľkosti. Vnútorný rám približne x = 51 až 1549 a y = 51 až 947 dáva svet asi 1070 × 640 m. Reliéf, brehy, polohy vstupov a doplnkové cesty sú autorské odhady. Smer severu zodpovedá zápornému Z.
 
 | Miesto | Čo je v hre | Čo treba ešte overiť alebo dopracovať |
 | --- | --- | --- |

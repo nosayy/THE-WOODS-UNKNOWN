@@ -148,8 +148,8 @@ window.checkValley = () => {
 
 // Exercise real movement and interaction through the entire campaign.
 window.checkCampaign = async (includeInvestigation=false) => {
-  const {createGridNavigator} = await import("./entity-navigation.js");
-  const {bridges} = await import("./world-v2/valley.js");
+  const {createGridNavigator} = await import("./entities/entity-navigation.js");
+  const {bridges} = await import("./world/valley.js");
   const navigationBlocked=(x,z)=>[[0,0],[.22,0],[-.22,0],[0,.22],[0,-.22]].some(([dx,dz])=>isBlocked(x+dx,z+dz));
   const nav = createGridNavigator({isBlocked:navigationBlocked,worldLimit:540,cellSize:.75,maxExpandedNodes:500000});
   let walkedMeters=0;
@@ -418,7 +418,7 @@ window.checkCampaign = async (includeInvestigation=false) => {
 };
 
 window.checkSounds = async (preview = false) => {
-  const {createValleyAudio, relativePan} = await import("./valley-audio.js");
+  const {createValleyAudio, relativePan} = await import("./audio/valley-audio.js");
   if (relativePan(1,0,0,-1) !== 1 || relativePan(1,0,0,1) !== -1)
     throw Error("Listener orientation reversed");
   if(!await audioEngine.start()) throw Error("Audio failed to start");
@@ -480,7 +480,7 @@ window.checkSounds = async (preview = false) => {
 };
 
 window.checkRoofs = async () => {
-  const { buildHouse } = await import("./world-v2/architecture.js");
+  const { buildHouse } = await import("./world/architecture.js");
   for (const kind of ["story", "valley-outpost", "fishers-camp", "hut187"]) {
     const planes = [];
     buildHouse((type,x,y,z,width,height,depth,color,yaw,tilt) => {

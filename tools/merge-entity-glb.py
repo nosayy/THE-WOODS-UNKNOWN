@@ -6,7 +6,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PREFIX = 'Meshy_AI_white_mesh_20261230_animated_mixamo_'
 CLIPS = [('Idle','Idle'), ('Walking','Walk'), ('Running','Run'), ('Attack','Attack'), ('Dead','Death')]
 def load(name):
-    p = ROOT / (PREFIX + name + '.glb')
+    p = ROOT / 'assets/source/legacy-entity' / (PREFIX + name + '.glb')
     b = p.read_bytes()
     magic, version, total, n, typ = struct.unpack_from('<4sIIII', b)
     assert (magic, version, total, typ) == (b'glTF',2,len(b),0x4e4f534a)

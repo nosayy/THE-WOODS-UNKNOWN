@@ -1,5 +1,5 @@
 window.checkForestLod=async()=>{
-  const {createForest}=await import("./world-v2/forest-lod.js");
+  const {createForest}=await import("./world/forest-lod.js");
   const results=[];
   for(const [mobile,dead] of [[true,false],[true,true],[false,false]]){
   const testScene=new THREE.Scene();

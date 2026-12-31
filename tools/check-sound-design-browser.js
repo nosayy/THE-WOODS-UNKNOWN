@@ -9,7 +9,7 @@ window.soundPlaceAtBattery=()=>{
 window.checkSoundDesign=async()=>{
   if(!audioEngine.active||audioEngine.context.state!=='running')throw Error('Mobile gesture did not unlock Web Audio');
   if(!await audioEngine.bank.load())throw Error('Real CC0 audio bank failed to load/decode '+audioEngine.bank.error);
-  const buffer=audioEngine.bank.buffer,{FOLEY_MANIFEST}=await import('./foley-manifest.js');
+  const buffer=audioEngine.bank.buffer,{FOLEY_MANIFEST}=await import('./audio/foley-manifest.js');
   let clips=0;for(const variants of Object.values(FOLEY_MANIFEST))for(const p of variants){clips++;if(p.start<0||p.start+p.duration>buffer.duration+.025)throw Error('Broken audio sprite range');}
   const cases={
     'forest':a=>a.playFootstep('forest'), 'trail':a=>a.playFootstep('trail'), 'wood':a=>a.playFootstep('wood'), 'stone':a=>a.playFootstep('cave'), 'metal':a=>a.playFootstep('metal'),

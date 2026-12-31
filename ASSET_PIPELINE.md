@@ -1,16 +1,15 @@
 # Blender → Three.js asset pipeline
 
-This document defines the hand-off contract for production character and creature assets. It deliberately does not claim that final models already exist. Until approved GLB files are committed, the current procedural entity remains a temporary fallback.
+This document defines the hand-off contract for production character and creature assets. The approved LUMEN predator is integrated. The legacy model and a procedural presentation are fallbacks; future player and prop models must follow the same export contract.
 
 ## Delivery format and file layout
 
 - Runtime format: binary glTF `.glb`, exported from Blender.
 - Keep source `.blend` files outside the runtime bundle unless a separate source-artifact policy is agreed.
-- Proposed runtime paths:
-  - `public/assets/characters/player-one.glb`
-  - `public/assets/characters/player-two.glb`
-  - `public/assets/entities/forest-entity.glb`
-  - `public/assets/props/<asset-name>.glb`
+- Current runtime assets:
+  - `assets/entities/forest-predator-v4.glb` — production predator (14 clips).
+  - `assets/entities/forest-entity.glb` — legacy five-clip fallback.
+- Proposed future paths: `assets/characters/player-one.glb`, `assets/characters/player-two.glb`, `assets/props/<asset-name>.glb`. These are conventions, not committed assets.
 - Do not add placeholder GLB files or rename unrelated files to these paths. Update the manifest only when a real reviewed export is available.
 
 ## Coordinate, scale and rig contract
@@ -60,7 +59,7 @@ Before an asset is accepted:
 6. Verify fallback behavior if loading fails; never block the game loop on an asset request.
 7. Profile on Android and test both CO-OP roles before marking the asset complete.
 
-## Candidate entity animation pack (reviewed, not integrated)
+## Original legacy animation source pack
 
 The follow-up user-supplied archive `Meshy_AI_white_mesh_20261230_animated_mixamo.zip` contains five separate binary GLB exports:
 
@@ -74,12 +73,12 @@ The follow-up user-supplied archive `Meshy_AI_white_mesh_20261230_animated_mixam
 
 Structural inspection confirms that all five exports share the same mesh data and the same 52-joint Mixamo skeleton. Each contains one skinned mesh, one animation clip, and approximately 40,000 triangles. Each export is about 5.6–5.8 MB. No materials are embedded, so the final appearance still needs material work in Blender or the runtime.
 
-This supersedes the earlier geometry-only review of the separately supplied `white_mesh.glb`: that earlier file had no skin or animation, while the newer archive contains rigged exports. The five files are still separate and have not yet been committed or integrated. Do not copy all five unchanged into the runtime bundle: that would duplicate the same mesh and skeleton five times. The next asset step is to consolidate the five clips onto one shared rig/mesh in Blender, export one reviewed GLB, and visually validate pose, scale, facing direction, root motion and material appearance before runtime integration. The procedural forest entity remains the safe runtime fallback until that consolidated asset is accepted.
+This supersedes the earlier geometry-only review of the separately supplied `white_mesh.glb`: that earlier file had no skin or animation, while the newer archive contains rigged exports. The five original user-provided files remain separately committed in `assets/source/legacy-entity/` as source inputs. They are never downloaded by gameplay. Do not load all five into the scene: this would duplicate the same mesh and skeleton five times. The source consolidation is reproducible with `tools/merge-entity-glb.py`.
 
 ## Current status
 
-The repository currently has no GLB/GLTF/FBX production assets. The GLB loader and animation controller are implemented, but no final character or creature is integrated. The procedural forest entity is still a temporary placeholder.
+The primary runtime creature is the original Blender-authored quadruped LUMEN V4, with one skinned mesh, one PBR material, 51 bones, 49,300 triangles and 14 fixed-root actions. Its runtime loader fits the existing 1.12 m doorway, validates the clip names and durations, and preserves animation stride scaling. See [Predator V4](docs/world-design/PREDATOR-V4.md) and [integration evidence](docs/PREDATOR-INTEGRATION.md). The five-clip legacy model is loaded only if the primary GLB fails; the procedural rig is the final fallback. Physical Android performance remains a separate acceptance step.
 
-## Consolidated runtime candidate
+## Consolidated legacy fallback
 
-The five original user uploads are retained unchanged. `python tools/merge-entity-glb.py` consolidates their clips against the identical node hierarchy into `assets/entities/forest-entity.glb`, with one skinned mesh and canonical `Idle`, `Walk`, `Run`, `Attack`, `Death` clips. The runtime loads this file asynchronously; the procedural rig stays available if loading or validation fails. Movement, height, collision, and attack damage remain governed by the existing gameplay code; `Death` is supplied for future presentation, not a new mechanic that kills the entity. The original source has no material, so a dark neutral runtime material is supplied. Visual acceptance and physical Android testing remain separate.
+The five original user uploads are retained unchanged. `python tools/merge-entity-glb.py` consolidates their clips against the identical node hierarchy into `assets/entities/forest-entity.glb`, with one skinned mesh and canonical `Idle`, `Walk`, `Run`, `Attack`, `Death` clips. The runtime loads this file asynchronously only if the primary V4 model cannot load; the procedural rig stays available if the legacy load or validation also fails. Movement, height, collision, and attack damage remain governed by the existing gameplay code; `Death` is supplied for future presentation, not a new mechanic that kills the entity. The original source has no material, so a dark neutral runtime material is supplied. Visual acceptance and physical Android testing remain separate.

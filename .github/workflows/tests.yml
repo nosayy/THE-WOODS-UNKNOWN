@@ -21,5 +21,7 @@ jobs:
           node-version: 22
       - name: Check JavaScript syntax
         run: find src -name '*.js' -print0 | xargs -0 -n1 node --check
+      - name: Check static test entry parity
+        run: python3 tools/sync-predator-test.py --check
       - name: Run all gameplay and networking tests
         run: node --test $(find src -name '*.test.js')

@@ -1,0 +1,79 @@
+# Current gameplay and regression contract
+
+This is the consolidated maintenance specification for the playable chapter, not a new feature proposal or a claim that the game is commercially finished. Superseded implementation-pass reports and their exact historical results remain recoverable in Git history. See [the integrated upgrade](2027-HORROR-UPGRADE.md), [architecture](../ARCHITECTURE.md) and [map decisions](world-design/MAP-DESIGN.md) for current scope.
+
+## Player, story and exploration
+
+- Android-first, landscape. Let players learn through physical evidence, distinctive locations and short adult Slovak objectives. The HUD shows location and immediate intention; optional details (H on desktop) reveal a hint and supply goals, not a permanent step-by-step tutorial. On objective change, collapse details. Keep readable touch targets and a clear centre at 640×360 and 844×390, including overlapping critical-health, stamina, flashlight, interaction, revival and healing states. No new permanent button for every feature.
+- The opening notebook and field recording belong to the same abandoned patrol camp; preserve their story and network IDs, original horizontal locations and accessible approach. Main radio remains in Podhorie. Exploration and the predator's patrol must not depend on first picking up the opening evidence.
+- Podhorie: caretaker note → wall-mounted tool → physical latch → hinged case → original storage key → storage → route map. Do not reveal the key early or require repeating a solved puzzle on an older checkpoint. The map explains the western bridge/cave route without inventing barriers to exploration.
+- LUMEN: physical service module M-07, visible socket, emergency circuit and final report. Quiet archive (dim/quiet) or full illumination (brighter/noisier) both progress the story; noise is a real sensory stimulus, not guaranteed attack. Prevent premature/remote/duplicate operation. Preserve solo route, optional two-player relay, saved intermediate state and completed older checkpoints. See [interiors](INTERACTIVE-INTERIORS.md) and [investigation](INVESTIGATION.md) for subsequent additions and ending rules.
+- Original ten replacement batteries and eight first-aid kits keep their stable IDs; three batteries count toward the optional supplies objective. Physical supplies sit on their support, not floating, spinning or emitting light. Check distance, room, level and obstacles; a supply's own holder must not block retrieval. Extra workshop supplies are persistent one-time flags. Dropped batteries must restore without duplication.
+- Safe-room furniture, doors, escape route, cellar and attic follow the [interactive-interior rules](INTERACTIVE-INTERIORS.md). Geometry and collision must agree; storage cart cannot block the only exit. Older positions inside added solid geometry migrate to the nearest free side without resetting progress. Preserve save schema, stable IDs and compatible host-authoritative shared state.
+
+## Threat, resource decisions and physical stealth
+
+- The predator has real senses, continuous navigation and fair attack warning/recovery. Prioritise observed players over thrown-object noises; react to deliberate close provocation only when physical line and timing permit. Walls and closed doors protect; an opened door can permit attack. No teleports to player, damage through solid cover, passive corner lock or running in place. See [predator integration](PREDATOR-INTEGRATION.md) for live 14-clip model and previous-model fallback; former five-clip-only measurements no longer describe production.
+- Crouching lowers the camera, movement speed and step noise, prevents running/jumping and reduces detection; it never grants invisibility. An AI can see a standing player over a low obstacle, lose sight of a crouched player and regain it after walking around. Flashlight/intensity changes in rendering must not silently alter battery use or predator perception.
+- Stones: three starting per player, finite inventory, authoritatively validated intent, cooldown, physical trajectory up to 9 m and exact impact noise once; no damage or noise before impact. Invalid/blocked/duplicate actions spend nothing. Preserve own inventory across old checkpoints and reconnects. Additional replenishment was proposed but is not a requirement implemented by this record.
+- Hiding under furniture or inside a cabinet uses actual cover and camera position; movement is held while concealed, flashlight off on entering, crouched on leaving. Do not allow entry when the visible nearby pursuer sees the player, multiple occupants, exit into a blocked position, or checkpoint inside solid geometry. Creature searches and retreats are not magical detection. Under-bench hiding, additional shelters and alternate exits extend these rules.
+- Host validates the world actions against actual player position, visibility, level and prerequisites; guests send intent. Preserve state across reconnect and do not replay old one-shot effects. Two-player revival, shared puzzles, voting and supply transactions follow [CO-OP support](COOP-SUPPORT.md). This is peer-hosted, not a persistent dedicated server.
+
+## Environment and render constraints
+
+- Existing map projection, terrain seed, story positions and navigation clearance are intentional. The actual cave and mine entrances lead to distinct underground coordinates; two rubble-ended caves remain sealed. Watchtower ladder is player traversal, not new predator climbing AI. Preserve bridge orientation and approach, walkable 16 m pier, and physical floor matching visual geometry. Deep water remains impassable; there is no swimming mechanic.
+- Vegetation uses deterministic variants, coherent silhouettes and overlapping LODs, complementary depth-writing GPU fades and CPU allocation margin. Do not bring back hard model swaps at distance thresholds. Geometric culling must not remove physics, interactivity or the backing roof/building silhouette.
+- Generated base-colour, normal and roughness tile maps are deterministic; share materials and geometry, instance repeated details and batch static room props. Prefer authentic weathered regional architecture, damp cave stone and separate industrial LUMEN materials. Portal-aware interior culling and local light pools avoid new per-room active shader slots. Boarded sight gaps permit looking, not physical passage. Keep the centre corridor/entrances open.
+- Water follows actual terrain depth and river direction, tiled only over submerged terrain; lakes use calmer ripples. One PBR shader, depth/flow texture and normal atlas; no second full-world planar water render or fluid solver on mobile. Bridge/shore cues remain readable at night. A single mobile-capped mirror is an intentional exception with fallback.
+- Static dry mobile render gate: 35 standard views at 640×360, each ≤60,000 triangles and ≤140 draw calls. A visible rigged predator adds geometry: report its own combat cost separately. These are geometry budgets, not measured physical Android FPS. Preserve manual quality presets, automatic resolution regulation, no gameplay changes from render quality.
+
+## Audio and credits
+
+- Five surface footsteps, crouch/sprint and breathing, spatial movement/props, water/room ambience, door and puzzle sounds, warning/attack/growl and co-op movement. Audible danger must stand out without drowning quiet exploration. Attenuate through walls and distance; one-shot shared interactions play once, not when receiving a state snapshot. Use separate world, threat and atmosphere groups, touch-unlocked audio, persisted volume, independent mute, pause/resume and procedural fallback. Offline PCM tests compare spatial channels, near/far/obstructed/crouched sounds, peak below 0.88, mute exactly zero; approximate phone band 220–6000 Hz does not measure real acoustic loudness. Preserve the cave reflection tail rather than stopping the effect source prematurely.
+- 46 clips from 19 CC0 sources assembled into the local Ogg Opus bank (see [source credits and exact edits](../assets/audio/SOURCES.md)), bounded voice concurrency with threat priority; original procedural fallback. No commercial game recordings or music. Radio distress and story text do not constitute full spoken dialogue.
+- Photographic wood derivatives: Poly Haven CC0, see [texture credits](../assets/textures/SOURCES.md). Other procedural building, cave and material artwork is original. Keep [model asset sources and rig pipeline](../ASSET_PIPELINE.md); a new external asset needs an origin/license and runtime budget. No paid asset/service without approval.
+
+## Regression commands
+
+Run from the repository root with Node 22+, Python/Playwright and local Three.js 0.182.0. THREE is the Three.js package directory, CHROMIUM its executable; BASE is a distinct older checkout and OUT a writable output directory. Commands below document harness entrypoints, not a new claim that every test ran in this documentation-only cleanup.
+
+```sh
+find src -name '*.js' -print0 | xargs -0 -n1 node --check
+node --test $(find src -name '*.test.js')
+python tools/check-valley.py THREE CHROMIUM --campaign-only --investigation
+python tools/check-valley.py THREE CHROMIUM --mobile --screenshots OUT
+python tools/check-valley.py THREE CHROMIUM --forest-lod
+python tools/check-valley.py THREE CHROMIUM --interiors
+python tools/check-valley.py THREE CHROMIUM --navigation
+python tools/check-valley.py THREE CHROMIUM --stealth
+python tools/check-valley.py THREE CHROMIUM --distraction
+python tools/check-valley.py THREE CHROMIUM --cabin-puzzle
+python tools/check-valley.py THREE CHROMIUM --hiding --screenshots OUT
+python tools/check-valley.py THREE CHROMIUM --lumen
+python tools/check-valley.py THREE CHROMIUM --sound-design
+python tools/check-valley.py THREE CHROMIUM --audio-mix
+python tools/check-valley.py THREE CHROMIUM --touch-save
+python tools/check-hud.py THREE CHROMIUM
+python tools/check-adaptive.py THREE CHROMIUM
+python tools/check-workshop.py THREE CHROMIUM
+python tools/check-interior-atmosphere.py THREE CHROMIUM
+python tools/check-open-exploration.py THREE CHROMIUM
+python tools/check-coop-browser.py THREE CHROMIUM . --relay
+python tools/check-investigation-coop.py THREE CHROMIUM .
+python tools/check-upgrade-save.py THREE CHROMIUM BASE
+python tools/check-save-recovery.py CHROMIUM
+CHROMIUM_PATH=CHROMIUM python tools/check-predator-v4.py THREE OUT
+python tools/check-architecture.py THREE CHROMIUM BASE OUT
+```
+
+Campaign navigation harness reconstructs the route with real in-game movement/interactions, flood-fill and controlled threat; it is not human playtime. Run full route and both outcomes, actual touch/pointer controls, save/reload/migration, denied wrong-order actions and visual/budget checks before publication. The local relay tests game-level protocol, authority and reconnect, not public NAT connectivity. Architectural comparison against BASE is suitable for changes meant to preserve old colliders; use the relevant pre-change checkout rather than requiring identical colliders after intentional gameplay geometry updates.
+
+## Remaining work / release gates
+
+- Real POCO/tablet playtest: subjective fear, discoverability, controls, sound, FPS/95th-percentile frame time, RAM and heat over 30–60 minutes; no physical performance guarantee from SwiftShader. Real two-phone PeerJS/WebRTC on same Wi-Fi and separate internet connections, reconnect, shared puzzles, hidden/visible attack, revival, different votes with identical outcome. Record exact lobby error if no data channel. Historical public signalisation reached lobby but data channel timed out in cloud; cause on Android unconfirmed. For broader public use, review TURN quota and short-lived credentials.
+- Continue original visual/animation polish, more consequential environmental actions and discoveries (not extra walking or collecting pages), a useful optional map/journal of explored sites and shortcuts. Evaluate remaining predator reactions at doors/cover using the current 14-clip model; do not assume the previous five-clip gaps remain unchanged. Preserve open exploration. Original voice interpretation, adjustable/remappable touch layout and gamepad coverage still need verification/implementation as appropriate. Never treat a single playable chapter as finished commercial content.
+- Further scope and priorities: [original horror quality audit](world-design/HORROR-QUALITY-AUDIT.md), [map build plan](world-design/NEW-WORLD-BUILD-PLAN.md), [upgrade scope](2027-HORROR-UPGRADE.md). Historical audits are evidence of decisions, not a queue of already-completed fixes.
+
+## Design references retained from implementation passes
+
+Original design, not copied commercial content: [Creative Assembly: Building Fear](https://www.gdcvault.com/play/1021852/contactUs), [Amnesia: The Bunker 1.1](https://frictionalgames.com/2023-06-amnesia-the-bunker-updated-1-1/), [HPL3 developer material](https://wiki.frictionalgames.com/page/HPL3/Amnesia%3A_The_Bunker), [SOMA principles](https://frictionalgames.com/2013-12-the-five-foundational-design-pillars-of-soma/), [SOMA narrative layers](https://frictionalgames.com/2014-04-4-layers-a-narrative-design-approach/), [SOMA sound](https://frictionalgames.com/2015-09-soma-behind-the-sound/), [Alien: Isolation mobile](https://www.feralinteractive.com/en/news/run-hide-survive-alien-isolation-out-now-on-ios-android/), [Capcom survival horror](https://game.capcom.com/residentevil/uk/umbrella-20200821110000.html), [Naughty Dog water SIGGRAPH](https://advances.realtimerendering.com/s2016/), [Three.js instancing](https://threejs.org/docs/pages/InstancedMesh.html), [Web Audio](https://www.w3.org/TR/2021/REC-webaudio-20210617/) and [audio autoplay](https://developer.chrome.com/blog/web-audio-autoplay/). Revisit the primary sources when modifying the relevant mechanic.
