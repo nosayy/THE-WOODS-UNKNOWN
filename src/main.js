@@ -87,6 +87,8 @@ import { createCoopReviveAuthority } from "./network/coop-revive-authority.js";
 import { createCoopPuzzleSystem, COOP_PUZZLE_CONFIG,COOP_RELAY_CONFIG } from "./network/coop-puzzle-system.js";
 import { createCoopRelayArt,COOP_RELAY_STATIONS } from "./world/coop-relay-art.js";
 import { createCoopSupport, RADIO_CODES, SUPPLY_RANGE, SUPPLY_ITEMS } from "./network/coop-support.js";
+import {createMenuLaunchState,checkpointPreview} from "./ui/main-menu.js";
+import {createMenuScene} from "./ui/menu-scene.js";
 
 const gameRoot = document.querySelector("#game");
 const statusLabel = document.querySelector("#scene-status");
@@ -99,6 +101,18 @@ const restartButton = document.querySelector("#restart-button");
 const resumeButton = document.querySelector("#resume-button");
 const settingsButton = document.querySelector("#settings-button");
 const settingsPanel = document.querySelector("#control-settings");
+const menuLaunch=createMenuLaunchState();
+const menuDialog=document.querySelector("#main-menu-dialog");
+const menuDialogTitle=document.querySelector("#main-menu-dialog-title");
+const menuSettingsHost=document.querySelector("#menu-settings-host");
+const menuCredits=document.querySelector("#menu-credits");
+const menuNewConfirm=document.querySelector("#menu-new-confirm");
+const menuReturnConfirm=document.querySelector("#menu-return-confirm");
+const menuAudioButton=document.querySelector("#menu-audio-button");
+const returnMenuButton=document.querySelector("#return-menu-button");
+const menuTransition=document.querySelector("#menu-transition");
+const settingsHome=settingsPanel.parentNode,settingsNext=settingsPanel.nextSibling;
+let menuDialogKind=null,menuDialogOpener=null,menuSoundRequested=false,menuCinematic=null;
 const errorMessage = document.querySelector("#error-message");
 const mobileControls = document.querySelector("#mobile-controls");
 const mobileLook = document.querySelector("#mobile-look");
@@ -4925,12 +4939,19 @@ if (isTouchDevice) {
 updateBatteryHud();
 
 function onKeyDown(event) {
+  if(!menuDialog.hidden){
+    if(event.code==="Escape"){event.preventDefault();closeTitleDialog();}
+    else if(event.code==="Tab")trapMenuFocus(event,menuDialog);
+    return;
+  }
+  if(!coopOverlay.hidden&&event.code==="Tab"){trapMenuFocus(event,coopOverlay);return;}
   if (coopSessionSuspended) return;
   if (!coopOverlay.hidden && event.code === "Escape") {
     event.preventDefault();
     closeCoopLobby();
     return;
   }
+  if(!sceneStarted)return;
   if (inventoryOpen) {
     if (event.code === "Escape" || event.code === "Backspace") {
       event.preventDefault();
@@ -4982,6 +5003,15 @@ controls.addEventListener("lock", () => {
   statusLabel.textContent = "V LESE / PRESKÚMAVANIE";
 });
 
+// A resumed checkpoint can complete after the original click's activation
+// expires. Keep a recoverable pause screen if desktop pointer lock is denied.
+document.addEventListener("pointerlockerror",()=>{
+  if(sceneStarted&&!isTouchDevice&&!controls.isLocked&&!entityCaught){
+    pauseMenu.hidden=false;resumeButton.focus();void audioEngine.setPaused(true);
+    statusLabel.textContent="KLIKNUTÍM POKRAČUJ V HRE";
+  }
+});
+
 controls.addEventListener("unlock", () => {
   consumableSystem.cancel("paused");
   audioEngine.setPaused(true);
@@ -4995,54 +5025,56 @@ controls.addEventListener("unlock", () => {
 });
 
 async function startGame({ loadSaved = false } = {}) {
-  sceneStarted = true;
-  if(coopConnected)coopLeaveGameButton.hidden=false;
-  audioEngine.start();
-  intro.classList.add("is-hidden");
+  if(sceneStarted)return;
+  // The actual gameplay flag stays false until fullscreen and restore finish.
+  // The menu camera never touches the player transform or progresses the AI.
+  menuSoundRequested=false;
+  void audioEngine.start();
+  closeTitleDialog(false);
+  intro.inert=true;
+  const launchLabel=loadSaved?"OBNOVUJEM CHECKPOINT…":"VSTUPUJEM DO LESA…";
+  checkpointStatus.textContent=launchLabel;
   if (isTouchDevice) {
-    // Best-effort landscape/fullscreen request from the user's start tap.
     if (gameRoot.requestFullscreen && !document.fullscreenElement) {
-      try {
-        await gameRoot.requestFullscreen();
-      } catch (error) {
-        console.info("Fullscreen nie je dostupný; pokračujem v režime prehliadača.", error);
-      }
+      try { await gameRoot.requestFullscreen(); }
+      catch (error) { console.info("Fullscreen nie je dostupný; pokračujem v režime prehliadača.", error); }
     }
     if (screen.orientation?.lock) {
-      try {
-        await screen.orientation.lock("landscape");
-      } catch (error) {
-        console.info("Uzamknutie orientácie nie je podporované; zobrazí sa upozornenie.", error);
-      }
+      try { await screen.orientation.lock("landscape"); }
+      catch (error) { console.info("Uzamknutie orientácie nie je podporované; zobrazí sa upozornenie.", error); }
     }
   }
-  let restoredFromBackup = false;
-  if (loadSaved) {
-    checkpointStatus.textContent = "OBNOVUJEM CHECKPOINT…";
-    try {
-      const saved = await saveSystem.load({validate: candidate=>validateCheckpoint(normalizeOversizedBatteryCheckpoint(candidate,fixedBatteries))});
-      if (!saved || !applyCheckpoint(saved)) throw new Error("Checkpoint sa nenašiel alebo obsahuje neplatné údaje.");
-      restoredFromBackup = saved.recovered;
-      checkpointStatus.textContent = saved.recovered ? "OBNOVENÁ ZÁLOŽNÁ KÓPIA CHECKPOINTU." : "CHECKPOINT OBNOVENÝ.";
-    } catch (error) {
-      sceneStarted = false;
-      audioEngine.setPaused(true);
-      intro.classList.remove("is-hidden");
-      checkpointStatus.textContent = error?.message || "CHECKPOINT SA NEPODARILO OBNOVIŤ.";
+  let restoredFromBackup=false;
+  if(loadSaved){
+    try{
+      const saved=await saveSystem.load({validate: candidate=>validateCheckpoint(normalizeOversizedBatteryCheckpoint(candidate,fixedBatteries))});
+      if(!saved||!applyCheckpoint(saved))throw new Error("Checkpoint sa nenašiel alebo obsahuje neplatné údaje.");
+      restoredFromBackup=saved.recovered;
+    }catch(error){
+      menuLaunch.failed();void audioEngine.setPaused(true);
+      intro.inert=false;intro.classList.remove("is-hidden");
+      menuAudioButton.setAttribute("aria-pressed","false");
+      menuAudioButton.textContent="◉ ZAPNÚŤ ATMOSFÉRU";
+      checkpointStatus.textContent=error?.message||"CHECKPOINT SA NEPODARILO OBNOVIŤ.";
       return;
     }
   }
+  sceneStarted=true;
+  menuCinematic?.end();
+  if(coopConnected)coopLeaveGameButton.hidden=false;
+  returnMenuButton.hidden=coopConnected||coopSessionSuspended;
+  document.body.classList.remove("menu-active");
+  menuTransition.classList.add("is-entering");
+  intro.classList.add("is-hidden");
   if (isTouchDevice) {
-    touchPlaying = true;
+    touchPlaying=true;
     mobileControls.classList.add("is-visible");
-    pauseMenu.hidden = true;
-    document.body.classList.add("is-playing", "is-touch-playing");
-    statusLabel.textContent = "V LESE / DOTYKOVÉ OVLÁDANIE";
-  } else {
-    controls.lock();
-  }
+    pauseMenu.hidden=true;
+    document.body.classList.add("is-playing","is-touch-playing");
+    statusLabel.textContent="V LESE / DOTYKOVÉ OVLÁDANIE";
+  }else controls.lock();
   lastAutosaveKey=loadSaved?checkpointKey():null;autosaveClock=0;
-  if (loadSaved) statusLabel.textContent = restoredFromBackup ? "ZÁLOHA OBNOVENÁ / V LESE" : "CHECKPOINT OBNOVENÝ / V LESE";
+  if(loadSaved)statusLabel.textContent=restoredFromBackup?"ZÁLOHA OBNOVENÁ / V LESE":"CHECKPOINT OBNOVENÝ / V LESE";
 }
 
 async function ensureCoopController() {
@@ -5841,6 +5873,7 @@ function renderCoopStatus(snapshot) {
   coopConnected = connected;
   coopStartButton.hidden=!connected||sceneStarted;
   coopLeaveGameButton.hidden=!sceneStarted||!(connected||coopSessionSuspended);
+  returnMenuButton.hidden=connected||coopSessionSuspended;
   if (!coopConnected) {
     if (coopPuzzleSystem && snapshot.role === "host") coopPuzzleSystem.disconnect("player-2");
     if(coopRelaySystem&&snapshot.role==="host")coopRelaySystem.disconnect("player-2");
@@ -6125,10 +6158,13 @@ async function cancelCoopLobby() {
 function closeCoopLobby() {
   if (coopActive && !coopConnected) void cancelCoopLobby();
   coopOverlay.hidden = true;
+  intro.inert=false;
   coopOpenButton.focus();
 }
 
-coopOpenButton.addEventListener("click", () => {
+function openCoopLobby(){
+  if(sceneStarted||menuLaunch.state.launching)return;
+  intro.inert=true;
   coopOverlay.hidden = false;
   if(coopConnected){
     coopStatus.textContent="SPOJENIE HOTOVÉ / VSTÚP DO SPOLOČNEJ HRY.";
@@ -6137,11 +6173,12 @@ coopOpenButton.addEventListener("click", () => {
     coopStatus.textContent = "ONLINE SPOJENIE VYŽADUJE INTERNET.";
     coopHostButton.focus();
   }
-});
+}
+coopOpenButton.addEventListener("click",openCoopLobby);
 coopCloseButton.addEventListener("click", closeCoopLobby);
 coopHostButton.addEventListener("click", startCoopHost);
 coopStartButton.addEventListener("click",()=>{
-  if(!coopConnected||sceneStarted)return;
+  if(!coopConnected||sceneStarted||menuLaunch.request("coop",true)!=="launch")return;
   coopOverlay.hidden=true;coopStartButton.hidden=true;coopLeaveGameButton.hidden=false;
   void startGame();
 });
@@ -6163,16 +6200,100 @@ coopCopyButton.addEventListener("click", async () => {
   }
 });
 
-enterButton.addEventListener("click", () => startGame());
-continueButton.addEventListener("click", () => startGame({ loadSaved: true }));
-saveCheckpointButton.addEventListener("click", saveCheckpoint);
-restartButton.addEventListener("click", () => window.location.reload());
+function trapMenuFocus(event,container){
+  const nodes=[...container.querySelectorAll("button,input,select,textarea,a[href]")].filter(n=>!n.disabled&&n.getClientRects().length);
+  if(!nodes.length)return;
+  const first=nodes[0],last=nodes[nodes.length-1];
+  if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
+  else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
+}
+function openTitleDialog(kind,opener){
+  menuDialogKind=kind;menuDialogOpener=opener;
+  menuDialogTitle.textContent=({settings:"NASTAVENIA",credits:"KREDITY",confirm:"NOVÁ HRA",return:"HLAVNÉ MENU"})[kind];
+  menuSettingsHost.hidden=kind!=="settings";menuCredits.hidden=kind!=="credits";
+  menuNewConfirm.hidden=kind!=="confirm";menuReturnConfirm.hidden=kind!=="return";
+  if(kind==="settings"){menuSettingsHost.append(settingsPanel);settingsPanel.hidden=false;}
+  menuDialog.hidden=false;intro.inert=true;pauseMenu.inert=kind==="return";
+  document.querySelector("#main-menu-dialog-close").focus();
+}
+function closeTitleDialog(restoreFocus=true){
+  if(menuDialog.hidden)return;
+  if(menuDialogKind==="settings"){
+    settingsPanel.hidden=true;settingsHome.insertBefore(settingsPanel,settingsNext);
+    settingsButton.setAttribute("aria-expanded","false");
+  }
+  if(menuDialogKind==="confirm")menuLaunch.cancel();
+  menuDialog.hidden=true;intro.inert=sceneStarted;pauseMenu.inert=false;
+  menuDialogKind=null;
+  if(restoreFocus)menuDialogOpener?.focus();
+  menuDialogOpener=null;
+}
+const currentCoop=()=>coopActive||coopConnected||coopSessionSuspended;
+function requestMenuLaunch(mode){
+  const result=menuLaunch.request(mode,currentCoop());
+  if(result==="confirm"){openTitleDialog("confirm",enterButton);return;}
+  if(result==="coop"){openCoopLobby();return;}
+  if(result==="launch")void startGame({loadSaved:mode==="continue"});
+}
+enterButton.addEventListener("click",()=>requestMenuLaunch("new"));
+continueButton.addEventListener("click",()=>requestMenuLaunch("continue"));
+document.querySelector("#menu-settings-button").addEventListener("click",event=>openTitleDialog("settings",event.currentTarget));
+document.querySelector("#menu-credits-button").addEventListener("click",event=>openTitleDialog("credits",event.currentTarget));
+document.querySelector("#main-menu-dialog-close").addEventListener("click",()=>closeTitleDialog());
+document.querySelector("#cancel-new-game-button").addEventListener("click",()=>closeTitleDialog());
+document.querySelector("#confirm-new-game-button").addEventListener("click",()=>{
+  const result=menuLaunch.confirmNew(currentCoop());
+  if(result==="launch")void startGame();
+  else if(result==="coop"){closeTitleDialog(false);openCoopLobby();}
+});
+returnMenuButton.addEventListener("click",event=>openTitleDialog("return",event.currentTarget));
+document.querySelector("#cancel-return-menu-button").addEventListener("click",()=>closeTitleDialog());
+document.querySelector("#confirm-return-menu-button").addEventListener("click",()=>window.location.reload());
+menuTransition.addEventListener("animationend",()=>menuTransition.classList.remove("is-entering"));
+saveCheckpointButton.addEventListener("click",saveCheckpoint);
+restartButton.addEventListener("click",()=>window.location.reload());
 
-saveSystem.hasSave().then((available) => {
-  continueButton.hidden = !available;
-}).catch((error) => {
-  continueButton.hidden = true;
-  checkpointStatus.textContent = error?.message || "LOKÁLNE UKLADANIE NIE JE DOSTUPNÉ.";
+async function refreshMenuCheckpoint(){
+  const preview=document.querySelector("#checkpoint-details");
+  try{
+    const raw=await saveSystem.load();
+    const validate=candidate=>validateCheckpoint(normalizeOversizedBatteryCheckpoint(candidate,fixedBatteries));
+    const saved=raw&&validate(raw)?raw:raw?await saveSystem.load({validate}):null;
+    const details=checkpointPreview(saved,sites);
+    menuLaunch.resolveSave(details?"available":raw?"protected":"empty");
+    continueButton.hidden=!details;preview.hidden=!details;
+    enterButton.classList.toggle("menu-action--primary",!details);
+    checkpointStatus.textContent="";
+    if(details){
+      const timestamp=new Intl.DateTimeFormat("sk-SK",{dateStyle:"short",timeStyle:"short"}).format(details.savedAt);
+      preview.textContent=details.location+" · "+timestamp+(saved.recovered?" · ZÁLOHA":"");
+    }else if(raw)checkpointStatus.textContent="Checkpoint sa nedá obnoviť. Pred začatím novej hry bude potrebné potvrdenie.";
+  }catch(error){
+    menuLaunch.resolveSave("unknown");continueButton.hidden=true;preview.hidden=true;
+    checkpointStatus.textContent=error?.message||"LOKÁLNE UKLADANIE NIE JE DOSTUPNÉ.";
+  }finally{enterButton.disabled=false;menuCinematic?.invalidate();}
+}
+void refreshMenuCheckpoint();
+
+function syncMenuAudio(){
+  menuAudioButton.setAttribute("aria-pressed",String(menuSoundRequested));
+  menuAudioButton.textContent=menuSoundRequested?"◉ ATMOSFÉRA ZAPNUTÁ":"◉ ZAPNÚŤ ATMOSFÉRU";
+}
+menuAudioButton.addEventListener("click",async()=>{
+  if(sceneStarted||menuLaunch.state.launching)return;
+  menuSoundRequested=!menuSoundRequested;syncMenuAudio();
+  menuAudioButton.disabled=true;
+  try{
+    if(menuSoundRequested){
+      const started=await audioEngine.start();
+      if(!started){menuSoundRequested=false;syncMenuAudio();}
+      else if(!sceneStarted&&!document.hidden)audioEngine.playInspectDevice("radio",.55);
+    }else await audioEngine.setPaused(true);
+  }finally{menuAudioButton.disabled=false;}
+});
+document.addEventListener("visibilitychange",()=>{
+  if(sceneStarted||!menuSoundRequested)return;
+  if(document.hidden)void audioEngine.setPaused(true);else void audioEngine.start();
 });
 
 controlSettingsController.bind();
@@ -6383,6 +6504,7 @@ function onResize() {
 
   graphicsSettings.apply();
   renderer.setSize(width, height);
+  menuCinematic?.invalidate();
 }
 
 window.addEventListener("resize", onResize);
@@ -6766,7 +6888,46 @@ let performanceFrameTimeTotal = 0;
 let performanceFrameTimeMax = 0;
 
 const updateLighting = isTouchDevice ? mobileLighting(scene, flashlightFill) : null;
+menuCinematic=createMenuScene({
+  scene,renderer,floorAt,mobile:isTouchDevice,getPredator:()=>importedEntity,
+  restoreGraphics:()=>graphicsSettings.apply(),
+  onRadio:()=>{if(menuSoundRequested&&!document.hidden)audioEngine.playInspectDevice("radio",.55);},
+  updateWorld(view,delta,elapsed,heavy){
+    const p=view.position;
+    if(heavy){
+      valley.update(p.x,p.z,elapsed,false);
+      introCampArt.update(p.x,p.z);
+      for(let i=0;i<INTRO_STATIONS.length;i++){
+        const s=INTRO_STATIONS[i],near=Math.hypot(p.x-s.x,p.z-s.z)<34;
+        introStationArt[i].visible=near;(i===0?notebook:fieldRecording).visible=near;
+      }
+      for(const crate of supplyCrates)crate.visible=Math.hypot(crate.position.x-p.x,crate.position.z-p.z)<34;
+      for(const item of [...batteryPickups,...firstAidPickups])item.group.visible=!item.collected&&Math.hypot(item.x-p.x,item.z-p.z)<24;
+      for(const object of investigationArt.values())object.children[0].visible=false;
+      lumenCircuitArt.setVisible(false);
+      moon.visible=stars.visible=true;moon.position.copy(p).add(moonOffset);moonGlow.position.copy(moon.position);
+      stars.position.copy(p);moonLight.target.position.copy(p);moonLight.position.copy(p).add(lightOffset);
+      moonLight.intensity=atmosphereProfile.moonIntensity;ambientLight.intensity=atmosphereProfile.ambientIntensity*1.6;
+      scene.background.set(scene.fog.color);scene.fog.density=atmosphereProfile.fogDensity*.80;
+      updateLighting?.(p);
+    }
+    mistField.position.set(p.x,p.y-.7,p.z);
+    if(updateMistPositions(mistPositions,delta,.21))mistPositionAttribute.needsUpdate=true;
+    stars.rotation.y=Math.sin(elapsed*.025)*.012;
+  }
+});
+for(const id of ["graphics-quality","graphics-brightness"])document.querySelector("#"+id).addEventListener("input",()=>menuCinematic.invalidate());
+document.querySelector("#graphics-quality").addEventListener("change",()=>menuCinematic.invalidate());
 renderer.setAnimationLoop(() => {
+  if(!sceneStarted){
+    clock.getDelta();
+    // Never simulate AI, pickups, quest, network world or player in the menu.
+    const light=flashlight.visible,fill=flashlightFill.visible;
+    flashlight.visible=flashlightFill.visible=false;
+    try{menuCinematic.frame(performance.now());}finally{flashlight.visible=light;flashlightFill.visible=fill;}
+    return;
+  }
+  menuCinematic.end();
   const frameStarted = performanceDebug ? performance.now() : 0;
   const measuringGameplay=sceneStarted&&(touchPlaying||controls.isLocked)&&!document.hidden&&!entityCaught&&pauseMenu.hidden&&!journalOpen&&!inventoryOpen&&!evidenceArchiveOpen;
   graphicsSettings.frame(performance.now(),measuringGameplay);
@@ -6936,7 +7097,7 @@ renderer.setAnimationLoop(() => {
     const sampleDuration = performance.now() - performanceSampleStarted;
     if (sampleDuration >= 5000) {
       const report = {
-        build: "HORROR-18.2",
+        build: "HORROR-18.3",
         fps: Number((performanceFrameCount * 1000 / sampleDuration).toFixed(1)),
         averageFrameMs: Number((performanceFrameTimeTotal / performanceFrameCount).toFixed(2)),
         maxFrameMs: Number(performanceFrameTimeMax.toFixed(2)),

@@ -11,7 +11,7 @@ window.checkInteriors=async(capture=false)=>{
    const frames=(n,key)=>{pressedKeys.add(key);for(let i=0;i<n;i++)updateMovement(1/60);pressedKeys.clear();};
    let initial=camera.position.z;
    const views=[];
-   const shot=(name,dx,dz,dy)=>{camera.lookAt(camera.position.x+dx,camera.position.y+dy,camera.position.z+dz);window.renderOnce();const {calls,triangles}=renderer.info.render;views.push({name,calls,triangles,image:capture?renderer.domElement.toDataURL('image/jpeg',.91):null});};
+   const shot=(name,dx,dz,dy)=>{camera.lookAt(camera.position.x+dx,camera.position.y+dy,camera.position.z+dz);const started=sceneStarted,playing=touchPlaying;sceneStarted=true;touchPlaying=false;window.renderOnce();sceneStarted=started;touchPlaying=playing;const {calls,triangles}=renderer.info.render;views.push({name,calls,triangles,image:capture?renderer.domElement.toDataURL('image/jpeg',.91):null});};
    shot('entrance',0,-1,-.05);
    // No debug teleport after entering: movement/collision determines success.
    frames(72,'KeyW');const entered=inTimberBuilding(camera.position.x,camera.position.z),depth=initial-camera.position.z;

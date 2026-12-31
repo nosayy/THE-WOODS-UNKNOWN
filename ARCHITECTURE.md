@@ -61,7 +61,7 @@ The game simulation remains locally executed on both clients. The intro lobby cr
 - `src/audio/`: audio engine, foley, sound cues and acoustics.
 - `src/persistence/`: shared save core and separate production/review database adapters.
 - `src/network/`: session lifecycle, transport, world contracts and synchronization.
-- `src/ui/`: HUD, controls, graphics settings and styles.
+- `src/ui/`: HUD, controls, graphics settings and styles; main-menu launch state, checkpoint preview and separate cinematic camera. The menu uses the existing renderer and shared world/model assets, with capped frames and no gameplay simulation. The shared settings controls move into the title dialog and back into pause; there are no duplicate preference stores.
 - `src/tests/`: cross-feature regression tests; feature tests stay with their modules.
 - `assets/maps/`: authoritative map input; `assets/source/legacy-entity/`: five original model sources, not downloaded during gameplay.
 

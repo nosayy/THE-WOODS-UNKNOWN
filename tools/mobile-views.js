@@ -1,5 +1,7 @@
 window.measureValley = (capture = false) => {
   if (!isTouchDevice) throw Error("Touch profile required");
+  // Render the gameplay camera, not the independent main-menu presentation.
+  sceneStarted=true;touchPlaying=false;
   const results = [];
   const west=bridgePoint(bridges[0],14,0),south=bridgePoint(bridges[1],14,0);
   for (const [view, x, z, dx, dz, dy] of [

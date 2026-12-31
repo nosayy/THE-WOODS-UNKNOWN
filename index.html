@@ -10,6 +10,7 @@
     />
     <title>THE WOODS: UNKNOWN</title>
     <link rel="stylesheet" href="./src/ui/style.css" />
+    <link rel="stylesheet" href="./src/ui/main-menu.css" />
     <script type="importmap">
       {
         "imports": {
@@ -21,7 +22,7 @@
     <script type="module" src="./src/main.js"></script>
     <script type="module" src="./src/ui/hud-layout.js"></script>
   </head>
-  <body>
+  <body class="menu-active">
     <main id="game" aria-label="Herná scéna THE WOODS: UNKNOWN">
       <div id="orientation-overlay" class="orientation-overlay" hidden>
         <div class="orientation-overlay__card">
@@ -135,33 +136,73 @@
       <button id="audio-toggle" class="audio-toggle" type="button" aria-label="Vypnúť zvuk">ZVUK: ZAPNUTÝ</button>
 
       <section id="intro" class="intro" aria-labelledby="game-title">
-        <div class="intro__eyebrow">PSYCHOLOGICKÝ SURVIVAL HOROR</div>
-        <h1 id="game-title">THE WOODS<span>: UNKNOWN</span></h1>
-        <p class="intro__tagline">LES SI PAMÄTÁ KAŽDÝ KROK.</p>
-        <p class="intro__description">
-          Z Údolia Smrčiny sa nevrátila lesná hliadka. Prišli ste nájsť posádku a zistiť, čo sa stalo.
-        </p>
-        <button id="enter-button" class="enter-button" type="button">
-          NOVÁ HRA
-        </button>
-        <button id="continue-button" class="settings-button" type="button" hidden>POKRAČOVAŤ Z CHECKPOINTU</button>
-        <button id="coop-open-button" class="settings-button" type="button">ONLINE CO-OP · 2 HRÁČI</button>
-        <p id="checkpoint-status" class="checkpoint-status" role="status" aria-live="polite"></p>
-        <p class="intro__note">
-          VÝVOJOVÁ VERZIA / HORROR UPDATE 18.2 / HRA NA ŠÍRKU
-        </p>
+        <div class="intro__panel">
+          <div class="intro__eyebrow">PSYCHOLOGICKÝ SURVIVAL HOROR</div>
+          <h1 id="game-title" class="menu-logo" aria-label="THE WOODS: UNKNOWN">
+            <span class="menu-logo__prefix">THE</span>
+            <span class="menu-logo__word">WOODS</span>
+            <span class="menu-logo__subtitle">: UNKNOWN</span>
+          </h1>
+          <p class="intro__tagline">LES SI PAMÄTÁ KAŽDÝ KROK.</p>
+          <p class="intro__description">Z Údolia Smrčiny sa nevrátila lesná hliadka.</p>
+          <nav class="menu-actions" aria-label="Hlavné menu">
+            <button id="continue-button" class="menu-action menu-action--primary" type="button" aria-describedby="checkpoint-details" hidden>POKRAČOVAŤ <span aria-hidden="true">↗</span></button>
+            <p id="checkpoint-details" class="menu-checkpoint" hidden></p>
+            <button id="enter-button" class="menu-action menu-action--primary" type="button" disabled>NOVÁ HRA <span aria-hidden="true">↗</span></button>
+            <button id="coop-open-button" class="menu-action" type="button">ONLINE CO-OP <small>2 HRÁČI</small></button>
+            <button id="menu-settings-button" class="menu-action" type="button">NASTAVENIA <span aria-hidden="true">›</span></button>
+            <button id="menu-credits-button" class="menu-action" type="button">KREDITY <span aria-hidden="true">›</span></button>
+          </nav>
+          <p id="checkpoint-status" class="checkpoint-status" role="status" aria-live="polite">PRIPRAVUJEM LES…</p>
+        </div>
+        <div class="intro__location" aria-hidden="true"><span>04 / ZÁZNAM HLIADKY</span><strong>ÚDOLIE SMRČINY</strong><span>POSLEDNÝ SIGNÁL · NEZNÁMY</span></div>
+        <button id="menu-audio-button" class="menu-audio-button" type="button" aria-pressed="false">◉ ZAPNÚŤ ATMOSFÉRU</button>
+        <p class="intro__note">VÝVOJOVÁ VERZIA / HORROR UPDATE 18.3</p>
       </section>
+
+      <section id="main-menu-dialog" class="main-menu-dialog" role="dialog" aria-modal="true" aria-labelledby="main-menu-dialog-title" hidden>
+        <article class="main-menu-dialog__panel">
+          <header class="main-menu-dialog__header">
+            <div><p>THE WOODS: UNKNOWN</p><h2 id="main-menu-dialog-title">NASTAVENIA</h2></div>
+            <button id="main-menu-dialog-close" class="inventory-close-button" type="button">SPÄŤ</button>
+          </header>
+          <div id="menu-settings-host" hidden></div>
+          <div id="menu-new-confirm" hidden>
+            <p>Existujúci checkpoint sa pri spustení novej hry nezmaže okamžite. Nový postup ho však môže nahradiť.</p>
+            <p>Chceš naozaj začať od začiatku?</p>
+            <button id="confirm-new-game-button" class="enter-button" type="button">ZAČAŤ NOVÚ HRU</button>
+            <button id="cancel-new-game-button" class="settings-button" type="button">ZRUŠIŤ</button>
+          </div>
+          <div id="menu-return-confirm" hidden>
+            <p>Neuložený postup sa stratí. Posledný checkpoint zostane zachovaný.</p>
+            <button id="confirm-return-menu-button" class="enter-button" type="button">VRÁTIŤ SA DO MENU</button>
+            <button id="cancel-return-menu-button" class="settings-button" type="button">ZRUŠIŤ</button>
+          </div>
+          <div id="menu-credits" class="menu-credits" hidden>
+            <p class="menu-credits__lead">Originálny psychologický survival horor.</p>
+            <dl>
+              <dt>Projekt</dt><dd>THE WOODS: UNKNOWN · Dávid Petraško</dd>
+              <dt>Technológie</dt><dd>Three.js · PeerJS · Web Audio · IndexedDB</dd>
+              <dt>3D a animácie</dt><dd>Originálne modely, Blender a vlastná herná geometria.</dd>
+              <dt>Zvuky a textúry</dt><dd>Originálne efekty a licencované CC0 zdroje.</dd>
+            </dl>
+            <a href="./assets/audio/SOURCES.md" target="_blank" rel="noopener">Autori a licencie zvukov ↗</a>
+            <a href="./assets/textures/SOURCES.md" target="_blank" rel="noopener">Autori a licencie textúr ↗</a>
+          </div>
+        </article>
+      </section>
+      <div id="menu-transition" class="menu-transition" aria-hidden="true"></div>
 
       <section id="coop-overlay" class="coop-overlay" role="dialog" aria-modal="true" aria-labelledby="coop-title" hidden>
         <div class="coop-panel">
           <header class="coop-panel__header">
             <div>
-              <p class="coop-panel__eyebrow">ONLINE REŽIM / 2 HRÁČI</p>
+              <p class="coop-panel__eyebrow">THE WOODS: UNKNOWN / ONLINE REŽIM</p>
               <h2 id="coop-title">KOOPERÁCIA</h2>
             </div>
             <button id="coop-close-button" class="inventory-close-button" type="button">ZAVRIEŤ</button>
           </header>
-          <p class="coop-panel__description">Vytvor reláciu a pošli celú pozvánku druhému hráčovi, alebo vlož jeho pozvánku. Každý hráč dostane vlastný slot.</p>
+          <p class="coop-panel__description">Dve vysielačky. Jeden spoločný svet. Vytvor reláciu alebo sa pripoj s pozvánkou.</p>
           <button id="coop-host-button" class="settings-button" type="button">VYTVORIŤ RELÁCIU</button>
           <div id="coop-join-panel" class="coop-join-panel">
             <label for="coop-code-input">CELÁ POZVÁNKA</label>
@@ -176,7 +217,7 @@
           <p id="coop-status" class="coop-status" role="status" aria-live="polite">ONLINE SPOJENIE VYŽADUJE INTERNET.</p>
           <button id="coop-start-button" class="enter-button" type="button" hidden>VSTÚPIŤ DO CO-OP HRY</button>
           <button id="coop-cancel-button" class="settings-button" type="button" hidden>ZRUŠIŤ RELÁCIU</button>
-          <p class="coop-panel__hint">SPOLOČNÝ SVET A POSTUP SA SYNCHRONIZUJÚ. INVENTÁR A ZDRAVIE ZOSTÁVAJÚ OSOBNÉ. CO-OP JE STÁLE VO VÝVOJI.</p>
+          <p class="coop-panel__hint">SPOLOČNÝ SVET A POSTUP · OSOBNÝ INVENTÁR A ZDRAVIE · INTERNETOVÉ SPOJENIE</p>
         </div>
       </section>
 
@@ -188,6 +229,7 @@
           <button id="resume-button" class="enter-button" type="button">
             POKRAČOVAŤ
           </button>
+          <button id="return-menu-button" class="settings-button" type="button">HLAVNÉ MENU</button>
           <button id="coop-leave-game-button" class="settings-button" type="button" hidden>UKONČIŤ CO-OP A VRÁTIŤ SA DO MENU</button>
           <button id="inventory-button" class="settings-button" type="button">OTVORIŤ BATOH</button>
           <button id="evidence-archive-button" class="settings-button" type="button">ARCHÍV DÔKAZOV</button>

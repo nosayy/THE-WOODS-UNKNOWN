@@ -12,7 +12,7 @@ Android-first psychologický first-person survival horor z Údolia Smrčiny, hra
 
 ## Stav implementácie
 
-Horror Update 18.2 upratuje modulárnu štruktúru, ukladanie, batérie a lifecycle CO-OP. Nadväzuje na [update 18 a jeho integračné overenie](docs/2027-HORROR-UPGRADE.md). Predátor fyzicky hliadkuje od začiatku aj pri preskočení úvodného zápisníka a stôp; úvodné dôkazy sa automaticky nedopĺňajú.
+Horror Update 18.3 prináša filmové 3D menu so samostatnou kamerou, nastaveniami pred vstupom, ochranou checkpointu a návratom do menu. Nadväzuje na [update 18 a jeho integračné overenie](docs/2027-HORROR-UPGRADE.md). Predátor fyzicky hliadkuje od začiatku aj pri preskočení úvodného zápisníka a stôp; úvodné dôkazy sa automaticky nedopĺňajú.
 
 - **Svet:** 18 vizuálne prepracovaných lokalít, funkčné interiéry, zadný únik z dielne, skrýše, pivnica a povala, fyzické dvere a hádanky.
 - **Survival:** zdravie, výdrž, baterka a náhradné zásoby, osobný inventár, liečenie, skrčenie, kamene a odlákanie predátora.
@@ -50,6 +50,7 @@ node --test $(find src -name '*.test.js')
 Skriptové regresie v `tools/` používajú Playwright, lokálnu kópiu Three.js a Chromium. Napríklad:
 
 ```bash
+python tools/check-main-menu.py THREE CHROMIUM
 python tools/check-valley.py THREE CHROMIUM --mobile
 python tools/check-open-exploration.py THREE CHROMIUM
 python tools/check-workshop.py THREE CHROMIUM

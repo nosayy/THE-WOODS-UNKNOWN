@@ -55,68 +55,6 @@ body {
     radial-gradient(ellipse at center, transparent 34%, rgba(0, 0, 0, 0.48) 100%);
 }
 
-.intro {
-  position: absolute;
-  z-index: 2;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 28px;
-  text-align: center;
-  background: linear-gradient(180deg, rgba(3, 7, 5, 0.3), rgba(3, 7, 5, 0.56));
-  transition: opacity 700ms ease, visibility 700ms ease;
-}
-
-.intro.is-hidden {
-  visibility: hidden;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.intro__eyebrow,
-.hud,
-.intro__note {
-  font-size: 10px;
-  letter-spacing: 0.2em;
-}
-
-.intro__eyebrow {
-  margin-bottom: 20px;
-  color: #a7b49f;
-}
-
-h1 {
-  margin: 0;
-  font-size: clamp(38px, 8vw, 88px);
-  font-weight: 850;
-  line-height: 0.95;
-  letter-spacing: -0.075em;
-  text-shadow: 0 5px 35px rgba(0, 0, 0, 0.75);
-}
-
-h1 span {
-  display: block;
-  margin-top: 9px;
-  color: #9baa8d;
-  font-size: 0.43em;
-  letter-spacing: 0.36em;
-}
-
-.intro__tagline {
-  margin: 28px 0 8px;
-  color: #d3d9cd;
-  font-size: 12px;
-  letter-spacing: 0.26em;
-}
-
-.intro__description {
-  margin: 8px 0 28px;
-  color: #aab2a7;
-  font-size: 14px;
-}
-
 .enter-button {
   min-height: 48px;
   padding: 0 25px;
@@ -143,13 +81,6 @@ h1 span {
   outline-offset: 4px;
 }
 
-.intro__note {
-  margin-top: 22px;
-  color: rgba(196, 205, 190, 0.62);
-  font-size: 8px;
-  letter-spacing: 0.14em;
-}
-
 .hud {
   position: absolute;
   z-index: 1;
@@ -160,6 +91,7 @@ h1 span {
   justify-content: space-between;
   color: rgba(224, 231, 218, 0.68);
   font-size: 9px;
+  letter-spacing: 0.2em;
   pointer-events: none;
 }
 
@@ -195,20 +127,6 @@ h1 span {
 }
 
 @media (max-width: 600px) {
-  .intro {
-    padding: 20px;
-  }
-
-  .intro__eyebrow {
-    font-size: 8px;
-  }
-
-  .intro__description {
-    max-width: 270px;
-    font-size: 12px;
-    line-height: 1.6;
-  }
-
   .hud {
     top: 15px;
     right: 14px;
@@ -223,10 +141,6 @@ h1 span {
     font-size: 8px;
   }
 
-  .intro__note {
-    max-width: 260px;
-    line-height: 1.7;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -558,15 +472,6 @@ body.is-touch-playing .crosshair {
     min-height: 0;
   }
 
-  .intro {
-    padding-top: max(12px, env(safe-area-inset-top));
-    padding-bottom: max(12px, env(safe-area-inset-bottom));
-  }
-
-  .intro__eyebrow { margin-bottom: 10px; }
-  .intro__tagline { margin-top: 14px; }
-  .intro__description { margin-bottom: 16px; }
-  .intro__note { margin-top: 12px; }
 }
 
 @media (pointer: coarse) and (orientation: portrait) {
@@ -1091,7 +996,6 @@ body.is-playing .objective-hud { opacity: 1; }
   line-height: 1.5;
 }
 .checkpoint-status--pause { margin: 12px 0 0; }
-#continue-button { margin-top: 10px; }
 #save-checkpoint-button { margin-top: 8px; }
 
 

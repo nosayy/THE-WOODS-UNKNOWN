@@ -126,7 +126,8 @@ window.checkValley = () => {
     if (isBlocked(x, z)) throw Error("Open gate blocked at " + x);
     toggle(false);
   }
-  window.renderOnce();
+  const wasStarted=sceneStarted;sceneStarted=true;
+  window.renderOnce();sceneStarted=wasStarted;
   return {
     draws: renderer.info.render.calls,
     tracks: hasLineOfSightXZ(tracksEnd.x, tracksEnd.y, entityGroup.position.x, entityGroup.position.z),

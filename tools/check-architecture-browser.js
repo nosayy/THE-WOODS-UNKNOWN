@@ -15,7 +15,8 @@ window.architectureAudit=async(capture=false)=>{
  function snap(id,view,x,z,h,tx,tz,th,absolute=false){
    const y=absolute?h:floorAt(x,z)+h,ty=absolute?th:floorAt(tx,tz)+th;
    camera.position.set(x,y,z);camera.lookAt(tx,ty,tz);
-   entityGroup.visible=false;pressedKeys.clear();window.architecturePhotoMode=capture;key.position.set(x+4,y+10,z+5);window.renderOnce();
+   entityGroup.visible=false;pressedKeys.clear();window.architecturePhotoMode=capture;key.position.set(x+4,y+10,z+5);
+   const started=sceneStarted;sceneStarted=true;window.renderOnce();sceneStarted=started;
    const {calls,triangles}=renderer.info.render;
    views.push({id,view,calls,triangles,image:capture?renderer.domElement.toDataURL('image/jpeg',.92):null});
  }
