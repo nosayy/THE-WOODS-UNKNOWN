@@ -99,6 +99,18 @@ try:
         def gs(): return guest.evaluate("netState()")
         until(lambda:hs()["remote"] is not None and gs()["remote"] is not None)
         print("Bidirectional player snapshots",flush=True)
+        # Skip the entire intro on both clients. Host AI is active before the
+        # first notebook/footprint, and the guest sees the same moving predator.
+        until(lambda:gs()["entityRemote"] is not None and gs()["entityRemote"]["visible"] and gs()["entityRemote"]["state"]!="dormant",timeout=20)
+        start_entity=gs()["entityRemote"]["position"]
+        until(lambda:sum((a-b)**2 for a,b in zip(start_entity,gs()["entityRemote"]["position"]))>.25,timeout=20)
+        for state in (hs(),gs()):
+            assert state["world"]["mainQuestStage"]=="find_notebook" and "field-notebook" not in state["world"]["collectedPickups"],state
+        print("CO-OP predator patrols on both phones without intro evidence",flush=True)
+        if "--opening-only" in sys.argv:
+            assert not errors,errors
+            browser.close()
+            sys.exit(0)
         for p in (host,guest): p.wait_for_function("netAudio().ready",timeout=15000)
         for p in (host,guest): p.evaluate("netPlace('revive')")
         until(lambda:hs()["latest"] and abs(hs()["latest"]["position"][2]-gs()["local"][2])<.2)

@@ -27,6 +27,15 @@ export function getOpeningGuidance(stageId){
   return QUEST_DEFINITIONS.main.stages.find(stage=>stage.id===stageId)??null;
 }
 
+// An encounter may happen before the notebook or tracks. It does not grant
+// those facts; advance only when the real current quest reaches that point.
+export function nextPredatorGuidance(stageId,seen){
+  if(!seen)return null;
+  if(stageId==="tracks_end")return "entity_encounter";
+  if(stageId==="entity_encounter")return "stalking";
+  return null;
+}
+
 function cloneQuestState(definition) {
   if (definition.type === "main") {
     const firstStage = definition.stages[0];
@@ -72,7 +81,7 @@ export function createQuestManager({ definitions = QUEST_DEFINITIONS, onChange =
     if (!definition || definition.type !== "main" || !state) return false;
     const currentIndex = definition.stages.findIndex((entry) => entry.id === state.stageId);
     const nextIndex = definition.stages.findIndex((entry) => entry.id === stageId);
-    if (nextIndex !== currentIndex + 1 || state.status !== "active") return false;
+    if (nextIndex < 0 || state.status !== "active" || (stageId !== "caught" && nextIndex !== currentIndex + 1)) return false;
     const stage = definition.stages[nextIndex];
     state.stageId = stage.id;
     state.objective = stage.objective;

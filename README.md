@@ -1,10 +1,12 @@
 # THE WOODS: UNKNOWN
-Aktuálny stav k 31.12.2026: **HORROR UPDATE 18**. Nový vizuál 18 lokalít, funkčná dielňa, pivnica a povala, audio atmosféra, pátranie, nové správanie a 14 animácií LUMEN predátora, synchronizované odovzdávanie zásob, vysielačky a duálny núdzový okruh v CO-OP. [Úplný zoznam implementácie a overenia](docs/2027-HORROR-UPGRADE.md).
+Aktuálny stav k 31.12.2026: **HORROR UPDATE 18.1**. Nový vizuál 18 lokalít, funkčná dielňa, pivnica a povala, audio atmosféra, pátranie, nové správanie a 14 animácií LUMEN predátora, synchronizované odovzdávanie zásob, vysielačky a duálny núdzový okruh v CO-OP. [Úplný zoznam implementácie a overenia](docs/2027-HORROR-UPGRADE.md).
 
 - Hra: https://nosayy.github.io/THE-WOODS-UNKNOWN/
 - Diagnostika mechaník: https://nosayy.github.io/THE-WOODS-UNKNOWN/?debug=entity
 - FPS / draw calls: https://nosayy.github.io/THE-WOODS-UNKNOWN/?debug=perf
 - Predátor a animácie: https://nosayy.github.io/THE-WOODS-UNKNOWN/predator-viewer.html
+
+Hotfix 18.1: predátor od začiatku fyzicky hliadkuje, nezávisle od úvodného zápisníka, stôp alebo pohľadu hráča. Úvodné dôkazy sa automaticky nedopĺňajú. Rozšírený nelineárny test: `python tools/check-open-exploration.py THREE CHROMIUM` a CO-OP `python tools/check-coop-browser.py THREE CHROMIUM . --relay --opening-only`.
 
 Jedna hrateľná kapitola; staršie vývojové záznamy nižšie sú historické. Fyzické FPS na Androidoch a reálne internetové spojenie CO-OP zostávajú samostatnou validáciou. Predchádzajúce bloky: [LUMEN 17](docs/world-design/LUMEN-PASS-17.md), [úkryty 16](docs/world-design/HIDE-PASS-16.md), [audit 15](docs/world-design/RELEASE-AUDIT-15.md), [Údolie Smrčiny](docs/world-design/VALLEY-AUDIT.md).
 

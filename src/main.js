@@ -31,7 +31,7 @@ import { PointerLockControls } from "three/addons/controls/PointerLockControls.j
 import { ForestAudio } from "./audio.js";
 import { createControlSettings } from "./control-settings.js";
 import { GAME_CONFIG } from "./game-config.js";
-import { createQuestManager, QUEST_DEFINITIONS, getOpeningGuidance } from "./quest-system.js";
+import { createQuestManager, QUEST_DEFINITIONS, getOpeningGuidance, nextPredatorGuidance } from "./quest-system.js";
 import { createInteractionSystem } from "./interaction-system.js";
 import { createInventory, ITEM_DEFINITIONS } from "./inventory-system.js";
 import { createSaveSystem } from "./save-system.js";
@@ -2652,7 +2652,7 @@ let footprintsDiscovered = false;
 let tracksFollowed = false;
 const tracksEnd = new THREE.Vector2(14, -47.2);
 
-// Block 13 — a distant entity appears only after the player follows the tracks.
+// The forest predator exists at a real patrol position from the start of play.
 const entityGroup = new THREE.Group();
 // Horizontal yaw must remain a real yaw even when facing south. Default XYZ
 // Euler decomposition of lookAt can encode a 180° turn in pitch and roll.
@@ -3077,63 +3077,46 @@ function updateEntity(delta, elapsed) {
   const gameActive=predatorSimulationActive({sceneStarted,documentHidden:document.hidden,localPlaying:touchPlaying||controls.isLocked,
     menuOpen:journalOpen||inventoryOpen||evidenceArchiveOpen,coopConnected,sessionSuspended:coopSessionSuspended});
   const misdirection = forestMisdirection.update(delta, {
-    active: gameActive && !stalkStarted && !stalkFinished && !entityCaught && !storySuspense.isBusy() && ["forest","darkwood"].includes(audioEngine.zone),
+    active: gameActive && !entitySeen && !stalkFinished && !entityCaught && !storySuspense.isBusy() && ["forest","darkwood"].includes(audioEngine.zone),
     environment: audioEngine.environment,
   });
   if (misdirection.event) audioEngine.playDistantMisdirection(misdirection.event);
-  if (!tracksFollowed || stalkFinished) {audioEngine.updateEntityStalking(22,false,delta);return;}
+  if (stalkFinished) {audioEngine.updateEntityStalking(22,false,delta);return;}
   if (!gameActive) {
     audioEngine.updateEntityStalking(22, false, delta);
     return;
   }
   if(audioEngine.context)predatorVoice.prepare(audioEngine);
-  if (!stalkStarted) entityAI.update(delta, { enabled: tracksFollowed });
-
-  const toEntity = new THREE.Vector3(
-    entityGroup.position.x - camera.position.x,
-    0,
-    entityGroup.position.z - camera.position.z,
-  );
-  const distance = toEntity.length();
-
-  if (!entitySeen && !entityGone && distance < 29
-    && hasLineOfSightXZ(camera.position.x, camera.position.z, entityGroup.position.x, entityGroup.position.z)) {
-    const viewDirection = camera.getWorldDirection(new THREE.Vector3());
-    viewDirection.y = 0;
-    viewDirection.normalize();
-    const directionToEntity = toEntity.clone().normalize();
-    if (viewDirection.dot(directionToEntity) > 0.22) {
-      entitySeen = true;
-      entityAI.update(0, { enabled: true, playerSeen: true });
-      entityGroup.visible = true;
-      entityGroup.lookAt(camera.position.x, entityGroup.position.y, camera.position.z);
-      statusLabel.textContent = "POHYB MEDZI STROMAMI / NIE SI SÁM";
-      if(distance<24){audioEngine.entityOccluded=false;audioEngine.playEntityGrowl(Math.max(.12,1-distance/25));}
-    }
-  }
-
-  if (entitySeen && !entityGone) {
-    entitySwayTime+=delta;
-    entityGroup.visible=true;
-    updateEntityVisual({elapsed,swayTime:entitySwayTime,phase:"listening",delta});
-    if(entitySwayTime<1.1)return;
-    entityGone=true; // Legacy flag now means the first reveal has finished.
-    advanceMainQuest("entity_encounter");
-  }
-  if(!entityGone)return;
-  if(!stalkStarted){
-    // Continue from the existing world position, even for an older checkpoint.
-    // The entity physically withdraws; it never respawns behind the player.
+  // Predator simulation begins with a live world, not a quest or camera
+  // trigger. Legacy dormant saves wake at the existing physical position.
+  // Nearby resumes receive the normal brief release window, not a teleport.
+  if(!stalkStarted||!stalkSpawned){
     stalkStarted=stalkSpawned=true;
     entityGroup.visible=true;
     entityFeintUsed=true;entityHiddenForReposition=false;entityReappearDelay=0;
     entityPerception.reset();resetPredatorBehavior();entityAttackSequence.cancel();entityAttackCue.visible=false;
     roamWaypoint=null;roamRetry=0;
-    encounterPacing.release(18);
-    entityAI.update(0,{enabled:true,withdraw:true});
-    advanceMainQuest("stalking");
+    if(Math.hypot(camera.position.x-entityGroup.position.x,camera.position.z-entityGroup.position.z)<22)
+      encounterPacing.release(18);
+    entityAI.update(0,{enabled:true});
   }
-  if (!stalkSpawned) return;
+  // Spotting the predator is optional narrative feedback, never a gate on
+  // its movement, hearing, sight, or attacks. It must not turn toward the
+  // player, stop moving, or give away the player's location by being seen.
+  if(!entitySeen){
+    const dx=entityGroup.position.x-camera.position.x,dz=entityGroup.position.z-camera.position.z;
+    const distance=Math.hypot(dx,dz);
+    if(distance<29&&distance>.001&&hasLineOfSightXZ(camera.position.x,camera.position.z,entityGroup.position.x,entityGroup.position.z)){
+      const view=camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
+      if((view.x*dx+view.z*dz)/distance>.22){
+        entitySeen=entityGone=true;
+        statusLabel.textContent="POHYB MEDZI STROMAMI / NIE SI SÁM";
+        if(distance<24){audioEngine.entityOccluded=false;audioEngine.playEntityGrowl(Math.max(.12,1-distance/25));}
+      }
+    }
+  }else if(!entityGone)entityGone=true; // Legacy first-reveal checkpoint.
+  const nextGuidance=nextPredatorGuidance(questManager.getSnapshot().main.stageId,entitySeen);
+  if(nextGuidance)advanceMainQuest(nextGuidance);
   const lineOfSight = (fromX, fromZ, toX, toZ) => hasLineOfSightXZ(fromX, fromZ, toX, toZ);
   const remotePlayer = coopConnected && coopController?.getSnapshot().role === "host"
     ? remoteSnapshotBuffer.sample()
@@ -6972,7 +6955,7 @@ renderer.setAnimationLoop(() => {
     const sampleDuration = performance.now() - performanceSampleStarted;
     if (sampleDuration >= 5000) {
       const report = {
-        build: "HORROR-18",
+        build: "HORROR-18.1",
         fps: Number((performanceFrameCount * 1000 / sampleDuration).toFixed(1)),
         averageFrameMs: Number((performanceFrameTimeTotal / performanceFrameCount).toFixed(2)),
         maxFrameMs: Number(performanceFrameTimeMax.toFixed(2)),
