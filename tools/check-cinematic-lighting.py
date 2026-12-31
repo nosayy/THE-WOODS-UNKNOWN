@@ -86,7 +86,7 @@ with sync_playwright() as pw:
   assert not errors,errors
   if tag=='after':
    assert all(r['hdr'] for r in rows),rows
-   assert all(r['torchShadow'] and not r['moonShadow'] for r in rows if r['on']),rows
+   assert all(not r['torchShadow'] and not r['moonShadow'] for r in rows),rows
   page.close()
  br.close()
 (out/'results.json').write_text(json.dumps(results,indent=2))

@@ -27,13 +27,16 @@ test('isolated hitch, inactive frame and unrealistic frame intervals do not lowe
  for(let i=0;i<500;i++)governor.sample(.2,true);
  assert.equal(governor.current(),1.4);
 });
-test('manual mobile and desktop settings are not automatically modified',async()=>{
+test('emergency resolution protects manual mobile presets but never changes desktop presets',async()=>{
  const {createAdaptiveResolution}=await import('./graphics-settings.js');
- for(const [quality,mobile] of [['high',true],['balanced',true],['auto',false]]){
-  const governor=createAdaptiveResolution({quality,pixelRatio:1.6},mobile);
-  for(let i=0;i<1000;i++)governor.sample(50,true);
-  assert.equal(governor.current(),1.6);
+ for(const quality of ['high','balanced']){
+  const governor=createAdaptiveResolution({quality,pixelRatio:1.6},true);
+  for(let i=0;i<100;i++)governor.sample(50,true);
+  assert.ok(governor.current()<=1.15);
  }
+ const desktop=createAdaptiveResolution({quality:'high',pixelRatio:1.6},false);
+ for(let i=0;i<1000;i++)desktop.sample(50,true);
+ assert.equal(desktop.current(),1.6);
 });
 test('adaptive resolution stays above configured safety floor and changing preset resets sizing',async()=>{
  const {createAdaptiveResolution}=await import('./graphics-settings.js');
@@ -50,7 +53,7 @@ test('quality controls real art tiers even at DPR 1',()=>{
  assert.deepEqual([low.weatherDetail,balanced.weatherDetail,high.weatherDetail],[0,1,2]);
  assert.deepEqual([low.vegetationDetail,balanced.vegetationDetail,high.vegetationDetail],[0,1,2]);
  assert.deepEqual([low.localLights,balanced.localLights,high.localLights],[4,4,4]);
- assert.equal(high.shadowMap,true);
+ assert.equal(high.shadowMap,false);
  assert.equal(graphicsProfile({quality:'high'},1,false).shadowMap,true);
  assert.equal(graphicsProfile({quality:'low'},1,false).shadowMap,false);
  assert.equal(graphicsProfile({quality:'auto'},1,true).weatherDetail,1);
@@ -63,12 +66,20 @@ test('material texture filtering has distinct budgets and respects hardware capa
  assert.equal(textureFilterBudget(graphicsProfile({quality:'high'}),4),4);
  assert.equal(textureFilterBudget(graphicsProfile({quality:'high'}),0),1);
 });
-test('mobile High enables a single cinematic shadow path and HDR material reflection budget, not Low/Balanced',()=>{
+test('mobile High retains premium art but no live shadow pass; desktop High keeps dynamic shadows',()=>{
  const low=graphicsProfile({quality:'low'},3,true),mid=graphicsProfile({quality:'balanced'},3,true),high=graphicsProfile({quality:'high'},3,true);
  assert.equal(low.cinematicLighting,false);
  assert.equal(mid.cinematicLighting,false);
- assert.equal(high.cinematicLighting,true);
- assert.equal(high.shadowMap,true);
+ assert.equal(high.cinematicLighting,false);
+ assert.equal(high.shadowMap,false);
  assert.equal(low.shadowMap,false);
  assert.equal(mid.shadowMap,false);
+});
+
+test('emergency mobile budget preserves chosen art and backs off only expensive distant detail and reflections',async()=>{
+ const {mobileRenderBudget}=await import('./graphics-settings.js');
+ const high=graphicsProfile({quality:'high'},3,true);
+ assert.deepEqual(mobileRenderBudget(high,0,true),{vegetationDetail:2,weatherDetail:2,reflectionDetail:2});
+ assert.deepEqual(mobileRenderBudget(high,2,true),{vegetationDetail:1,weatherDetail:2,reflectionDetail:1});
+ assert.deepEqual(mobileRenderBudget(high,3,false),{vegetationDetail:2,weatherDetail:2,reflectionDetail:2});
 });

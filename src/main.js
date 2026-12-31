@@ -7796,13 +7796,13 @@ renderer.setAnimationLoop(() => {
   performanceCinematic=cinematicLighting.update({profile:graphicsSettings.get(),outside:!belowGround,torch:flashlightOn,camera});
   const weatherDetail=graphicsSettings.get().weatherDetail;
   const rainReducedMotion=kitReducedMotion.matches||controlSettings.reducedFlashes;
-  gameRoot.dataset.visualReduceMotion=String(rainReducedMotion);
+  if(gameRoot.dataset.visualReduceMotion!==String(rainReducedMotion))gameRoot.dataset.visualReduceMotion=String(rainReducedMotion);
   const localAtmosphere=interiorAtmosphere.update(camera,sceneStarted?elapsed:0,
     sceneStarted&&entityGroup.visible&&stalkStarted&&!stalkFinished?{visible:true,x:entityGroup.position.x,z:entityGroup.position.z}:null,
     {detail:weatherDetail,reducedMotion:rainReducedMotion});
   valley.setRainVisual({intensity:localAtmosphere.rain,elapsed,cameraX:camera.position.x,cameraZ:camera.position.z,rooms:atmosphericRooms,detail:weatherDetail,reducedMotion:rainReducedMotion});
   nightSky.update({position:camera.position,elapsed,rain:localAtmosphere.rain,detail:weatherDetail,reducedMotion:rainReducedMotion,visible:!belowGround,fogColor:scene.fog.color,moon,stars});
-  valley.updateWaterReflection(renderer,scene,camera,elapsed,weatherDetail);
+  valley.updateWaterReflection(renderer,scene,camera,elapsed,graphicsSettings.get().reflectionDetail);
   if(sceneStarted)audioEngine.updateInteriorAcoustics(localAtmosphere.room,localAtmosphere.rain);
   firstPersonKit.update(delta,{active:measuringGameplay&&!activeHiding,flashlight:flashlightOn,speed:Math.hypot(localSnapshotVelocity.x,localSnapshotVelocity.z),crouching,reducedMotion:kitReducedMotion.matches,aspect:camera.aspect,usingItem:consumableSystem.isActive()});
   // Cosmetic condensation: the existing room, velocity and replicated

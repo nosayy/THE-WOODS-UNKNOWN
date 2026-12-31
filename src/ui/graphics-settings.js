@@ -10,18 +10,18 @@ export function graphicsProfile(settings={},devicePixelRatio=1,mobile=true){
  const raw=Number(settings.brightness);
  const brightness=Number.isFinite(raw)?Math.max(.8,Math.min(1.25,raw)):1;
  const artKey=quality==='auto'?(mobile?'balanced':'high'):quality;
- return {quality,brightness,...ART[artKey],artKey,cinematicLighting:artKey==='high',shadowMap:artKey==='high',pixelRatio:Math.min(Math.max(.5,Number(devicePixelRatio)||1),cap),exposure:1.42*brightness};
+ return {quality,brightness,...ART[artKey],artKey,cinematicLighting:artKey==='high'&&!mobile,shadowMap:artKey==='high'&&!mobile,pixelRatio:Math.min(Math.max(.5,Number(devicePixelRatio)||1),cap),exposure:1.42*brightness};
 }
 export function textureFilterBudget(profile,deviceMax){
  return Math.max(1,Math.min(profile.textureAnisotropy||1,Math.floor(deviceMax)||1));
 }
-// Only automatic mobile resolution is adaptive. Hysteresis avoids visible
-// quality oscillation and resizing during pause/menus. Geometry/physics stay fixed.
+// Mobile presets remain visual targets, but a sustained severe GPU overload
+// triggers emergency resolution protection. Desktop/manual art choices stay intact.
 export function createAdaptiveResolution(profile,mobile=true){
  const multipliers=[1,.85,.72,.6];
  let base=profile.pixelRatio,quality=profile.quality,level=0,slow=0,fast=0;
  const resetEvidence=()=>{slow=fast=0;};
- const current=()=>Math.round(base*multipliers[level]*100)/100;
+ const current=()=>Math.round(Math.max(Math.min(base,.6),base*multipliers[level])*100)/100;
  function setProfile(next){
   if(next.quality!==quality||next.pixelRatio!==base){
     quality=next.quality;base=next.pixelRatio;level=0;resetEvidence();
@@ -29,15 +29,24 @@ export function createAdaptiveResolution(profile,mobile=true){
   return current();
  }
  function sample(ms,active=true){
-  if(!active||!mobile||quality!=='auto'||!Number.isFinite(ms)||ms>250){resetEvidence();return current();}
+  if(!active||!mobile||!Number.isFinite(ms)||ms>250){resetEvidence();return current();}
   // Manual/debug frames and invalid clocks must not affect display quality.
   if(ms<4)return current();
-  if(ms>24){slow+=ms;fast=0;}else if(ms<17.5){fast+=ms;slow=0;}else resetEvidence();
-  if(slow>=2200&&level<multipliers.length-1){level++;resetEvidence();}
-  else if(fast>=5500&&level>0){level--;resetEvidence();}
+  const automatic=quality==='auto';
+  if(ms>(automatic?24:29)){slow+=ms;fast=0;}else if(ms<(automatic?17.5:14)){fast+=ms;slow=0;}else resetEvidence();
+  if(slow>=(automatic?2200:750)&&level<multipliers.length-1){level++;resetEvidence();}
+  else if(fast>=(automatic?5500:8000)&&level>0){level--;resetEvidence();}
   return current();
  }
- return {current,setProfile,sample};
+ return {current,setProfile,sample,level:()=>level};
+}
+export function mobileRenderBudget(profile,level,mobile){
+ const emergency=mobile&&level>=2;
+ return {
+  vegetationDetail:Math.max(0,profile.vegetationDetail-(emergency?1:0)),
+  weatherDetail:profile.weatherDetail,
+  reflectionDetail:emergency?Math.min(1,profile.weatherDetail):profile.weatherDetail
+ };
 }
 export function attachGraphicsSettings(renderer,mobile){
  const quality=document.querySelector('#graphics-quality'),brightness=document.querySelector('#graphics-brightness'),output=document.querySelector('#graphics-brightness-value');
@@ -63,5 +72,5 @@ export function attachGraphicsSettings(renderer,mobile){
   const ratio=adaptive.sample(elapsed,active);
   if(ratio!==renderer.getPixelRatio())renderer.setPixelRatio(ratio);
  }
- return {apply,frame,get:()=>({...settings,pixelRatio:adaptive.current()})};
+ return {apply,frame,get:()=>({...settings,...mobileRenderBudget(settings,adaptive.level(),mobile),targetPixelRatio:settings.pixelRatio,pixelRatio:adaptive.current(),adaptiveLevel:adaptive.level()})};
 }
