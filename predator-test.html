@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="sk">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#070b09" />
+    <meta
+      name="description"
+      content="THE WOODS: UNKNOWN — prototyp lesného survival hororu; online kooperácia pre dvoch hráčov je plánovaná."
+    />
+    <title>THE WOODS: UNKNOWN — test predátora V4</title>
+    <link rel="stylesheet" href="./src/style.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/",
+          "./src/entity-model.js": "./src/entity-model-predator.js",
+          "./src/save-system.js": "./src/save-system-predator-test.js"
+        }
+      }
+    </script>
+    <script type="module" src="./src/main.js"></script>
+    <script type="module" src="./src/hud-layout.js"></script>
+  </head>
+  <body>
+    <main id="game" aria-label="Herná scéna THE WOODS: UNKNOWN – test predátora V4">
+      <div id="orientation-overlay" class="orientation-overlay" hidden>
+        <div class="orientation-overlay__card">
+          <div class="orientation-overlay__icon" aria-hidden="true">↻</div>
+          <strong>OTOČ MOBIL NA ŠÍRKU</strong>
+          <span>THE WOODS: UNKNOWN sa hrá v horizontálnom režime.</span>
+        </div>
+      </div>
+      <div id="scene-status" class="scene-status" role="status" aria-live="polite">TEST PREDÁTORA V4 / NAČÍTAVAM LES…</div>
+      <div id="damage-flash" class="damage-flash" aria-hidden="true"></div>
+      <div class="top-hud">
+        <div class="vitals-hud">
+      <div id="health-hud" class="health-hud" role="progressbar" aria-label="Zdravie hráča" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+        <div class="health-hud__top"><span>ZDRAVIE</span><strong id="health-value">100%</strong></div>
+        <div class="health-hud__track"><div id="health-fill" class="health-hud__fill"></div></div>
+      </div>
+      <div id="battery-hud" class="battery-hud">
+        <div class="battery-hud__top"><span>BATÉRIA</span><strong id="battery-value">100%</strong></div>
+        <span id="battery-warning" class="battery-hud__warning" aria-live="polite" hidden></span>
+        <div id="battery-track" class="battery-hud__track" role="progressbar" aria-label="Energia baterky" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><div id="battery-fill" class="battery-hud__fill"></div></div>
+      </div>
+      <div id="stamina-hud" class="stamina-hud" role="progressbar" aria-label="Výdrž hráča" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+        <div class="stamina-hud__top"><span>VÝDRŽ</span><strong id="stamina-value">100%</strong></div>
+        <div class="stamina-hud__track"><div id="stamina-fill" class="stamina-hud__fill"></div></div>
+      </div>
+        </div>
+      <div id="objective-hud" class="objective-hud">
+        <div class="objective-hud__header">
+          <span id="objective-location">Tábor 04</span>
+          <button id="objective-details-toggle" type="button" aria-expanded="false" aria-controls="side-objective-panel" title="Podrobnosti cieľa (H)">Detaily <span aria-hidden="true">⌄</span></button>
+        </div>
+        <strong id="objective-text" aria-live="polite">Preskúmať opustený tábor</strong>
+        <div id="side-objective-panel" class="side-objective-panel">
+          <div class="objective-hint-row">
+            <span class="objective-hint-label">Stopa</span>
+            <p id="objective-hint">Poľný zápisník na osvetlenom stole môže objasniť, čo sa tu stalo.</p>
+          </div>
+          <div class="objective-side-row">
+            <span class="side-objective-label">Voliteľné</span>
+            <strong id="side-objective-text" aria-live="polite">Batérie · 0/3</strong>
+          </div>
+        </div>
+      </div>
+      </div>
+      <div class="context-hud">
+      <div id="healing-overlay" class="healing-overlay" role="status" aria-live="polite" hidden>
+        <div class="healing-overlay__panel">
+          <span id="healing-status">OŠETRUJEŠ SA</span>
+          <div id="healing-track" class="healing-overlay__track" role="progressbar" aria-label="Priebeh ošetrovania" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="healing-fill" class="healing-overlay__fill"></div></div>
+        </div>
+      </div>
+      <div id="revive-prompt" class="revive-prompt" hidden>
+        <span id="revive-hint">SPOLUHRÁČ POTREBUJE POMOC</span>
+        <button id="revive-button" type="button" aria-label="Začať oživovanie spoluhráča">OŽIVIŤ SPOLUHRÁČA</button>
+        <div id="revive-progress" class="revive-progress" role="progressbar" aria-label="Priebeh oživovania" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="revive-progress-fill"></div></div>
+      </div>
+      <div id="interaction-prompt" class="interaction-prompt" hidden>
+        <span>STARÝ POĽNÝ ZÁPISNÍK</span>
+        <button id="interaction-button" type="button">OTVORIŤ ZÁPISNÍK</button>
+      </div>
+      </div>
+      <section id="journal-overlay" class="journal-overlay" aria-labelledby="journal-title" aria-modal="true" role="dialog" hidden>
+        <article class="journal-page">
+          <p class="journal-page__eyebrow">OSOBNÝ ZÁPISNÍK / ZÁZNAM 04</p>
+          <h2 id="journal-title">NIEČO JE V LESE</h2>
+          <p>Už tretiu noc počujem kroky okolo chaty. Vždy sa zastavia, keď vyjdem von.</p>
+          <p>Dnes som našiel stopy v blate. Viedli až k okraju stromov… a potom sa náhle skončili. Žiadne stopy späť.</p>
+          <p>Ak toto niekto nájde: <strong>nechoď za hlasom, ktorý ťa volá z lesa.</strong> Nie vždy patrí človeku.</p>
+          <div class="journal-page__signature">— M. / posledný záznam</div>
+          <div id="radio-choice-actions" class="radio-choice-actions" hidden>
+            <p class="radio-choice-hint">KAŽDÝ HRÁČ ROZHODUJE SAMOSTATNE. SPOLOČNÝ VÝSLEDOK SA UKÁŽE AŽ PO OBOCH VOĽBÁCH.</p>
+            <div class="radio-choice-buttons">
+              <button id="radio-choice-answer" class="enter-button" type="button">ODPOVEDAŤ</button>
+              <button id="radio-choice-silence" class="settings-button" type="button">ZOSTAŤ TICHO</button>
+            </div>
+            <p id="radio-choice-feedback" class="radio-choice-feedback" aria-live="polite"></p>
+          </div>
+          <button id="journal-close-button" class="enter-button" type="button">ZAVRIEŤ</button>
+        </article>
+      </section>
+      <section id="inventory-overlay" class="inventory-overlay" role="dialog" aria-modal="true" aria-labelledby="inventory-title" hidden>
+        <div class="inventory-panel">
+          <header class="inventory-header">
+            <div>
+              <p class="inventory-eyebrow">OSOBNÉ VYBAVENIE</p>
+              <h2 id="inventory-title">BATOH</h2>
+              <p id="inventory-capacity" class="inventory-capacity">OBSADENÉ SLOTY 0/8</p>
+            </div>
+            <button id="inventory-close-button" class="inventory-close-button" type="button" aria-label="Zavrieť inventár">ZAVRIEŤ</button>
+          </header>
+          <div id="inventory-slots" class="inventory-slots" aria-label="Obsah batoha"></div>
+          <p id="inventory-selected-description" class="inventory-selected-description">Vyber predmet v batohu.</p>
+          <div class="inventory-actions">
+            <button id="inventory-use-button" class="enter-button" type="button" disabled>POUŽIŤ</button>
+            <button id="inventory-drop-button" class="settings-button" type="button" disabled>ODHODIŤ 1</button>
+          </div>
+          <p id="inventory-feedback" class="inventory-feedback" aria-live="polite"></p>
+          <p class="inventory-hint">HRA JE POČAS SPRÁVY BATOHA POZASTAVENÁ</p>
+        </div>
+      </section>
+      <section id="evidence-archive-overlay" class="journal-overlay evidence-archive-overlay" aria-labelledby="evidence-archive-title" aria-modal="true" role="dialog" hidden>
+        <article class="journal-page evidence-archive-page">
+          <p class="journal-page__eyebrow">OSOBNÝ ARCHÍV / ZACHOVANÉ DÔKAZY</p>
+          <h2 id="evidence-archive-title">ARCHÍV</h2>
+          <p id="evidence-archive-progress" class="evidence-archive-progress" aria-live="polite">Dôkazy prípadu · 0/8</p>
+          <p id="evidence-archive-objective" class="evidence-archive-objective">Archív hliadky · 0/8</p>
+          <div id="evidence-archive-list" class="evidence-archive-list" aria-label="Zoznam dôkazov"></div>
+          <button id="evidence-archive-close" class="enter-button" type="button">SPÄŤ DO PAUZY</button>
+        </article>
+      </section>
+      <button id="audio-toggle" class="audio-toggle" type="button" aria-label="Vypnúť zvuk">ZVUK: ZAPNUTÝ</button>
+
+      <section id="intro" class="intro" aria-labelledby="game-title">
+        <div class="intro__eyebrow">TEST PREDÁTORA V4 / SAMOSTATNÉ ULOŽENIE</div>
+        <h1 id="game-title">THE WOODS<span>: UNKNOWN</span></h1>
+        <p class="intro__tagline">LES SI PAMÄTÁ KAŽDÝ KROK.</p>
+        <p class="intro__description">
+          Z Údolia Smrčiny sa nevrátila lesná hliadka. Prišli ste nájsť posádku a zistiť, čo sa stalo.
+        </p>
+        <button id="enter-button" class="enter-button" type="button">
+          NOVÁ HRA
+        </button>
+        <button id="continue-button" class="settings-button" type="button" hidden>POKRAČOVAŤ Z CHECKPOINTU</button>
+        <button id="coop-open-button" class="settings-button" type="button">ONLINE CO-OP · 2 HRÁČI</button>
+        <p id="checkpoint-status" class="checkpoint-status" role="status" aria-live="polite"></p>
+        <p class="intro__note">
+          VÝVOJOVÁ VERZIA / LUMEN PASS 17 / HRA NA ŠÍRKU
+        </p>
+      </section>
+
+      <section id="coop-overlay" class="coop-overlay" role="dialog" aria-modal="true" aria-labelledby="coop-title" hidden>
+        <div class="coop-panel">
+          <header class="coop-panel__header">
+            <div>
+              <p class="coop-panel__eyebrow">ONLINE REŽIM / 2 HRÁČI</p>
+              <h2 id="coop-title">KOOPERÁCIA</h2>
+            </div>
+            <button id="coop-close-button" class="inventory-close-button" type="button">ZAVRIEŤ</button>
+          </header>
+          <p class="coop-panel__description">Vytvor reláciu a pošli celú pozvánku druhému hráčovi, alebo vlož jeho pozvánku. Každý hráč dostane vlastný slot.</p>
+          <button id="coop-host-button" class="settings-button" type="button">VYTVORIŤ RELÁCIU</button>
+          <div id="coop-join-panel" class="coop-join-panel">
+            <label for="coop-code-input">CELÁ POZVÁNKA</label>
+            <textarea id="coop-code-input" rows="3" maxlength="1024" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Vlož sem celú pozvánku"></textarea>
+            <button id="coop-join-button" class="settings-button" type="button">PRIPOJIŤ SA</button>
+          </div>
+          <div id="coop-code-panel" class="coop-code-panel" hidden>
+            <span>POŠLI TÚTO POZVÁNKU DRUHÉMU HRÁČOVI</span>
+            <strong id="coop-code-value">------ ------</strong>
+            <button id="coop-copy-button" class="settings-button" type="button">SKOPÍROVAŤ POZVÁNKU</button>
+          </div>
+          <p id="coop-status" class="coop-status" role="status" aria-live="polite">ONLINE SPOJENIE VYŽADUJE INTERNET.</p>
+          <button id="coop-start-button" class="enter-button" type="button" hidden>VSTÚPIŤ DO CO-OP HRY</button>
+          <button id="coop-cancel-button" class="settings-button" type="button" hidden>ZRUŠIŤ RELÁCIU</button>
+          <p class="coop-panel__hint">SPOLOČNÝ SVET A POSTUP SA SYNCHRONIZUJÚ. INVENTÁR A ZDRAVIE ZOSTÁVAJÚ OSOBNÉ. CO-OP JE STÁLE VO VÝVOJI.</p>
+        </div>
+      </section>
+
+      <section id="pause-menu" class="pause-menu" aria-label="Pauza" hidden>
+        <div class="pause-menu__panel">
+          <p class="pause-menu__eyebrow">THE WOODS: UNKNOWN</p>
+          <h2>PAUZA</h2>
+          <p>Les nikam neodíde. Zatiaľ.</p>
+          <button id="resume-button" class="enter-button" type="button">
+            POKRAČOVAŤ
+          </button>
+          <button id="coop-leave-game-button" class="settings-button" type="button" hidden>UKONČIŤ CO-OP A VRÁTIŤ SA DO MENU</button>
+          <button id="inventory-button" class="settings-button" type="button">OTVORIŤ BATOH</button>
+          <button id="evidence-archive-button" class="settings-button" type="button">ARCHÍV DÔKAZOV</button>
+          <button id="save-checkpoint-button" class="settings-button" type="button">ULOŽIŤ CHECKPOINT</button>
+          <button id="settings-button" class="settings-button" type="button" aria-controls="control-settings" aria-expanded="false">NASTAVENIA GRAFIKY, OVLÁDANIA A ZVUKU</button>
+          <div id="control-settings" class="control-settings" hidden>
+            <label for="graphics-quality">ROZLÍŠENIE 3D SCÉNY</label>
+            <select id="graphics-quality"><option value="auto">Automaticky podľa zariadenia</option><option value="low">Výkon</option><option value="balanced">Vyvážené</option><option value="high">Vysoké</option></select>
+            <label for="graphics-brightness">JAS SCÉNY <output id="graphics-brightness-value">100 %</output></label>
+            <input id="graphics-brightness" type="range" min="0.8" max="1.25" step="0.05" value="1" />
+            <label for="master-volume">HLASITOSŤ ZVUKU <output id="master-volume-value">100 %</output></label>
+            <input id="master-volume" type="range" min="0" max="100" step="5" value="100" />
+            <label for="look-sensitivity">CITLIVOSŤ KAMERY <output id="look-sensitivity-value">1.0×</output></label>
+            <input id="look-sensitivity" type="range" min="0.5" max="2" step="0.1" value="1" />
+            <label for="joystick-deadzone">MŔTVA ZÓNA JOYSTICKU <output id="joystick-deadzone-value">8 %</output></label>
+            <input id="joystick-deadzone" type="range" min="0" max="0.25" step="0.01" value="0.08" />
+            <label class="control-settings__toggle" for="invert-look"><input id="invert-look" type="checkbox" /> INVERTOVAŤ VERTIKÁLNU KAMERU</label>
+          </div>
+          <p id="checkpoint-status-pause" class="checkpoint-status checkpoint-status--pause" role="status" aria-live="polite"></p>
+          <p class="pause-menu__hint">I — batoh · H — detaily cieľa · ESC — pauza</p>
+        </div>
+      </section>
+
+      <section id="death-overlay" class="death-overlay" role="alertdialog" aria-modal="true" aria-labelledby="death-title" hidden>
+        <div class="death-overlay__panel">
+          <p class="death-overlay__eyebrow">THE WOODS: UNKNOWN</p>
+          <h2 id="death-title">NAŠLA ŤA.</h2>
+          <p>Les stíchol. Tentoraz si sa nestihol skryť.</p>
+          <button id="restart-button" class="enter-button" type="button">SKÚSIŤ ZNOVA</button>
+        </div>
+      </section>
+
+      <div id="mobile-look" class="mobile-look" aria-label="Potiahni prstom pre rozhliadanie"></div>
+      <div id="mobile-controls" class="mobile-controls" aria-label="Dotykové ovládanie">
+        <div id="joystick" class="joystick" aria-label="Joystick na pohyb">
+          <div class="joystick__ring"></div>
+          <div id="joystick-thumb" class="joystick__thumb"></div>
+        </div>
+        <div class="mobile-actions">
+          <button id="stone-button" class="mobile-action mobile-action--stone" type="button" aria-label="Hodiť kameň">KAMEŇ 3</button>
+          <button id="crouch-button" class="mobile-action mobile-action--crouch" type="button" aria-label="Skrčiť sa" aria-pressed="false">SKRČ SA</button>
+          <button id="sprint-button" class="mobile-action mobile-action--sprint" type="button">BEH</button>
+          <button id="jump-button" class="mobile-action mobile-action--jump" type="button">SKOK</button>
+          <button id="flashlight-button" class="mobile-action mobile-action--flashlight is-pressed" type="button" aria-label="Vypnúť baterku" aria-pressed="true">SVETLO</button>
+        </div>
+        <button id="pause-button" class="mobile-action mobile-action--pause" type="button" aria-label="Pauza">Ⅱ</button>
+        <div class="mobile-look-hint">ŤAHOM ROZHLIADAJ</div>
+      </div>
+      <div class="crosshair" aria-hidden="true"></div>
+      <div class="control-hint" aria-hidden="true">
+        <span>WASD <b>POHYB</b></span>
+        <span>MYŠ <b>ROZHLIADANIE</b></span>
+        <span>SHIFT <b>BEH</b></span>
+        <span>SPACE <b>SKOK</b></span>
+        <span>C <b>SKRČENIE</b></span>
+        <span>G <b>HODIŤ KAMEŇ</b></span>
+        <span>ESC <b>PAUZA</b></span>
+      </div>
+
+      <div class="hud" aria-hidden="true">
+        <span class="hud__chapter">PROLÓG / LESNÁ HRANICA</span>
+        <span class="hud__players">REŽIM <b>SOLO PROTOTYP</b></span>
+      </div>
+
+      <div id="error-message" class="error-message" role="alert" hidden>
+        Tvoj prehliadač nedokázal spustiť 3D grafiku. Skús aktualizovať
+        prehliadač alebo zapnúť hardvérovú akceleráciu.
+      </div>
+    </main>
+  </body>
+</html>

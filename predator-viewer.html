@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1010"><title>LUMEN // Koreňový predátor – 3D náhľad</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1110;--line:#273a32;--accent:#b9f1a2;--muted:#9baaa3;font:16px system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 30% 20%,#172922,#080e0b 60%);color:#e8eee8;min-height:100dvh}
+main{width:min(1200px,100%);margin:auto;padding:clamp(12px,2.4vw,25px);padding-top:max(12px,env(safe-area-inset-top))}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+h1{font-size:clamp(1.25rem,3vw,2rem);margin:.1rem 0}.eyebrow{letter-spacing:.16em;font-size:.73rem;color:var(--accent);font-weight:750}
+p{margin:.25rem 0;color:var(--muted);font-size:.87rem}.pill{border:1px solid var(--line);border-radius:8px;padding:8px 11px;font-size:.78rem;color:var(--accent)}
+#stage{min-height:290px;height:clamp(330px,58dvh,650px);position:relative;background:radial-gradient(ellipse at center,#1d2b24,#080d0c);border:1px solid var(--line);border-radius:15px;overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:none}#status{position:absolute;inset:auto 10px 10px 10px;display:flex;justify-content:space-between;gap:10px;font-size:.8rem;color:var(--muted);pointer-events:none}
+#loading{position:absolute;inset:0;display:grid;place-items:center;background:rgba(9,15,12,.8);z-index:3;font-size:1.05rem;color:var(--accent)}#loading[hidden]{display:none}
+.controls{margin-top:12px;padding:14px;border:1px solid var(--line);border-radius:12px;background:#101b16;display:grid;grid-template-columns: minmax(0,1.2fr) minmax(0,2fr);gap:10px}.buttons{display:flex;flex-wrap:wrap;gap:8px}
+button,select,a.cta{font:inherit;min-height:44px;background:#1a2a21;border:1px solid #375043;border-radius:8px;color:#e4ece4;padding:9px 13px;text-decoration:none;cursor:pointer}
+button[aria-pressed=true],a.cta{background:#294f35;border-color:#78996d;color:#dcffd0}button:disabled,select:disabled{opacity:.55}
+label{font-size:.8rem;color:var(--muted)}select{display:block;width:100%;margin-top:6px;max-width:100%}input[type=range]{width:100%;accent-color:var(--accent);margin-top:9px}
+.clock{display:flex;justify-content:space-between;align-items:center;font-size:.82rem;color:var(--muted)}#contact{color:#fcb77e;font-weight:700}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.actions a{display:inline-flex;align-items:center}a.alt{color:var(--muted);text-decoration:none;padding:12px}
+@media(max-width:650px){.controls{grid-template-columns:1fr;padding:10px}#stage{height:clamp(300px,51dvh,570px)}.buttons button{flex:1;min-width:42%}header{margin-bottom:8px}}
+@media(max-height:500px) and (orientation:landscape){main{padding:10px}#stage{height:60vh;min-height:210px}.controls{grid-template-columns:1fr 1.5fr}.actions{margin-top:6px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/"}}</script>
+</head>
+<body><main>
+<header><div><div class="eyebrow">THE WOODS: UNKNOWN / LUMEN</div><h1>Koreňový predátor V4</h1><p>Otoč model prstom. Približ dvoma prstami. Vyskúšaj všetky akcie.</p></div><div class="pill" id="spec">49 300 tris / 51 kostí / 14 akcií</div></header>
+<section id="stage" aria-label="Interaktívny 3D model"><div id="loading" role="status">Načítavam predátora…</div><div id="status"><span>3D náhľad / pôvodná mierka</span><span id="fps"></span></div></section>
+<section class="controls"><div><label for="clip">ANIMÁCIA</label><select id="clip" disabled></select><p id="desc">Čakám na model…</p></div>
+<div><div class="buttons"><button id="play" disabled>❚❚ Pauza</button><button id="loop" aria-pressed="true" disabled>Opakovať</button><button id="bones" aria-pressed="false" disabled>Kostra</button><button id="reset" disabled>Obnoviť pohľad</button></div><div class="clock"><span id="time">0.00 s</span><span id="contact"></span><span id="duration">0.00 s</span></div><input id="scrub" aria-label="Čas animácie" type="range" min="0" max="1" step="0.001" value="0" disabled></div></section>
+<div class="actions"><a class="cta" href="./predator-test.html?debug=entity">🎮 Otestovať v hre</a><a class="alt" href="./">Pôvodná hra →</a><a class="alt" href="./assets/entities/forest-predator-v4.glb" download>Stiahnuť GLB ↓</a></div>
+<p>Samostatný test. Pôvodný model, uloženie aj hráčska logika zostávajú zachované.</p>
+</main><script type="module" src="./src/predator-viewer.js"></script></body></html>
