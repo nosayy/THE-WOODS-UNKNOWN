@@ -1,0 +1,2157 @@
+{
+  "targets": [
+    {
+      "id": "ambient-inspect-fishers-camp",
+      "radius": 1.05,
+      "position": {
+        "x": 94.53214285714286,
+        "y": 0.83,
+        "z": 148.05357142857144
+      },
+      "visible": false,
+      "approach": {
+        "x": 94.53214285714286,
+        "z": 150.00357142857143,
+        "y": 1.68,
+        "score": -0.1499999999999999,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 53,
+      "triangles": 27428,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "000-ambient-inspect-fishers-camp.jpg"
+    },
+    {
+      "id": "ambient-inspect-hut201",
+      "radius": 1.05,
+      "position": {
+        "x": -423.325,
+        "y": 0.83,
+        "z": -49.86309523809524
+      },
+      "visible": false,
+      "approach": {
+        "x": -423.325,
+        "z": -47.91309523809524,
+        "y": 1.68,
+        "score": -0.1499999999999999,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 48,
+      "triangles": 27268,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "001-ambient-inspect-hut201.jpg"
+    },
+    {
+      "id": "ambient-inspect-hut187",
+      "radius": 1.05,
+      "position": {
+        "x": -433.7416666666667,
+        "y": 0.83,
+        "z": 197.16071428571428
+      },
+      "visible": false,
+      "approach": {
+        "x": -433.7416666666667,
+        "z": 199.11071428571427,
+        "y": 1.68,
+        "score": -0.1499999999999999,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 38,
+      "triangles": 42102,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "002-ambient-inspect-hut187.jpg"
+    },
+    {
+      "id": "ambient-inspect-hut1200",
+      "radius": 1.05,
+      "position": {
+        "x": 319.97857142857146,
+        "y": 0.83,
+        "z": 47.60714285714286
+      },
+      "visible": false,
+      "approach": {
+        "x": 319.97857142857146,
+        "z": 49.557142857142864,
+        "y": 1.68,
+        "score": -0.1499999999999999,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 70,
+      "triangles": 37456,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "003-ambient-inspect-hut1200.jpg"
+    },
+    {
+      "id": "ambient-inspect-village-0",
+      "radius": 1.05,
+      "position": {
+        "x": -68.99761904761905,
+        "y": 0.83,
+        "z": -62.46428571428572
+      },
+      "visible": false,
+      "approach": {
+        "x": -68.99761904761905,
+        "z": -60.51428571428572,
+        "y": 1.68,
+        "score": -0.1499999999999999,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 59,
+      "triangles": 51302,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "004-ambient-inspect-village-0.jpg"
+    },
+    {
+      "id": "ambient-inspect-village-1",
+      "radius": 1.05,
+      "position": {
+        "x": -47.997619047619054,
+        "y": 0.83,
+        "z": -61.46428571428572
+      },
+      "visible": false,
+      "approach": {
+        "x": -47.997619047619054,
+        "z": -59.51428571428572,
+        "y": 1.68,
+        "score": -0.1499999999999999,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 119,
+      "triangles": 51842,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "005-ambient-inspect-village-1.jpg"
+    },
+    {
+      "id": "ambient-inspect-village-2",
+      "radius": 1.05,
+      "position": {
+        "x": -48.997619047619054,
+        "y": 0.83,
+        "z": -77.46428571428572
+      },
+      "visible": false,
+      "approach": {
+        "x": -48.997619047619054,
+        "z": -75.51428571428572,
+        "y": 1.68,
+        "score": -0.1499999999999999,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 34,
+      "triangles": 34536,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "006-ambient-inspect-village-2.jpg"
+    },
+    {
+      "id": "cabin-radio-return",
+      "radius": 2.5,
+      "position": {
+        "x": -54.44761904761905,
+        "y": 0.9,
+        "z": -65.78428571428572
+      },
+      "visible": false,
+      "approach": {
+        "x": -54.44761904761905,
+        "z": -63.83428571428571,
+        "y": 1.68,
+        "score": -0.1499999999999999,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 102,
+      "triangles": 51990,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "007-cabin-radio-return.jpg"
+    },
+    {
+      "id": "cabin-radio-choice",
+      "radius": 2.5,
+      "position": {
+        "x": -54.44761904761905,
+        "y": 0.9,
+        "z": -65.78428571428572
+      },
+      "visible": false,
+      "approach": {
+        "x": -54.44761904761905,
+        "z": -63.83428571428571,
+        "y": 1.68,
+        "score": -0.1499999999999999,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 102,
+      "triangles": 51990,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "008-cabin-radio-choice.jpg"
+    },
+    {
+      "id": "signal-mast-return",
+      "radius": 3.2,
+      "position": {
+        "x": 294.6904761904762,
+        "y": 0,
+        "z": -142.625
+      },
+      "visible": false,
+      "approach": {
+        "x": 294.6904761904762,
+        "z": -140.675,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 36,
+      "triangles": 45702,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "009-signal-mast-return.jpg"
+    },
+    {
+      "id": "signal-mast-aftermath",
+      "radius": 2.4,
+      "position": {
+        "x": 294.6904761904762,
+        "y": 0,
+        "z": -142.625
+      },
+      "visible": false,
+      "approach": {
+        "x": 294.6904761904762,
+        "z": -140.675,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 36,
+      "triangles": 45702,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "010-signal-mast-aftermath.jpg"
+    },
+    {
+      "id": "hide-podhorie-bed",
+      "radius": 1.45,
+      "position": {
+        "x": -66.76761904761905,
+        "y": null,
+        "z": -62.64428571428572
+      },
+      "visible": true,
+      "approach": {
+        "x": -66.76761904761905,
+        "z": -60.69428571428572,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 65,
+      "triangles": 51716,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "011-hide-podhorie-bed.jpg"
+    },
+    {
+      "id": "hide-ranger-bed",
+      "radius": 1.45,
+      "position": {
+        "x": 322.2085714285714,
+        "y": null,
+        "z": 47.42714285714286
+      },
+      "visible": true,
+      "approach": {
+        "x": 322.2085714285714,
+        "z": 49.377142857142864,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 69,
+      "triangles": 37404,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "012-hide-ranger-bed.jpg"
+    },
+    {
+      "id": "hide-workshop-bench",
+      "radius": 1.45,
+      "position": {
+        "x": -46.067619047619054,
+        "y": null,
+        "z": -61.814285714285724
+      },
+      "visible": true,
+      "approach": {
+        "x": -46.067619047619054,
+        "z": -59.86428571428572,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 86,
+      "triangles": 51120,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "013-hide-workshop-bench.jpg"
+    },
+    {
+      "id": "hide-lumen-locker",
+      "radius": 1.45,
+      "position": {
+        "x": -50.7,
+        "y": null,
+        "z": 487.55
+      },
+      "visible": true,
+      "approach": {
+        "x": -48.75,
+        "z": 487.55,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 135,
+      "triangles": 11840,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "014-hide-lumen-locker.jpg"
+    },
+    {
+      "id": "field-notebook",
+      "radius": 2.7,
+      "position": {
+        "x": 2.35,
+        "y": 1.155,
+        "z": -26.48
+      },
+      "visible": true,
+      "approach": {
+        "x": 2.35,
+        "z": -24.53,
+        "y": 1.68,
+        "score": -0.1499999999999999,
+        "dist": 1.95
+      },
+      "torch": 76.1981926898709,
+      "calls": 105,
+      "triangles": 52402,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "015-field-notebook.jpg"
+    },
+    {
+      "id": "cabin-entry-door",
+      "radius": 2.7,
+      "position": {
+        "x": -56.54761904761905,
+        "y": 1,
+        "z": -64.51428571428572
+      },
+      "visible": true,
+      "approach": {
+        "x": -56.54761904761905,
+        "z": -62.56428571428572,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 117,
+      "triangles": 53940,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "016-cabin-entry-door.jpg"
+    },
+    {
+      "id": "cabin-storeroom-door",
+      "radius": 2.5,
+      "position": {
+        "x": -56.54761904761905,
+        "y": 1,
+        "z": -67.08428571428573
+      },
+      "visible": true,
+      "approach": {
+        "x": -56.54761904761905,
+        "z": -65.13428571428572,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 78,
+      "triangles": 49124,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "017-cabin-storeroom-door.jpg"
+    },
+    {
+      "id": "field-recording-01",
+      "radius": 2.35,
+      "position": {
+        "x": 4.65,
+        "y": 1.055,
+        "z": -31.4
+      },
+      "visible": true,
+      "approach": {
+        "x": 4.65,
+        "z": -29.45,
+        "y": 1.68,
+        "score": -0.1499999999999999,
+        "dist": 1.95
+      },
+      "torch": 76.1430966426087,
+      "calls": 71,
+      "triangles": 41134,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "018-field-recording-01.jpg"
+    },
+    {
+      "id": "cabin-record",
+      "radius": 2.25,
+      "position": {
+        "x": -54.60761904761905,
+        "y": 0.94,
+        "z": -66.34428571428572
+      },
+      "visible": false,
+      "approach": {
+        "x": -52.65761904761905,
+        "z": -66.34428571428572,
+        "y": 1.68,
+        "score": -0.1499999999999999,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 125,
+      "triangles": 45188,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "019-cabin-record.jpg"
+    },
+    {
+      "id": "cabin-tool",
+      "radius": 1.65,
+      "position": {
+        "x": -58.82761904761905,
+        "y": 1.28,
+        "z": -66.21428571428572
+      },
+      "visible": false,
+      "approach": {
+        "x": -56.87761904761905,
+        "z": -66.21428571428572,
+        "y": 1.68,
+        "score": -0.1499999999999999,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 72,
+      "triangles": 40610,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "020-cabin-tool.jpg"
+    },
+    {
+      "id": "cabin-case-latch",
+      "radius": 1.55,
+      "position": {
+        "x": -54.75761904761905,
+        "y": 1.04,
+        "z": -65.20428571428572
+      },
+      "visible": false,
+      "approach": {
+        "x": -52.80761904761905,
+        "z": -65.20428571428572,
+        "y": 1.68,
+        "score": -0.1499999999999999,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 130,
+      "triangles": 44702,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "021-cabin-case-latch.jpg"
+    },
+    {
+      "id": "cabin-case-lid",
+      "radius": 1.55,
+      "position": {
+        "x": -54.60761904761905,
+        "y": 1.1,
+        "z": -65.20428571428572
+      },
+      "visible": false,
+      "approach": {
+        "x": -52.65761904761905,
+        "z": -65.20428571428572,
+        "y": 1.68,
+        "score": -0.1499999999999999,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 131,
+      "triangles": 44742,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "022-cabin-case-lid.jpg"
+    },
+    {
+      "id": "cabin-key",
+      "radius": 1.65,
+      "position": {
+        "x": -54.60761904761905,
+        "y": 0.99,
+        "z": -65.20428571428572
+      },
+      "visible": false,
+      "approach": {
+        "x": -52.65761904761905,
+        "z": -65.20428571428572,
+        "y": 1.68,
+        "score": -0.1499999999999999,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 131,
+      "triangles": 44742,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "023-cabin-key.jpg"
+    },
+    {
+      "id": "cabin-route-map",
+      "radius": 1.8,
+      "position": {
+        "x": -58.19761904761905,
+        "y": 1.12,
+        "z": -68.51428571428572
+      },
+      "visible": false,
+      "approach": {
+        "x": -56.54161904761905,
+        "z": -68.51428571428572,
+        "y": 1.68,
+        "score": -0.1439999999999999,
+        "dist": 1.6560000000000001
+      },
+      "torch": 137.84599974716537,
+      "calls": 62,
+      "triangles": 39946,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "024-cabin-route-map.jpg"
+    },
+    {
+      "id": "cave-record",
+      "radius": 2.25,
+      "position": {
+        "x": -17.2,
+        "y": 0.92,
+        "z": 487.55
+      },
+      "visible": true,
+      "approach": {
+        "x": -15.25,
+        "z": 487.55,
+        "y": 1.68,
+        "score": -0.1499999999999999,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 142,
+      "triangles": 42022,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "025-cave-record.jpg"
+    },
+    {
+      "id": "cave-wheel",
+      "radius": 2.3,
+      "position": {
+        "x": -32.2,
+        "y": 1.35,
+        "z": 488.15
+      },
+      "visible": true,
+      "approach": {
+        "x": -32.2,
+        "z": 486.2,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 25,
+      "triangles": 32060,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "026-cave-wheel.jpg"
+    },
+    {
+      "id": "cave-wheel-rear",
+      "radius": 1.35,
+      "position": {
+        "x": -36.1,
+        "y": 1.68,
+        "z": 485.8
+      },
+      "visible": false,
+      "approach": {
+        "x": -36.1,
+        "z": 487.75,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 30,
+      "triangles": 33564,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "027-cave-wheel-rear.jpg"
+    },
+    {
+      "id": "bunker-keycard",
+      "radius": 2.25,
+      "position": {
+        "x": -56.3,
+        "y": 1.1,
+        "z": 487.8
+      },
+      "visible": true,
+      "approach": {
+        "x": -54.349999999999994,
+        "z": 487.8,
+        "y": 1.68,
+        "score": -0.1499999999999999,
+        "dist": 1.95
+      },
+      "torch": 82.82614079900641,
+      "calls": 119,
+      "triangles": 11658,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "028-bunker-keycard.jpg"
+    },
+    {
+      "id": "bunker-record",
+      "radius": 2.2,
+      "position": {
+        "x": -56.3,
+        "y": 1.04,
+        "z": 482.8
+      },
+      "visible": true,
+      "approach": {
+        "x": -56.3,
+        "z": 484.75,
+        "y": 1.68,
+        "score": -0.1499999999999999,
+        "dist": 1.95
+      },
+      "torch": 66.15518403434864,
+      "calls": 20,
+      "triangles": 8918,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "029-bunker-record.jpg"
+    },
+    {
+      "id": "bunker-lab-door",
+      "radius": 2.6,
+      "position": {
+        "x": -64,
+        "y": 2.95,
+        "z": 485.8
+      },
+      "visible": true,
+      "approach": {
+        "x": -64,
+        "z": 487.75,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 82.79536144493495,
+      "calls": 37,
+      "triangles": 9296,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "030-bunker-lab-door.jpg"
+    },
+    {
+      "id": "lab-report",
+      "radius": 2.25,
+      "position": {
+        "x": -68.7,
+        "y": 1.02,
+        "z": 482.9
+      },
+      "visible": false,
+      "approach": {
+        "x": -68.7,
+        "z": 484.84999999999997,
+        "y": 1.68,
+        "score": -0.1499999999999999,
+        "dist": 1.95
+      },
+      "torch": 67.3697480827907,
+      "calls": 30,
+      "triangles": 9266,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "031-lab-report.jpg"
+    },
+    {
+      "id": "lumen-module",
+      "radius": 1.8,
+      "position": {
+        "x": -68.7,
+        "y": 1.04,
+        "z": 487.65
+      },
+      "visible": false,
+      "approach": {
+        "x": -67.044,
+        "z": 487.65,
+        "y": 1.68,
+        "score": 19.856,
+        "dist": 1.6560000000000001
+      },
+      "torch": 137.84599974716537,
+      "calls": 94,
+      "triangles": 11398,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "032-lumen-module.jpg"
+    },
+    {
+      "id": "lumen-module-socket",
+      "radius": 1.8,
+      "position": {
+        "x": -74.7,
+        "y": 1.18,
+        "z": 484.15
+      },
+      "visible": false,
+      "approach": {
+        "x": -74.7,
+        "z": 485.806,
+        "y": 1.68,
+        "score": 19.856,
+        "dist": 1.6560000000000001
+      },
+      "torch": 125.51956682998686,
+      "calls": 57,
+      "triangles": 10096,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "033-lumen-module-socket.jpg"
+    },
+    {
+      "id": "lumen-route-quiet",
+      "radius": 1.8,
+      "position": {
+        "x": -71.6,
+        "y": 1.25,
+        "z": 483.65
+      },
+      "visible": false,
+      "approach": {
+        "x": -71.6,
+        "z": 485.306,
+        "y": 1.68,
+        "score": 19.856,
+        "dist": 1.6560000000000001
+      },
+      "torch": 111.98098947384037,
+      "calls": 51,
+      "triangles": 10134,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "034-lumen-route-quiet.jpg"
+    },
+    {
+      "id": "lumen-route-bright",
+      "radius": 1.8,
+      "position": {
+        "x": -71.6,
+        "y": 1.25,
+        "z": 487.95
+      },
+      "visible": false,
+      "approach": {
+        "x": -71.6,
+        "z": 486.294,
+        "y": 1.68,
+        "score": 19.856,
+        "dist": 1.6560000000000001
+      },
+      "torch": 111.98098947384594,
+      "calls": 46,
+      "triangles": 10086,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "035-lumen-route-bright.jpg"
+    },
+    {
+      "id": "bunker-power-console",
+      "radius": 2.35,
+      "position": {
+        "x": -75.45,
+        "y": 1.15,
+        "z": 484.15
+      },
+      "visible": false,
+      "approach": {
+        "x": -75.45,
+        "z": 486.09999999999997,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 61,
+      "triangles": 10134,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "036-bunker-power-console.jpg"
+    },
+    {
+      "id": "lumen-terminal",
+      "radius": 2.35,
+      "position": {
+        "x": -76.45,
+        "y": 1.32,
+        "z": 485.8
+      },
+      "visible": false,
+      "approach": {
+        "x": -76.45,
+        "z": 487.75,
+        "y": 1.68,
+        "score": -0.1499999999999999,
+        "dist": 1.95
+      },
+      "torch": 25.776483186443308,
+      "calls": 68,
+      "triangles": 10346,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "037-lumen-terminal.jpg"
+    },
+    {
+      "id": "cave-crystal",
+      "radius": 2.35,
+      "position": {
+        "x": -40.2,
+        "y": 0.58,
+        "z": 485.8
+      },
+      "visible": true,
+      "approach": {
+        "x": -40.2,
+        "z": 487.75,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 33,
+      "triangles": 33960,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "038-cave-crystal.jpg"
+    },
+    {
+      "id": "investigation-roster",
+      "radius": 1.25,
+      "position": {
+        "x": -67.34761904761905,
+        "y": 1.68,
+        "z": -62.564285714285724
+      },
+      "visible": false,
+      "approach": {
+        "x": -67.34761904761905,
+        "z": -60.61428571428572,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 69,
+      "triangles": 52570,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "039-investigation-roster.jpg"
+    },
+    {
+      "id": "investigation-cave-tag",
+      "radius": 1.25,
+      "position": {
+        "x": -25.5,
+        "y": 1.68,
+        "z": 487.8
+      },
+      "visible": false,
+      "approach": {
+        "x": -23.55,
+        "z": 487.8,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 136,
+      "triangles": 39496,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "040-investigation-cave-tag.jpg"
+    },
+    {
+      "id": "investigation-lumen-trace",
+      "radius": 1.25,
+      "position": {
+        "x": -65.25,
+        "y": 1.68,
+        "z": 488.05
+      },
+      "visible": false,
+      "approach": {
+        "x": -63.3,
+        "z": 488.05,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 105,
+      "triangles": 11500,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "041-investigation-lumen-trace.jpg"
+    },
+    {
+      "id": "investigation-tower-log",
+      "radius": 1.25,
+      "position": {
+        "x": 290.0404761904762,
+        "y": 13.905,
+        "z": -142.175
+      },
+      "visible": false,
+      "status": "no-free-approach"
+    },
+    {
+      "id": "field-lake-tape-inspect",
+      "radius": 0.87,
+      "position": {
+        "x": -421.875,
+        "y": 1.68,
+        "z": -52.61309523809524
+      },
+      "visible": false,
+      "approach": {
+        "x": -419.925,
+        "z": -52.61309523809524,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 39,
+      "triangles": 22784,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "043-field-lake-tape-inspect.jpg"
+    },
+    {
+      "id": "field-lake-tape",
+      "radius": 0.87,
+      "position": {
+        "x": -420.715,
+        "y": 1.68,
+        "z": -52.61309523809524
+      },
+      "visible": false,
+      "approach": {
+        "x": -418.765,
+        "z": -52.61309523809524,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 41,
+      "triangles": 22788,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "044-field-lake-tape.jpg"
+    },
+    {
+      "id": "field-lake-tape-wrong",
+      "radius": 0.87,
+      "position": {
+        "x": -423.035,
+        "y": 1.68,
+        "z": -52.61309523809524
+      },
+      "visible": false,
+      "approach": {
+        "x": -421.08500000000004,
+        "z": -52.61309523809524,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 34,
+      "triangles": 22068,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "045-field-lake-tape-wrong.jpg"
+    },
+    {
+      "id": "field-lake-tape-paired",
+      "radius": 0.87,
+      "position": {
+        "x": -420.715,
+        "y": 1.68,
+        "z": -52.61309523809524
+      },
+      "visible": false,
+      "approach": {
+        "x": -418.765,
+        "z": -52.61309523809524,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 41,
+      "triangles": 22788,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "046-field-lake-tape-paired.jpg"
+    },
+    {
+      "id": "field-fishers-bearing-inspect",
+      "radius": 0.87,
+      "position": {
+        "x": 95.98214285714286,
+        "y": 1.68,
+        "z": 145.30357142857144
+      },
+      "visible": false,
+      "approach": {
+        "x": 97.93214285714286,
+        "z": 145.30357142857144,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 42,
+      "triangles": 25206,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "047-field-fishers-bearing-inspect.jpg"
+    },
+    {
+      "id": "field-fishers-bearing-wrong",
+      "radius": 0.87,
+      "position": {
+        "x": 97.14214285714286,
+        "y": 1.68,
+        "z": 145.30357142857144
+      },
+      "visible": false,
+      "approach": {
+        "x": 99.09214285714286,
+        "z": 145.30357142857144,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 44,
+      "triangles": 25210,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "048-field-fishers-bearing-wrong.jpg"
+    },
+    {
+      "id": "field-fishers-bearing",
+      "radius": 0.87,
+      "position": {
+        "x": 94.82214285714286,
+        "y": 1.68,
+        "z": 145.30357142857144
+      },
+      "visible": false,
+      "approach": {
+        "x": 96.77214285714287,
+        "z": 145.30357142857144,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 34,
+      "triangles": 23838,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "049-field-fishers-bearing.jpg"
+    },
+    {
+      "id": "field-darkwood-counter-inspect",
+      "radius": 0.87,
+      "position": {
+        "x": 321.42857142857144,
+        "y": 1.68,
+        "z": 44.85714285714286
+      },
+      "visible": false,
+      "approach": {
+        "x": 323.37857142857143,
+        "z": 44.85714285714286,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 40,
+      "triangles": 35080,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "050-field-darkwood-counter-inspect.jpg"
+    },
+    {
+      "id": "field-darkwood-counter-wrong",
+      "radius": 0.87,
+      "position": {
+        "x": 322.58857142857147,
+        "y": 1.68,
+        "z": 44.85714285714286
+      },
+      "visible": false,
+      "approach": {
+        "x": 324.53857142857146,
+        "z": 44.85714285714286,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 42,
+      "triangles": 35084,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "051-field-darkwood-counter-wrong.jpg"
+    },
+    {
+      "id": "field-darkwood-counter",
+      "radius": 0.87,
+      "position": {
+        "x": 320.2685714285714,
+        "y": 1.68,
+        "z": 44.85714285714286
+      },
+      "visible": false,
+      "approach": {
+        "x": 322.2185714285714,
+        "z": 44.85714285714286,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 36,
+      "triangles": 34388,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "052-field-darkwood-counter.jpg"
+    },
+    {
+      "id": "field-darkwood-counter-paired",
+      "radius": 0.87,
+      "position": {
+        "x": 320.2685714285714,
+        "y": 1.68,
+        "z": 44.85714285714286
+      },
+      "visible": false,
+      "approach": {
+        "x": 322.2185714285714,
+        "z": 44.85714285714286,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 36,
+      "triangles": 34388,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "053-field-darkwood-counter-paired.jpg"
+    },
+    {
+      "id": "coop-pressure-plate-player-1",
+      "radius": 2.2,
+      "position": {
+        "x": 287.3404761904762,
+        "y": 0,
+        "z": -126.625
+      },
+      "visible": false,
+      "approach": {
+        "x": 287.3404761904762,
+        "z": -124.675,
+        "y": 1.698365546759395,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 53,
+      "triangles": 47420,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "054-coop-pressure-plate-player-1.jpg"
+    },
+    {
+      "id": "coop-pressure-plate-player-2",
+      "radius": 2.2,
+      "position": {
+        "x": 290.0404761904762,
+        "y": 0,
+        "z": -126.625
+      },
+      "visible": false,
+      "approach": {
+        "x": 290.0404761904762,
+        "z": -124.675,
+        "y": 1.698914221320301,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 53,
+      "triangles": 46998,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "055-coop-pressure-plate-player-2.jpg"
+    },
+    {
+      "id": "coop-lumen-relay-player-1",
+      "radius": 1.75,
+      "position": {
+        "x": -50.1,
+        "y": null,
+        "z": 482.45
+      },
+      "visible": false,
+      "approach": {
+        "x": -50.1,
+        "z": 484.4,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 20,
+      "triangles": 29156,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "056-coop-lumen-relay-player-1.jpg"
+    },
+    {
+      "id": "coop-lumen-relay-player-2",
+      "radius": 1.75,
+      "position": {
+        "x": -60.4,
+        "y": null,
+        "z": 489.15
+      },
+      "visible": false,
+      "approach": {
+        "x": -58.449999999999996,
+        "z": 489.15,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 107,
+      "triangles": 11524,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "057-coop-lumen-relay-player-2.jpg"
+    },
+    {
+      "id": "interior-workshop-drawer",
+      "radius": 1.2,
+      "position": {
+        "x": -45.69761904761905,
+        "y": null,
+        "z": -60.64428571428572
+      },
+      "visible": false,
+      "approach": {
+        "x": -45.69761904761905,
+        "z": -58.69428571428572,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 106,
+      "triangles": 51548,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "058-interior-workshop-drawer.jpg"
+    },
+    {
+      "id": "interior-workshop-cupboard",
+      "radius": 1.15,
+      "position": {
+        "x": -47.29761904761905,
+        "y": null,
+        "z": -60.68428571428572
+      },
+      "visible": false,
+      "approach": {
+        "x": -47.29761904761905,
+        "z": -58.73428571428572,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 125,
+      "triangles": 52604,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "059-interior-workshop-cupboard.jpg"
+    },
+    {
+      "id": "interior-workshop-fuse",
+      "radius": 1.2,
+      "position": {
+        "x": -45.69761904761905,
+        "y": null,
+        "z": -60.64428571428572
+      },
+      "visible": false,
+      "approach": {
+        "x": -45.69761904761905,
+        "z": -58.69428571428572,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 106,
+      "triangles": 51548,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "060-interior-workshop-fuse.jpg"
+    },
+    {
+      "id": "interior-workshop-power",
+      "radius": 1.1,
+      "position": {
+        "x": -47.09761904761905,
+        "y": null,
+        "z": -62.24428571428572
+      },
+      "visible": false,
+      "approach": {
+        "x": -47.09761904761905,
+        "z": -60.29428571428572,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 88,
+      "triangles": 50224,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "061-interior-workshop-power.jpg"
+    },
+    {
+      "id": "interior-workshop-floorboard",
+      "radius": 1.08,
+      "position": {
+        "x": -46.427619047619054,
+        "y": null,
+        "z": -59.914285714285725
+      },
+      "visible": false,
+      "approach": {
+        "x": -46.427619047619054,
+        "z": -57.96428571428572,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 124,
+      "triangles": 52038,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "062-interior-workshop-floorboard.jpg"
+    },
+    {
+      "id": "interior-workshop-note",
+      "radius": 1.08,
+      "position": {
+        "x": -46.427619047619054,
+        "y": null,
+        "z": -59.914285714285725
+      },
+      "visible": false,
+      "approach": {
+        "x": -46.427619047619054,
+        "z": -57.96428571428572,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 124,
+      "triangles": 52038,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "063-interior-workshop-note.jpg"
+    },
+    {
+      "id": "interior-workshop-exit",
+      "radius": 1.9,
+      "position": {
+        "x": -46.54761904761905,
+        "y": null,
+        "z": -62.914285714285725
+      },
+      "visible": true,
+      "approach": {
+        "x": -46.54761904761905,
+        "z": -61.16628571428573,
+        "y": 1.68,
+        "score": -0.052000000000000046,
+        "dist": 1.748
+      },
+      "torch": 137.84599974716537,
+      "calls": 68,
+      "triangles": 49728,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "064-interior-workshop-exit.jpg"
+    },
+    {
+      "id": "interior-workshop-barricade",
+      "radius": 1.25,
+      "position": {
+        "x": -46.747619047619054,
+        "y": null,
+        "z": -58.564285714285724
+      },
+      "visible": false,
+      "approach": {
+        "x": -46.747619047619054,
+        "z": -56.61428571428572,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 133,
+      "triangles": 52798,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "065-interior-workshop-barricade.jpg"
+    },
+    {
+      "id": "interior-cellar-battery",
+      "radius": 1.55,
+      "position": {
+        "x": -95.55,
+        "y": null,
+        "z": 487.1
+      },
+      "visible": false,
+      "approach": {
+        "x": -93.6,
+        "z": 487.1,
+        "y": 1.68,
+        "score": -0.1499999999999999,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 9,
+      "triangles": 4620,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "066-interior-cellar-battery.jpg"
+    },
+    {
+      "id": "interior-cellar-medkit",
+      "radius": 1.55,
+      "position": {
+        "x": -92.45,
+        "y": null,
+        "z": 487.1
+      },
+      "visible": false,
+      "approach": {
+        "x": -92.45,
+        "z": 485.15000000000003,
+        "y": 1.68,
+        "score": -0.1499999999999999,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 17,
+      "triangles": 7996,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "067-interior-cellar-medkit.jpg"
+    },
+    {
+      "id": "interior-attic-note",
+      "radius": 1.35,
+      "position": {
+        "x": -105,
+        "y": null,
+        "z": 487.1
+      },
+      "visible": false,
+      "approach": {
+        "x": -105,
+        "z": 485.15000000000003,
+        "y": 1.68,
+        "score": -0.1499999999999999,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 10,
+      "triangles": 4538,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "068-interior-attic-note.jpg"
+    },
+    {
+      "id": "workshop-cellar-in",
+      "radius": 0.82,
+      "position": {
+        "x": -46.54761904761905,
+        "y": null,
+        "z": -60.87428571428572
+      },
+      "visible": false,
+      "approach": {
+        "x": -46.54761904761905,
+        "z": -58.924285714285716,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 118,
+      "triangles": 51966,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "069-workshop-cellar-in.jpg"
+    },
+    {
+      "id": "workshop-cellar-out",
+      "radius": 1.55,
+      "position": {
+        "x": -94,
+        "y": null,
+        "z": 483.91
+      },
+      "visible": false,
+      "approach": {
+        "x": -94,
+        "z": 485.86,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 11,
+      "triangles": 5968,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "070-workshop-cellar-out.jpg"
+    },
+    {
+      "id": "ranger-attic-in",
+      "radius": 1.05,
+      "position": {
+        "x": 321.42857142857144,
+        "y": null,
+        "z": 46.90714285714286
+      },
+      "visible": false,
+      "approach": {
+        "x": 321.42857142857144,
+        "z": 48.85714285714286,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 70,
+      "triangles": 37724,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "071-ranger-attic-in.jpg"
+    },
+    {
+      "id": "ranger-attic-out",
+      "radius": 1.4,
+      "position": {
+        "x": -105,
+        "y": null,
+        "z": 484.2
+      },
+      "visible": false,
+      "approach": {
+        "x": -105,
+        "z": 486.15,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 17,
+      "triangles": 4622,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "072-ranger-attic-out.jpg"
+    },
+    {
+      "id": "battery-0",
+      "radius": 2.65,
+      "position": {
+        "x": -8,
+        "y": 0.5882999999999999,
+        "z": 5
+      },
+      "visible": false,
+      "approach": {
+        "x": -8,
+        "z": 6.95,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 117,
+      "triangles": 51842,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "073-battery-0.jpg"
+    },
+    {
+      "id": "battery-1",
+      "radius": 2.65,
+      "position": {
+        "x": 9,
+        "y": 0.6683,
+        "z": -15
+      },
+      "visible": false,
+      "approach": {
+        "x": 9,
+        "z": -13.05,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 110,
+      "triangles": 45234,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "074-battery-1.jpg"
+    },
+    {
+      "id": "battery-2",
+      "radius": 2.65,
+      "position": {
+        "x": 10.5,
+        "y": 0.7383,
+        "z": -32.8
+      },
+      "visible": false,
+      "approach": {
+        "x": 10.5,
+        "z": -30.849999999999998,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 51,
+      "triangles": 35290,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "075-battery-2.jpg"
+    },
+    {
+      "id": "battery-3",
+      "radius": 2.65,
+      "position": {
+        "x": -55.09761904761905,
+        "y": 0.7483,
+        "z": -68.38428571428572
+      },
+      "visible": false,
+      "approach": {
+        "x": -57.04761904761905,
+        "z": -68.38428571428572,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 118,
+      "triangles": 57300,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "076-battery-3.jpg"
+    },
+    {
+      "id": "battery-4",
+      "radius": 2.65,
+      "position": {
+        "x": -54.79761904761905,
+        "y": 0.7182999999999999,
+        "z": -62.564285714285724
+      },
+      "visible": false,
+      "approach": {
+        "x": -54.79761904761905,
+        "z": -60.61428571428572,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 129,
+      "triangles": 55858,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "077-battery-4.jpg"
+    },
+    {
+      "id": "battery-5",
+      "radius": 2.65,
+      "position": {
+        "x": 290.1904761904762,
+        "y": 0.7583,
+        "z": -144.625
+      },
+      "visible": false,
+      "approach": {
+        "x": 292.1404761904762,
+        "z": -144.625,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 47,
+      "triangles": 40460,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "078-battery-5.jpg"
+    },
+    {
+      "id": "battery-6",
+      "radius": 2.65,
+      "position": {
+        "x": 96.93214285714286,
+        "y": 0.6982999999999999,
+        "z": 150.70357142857145
+      },
+      "visible": false,
+      "approach": {
+        "x": 96.93214285714286,
+        "z": 152.65357142857144,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 62,
+      "triangles": 27570,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "079-battery-6.jpg"
+    },
+    {
+      "id": "battery-7",
+      "radius": 2.65,
+      "position": {
+        "x": -420.925,
+        "y": 0.6982999999999999,
+        "z": -47.21309523809524
+      },
+      "visible": false,
+      "approach": {
+        "x": -420.925,
+        "z": -45.26309523809524,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 57,
+      "triangles": 26756,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "080-battery-7.jpg"
+    },
+    {
+      "id": "battery-8",
+      "radius": 2.65,
+      "position": {
+        "x": -431.3416666666667,
+        "y": 0.6982999999999999,
+        "z": 199.81071428571428
+      },
+      "visible": false,
+      "approach": {
+        "x": -431.3416666666667,
+        "z": 201.76071428571427,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 48,
+      "triangles": 42456,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "081-battery-8.jpg"
+    },
+    {
+      "id": "battery-9",
+      "radius": 2.65,
+      "position": {
+        "x": 322.37857142857143,
+        "y": 0.6982999999999999,
+        "z": 50.25714285714286
+      },
+      "visible": false,
+      "approach": {
+        "x": 322.37857142857143,
+        "z": 52.20714285714286,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 78,
+      "triangles": 37288,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "082-battery-9.jpg"
+    },
+    {
+      "id": "first-aid-0",
+      "radius": 2.5,
+      "position": {
+        "x": -5,
+        "y": 0.7224999999999999,
+        "z": -38
+      },
+      "visible": false,
+      "approach": {
+        "x": -5,
+        "z": -36.05,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 51,
+      "triangles": 37808,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "083-first-aid-0.jpg"
+    },
+    {
+      "id": "first-aid-1",
+      "radius": 2.5,
+      "position": {
+        "x": 15,
+        "y": 0.7424999999999999,
+        "z": -28
+      },
+      "visible": false,
+      "approach": {
+        "x": 15,
+        "z": -26.05,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 58,
+      "triangles": 33794,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "084-first-aid-1.jpg"
+    },
+    {
+      "id": "first-aid-2",
+      "radius": 2.5,
+      "position": {
+        "x": -59.747619047619054,
+        "y": 1.4225,
+        "z": -62.26428571428572
+      },
+      "visible": false,
+      "approach": {
+        "x": -59.747619047619054,
+        "z": -60.31428571428572,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 132,
+      "triangles": 56928,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "085-first-aid-2.jpg"
+    },
+    {
+      "id": "first-aid-3",
+      "radius": 2.5,
+      "position": {
+        "x": -291.9147619047619,
+        "y": 0.7525,
+        "z": 25.76547619047619
+      },
+      "visible": false,
+      "approach": {
+        "x": -291.9147619047619,
+        "z": 27.71547619047619,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 40,
+      "triangles": 41692,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "086-first-aid-3.jpg"
+    },
+    {
+      "id": "first-aid-4",
+      "radius": 2.5,
+      "position": {
+        "x": -368.5516666666667,
+        "y": 0.7525,
+        "z": 111.33095238095238
+      },
+      "visible": false,
+      "approach": {
+        "x": -368.5516666666667,
+        "z": 113.28095238095239,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 39,
+      "triangles": 53294,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "087-first-aid-4.jpg"
+    },
+    {
+      "id": "first-aid-5",
+      "radius": 2.5,
+      "position": {
+        "x": 143.125,
+        "y": 0.8825000000000001,
+        "z": -165.66666666666669
+      },
+      "visible": false,
+      "approach": {
+        "x": 143.125,
+        "z": -163.7166666666667,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 44,
+      "triangles": 52450,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "088-first-aid-5.jpg"
+    },
+    {
+      "id": "first-aid-6",
+      "radius": 2.5,
+      "position": {
+        "x": -245.0397619047619,
+        "y": 0.7525,
+        "z": -194.47261904761908
+      },
+      "visible": false,
+      "approach": {
+        "x": -245.0397619047619,
+        "z": -192.5226190476191,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 34,
+      "triangles": 39684,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "089-first-aid-6.jpg"
+    },
+    {
+      "id": "first-aid-7",
+      "radius": 2.5,
+      "position": {
+        "x": 95.73404761904762,
+        "y": 0.7525,
+        "z": -195.2166666666667
+      },
+      "visible": false,
+      "approach": {
+        "x": 95.73404761904762,
+        "z": -193.2666666666667,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 36,
+      "triangles": 44440,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "090-first-aid-7.jpg"
+    },
+    {
+      "id": "coop-partner-supplies",
+      "radius": 2.65,
+      "position": null,
+      "visible": false,
+      "status": "dynamic-position-unavailable"
+    },
+    {
+      "id": "watchtower-ladder",
+      "radius": 1.65,
+      "position": {
+        "x": 288.6904761904762,
+        "y": null,
+        "z": -136.525
+      },
+      "visible": true,
+      "approach": {
+        "x": 288.6904761904762,
+        "z": -134.57500000000002,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 41,
+      "triangles": 45770,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "092-watchtower-ladder.jpg"
+    },
+    {
+      "id": "shadow-cave-in",
+      "radius": 1.75,
+      "position": {
+        "x": -293.1547619047619,
+        "y": null,
+        "z": 14.06547619047619
+      },
+      "visible": true,
+      "approach": {
+        "x": -293.1547619047619,
+        "z": 16.01547619047619,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 28,
+      "triangles": 40516,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "093-shadow-cave-in.jpg"
+    },
+    {
+      "id": "shadow-cave-out",
+      "radius": 1.75,
+      "position": {
+        "x": -16,
+        "y": null,
+        "z": 484.3
+      },
+      "visible": true,
+      "approach": {
+        "x": -16,
+        "z": 486.25,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 15,
+      "triangles": 29644,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "094-shadow-cave-out.jpg"
+    },
+    {
+      "id": "mine-cavern-in",
+      "radius": 1.75,
+      "position": {
+        "x": -369.7916666666667,
+        "y": null,
+        "z": 99.63095238095238
+      },
+      "visible": true,
+      "approach": {
+        "x": -369.7916666666667,
+        "z": 101.58095238095238,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 26,
+      "triangles": 44272,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "095-mine-cavern-in.jpg"
+    },
+    {
+      "id": "mine-cavern-out",
+      "radius": 1.75,
+      "position": {
+        "x": -42,
+        "y": null,
+        "z": 484
+      },
+      "visible": true,
+      "approach": {
+        "x": -42,
+        "z": 485.95,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 28,
+      "triangles": 33672,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "096-mine-cavern-out.jpg"
+    },
+    {
+      "id": "lumen-facility-in",
+      "radius": 1.75,
+      "position": {
+        "x": 140.625,
+        "y": null,
+        "z": -170.4666666666667
+      },
+      "visible": true,
+      "approach": {
+        "x": 140.625,
+        "z": -168.5166666666667,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 35,
+      "triangles": 49998,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "097-lumen-facility-in.jpg"
+    },
+    {
+      "id": "lumen-facility-out",
+      "radius": 1.75,
+      "position": {
+        "x": -72,
+        "y": null,
+        "z": 484
+      },
+      "visible": true,
+      "approach": {
+        "x": -72,
+        "z": 485.95,
+        "y": 1.68,
+        "score": 19.85,
+        "dist": 1.95
+      },
+      "torch": 137.84599974716537,
+      "calls": 59,
+      "triangles": 10288,
+      "status": "staged camera (eligibility not asserted)",
+      "imagePath": "098-lumen-facility-out.jpg"
+    }
+  ],
+  "errors": []
+}

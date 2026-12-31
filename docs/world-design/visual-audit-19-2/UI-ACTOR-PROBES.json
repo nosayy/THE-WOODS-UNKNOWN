@@ -1,0 +1,265 @@
+{
+  "ui": [
+    {
+      "size": [
+        640,
+        360
+      ],
+      "leave": {
+        "hidden": true,
+        "display": "block",
+        "rect": {
+          "x": 146,
+          "y": 284,
+          "width": 348,
+          "height": 42,
+          "top": 284,
+          "right": 494,
+          "bottom": 326,
+          "left": 146
+        }
+      },
+      "settings": {
+        "hidden": false,
+        "display": "block",
+        "rect": {
+          "x": 146,
+          "y": 496,
+          "width": 348,
+          "height": 42,
+          "top": 496,
+          "right": 494,
+          "bottom": 538,
+          "left": 146
+        }
+      },
+      "panel": {
+        "hidden": false,
+        "display": "block",
+        "rect": {
+          "x": 125,
+          "y": 24,
+          "width": 390,
+          "height": 606,
+          "top": 24,
+          "right": 515,
+          "bottom": 630,
+          "left": 125
+        }
+      },
+      "scrollHeight": 654,
+      "clientHeight": 360,
+      "visibleHidden": [
+        {
+          "id": "coop-leave-game-button",
+          "display": "block"
+        }
+      ]
+    },
+    {
+      "size": [
+        844,
+        390
+      ],
+      "leave": {
+        "hidden": true,
+        "display": "block",
+        "rect": {
+          "x": 248,
+          "y": 284,
+          "width": 348,
+          "height": 42,
+          "top": 284,
+          "right": 596,
+          "bottom": 326,
+          "left": 248
+        }
+      },
+      "settings": {
+        "hidden": false,
+        "display": "block",
+        "rect": {
+          "x": 248,
+          "y": 496,
+          "width": 348,
+          "height": 42,
+          "top": 496,
+          "right": 596,
+          "bottom": 538,
+          "left": 248
+        }
+      },
+      "panel": {
+        "hidden": false,
+        "display": "block",
+        "rect": {
+          "x": 227,
+          "y": 24,
+          "width": 390,
+          "height": 606,
+          "top": 24,
+          "right": 617,
+          "bottom": 630,
+          "left": 227
+        }
+      },
+      "scrollHeight": 654,
+      "clientHeight": 390,
+      "visibleHidden": [
+        {
+          "id": "coop-leave-game-button",
+          "display": "block"
+        }
+      ]
+    },
+    {
+      "size": [
+        1024,
+        600
+      ],
+      "leave": {
+        "hidden": true,
+        "display": "block",
+        "rect": {
+          "x": 346,
+          "y": 302,
+          "width": 332,
+          "height": 42,
+          "top": 302,
+          "right": 678,
+          "bottom": 344,
+          "left": 346
+        }
+      },
+      "settings": {
+        "hidden": false,
+        "display": "block",
+        "rect": {
+          "x": 346,
+          "y": 514,
+          "width": 332,
+          "height": 42,
+          "top": 514,
+          "right": 678,
+          "bottom": 556,
+          "left": 346
+        }
+      },
+      "panel": {
+        "hidden": false,
+        "display": "block",
+        "rect": {
+          "x": 317,
+          "y": 24,
+          "width": 390,
+          "height": 642,
+          "top": 24,
+          "right": 707,
+          "bottom": 666,
+          "left": 317
+        }
+      },
+      "scrollHeight": 666,
+      "clientHeight": 600,
+      "visibleHidden": [
+        {
+          "id": "coop-leave-game-button",
+          "display": "block"
+        }
+      ]
+    }
+  ],
+  "actors": [
+    {
+      "calls": 53,
+      "triangles": 52578,
+      "kind": "remote",
+      "d": 3,
+      "localLight": true,
+      "remoteLight": true,
+      "pose": "Idle",
+      "imagePath": "remote-3-local1-remote1-Idle.png"
+    },
+    {
+      "calls": 53,
+      "triangles": 52578,
+      "kind": "remote",
+      "d": 3,
+      "localLight": true,
+      "remoteLight": false,
+      "pose": "Idle",
+      "imagePath": "remote-3-local1-remote0-Idle.png"
+    },
+    {
+      "calls": 53,
+      "triangles": 52578,
+      "kind": "remote",
+      "d": 3,
+      "localLight": false,
+      "remoteLight": true,
+      "pose": "Idle",
+      "imagePath": "remote-3-local0-remote1-Idle.png"
+    },
+    {
+      "calls": 53,
+      "triangles": 52578,
+      "kind": "remote",
+      "d": 3,
+      "localLight": false,
+      "remoteLight": false,
+      "pose": "Idle",
+      "imagePath": "remote-3-local0-remote0-Idle.png"
+    },
+    {
+      "calls": 53,
+      "triangles": 52578,
+      "kind": "remote",
+      "d": 3,
+      "localLight": true,
+      "remoteLight": true,
+      "pose": "CrouchIdle",
+      "imagePath": "remote-3-local1-remote1-CrouchIdle.png"
+    },
+    {
+      "calls": 44,
+      "triangles": 93810,
+      "kind": "predator",
+      "d": 4,
+      "localLight": true,
+      "remoteLight": true,
+      "pose": "Idle",
+      "imagePath": "predator-4-local1-remote1-Idle.png"
+    },
+    {
+      "calls": 44,
+      "triangles": 93810,
+      "kind": "predator",
+      "d": 1.68,
+      "localLight": true,
+      "remoteLight": true,
+      "pose": "Pounce",
+      "imagePath": "predator-1.68-local1-remote1-Pounce.png"
+    },
+    {
+      "calls": 44,
+      "triangles": 93810,
+      "kind": "predator",
+      "d": 4,
+      "localLight": false,
+      "remoteLight": true,
+      "pose": "Idle",
+      "imagePath": "predator-4-local0-remote1-Idle.png"
+    },
+    {
+      "calls": 44,
+      "triangles": 93810,
+      "kind": "predator",
+      "d": 12,
+      "localLight": true,
+      "remoteLight": true,
+      "pose": "Idle",
+      "imagePath": "predator-12-local1-remote1-Idle.png"
+    }
+  ],
+  "errors": []
+}

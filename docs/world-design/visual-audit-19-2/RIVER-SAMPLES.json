@@ -1,0 +1,340 @@
+{
+  "rows": [
+    {
+      "id": "river-1-bank",
+      "calls": 23,
+      "triangles": 24044,
+      "camera": [
+        -278.11896465438485,
+        1.68,
+        -155.73267202457598
+      ],
+      "imagePath": "river-1-bank.jpg"
+    },
+    {
+      "id": "river-1-elevated",
+      "calls": 32,
+      "triangles": 38178,
+      "camera": [
+        -282.99325718724424,
+        22,
+        -154.61854801706528
+      ],
+      "imagePath": "river-1-elevated.jpg"
+    },
+    {
+      "id": "river-2-bank",
+      "calls": 88,
+      "triangles": 29220,
+      "camera": [
+        -279.39254917762446,
+        0.6799999999999999,
+        -118.32096447964015
+      ],
+      "imagePath": "river-2-bank.jpg"
+    },
+    {
+      "id": "river-2-elevated",
+      "calls": 24,
+      "triangles": 22998,
+      "camera": [
+        -283.94098919693965,
+        22,
+        -120.39742622758838
+      ],
+      "imagePath": "river-2-elevated.jpg"
+    },
+    {
+      "id": "river-3-bank",
+      "calls": 44,
+      "triangles": 20804,
+      "camera": [
+        -249.4711891887284,
+        1.68,
+        -68.94911776137481
+      ],
+      "imagePath": "river-3-bank.jpg"
+    },
+    {
+      "id": "river-3-elevated",
+      "calls": 30,
+      "triangles": 24372,
+      "camera": [
+        -252.07092392320712,
+        22,
+        -64.67812498330262
+      ],
+      "imagePath": "river-3-elevated.jpg"
+    },
+    {
+      "id": "river-4-bank",
+      "calls": 82,
+      "triangles": 26108,
+      "camera": [
+        -176.9503769287821,
+        1.68,
+        -27.081031138221746
+      ],
+      "imagePath": "river-4-bank.jpg"
+    },
+    {
+      "id": "river-4-elevated",
+      "calls": 29,
+      "triangles": 26520,
+      "camera": [
+        -179.3566709897457,
+        22,
+        -22.698138384323777
+      ],
+      "imagePath": "river-4-elevated.jpg"
+    },
+    {
+      "id": "river-5-bank",
+      "calls": 64,
+      "triangles": 33800,
+      "camera": [
+        -116.33687705499729,
+        1.68,
+        22.44477793146078
+      ],
+      "imagePath": "river-5-bank.jpg"
+    },
+    {
+      "id": "river-5-elevated",
+      "calls": 37,
+      "triangles": 34508,
+      "camera": [
+        -120.20458652999578,
+        22,
+        25.613503766399305
+      ],
+      "imagePath": "river-5-elevated.jpg"
+    },
+    {
+      "id": "river-6-bank",
+      "calls": 24,
+      "triangles": 18850,
+      "camera": [
+        -77.85015707546744,
+        1.68,
+        77.95454105185239
+      ],
+      "imagePath": "river-6-bank.jpg"
+    },
+    {
+      "id": "river-6-elevated",
+      "calls": 29,
+      "triangles": 31352,
+      "camera": [
+        -82.24442423379591,
+        22,
+        80.34000036637356
+      ],
+      "imagePath": "river-6-elevated.jpg"
+    },
+    {
+      "id": "river-7-bank",
+      "calls": 36,
+      "triangles": 31386,
+      "camera": [
+        -23.840846097550042,
+        1.68,
+        126.3033247625804
+      ],
+      "imagePath": "river-7-bank.jpg"
+    },
+    {
+      "id": "river-7-elevated",
+      "calls": 32,
+      "triangles": 27826,
+      "camera": [
+        -26.13172620465456,
+        22,
+        130.74763217036318
+      ],
+      "imagePath": "river-7-elevated.jpg"
+    },
+    {
+      "id": "river-8-bank",
+      "calls": 39,
+      "triangles": 25714,
+      "camera": [
+        44.413577551550226,
+        1.68,
+        160.61686954863978
+      ],
+      "imagePath": "river-8-bank.jpg"
+    },
+    {
+      "id": "river-8-elevated",
+      "calls": 43,
+      "triangles": 27296,
+      "camera": [
+        42.219401059025216,
+        22,
+        165.10970712857196
+      ],
+      "imagePath": "river-8-elevated.jpg"
+    },
+    {
+      "id": "river-9-bank",
+      "calls": 30,
+      "triangles": 25788,
+      "camera": [
+        101.19596669745887,
+        1.68,
+        183.83987734150855
+      ],
+      "imagePath": "river-9-bank.jpg"
+    },
+    {
+      "id": "river-9-elevated",
+      "calls": 40,
+      "triangles": 29538,
+      "camera": [
+        99.75225771985664,
+        22,
+        188.6269123725054
+      ],
+      "imagePath": "river-9-elevated.jpg"
+    }
+  ],
+  "samples": [
+    {
+      "segment": 1,
+      "x": -269.3452380952381,
+      "z": -157.73809523809524,
+      "len": 53.42655675897688,
+      "wetApproxWidth": 12,
+      "renderedApproxWidth": 13.5,
+      "wetOnlySamples": 0,
+      "renderedOnlySamples": 6,
+      "centerDepth": 0.75,
+      "flow": {
+        "x": 0.22282480150214054,
+        "z": 0.9748585065718673
+      }
+    },
+    {
+      "segment": 2,
+      "x": -271.20535714285717,
+      "z": -114.58333333333334,
+      "len": 37.62409785645992,
+      "wetApproxWidth": 16.25,
+      "renderedApproxWidth": 17.25,
+      "wetOnlySamples": 0,
+      "renderedOnlySamples": 4,
+      "centerDepth": 0.75,
+      "flow": {
+        "x": 0,
+        "z": 0
+      }
+    },
+    {
+      "segment": 3,
+      "x": -244.79166666666669,
+      "z": -76.63690476190476,
+      "len": 80.13638105854918,
+      "wetApproxWidth": 12.25,
+      "renderedApproxWidth": 12.75,
+      "wetOnlySamples": 2,
+      "renderedOnlySamples": 4,
+      "centerDepth": 0.75,
+      "flow": {
+        "x": 0.8541985556144386,
+        "z": 0.5199469468957452
+      }
+    },
+    {
+      "segment": 4,
+      "x": -172.61904761904765,
+      "z": -34.970238095238095,
+      "len": 86.57850123683843,
+      "wetApproxWidth": 11.75,
+      "renderedApproxWidth": 14.75,
+      "wetOnlySamples": 0,
+      "renderedOnlySamples": 12,
+      "centerDepth": 0.75,
+      "flow": {
+        "x": 0.8765785507795943,
+        "z": 0.48125881219271854
+      }
+    },
+    {
+      "segment": 5,
+      "x": -109.375,
+      "z": 16.74107142857143,
+      "len": 79.83530404772247,
+      "wetApproxWidth": 12.25,
+      "renderedApproxWidth": 14.25,
+      "wetOnlySamples": 0,
+      "renderedOnlySamples": 8,
+      "centerDepth": 0.75,
+      "flow": {
+        "x": 0.6337451669877054,
+        "z": 0.7735418949996989
+      }
+    },
+    {
+      "segment": 6,
+      "x": -69.94047619047619,
+      "z": 73.66071428571428,
+      "len": 59.26282068970201,
+      "wetApproxWidth": 12,
+      "renderedApproxWidth": 12.5,
+      "wetOnlySamples": 0,
+      "renderedOnlySamples": 2,
+      "centerDepth": 0.75,
+      "flow": {
+        "x": 0.4770918629042341,
+        "z": 0.8788534316656945
+      }
+    },
+    {
+      "segment": 7,
+      "x": -19.717261904761905,
+      "z": 118.30357142857142,
+      "len": 81.19669998663012,
+      "wetApproxWidth": 12,
+      "renderedApproxWidth": 12.5,
+      "wetOnlySamples": 1,
+      "renderedOnlySamples": 3,
+      "centerDepth": 0.75,
+      "flow": {
+        "x": 0.8888614815565536,
+        "z": 0.4581760214209039
+      }
+    },
+    {
+      "segment": 8,
+      "x": 48.36309523809524,
+      "z": 152.5297619047619,
+      "len": 71.21122686907975,
+      "wetApproxWidth": 11.75,
+      "renderedApproxWidth": 14.5,
+      "wetOnlySamples": 0,
+      "renderedOnlySamples": 11,
+      "centerDepth": 0.75,
+      "flow": {
+        "x": 0.8985675159864318,
+        "z": 0.4388352985050015
+      }
+    },
+    {
+      "segment": 9,
+      "x": 103.79464285714286,
+      "z": 175.22321428571428,
+      "len": 48.960368679649115,
+      "wetApproxWidth": 12,
+      "renderedApproxWidth": 13.75,
+      "wetOnlySamples": 0,
+      "renderedOnlySamples": 7,
+      "centerDepth": 0.75,
+      "flow": {
+        "x": 0.9574070061993647,
+        "z": 0.2887417955204438
+      }
+    }
+  ],
+  "errors": []
+}
