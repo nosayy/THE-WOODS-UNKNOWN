@@ -117,3 +117,5 @@ Original design, not copied commercial content: [Creative Assembly: Building Fea
 - Aktuálny [audit a zoznam odstránených prvkov](HORROR-RESTRAINT-AUDIT.md). Bez nových mechaník, kapitoly 2 a Android balenia. Ukladanie, CO-OP v8 a fyzické interakcie zostávajú kompatibilné.
 
 - **Aktuálny vykonateľný zoznam priorít:** [AAA audit 19.1 vrátane reálnych záberov a úloh AAA-01 až AAA-15](world-design/AAA-QUALITY-AUDIT-19-1.md). Audit je plán kvality, nie už implementované funkcie; nemeniť kapitolu ani balenie.
+
+- **Hĺbkový produkčný QA audit 19.1:** [výsledky a priority](world-design/DEEP-QA-AUDIT-19-1.md), [matica 64 kontrol](world-design/QA-TEST-MATRIX-19-1.csv) a [reprodukčné dôkazy](world-design/AAA-DEEP-QA-EVIDENCE-19-1.zip). Pred vizuálnym rozširovaním majú prednosť S1 chyby portrait a modálneho režimu, následne tempo predátora, render a zvuk; nálezy nie sú implementované opravy.
