@@ -72,7 +72,7 @@ with sync_playwright() as pw:
         assert result["sampleCount"]<=result["sampleCapacity"]
         assert result["rendererBackend"]=="software",result
         assert result["deviceEvidence"]=="browser-automation",result
-        assert result["touchProfile"] is True
+        assert result["touchProfile"] is True and result["localLightFastPath"] is True
         assert result["build"].startswith("HORROR-"),result
         assert "userAgent" not in result and "location" not in result
         if gpu_diagnostics:
@@ -81,6 +81,7 @@ with sync_playwright() as pw:
             assert result["msaaSamples"]>=0
             assert result["stages"]["worldP95Ms"] is not None and result["stages"]["submitP95Ms"] is not None
         if cap60:
+            assert result["staticPropDrawsSaved"]["cabin"]>=14 and result["staticPropDrawsSaved"]["bunker"]>=12,result
             assert result["frameCap"]["targetFps"]==60 and result["frameCap"]["rendered"]>0 and result["graphics"]["frameCap"]==60,result
         if sharp:
             assert result["msaaSamples"]==0 and result["edgeAA"] is None and result["graphics"]["sharp"] is True,result

@@ -1,3 +1,5 @@
+import {mergeStaticProps} from "./world/static-prop-batch.js";
+import {installLocalLightFastPath} from "./world/local-light-fast-path.js";
 import {createFrameCap} from "./core/frame-cap.js";
 import {createEdgeAA} from "./core/edge-aa.js";
 import {createTerritoryCircuit} from "./entities/entity-territory.js";
@@ -528,6 +530,7 @@ renderer.toneMappingExposure = 1.42;
 const edgeAA=requestedEdgeAA?createEdgeAA(renderer):null;
 const graphicsSettings=attachGraphicsSettings(renderer,isTouchDevice,{sharp:requestedSharp,frameCap:requested60?60:0});
 const softSpotlight=installSoftSpotlight(THREE.ShaderChunk);
+const localLightFastPath=isTouchDevice&&installLocalLightFastPath(THREE.ShaderChunk);
 const heightFog=installHeightFog(THREE.ShaderChunk);
 installFilmGrain(THREE.ShaderChunk);
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -1028,6 +1031,16 @@ for (const y of [0.45, 1.05, 1.62]) {
 
 // Modular wall-bound joinery, floorboards, recessed windows and layered chimney.
 const storyCabinArt=decorateStoryCabin(cabin);
+// Batch only known static siblings after trim construction. Door pivots, radio,
+// evidence, and separate colliders keep their original identities.
+const staticPropDrawsSaved={cabin:0,bunker:0};
+if(isTouchDevice){
+  staticPropDrawsSaved.cabin+=mergeStaticProps(cabin,cabin.children.filter(o=>o.material===wallMaterial),"story-cabin-wall-shell");
+  staticPropDrawsSaved.cabin+=mergeStaticProps(cabin,cabin.children.filter(o=>o.material===cabinInteriorMaterial&&o.castShadow),"story-cabin-partition");
+  staticPropDrawsSaved.cabin+=mergeStaticProps(cabinDesk,cabinDesk.children.filter(o=>o.material===cabinInteriorMaterial),"story-cabin-desk");
+  staticPropDrawsSaved.cabin+=mergeStaticProps(cabin,cabin.children.filter(o=>o.material===cabinFloorMaterial&&!o.receiveShadow),"story-cabin-shelves");
+  for(const pivot of [cabinEntryDoor,cabinStoreDoorPivot])staticPropDrawsSaved.cabin+=mergeStaticProps(pivot,pivot.children.filter(o=>o.material===latchMaterial),"story-cabin-handles");
+}
 
 cabin.position.set(village.x,0,village.z);
 scene.add(cabin);
@@ -1356,6 +1369,7 @@ for (const z of [-31.3, -37.1]) {
   }
   const platform=new THREE.Mesh(new THREE.CylinderGeometry(.44,.44,.06,18),labBenchMaterial);
   platform.position.y=.38;pod.add(platform);
+  if(isTouchDevice)staticPropDrawsSaved.bunker+=mergeStaticProps(pod,pod.children.filter(o=>o.material===podFrameMaterial),"lumen-pod-frame");
   bunker.add(pod);
 }
 
@@ -1419,6 +1433,10 @@ decorateBunkerArchitecture(bunker);
 const lumenCircuitArt=buildLumenCircuitArt(bunker);
 const coopRelayArt=createCoopRelayArt(bunker);
 lumenCircuitArt.update(circuitFrom(bunkerState.getSnapshot()),0,true);
+if(isTouchDevice){
+  staticPropDrawsSaved.bunker+=mergeStaticProps(bunker,bunker.children.filter(o=>o.material===bunkerConcrete),"lumen-concrete-shell");
+  staticPropDrawsSaved.bunker+=mergeStaticProps(bunker,bunker.children.filter(o=>o.material===labBenchMaterial),"lumen-benches");
+}
 scene.add(bunker);
 // Optical response only: no change to AI flashlight perception or battery drain.
 const bunkerTorchRay=new THREE.Raycaster(),torchDirection=new THREE.Vector3(),torchOrigin=new THREE.Vector3();
@@ -7076,7 +7094,7 @@ function performanceReport(){
     deviceEvidence:navigator.webdriver===true?"browser-automation":"browser-physical-device-unverified",
     touchProfile:isTouchDevice,
     viewport:performanceViewport,pixelRatio:performancePixelRatio,
-    graphics:graphicsSettings.get(),softSpotlight,heightFog,cinematic:performanceCinematic, architectureTextures:scannedArchitectureStats(),
+    graphics:graphicsSettings.get(),softSpotlight,heightFog,localLightFastPath,staticPropDrawsSaved,cinematic:performanceCinematic, architectureTextures:scannedArchitectureStats(),
     ...performanceProfiler.snapshot(),
   };
 }
