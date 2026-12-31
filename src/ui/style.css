@@ -1877,3 +1877,9 @@ body:not(.is-playing) .coop-radio-toast {bottom:55px;z-index:12}
 .training-note p {margin:0;color:#d9d0b6;font-size:calc(10px * var(--accessibility-text-scale,1));line-height:1.28;}
 .training-note button {border:0;background:transparent;color:#a6b69b;font:650 9px system-ui,sans-serif;pointer-events:auto;min-height:28px;touch-action:manipulation;}
 .training-note button:focus-visible {outline:1px solid #d5e4c9;}
+/* Scale reader-facing text on desktop as well as mobile; compact layout
+   continues to own the landscape HUD sizes at the more specific selectors. */
+#game #objective-text {font-size:calc(14px * var(--accessibility-text-scale,1));}
+#game #objective-hint {font-size:calc(11px * var(--accessibility-text-scale,1));}
+#game .inventory-selected-description {font-size:calc(12px * var(--accessibility-text-scale,1));}
+#game .control-settings label {font-size:calc(10px * var(--accessibility-text-scale,1));}

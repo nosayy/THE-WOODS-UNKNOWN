@@ -45,7 +45,7 @@ Prehľad 18 zoskupených runtime lokalít (nejde o zmenu mapy, len o účel pres
 
 ## Zdroje a bezpečný návrat
 
-Pôvodné pevné ID desiatich batérií a ôsmich lekárničiek nepremiestňujeme ani nenavyšujeme, vrátane starých dynamických drop slotov. Úbytok ostáva 100 % / 900 s, v minerálnom vrecku 2.15×; vypnutie svetla alebo zastavenie aktívnej hry neodčerpáva energiu. Výdrž sa obnovuje po uvoľnení šprintu a staré zranenia sa nestrácajú. V podzemí sú nenápadné pasívne fosforeskujúce štítky pre únikový smer, nie navádzanie na hlavnú úlohu: pred bránou označia cestu k východu Jaskyňa tieňov, za bránou k Banskej jaskyni. Štítky neotvárajú zamknuté priechody, nepridávajú svetlo na okolie a nemenia percepciu predátora. Úplne vybitý hráč nepotrebuje vymyslenú batériu na návrat.
+Pôvodné pevné ID desiatich batérií a ôsmich lekárničiek nepremiestňujeme ani nenavyšujeme, vrátane starých dynamických drop slotov. Úbytok ostáva 100 % / 900 s, v minerálnom vrecku 2.15×; vypnutie svetla alebo zastavenie aktívnej hry neodčerpáva energiu. Výdrž sa obnovuje po uvoľnení šprintu a staré zranenia sa nestrácajú. V podzemí sú nenápadné pasívne fosforeskujúce štítky pre únikový smer, nie navádzanie na hlavnú úlohu: pred bránou označia cestu k východu Jaskyňa tieňov, za bránou k Banskej jaskyni. Slabá fosforeskujúca vrstva je viditeľná iba bez baterky; pri zapnutom svetle splýva s kameňom. Štítky neotvárajú zamknuté priechody, nepridávajú svetlo na okolie a nemenia percepciu predátora. Úplne vybitý hráč nepotrebuje vymyslenú batériu na návrat.
 
 ## Záver prvej hry
 

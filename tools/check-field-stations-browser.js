@@ -71,7 +71,7 @@ window.fieldEmergencySetup=()=>{
  healthSystem.restore({max:100,current:25});staminaSystem.restore({max:100,current:0});
  flashlightCharge=.002;setFlashlightEnabled(true);
  clock.getDelta=()=>.05;window.renderOnce();
- return {charge:flashlightCharge,on:flashlightOn,hp:healthSystem.getSnapshot().current,stamina:staminaSystem.getSnapshot().current,markers:emergencyRoute.count};
+ return {charge:flashlightCharge,on:flashlightOn,hp:healthSystem.getSnapshot().current,stamina:staminaSystem.getSnapshot().current,markers:emergencyRoute.count,markersVisible:emergencyRoute.visible};
 };
 window.fieldEmergencyWalk=()=>{
  const render=renderer.render;renderer.render=()=>{};

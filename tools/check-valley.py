@@ -55,6 +55,7 @@ with sync_playwright() as pw:
 
     page.route("**/*",serve)
     page.goto("http://localhost/?debug=entity" if "--lumen" in sys.argv or "--sound-design" in sys.argv or "--debug" in sys.argv or "--investigation-debug" in sys.argv or "--stealth" in sys.argv or "--distraction" in sys.argv or "--cabin-puzzle" in sys.argv else "http://localhost/")
+    page.wait_for_function("typeof window.checkValley === 'function' || typeof window.measureValley === 'function'",timeout=120000)
     if "--investigation-debug" in sys.argv:
         page.locator("#enter-button").tap()
         def choose(name):

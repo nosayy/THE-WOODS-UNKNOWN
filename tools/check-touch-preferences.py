@@ -16,6 +16,7 @@ window.controlsFacts=()=>({
   jump:touchJump.active
 });
 window.layoutControls=()=>controlSettingsController.layout();
+window.padFrame=(count=1)=>{for(let i=0;i<count;i++){updateGamepad(1/60);updateMovement(1/60);}return controlsFacts();};
 window.stepControls=(n)=>{for(let i=0;i<n;i++)updateMovement(1/60);return window.controlsFacts();};
 window.controlNotebook=()=>{
  const x=2.35,z=-25.35;
@@ -76,7 +77,21 @@ with sync_playwright() as pw:
         assert page.locator('#touch-preview').is_visible()
         assert page.locator('#game').get_attribute('data-touch-hand')=='left'
     enter()
-    tap('#menu-settings-button');custom_settings()
+    tap('#menu-settings-button')
+    page.locator('#interface-language').select_option('en')
+    assert page.locator('#main-menu-dialog-title').inner_text()=='SETTINGS'
+    assert page.locator('label[for="graphics-quality"]').inner_text()=='3D SCENE RESOLUTION'
+    assert page.locator('#enter-button').inner_text().strip().startswith('NEW GAME')
+    # Preserve the selected locale across a true reload.
+    page.reload(wait_until='domcontentloaded')
+    page.wait_for_function('typeof controlsFacts==="function" && !document.querySelector("#enter-button").disabled')
+    assert page.locator('#enter-button').inner_text().strip().startswith('NEW GAME')
+    tap('#menu-settings-button')
+    assert page.locator('#interface-language').input_value()=='en'
+    page.locator('#interface-language').select_option('sk')
+    assert page.locator('#main-menu-dialog-title').inner_text()=='NASTAVENIA'
+    assert page.locator('label[for="graphics-quality"]').inner_text()=='ROZLÍŠENIE 3D SCÉNY'
+    custom_settings()
     settings=page.evaluate('controlsFacts().settings')
     assert settings['leftHanded'] and settings['touchScale']==1.2 and settings['touchOpacity']==.65 and settings['sprintMode']=='toggle' and settings['crouchMode']=='hold'
     if shots: page.screenshot(path=str(shots/'settings.png'))
@@ -128,7 +143,7 @@ with sync_playwright() as pw:
     tap('#journal-close-button')
     tap('#pause-button');tap('#evidence-archive-button')
     page.locator('#exploration-map summary').tap()
-    assert page.locator('#exploration-target option').count()==3
+    page.wait_for_function("document.querySelectorAll('#exploration-target option').length===3")
     assert 'Podhorie' in page.locator('#exploration-target').inner_text()
     assert 'Strážna veža' not in page.locator('#exploration-target').inner_text()
     page.locator('#exploration-target').select_option('valley-outpost')
@@ -143,4 +158,51 @@ with sync_playwright() as pw:
     assert page.evaluate('controlsFacts().settings.touchScale')==1
     assert not errors,errors
     print('Touch UX: persisted left layout, 3 viewport layouts, 4 concurrent touch owners, toggle sprint/pause reset, hold crouch, context and reset passed.',flush=True)
+    context.close()
+    # Test the English runtime, not only the menu strings.
+    english=browser.new_context(has_touch=True,is_mobile=True,viewport={'width':844,'height':390})
+    page=english.new_page();page.set_default_timeout(120000)
+    page.on('pageerror',lambda e: errors.append(str(e)))
+    page.route('**/*',serve)
+    page.add_init_script("localStorage.setItem('the-woods-unknown-interface-language-v1','en')")
+    enter();tap('#enter-button');page.wait_for_function('controlsFacts().playing')
+    assert page.locator('#objective-text').inner_text()=='Search the abandoned camp'
+    assert page.evaluate('controlNotebook()')=='field-notebook'
+    assert page.locator('#interaction-button').inner_text()=='OPEN NOTEBOOK'
+    tap('#interaction-button')
+    assert page.locator('#journal-title').inner_text()=='SOMETHING IS IN THE WOODS'
+    assert page.locator('#journal-title').get_attribute('lang')=='en'
+    tap('#journal-close-button')
+    assert page.locator('#objective-text').inner_text()=='Find where the tracks lead'
+    tap('#pause-button');tap('#evidence-archive-button');page.locator('#exploration-map summary').tap()
+    page.wait_for_function("document.querySelectorAll('#exploration-target option').length===3")
+    assert 'Camp 04' in page.locator('#exploration-target').inner_text()
+    assert 'Field notebook' in page.locator('#evidence-archive-list').inner_text()
+    assert 'NEZAZNAMENANÝ' not in page.locator('#evidence-archive-list').inner_text()
+    print('English preview: live menu reload/reset, campaign goal, contextual interaction, authored core notebook, next objective and archive/map passed.',flush=True)
+    english.close()
+    # Synthetic standard device at the browser API, using production input,
+    # focus management and movement (not a physical controller claim).
+    desktop=browser.new_context(viewport={'width':1024,'height':640})
+    page=desktop.new_page();page.set_default_timeout(120000)
+    page.on('pageerror',lambda e: errors.append(str(e)))
+    page.route('**/*',serve)
+    page.add_init_script('''window.testGamepad={index:0,connected:true,mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false}))}; navigator.getGamepads=()=>[window.testGamepad];''')
+    enter()
+    def pad(indices=[],axes=[0,0,0,0],steps=1):
+        return page.evaluate('''([indices,axes,steps])=>{testGamepad.axes=axes;testGamepad.buttons.forEach((b,i)=>b.pressed=indices.includes(i));return window.padFrame(steps);}''',[indices,axes,steps])
+    pad();pad([13]);pad()
+    assert page.evaluate('document.activeElement.id')=='enter-button'
+    pad([0]);pad();page.wait_for_function('controlsFacts().playing')
+    start=page.evaluate('controlsFacts()');moved=pad([5],[0,-1,.6,0],45)
+    assert moved['yaw']!=start['yaw'] and moved['pos']!=start['pos'],moved
+    pad([3]);assert page.evaluate('controlsFacts().torch')!=start['torch']
+    pad();pad([1]);assert page.evaluate('controlsFacts().crouch')
+    pad();pad([9]);assert page.locator('#pause-menu').is_visible()
+    pad();pad([13]);assert page.evaluate('document.activeElement.id')=='resume-button'
+    pad();pad([0]);pad();assert page.evaluate('controlsFacts().playing')
+    page.evaluate('testGamepad.connected=false');pad()
+    assert page.locator('#pause-menu').is_visible()
+    assert not errors,errors
+    print('Browser standard gamepad fixture: menu focus, launch without pointer lock, move/look, flashlight/crouch, pause/resume and disconnect passed.',flush=True)
     browser.close()

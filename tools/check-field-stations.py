@@ -66,7 +66,7 @@ with sync_playwright() as pw:
         assert page.evaluate('fieldEndingMast()')=='signal-mast-aftermath';page.evaluate('fieldStationFrame()');page.locator('#interaction-button').tap()
         assert 'KANÁL UZAVRETÝ' in page.locator('#journal-overlay').inner_text();page.locator('#journal-close-button').tap()
         print('Actual decision buttons: answer/silence produce different persistent mast values and physical post-ending inspection',flush=True)
-        state=page.evaluate('fieldEmergencySetup()');assert state['charge']==0 and not state['on'] and state['hp']==25 and state['markers']>=10,state
+        state=page.evaluate('fieldEmergencySetup()');assert state['charge']==0 and not state['on'] and state['hp']==25 and state['markers']>=10 and state['markersVisible'],state
         if shots:page.screenshot(path=str(shots/'empty-cave.png'),timeout=120000)
         escaped=page.evaluate('fieldEmergencyWalk()');assert escaped['walked']>10 and escaped['hp']==25 and escaped['stamina']>0 and escaped['charge']==0 and escaped['selected']=='shadow-cave-out',escaped
         page.locator('#interaction-button').tap();print('Zero charge, low HP and exhausted stamina: walked physical marked corridor to real exit',escaped,flush=True)

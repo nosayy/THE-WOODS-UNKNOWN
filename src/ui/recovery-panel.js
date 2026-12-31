@@ -4,9 +4,18 @@ const messages=Object.freeze({
   lost:{title:'3D GRAFIKA BOLA PRERUŠENÁ',detail:'Hra aj vstupy sú pozastavené. Čakáme na obnovu grafiky. Ak sa neobnoví, načítaj posledný uložený checkpoint.'},
   restored:{title:'GRAFIKA JE ZNOVU DOSTUPNÁ',detail:'Herný stav zostal v pamäti. Zvoľ návrat do menu alebo pauzy; hra sa sama nespustí.'}
 });
+const backgroundState=new WeakMap();
 export function showRecoveryPanel(kind,{onAcknowledge,root=document, reload=()=>location.reload()}={}){
   const panel=root.querySelector('#error-message');
   if(!panel||!messages[kind])return;
+  if(!backgroundState.has(panel)){
+    const siblings=new Map();
+    for(const element of panel.parentElement?.children??[]){
+      if(element===panel)continue;
+      siblings.set(element,Boolean(element.inert));element.inert=true;
+    }
+    backgroundState.set(panel,siblings);
+  }
   const {title,detail}=messages[kind];
   panel.querySelector('#recovery-title').textContent=title;
   panel.querySelector('#recovery-detail').textContent=detail;
@@ -19,5 +28,8 @@ export function showRecoveryPanel(kind,{onAcknowledge,root=document, reload=()=>
 }
 export function hideRecoveryPanel(root=document){
   const panel=root.querySelector('#error-message');
-  if(panel)panel.hidden=true;
+  if(!panel)return;
+  panel.hidden=true;
+  const siblings=backgroundState.get(panel);
+  if(siblings){for(const [element,wasInert] of siblings)element.inert=wasInert;backgroundState.delete(panel);}
 }

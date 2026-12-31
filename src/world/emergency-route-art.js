@@ -19,5 +19,5 @@ export function emergencyRouteArt(undergroundZ){
   const p=coords[i];marker.position.set(p.x,.032,p.z-undergroundZ);
   marker.rotation.y=p.direction>0?0:Math.PI;marker.updateMatrix();mesh.setMatrixAt(i,marker.matrix);
  }
- mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();return mesh;
+ mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.visible=false;return mesh;
 }

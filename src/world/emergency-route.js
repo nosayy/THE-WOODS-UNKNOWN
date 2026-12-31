@@ -18,3 +18,7 @@ export function drainCharge(charge,delta,{active,on,inPocket=false,rate}={}){
  if(!active||!on||!Number.isFinite(delta)||delta<=0||!Number.isFinite(rate)||rate<=0)return charge;
  return Math.max(0,charge-rate*delta*(inPocket?2.15:1));
 }
+// A faded phosphor coating blends into the stone under direct torch light;
+// only its faint stored glow matters in darkness. Keep the extra draw out of
+// the normal flashlight-on mobile budget.
+export const emergencyRouteVisible=({underground,flashlightOn})=>underground===true&&flashlightOn===false;

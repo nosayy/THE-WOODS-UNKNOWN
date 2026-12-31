@@ -98,8 +98,9 @@ export function createControlSettings({controls, elements, gameRoot=document.get
     field('reset-control-preferences')?.addEventListener('click',()=>{
       onInputChange();Object.assign(settings,CONTROL_DEFAULTS);syncUi();save();
     });
-    window.addEventListener('resize',layout);
-    document.addEventListener('fullscreenchange',layout);
+    const relayout=()=>{onInputChange();layout();};
+    window.addEventListener('resize',relayout);
+    document.addEventListener('fullscreenchange',relayout);
   }
   syncUi();
   return {settings,bind,save,syncUi,layout};

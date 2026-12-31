@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {emergencyRouteMarkers,drainCharge,emergencyExitFor} from './emergency-route.js';
+import {emergencyRouteMarkers,drainCharge,emergencyExitFor,emergencyRouteVisible} from './emergency-route.js';
 import {GAME_CONFIG} from '../core/game-config.js';
 import {UNDERGROUND_Z,blocked} from './valley.js';
 import {createStaminaSystem} from '../player/stamina-system.js';
@@ -35,4 +35,10 @@ test('exhausted or injured players retain actual recovery by releasing sprint, n
  stamina.update(1.5,{draining:false,recovering:true});assert.ok(stamina.canSprint());
  const health=createHealthSystem({initialHealth:25});assert.equal(health.getSnapshot().condition,'critical');
  assert.equal(health.getSnapshot().current,25);assert.equal(health.getSnapshot().incapacitated,false);
+});
+
+test('photoluminescent egress marks render only on the unlit underground route',()=>{
+ assert.ok(emergencyRouteVisible({underground:true,flashlightOn:false}));
+ assert.equal(emergencyRouteVisible({underground:true,flashlightOn:true}),false);
+ assert.equal(emergencyRouteVisible({underground:false,flashlightOn:false}),false);
 });

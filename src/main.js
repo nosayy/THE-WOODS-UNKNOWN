@@ -23,7 +23,7 @@ import { mobileLighting } from "./world/mobile-lighting.js";
 import { soilCanvas } from "./world/ground-detail.js";
 import {subterraneanDetails} from "./world/cavern.js";
 import { emergencyRouteArt } from "./world/emergency-route-art.js";
-import { drainCharge } from "./world/emergency-route.js";
+import { drainCharge, emergencyRouteVisible } from "./world/emergency-route.js";
 import {facilityMaterial,facilityBox,facilityPaper,facilityScreen,decorateFacility} from "./world/lumen-art.js";
 import {facilityLighting,torchNearFactor} from "./world/lumen-art-data.js";
 import {caveStoneMaterial,stoneMassGeometry,dripstoneGeometry,addMineralDeposit,miningLogTexture} from "./world/cave-art.js";
@@ -40,6 +40,8 @@ import {createTouchAction,radialInput,controlPresentation} from "./ui/touch-pref
 import {createGamepadReader} from "./ui/gamepad-input.js";
 import {createExplorationJournal,attachExplorationMap} from "./ui/exploration-map.js";
 import {createTrainingCoach} from "./ui/training-coach.js";
+import {createLocaleStore,attachStaticInterfaceLocale} from "./ui/locale.js";
+import {translateStory} from "./ui/story-locale.js";
 import { GAME_CONFIG } from "./core/game-config.js";
 import { createQuestManager, QUEST_DEFINITIONS, getOpeningGuidance, nextPredatorGuidance } from "./campaign/quest-system.js";
 import { MAX_BATTERY_PICKUPS, findBatteryDropSlot, normalizeOversizedBatteryCheckpoint, rebuildBatteryPickupIds } from "./player/battery-pool.js";
@@ -106,8 +108,13 @@ import {createMenuLaunchState,checkpointPreview} from "./ui/main-menu.js";
 import {createMenuScene} from "./ui/menu-scene.js";
 import {bindRendererRecovery} from "./core/runtime-recovery.js";
 import {showRecoveryPanel,hideRecoveryPanel} from "./ui/recovery-panel.js";
+import {createPerformanceProfiler,captureRenderCounters,renderBackendEvidence,buildLabel} from "./core/performance-profiler.js";
+import {mountPerformanceDebug} from "./ui/performance-debug.js";
 
 const gameRoot = document.querySelector("#game");
+let localeStorage;try{localeStorage=window.localStorage;}catch{}
+const localeStore=createLocaleStore(localeStorage);
+const t=source=>localeStore.translate(source);
 const statusLabel = document.querySelector("#scene-status");
 const intro = document.querySelector("#intro");
 intro?.querySelector(".intro__description")?.replaceChildren(CAMPAIGN_INTRO);
@@ -276,7 +283,7 @@ function renderObjectiveGuidance(snapshot){
     [objectiveHint,guidance?.hint??""],
     [sideObjectiveText,snapshot.side.objective],
   ];
-  for(const [node,value] of fields)if(node.textContent!==value)node.textContent=value;
+  for(const [node,value] of fields){const label=t(value);if(node.textContent!==label)node.textContent=label;}
 }
 const questManager = createQuestManager({
   definitions: QUEST_DEFINITIONS,
@@ -294,10 +301,10 @@ const interactionSystem = createInteractionSystem({
     interactionPrompt.hidden = !target;
     if (!target) return;
     const prompt = target.getPrompt();
-    interactionPrompt.querySelector("span").textContent = prompt.description;
-    interactionButton.textContent = prompt.actionLabel;
+    interactionPrompt.querySelector("span").textContent = t(prompt.description);
+    interactionButton.textContent = t(prompt.actionLabel);
     interactionButton.disabled = prompt.disabled;
-    interactionButton.setAttribute("aria-label", prompt.ariaLabel);
+    interactionButton.setAttribute("aria-label", t(prompt.ariaLabel));
   },
 });
 let journalOpen = false;
@@ -588,7 +595,7 @@ function refreshStoneButton(){
   const amount=state?.remaining[guest?1:0];
   const pending=pendingStoneRequest&&performance.now()-pendingStoneRequest.at<2500;
   if(pendingStoneRequest&&!pending)pendingStoneRequest=null;
-  const label="KAMEŇ "+(amount??"…"), disabled=Boolean(activeHiding)||amount===0||Boolean(pending)||performance.now()<localStoneCooldown;
+  const label=t("KAMEŇ "+(amount??"…")), disabled=Boolean(activeHiding)||amount===0||Boolean(pending)||performance.now()<localStoneCooldown;
   const aria=amount===0?"Žiadne kamene":"Hodiť kameň, zostáva "+(amount??"neznáme");
   if(stoneButton.textContent!==label)stoneButton.textContent=label;
   if(stoneButton.disabled!==disabled)stoneButton.disabled=disabled;
@@ -682,8 +689,8 @@ function setCrouching(enabled, immediate=false){
   crouching=Boolean(enabled);
   const target=stanceProfile(crouching).eyeHeight;
   if(immediate){stanceEyeHeight=target;if(isGrounded)camera.position.y=floorAt(camera.position.x,camera.position.z)+target;}
-  crouchButton.textContent=crouching?"VSTAŇ":"SKRČ SA";
-  crouchButton.setAttribute("aria-label",crouching?"Postaviť sa":"Skrčiť sa");
+  crouchButton.textContent=t(crouching?"VSTAŇ":"SKRČ SA");
+  crouchButton.setAttribute("aria-label",t(crouching?"Postaviť sa":"Skrčiť sa"));
   crouchButton.setAttribute("aria-pressed",String(crouching));
 }
 function applyLocalCrouch(value){
@@ -2041,11 +2048,11 @@ function setFlashlightEnabled(enabled) {
   flashlight.visible = flashlightOn;
   flashlightFill.visible = flashlightOn;
   flashlightButton.classList.toggle("is-pressed", flashlightOn);
-  flashlightButton.textContent = flashlightCharge <= 0 ? "VYBITÁ" : flashlightOn ? "SVETLO" : "BATERKA";
+  flashlightButton.textContent = t(flashlightCharge <= 0 ? "VYBITÁ" : flashlightOn ? "SVETLO" : "BATERKA");
   flashlightButton.disabled = flashlightCharge <= 0;
-  flashlightButton.setAttribute("aria-label", flashlightCharge <= 0
+  flashlightButton.setAttribute("aria-label", t(flashlightCharge <= 0
     ? "Batéria baterky je vybitá"
-    : flashlightOn ? "Vypnúť baterku" : "Zapnúť baterku");
+    : flashlightOn ? "Vypnúť baterku" : "Zapnúť baterku"));
   flashlightButton.setAttribute("aria-pressed", String(flashlightOn));
 }
 
@@ -2059,7 +2066,7 @@ function updateBatteryHud() {
   batteryHud.classList.toggle("is-critical", isCritical);
   batteryHud.classList.toggle("is-visible", flashlightOn || isLow || isCritical);
   batteryWarning.hidden = !isLow && !isCritical;
-  batteryWarning.textContent = isCritical ? (flashlightCharge <= 0 ? "BATÉRIA VYBITÁ" : "BATÉRIA KRITICKÁ") : "BATÉRIA SLABNE";
+  batteryWarning.textContent = t(isCritical ? (flashlightCharge <= 0 ? "BATÉRIA VYBITÁ" : "BATÉRIA KRITICKÁ") : "BATÉRIA SLABNE");
   batteryTrack.setAttribute("aria-valuenow", String(roundedCharge));
   batteryTrack.setAttribute("aria-valuetext", isCritical
     ? `${roundedCharge} percent, batéria kriticky nízka`
@@ -3962,7 +3969,8 @@ function updateStorySuspense(delta,elapsed=0) {
     const forward=camera.getWorldDirection(new THREE.Vector3()).setY(0);
     audioEngine.playStoryCue(frame.started,source.x-camera.position.x,source.z-camera.position.z,forward.x,forward.z);
   }
-  const dim=storyCueDim(frame.cue,frame.elapsed);
+  const rawDim=storyCueDim(frame.cue,frame.elapsed);
+  const dim=controlSettings.reducedFlashes?1-(1-rawDim)*.35:rawDim;
   cabinLight.intensity=(4.7+Math.sin(elapsed*1.7)*.25)*(frame.cue==="cabin-knock"?dim:1);
   if(frame.cue==="lumen-sag"||previousStoryVisual==="lumen-sag"){
     const powered=bunker.powerRestored||Boolean(preview&&frame.cue==="lumen-sag");
@@ -4016,6 +4024,11 @@ function updateNearbyInteraction(elapsed,delta=1/60) {
   interactionSystem.update(camera.position, active);
 }
 
+function renderStoryText(element,source){
+  const translated=translateStory(localeStore.language,source);
+  element.textContent=translated;
+  element.setAttribute("lang",localeStore.language==="en"&&source!==translated?"en":"sk");
+}
 function showJournalPage(kind, { eyebrow, title, paragraphs, signature, status }) {
   if (journalOpen) return false;
   journalKind = kind;
@@ -4026,14 +4039,14 @@ function showJournalPage(kind, { eyebrow, title, paragraphs, signature, status }
   radioChoiceSilenceButton.disabled = false;
   if (journalParagraphs[2]) {
     journalParagraphs[2].hidden = !paragraphs[2];
-    journalParagraphs[2].textContent = paragraphs[2]??"";
+    renderStoryText(journalParagraphs[2],paragraphs[2]??"");
   }
-  journalCloseButton.textContent=kind==="ending"?"POKRAČOVAŤ V PRIESKUME":"ZAVRIEŤ";
-  journalEyebrow.textContent = eyebrow;
-  journalTitle.textContent = title;
-  journalParagraphs[0].textContent = paragraphs[0];
-  journalParagraphs[1].textContent = paragraphs[1];
-  journalSignature.textContent = signature;
+  journalCloseButton.textContent=t(kind==="ending"?"POKRAČOVAŤ V PRIESKUME":"ZAVRIEŤ");
+  renderStoryText(journalEyebrow,eyebrow);
+  renderStoryText(journalTitle,title);
+  renderStoryText(journalParagraphs[0],paragraphs[0]);
+  renderStoryText(journalParagraphs[1],paragraphs[1]);
+  renderStoryText(journalSignature,signature);
   journalNarrationHost.replaceChildren();
   const voiceControls=narrationControls.create(kind);
   journalNarrationHost.hidden=!voiceControls;
@@ -4900,7 +4913,7 @@ const EVIDENCE_ARCHIVE_ENTRIES = Object.freeze([
 
 const explorationMap=attachExplorationMap({
   root:document.querySelector("#exploration-map"),journal:explorationJournal,
-  getState:()=>({position:camera.position,evidence:evidenceArchive.getSnapshot().discoveredEvidence,areas:getCampaignUnlockedAreas()})
+  getState:()=>({position:camera.position,evidence:evidenceArchive.getSnapshot().discoveredEvidence,areas:getCampaignUnlockedAreas(),language:localeStore.language})
 });
 function renderEvidenceArchive() {
   if(document.querySelector("#exploration-map").open)explorationMap.render();
@@ -4911,11 +4924,12 @@ function renderEvidenceArchive() {
   const post=[...postEndingArchive(getCampaignUnlockedAreas(),snapshot.discoveredEvidence),...fieldEvidenceArchive(snapshot.discoveredEvidence)];
   for(const entry of post)discovered.add(entry.id);
   const entries=[...EVIDENCE_ARCHIVE_ENTRIES,...post];
-  evidenceArchiveProgress.textContent = "Dôkazy prípadu · "+discovered.size+"/"+entries.length+" · Pátranie "+file.count+"/"+file.total;
+  const en=localeStore.language==="en";
+  evidenceArchiveProgress.textContent = (en?"Case evidence · ":"Dôkazy prípadu · ")+discovered.size+"/"+entries.length+(en?" · Investigation ":" · Pátranie ")+file.count+"/"+file.total;
   evidenceArchiveObjective.textContent = objective.status === "completed"
-    ? objective.rewardClaimed ? "Archív hliadky · náhradná batéria v batohu"
-      : "Archív hliadky · batéria čaká na miesto v batohu"
-    : `Archív hliadky · ${objective.progress}/${objective.target} · náhradná batéria`;
+    ? objective.rewardClaimed ? (en?"Patrol archive · Spare battery in backpack":"Archív hliadky · náhradná batéria v batohu")
+      : (en?"Patrol archive · Battery waits for inventory space":"Archív hliadky · batéria čaká na miesto v batohu")
+    : (en?`Patrol archive · ${objective.progress}/${objective.target} · spare battery`:`Archív hliadky · ${objective.progress}/${objective.target} · náhradná batéria`);
   evidenceArchiveList.replaceChildren();
   for (const entry of entries) {
     const item = document.createElement("article");
@@ -4925,14 +4939,15 @@ function renderEvidenceArchive() {
     const location = document.createElement("span");
     const summary = document.createElement("p");
     if (discovered.has(entry.id)) {
-      heading.textContent = entry.title;
-      location.textContent = entry.location;
-      summary.textContent = entry.summary;
+      renderStoryText(heading,entry.title);
+      renderStoryText(location,entry.location);
+      renderStoryText(summary,entry.summary);
     } else {
       const optional=OPTIONAL_EVIDENCE_IDS.includes(entry.id);
-      heading.textContent = optional?"NEZÁVISLÁ STOPA / VOLITEĽNÉ PÁTRANIE":"NEZAZNAMENANÝ DÔKAZ";
-      location.textContent = optional?entry.location:"LOKALITA NEZNÁMA";
-      summary.textContent = optional?"Preskúmaj toto miesto. Záznam nie je podmienkou hlavného príbehu.":"Tento záznam sa ešte nepodarilo nájsť.";
+      heading.textContent = optional?(en?"INDEPENDENT CLUE / OPTIONAL INVESTIGATION":"NEZÁVISLÁ STOPA / VOLITEĽNÉ PÁTRANIE"):(en?"UNDISCOVERED EVIDENCE":"NEZAZNAMENANÝ DÔKAZ");
+      if(optional)renderStoryText(location,entry.location);else location.textContent=en?"UNKNOWN LOCATION":"LOKALITA NEZNÁMA";
+      summary.textContent = optional?(en?"Search this location. This record is not required for the main story.":"Preskúmaj toto miesto. Záznam nie je podmienkou hlavného príbehu."):(en?"This record has not been found yet.":"Tento záznam sa ešte nepodarilo nájsť.");
+      heading.setAttribute("lang",localeStore.language);summary.setAttribute("lang",localeStore.language);
     }
     item.append(location, heading, summary);
     if(discovered.has(entry.id)){
@@ -5207,7 +5222,7 @@ if (isTouchDevice) {
 updateBatteryHud();
 
 function onKeyDown(event) {
-  if(rendererRecovery&&!rendererRecovery.canAdvance())return;
+  if(rendererRecovery&&!rendererRecovery.canAdvance()){if(event.code==="Tab")trapMenuFocus(event,errorMessage);return;}
   if(!menuDialog.hidden){
     if(event.code==="Escape"){event.preventDefault();closeTitleDialog();}
     else if(event.code==="Tab")trapMenuFocus(event,menuDialog);
@@ -6515,7 +6530,7 @@ coopCopyButton.addEventListener("click", async () => {
 });
 
 function trapMenuFocus(event,container){
-  const nodes=[...container.querySelectorAll("button,input,select,textarea,a[href],summary")].filter(n=>!n.disabled&&n.getClientRects().length);
+  const nodes=[...container.querySelectorAll("button,input,select,textarea,a[href],summary")].filter(n=>!n.disabled&&n.getClientRects().length&&(!n.closest("details:not([open])")||n.tagName==="SUMMARY"));
   if(!nodes.length)return;
   const first=nodes[0],last=nodes[nodes.length-1];
   if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
@@ -6523,7 +6538,7 @@ function trapMenuFocus(event,container){
 }
 function openTitleDialog(kind,opener){
   menuDialogKind=kind;menuDialogOpener=opener;
-  menuDialogTitle.textContent=({settings:"NASTAVENIA",credits:"KREDITY",confirm:"NOVÁ HRA",return:"HLAVNÉ MENU"})[kind];
+  menuDialogTitle.textContent=t(({settings:"NASTAVENIA",credits:"KREDITY",confirm:"NOVÁ HRA",return:"HLAVNÉ MENU"})[kind]);
   menuSettingsHost.hidden=kind!=="settings";menuCredits.hidden=kind!=="credits";
   menuNewConfirm.hidden=kind!=="confirm";menuReturnConfirm.hidden=kind!=="return";
   if(kind==="settings"){menuSettingsHost.append(settingsPanel);settingsPanel.hidden=false;}
@@ -6592,7 +6607,7 @@ void refreshMenuCheckpoint();
 
 function syncMenuAudio(){
   menuAudioButton.setAttribute("aria-pressed",String(menuSoundRequested));
-  menuAudioButton.textContent=menuSoundRequested?"◉ ATMOSFÉRA ZAPNUTÁ":"◉ ZAPNÚŤ ATMOSFÉRU";
+  menuAudioButton.textContent=t(menuSoundRequested?"◉ ATMOSFÉRA ZAPNUTÁ":"◉ ZAPNÚŤ ATMOSFÉRU");
 }
 menuAudioButton.addEventListener("click",async()=>{
   if(rendererRecovery&&!rendererRecovery.canAdvance())return;
@@ -6613,6 +6628,23 @@ document.addEventListener("visibilitychange",()=>{
 });
 
 controlSettingsController.bind();
+const interfaceLocale=attachStaticInterfaceLocale(gameRoot,localeStore);
+const languagePicker=document.querySelector("#interface-language");
+languagePicker.value=localeStore.language;
+function applyInterfaceLocale(){
+  interfaceLocale.apply();
+  // Exact authored translations are used for known story passages. Newly
+  // edited or untranslated passages retain their original Slovak and lang.
+  document.documentElement.lang=localeStore.language;
+  journalOverlay.setAttribute("lang",localeStore.language);evidenceArchiveList.setAttribute("lang",localeStore.language);
+  intro.querySelector(".intro__description").textContent=t(CAMPAIGN_INTRO);
+  renderObjectiveGuidance(questManager.getSnapshot());refreshStoneButton();setCrouching(crouching);updateBatteryHud();syncMenuAudio();
+  audioToggle.textContent=t(audioMuted?"ZVUK: VYPNUTÝ":"ZVUK: ZAPNUTÝ");
+  if(menuDialogKind)menuDialogTitle.textContent=t(({settings:"NASTAVENIA",credits:"KREDITY",confirm:"NOVÁ HRA",return:"HLAVNÉ MENU"})[menuDialogKind]);
+}
+languagePicker.addEventListener("change",()=>{if(localeStore.set(languagePicker.value))applyInterfaceLocale();});
+if(localeStore.language==="en")applyInterfaceLocale();
+
 const trainingNote=document.querySelector("#training-note");
 const trainingTip=document.querySelector("#training-tip");
 document.querySelector("#training-dismiss").addEventListener("click",()=>{
@@ -6620,7 +6652,7 @@ document.querySelector("#training-dismiss").addEventListener("click",()=>{
 });
 function updateTraining(active){
   trainingCoach.observe({active,position:camera.position,yaw:camera.rotation.y,torch:flashlightOn,crouched:crouching,interacted:notebookCollected});
-  const hint=trainingCoach.hint({enabled:controlSettings.trainingTips,mode:gamepadInput.connected?"gamepad":isTouchDevice?"touch":"desktop",leftHanded:controlSettings.leftHanded});
+  const hint=t(trainingCoach.hint({enabled:controlSettings.trainingTips,mode:gamepadInput.connected?"gamepad":isTouchDevice?"touch":"desktop",leftHanded:controlSettings.leftHanded}));
   if(trainingTip.textContent!==hint)trainingTip.textContent=hint;
   trainingNote.hidden=!hint;
 }
@@ -6709,8 +6741,8 @@ window.addEventListener("pagehide", pauseForAppInterruption);
 audioToggle.addEventListener("click", () => {
   audioMuted = !audioMuted;
   audioEngine.setMuted(audioMuted);
-  audioToggle.textContent = audioMuted ? "ZVUK: VYPNUTÝ" : "ZVUK: ZAPNUTÝ";
-  audioToggle.setAttribute("aria-label", audioMuted ? "Zapnúť zvuk" : "Vypnúť zvuk");
+  audioToggle.textContent = t(audioMuted ? "ZVUK: VYPNUTÝ" : "ZVUK: ZAPNUTÝ");
+  audioToggle.setAttribute("aria-label", t(audioMuted ? "Zapnúť zvuk" : "Vypnúť zvuk"));
 });
 
 if (isTouchDevice) {
@@ -6826,6 +6858,14 @@ function updateGamepad(delta){
     return;
   }
   if(document.hidden)return;
+  if(rendererRecovery&&!rendererRecovery.canAdvance()){
+    const nodes=[...errorMessage.querySelectorAll("button")].filter(n=>!n.hidden&&!n.disabled);
+    if(nodes.length&&(edge.up||edge.down||edge.left||edge.right)){
+      const index=nodes.indexOf(document.activeElement);
+      nodes[index<0?0:(index+(edge.up||edge.left?-1:1)+nodes.length)%nodes.length].focus();
+    }else if(edge.jump&&nodes.includes(document.activeElement))document.activeElement.click();
+    return;
+  }
   const active=sceneStarted&&(touchPlaying||controls.isLocked)&&pauseMenu.hidden&&!entityCaught&&!journalOpen&&!inventoryOpen&&!evidenceArchiveOpen&&!coopSessionSuspended;
   if(active){
     camera.rotation.order="YXZ";
@@ -6845,7 +6885,7 @@ function updateGamepad(delta){
   const overlays=[menuDialog,coopOverlay,journalOverlay,inventoryOverlay,evidenceArchiveOverlay,deathOverlay,pauseMenu,intro];
   const panel=overlays.find(el=>!el.hidden&&(el!==intro||!sceneStarted)&&!el.inert);
   if(!panel)return;
-  const nodes=[...panel.querySelectorAll("button,input,select,textarea,a[href],summary")].filter(n=>!n.disabled&&n.getClientRects().length);
+  const nodes=[...panel.querySelectorAll("button,input,select,textarea,a[href],summary")].filter(n=>!n.disabled&&n.getClientRects().length&&(!n.closest("details:not([open])")||n.tagName==="SUMMARY"));
   if(!nodes.length)return;
   let index=nodes.indexOf(document.activeElement);
   if(edge.up||edge.down){
@@ -6890,15 +6930,45 @@ function onResize() {
 
 window.addEventListener("resize", onResize);
 
-// Block 22 — opt-in performance baseline. Enable with ?debug=perf.
+// Block 22 — opt-in local performance diagnostics. Enable with ?debug=perf.
 const performanceDebug = new URLSearchParams(window.location.search).get("debug") === "perf";
-const performanceOverlay=performanceDebug?document.createElement("output"):null;
-// Count nested reflector passes in the genuine on-device debug counters.
-if(performanceDebug)renderer.info.autoReset=false;
-if(performanceOverlay){
- performanceOverlay.id="performance-overlay";
- performanceOverlay.style.cssText="position:fixed;bottom:max(5px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:8000;max-width:95vw;padding:4px 8px;border-radius:4px;background:#06110de0;color:#d7e8d8;font:10px/1.1 monospace;white-space:nowrap;pointer-events:none";
- performanceOverlay.textContent="FPS: meriam…";performanceOverlay.hidden=true;gameRoot.append(performanceOverlay);
+const performanceProfiler=performanceDebug?createPerformanceProfiler():null;
+const performanceBackend=performanceDebug?renderBackendEvidence(renderer.getContext()):null;
+const performanceBuild=buildLabel(intro?.querySelector(".intro__note")?.textContent);
+let performancePixelRatio=null,performanceViewport=null;
+let performanceLastUiAt=-Infinity,performanceLastHeapAt=-Infinity;
+function performanceReport(){
+  return {
+    build:performanceBuild,
+    rendererBackend:performanceBackend,
+    // This profile measures a browser only. A mobile viewport/touch profile
+    // does not establish a real Android hardware run.
+    deviceEvidence:navigator.webdriver===true?"browser-automation":"browser-physical-device-unverified",
+    touchProfile:isTouchDevice,
+    viewport:performanceViewport,pixelRatio:performancePixelRatio,
+    ...performanceProfiler.snapshot(),
+  };
+}
+const performanceView=performanceDebug?mountPerformanceDebug({
+  root:gameRoot,pausePanel:pauseMenu.querySelector(".pause-menu__panel"),
+  getReport:performanceReport,
+}):null;
+function pausePerformance(){
+  performanceProfiler?.pause();
+  performanceView?.setActive(false);
+}
+function gameplayFrameActive(){
+  return sceneStarted&&(touchPlaying||controls.isLocked)&&!document.hidden&&!entityCaught
+    &&!coopSessionSuspended&&pauseMenu.hidden&&!journalOpen&&!inventoryOpen&&!evidenceArchiveOpen
+    &&orientationOverlay?.hidden!==false;
+}
+if(performanceDebug){
+  // Reset once before the top-level render so nested reflector passes are
+  // included exactly once. Counters are read only after render completes.
+  renderer.info.autoReset=false;
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)pausePerformance();});
+  window.addEventListener("blur",pausePerformance);
+  window.addEventListener("pagehide",pausePerformance);
 }
 
 
@@ -7339,11 +7409,6 @@ if (entityDebug) {
   },100);
 }
 
-let performanceSampleStarted = performance.now();
-let performanceFrameCount = 0;
-let performanceFrameTimeTotal = 0;
-let performanceFrameTimeMax = 0;
-
 const updateLighting = isTouchDevice ? mobileLighting(scene, flashlightFill) : null;
 menuCinematic=createMenuScene({
   scene,renderer,floorAt,mobile:isTouchDevice,getPredator:()=>importedEntity,
@@ -7393,14 +7458,21 @@ rendererRecovery=bindRendererRecovery(renderer.domElement,{onChange:state=>{
     if(sceneStarted&&!entityCaught&&!coopSessionSuspended){
       pauseMenu.hidden=false;resumeButton.focus();
       statusLabel.textContent="GRAFIKA OBNOVENÁ / POKRAČUJ V HRE";
-    }else if(!sceneStarted){intro.inert=false;enterButton.focus();}
+    }else if(!sceneStarted){
+      intro.inert=!menuDialog.hidden||!coopOverlay.hidden;
+      if(!menuDialog.hidden)document.querySelector("#main-menu-dialog-close").focus();
+      else if(!coopOverlay.hidden)coopCloseButton.focus();
+      else enterButton.focus();
+    }
   }
 }});
 renderer.setAnimationLoop(() => {
-  if(!rendererRecovery.canAdvance())return;
+  if(!rendererRecovery.canAdvance()){pausePerformance();updateGamepad(0);return;}
   const inputDelta=Math.min(clock.getDelta(),.05);
   updateGamepad(inputDelta);
   if(!sceneStarted){
+    pausePerformance();
+    if(performanceDebug)renderer.info.reset();
     // Never simulate AI, pickups, quest, network world or player in the menu.
     const light=flashlight.visible,fill=flashlightFill.visible;
     flashlight.visible=flashlightFill.visible=false;
@@ -7408,10 +7480,11 @@ renderer.setAnimationLoop(() => {
     return;
   }
   menuCinematic.end();
-  const frameStarted = performanceDebug ? performance.now() : 0;
-  const measuringGameplay=sceneStarted&&(touchPlaying||controls.isLocked)&&!document.hidden&&!entityCaught&&pauseMenu.hidden&&!journalOpen&&!inventoryOpen&&!evidenceArchiveOpen;
-  graphicsSettings.frame(performance.now(),measuringGameplay);
-  if(performanceOverlay)performanceOverlay.hidden=!measuringGameplay;
+  const frameStarted=performance.now();
+  const measuringGameplay=gameplayFrameActive();
+  performanceProfiler?.beginFrame(frameStarted,measuringGameplay);
+  graphicsSettings.frame(frameStarted,measuringGameplay);
+  performanceView?.setActive(measuringGameplay);
   const delta = inputDelta;
   const elapsed = clock.elapsedTime;
   if(pendingCampaignEnding&&sceneStarted)maybeShowCampaignEnding();
@@ -7506,6 +7579,7 @@ renderer.setAnimationLoop(() => {
     coopPuzzleSystem.update(Date.now());
   }
   updateFlashlightBattery(delta, elapsed);
+  emergencyRoute.visible=emergencyRouteVisible({underground:camera.position.z>400&&!inCellar(camera.position.x,camera.position.z)&&!inAttic(camera.position.x,camera.position.z),flashlightOn});
   consumableSystem.update(delta);
   updateCabinPuzzleVisual(delta);
   // Sub-half-metre notes only need a draw call in their local discovery
@@ -7580,42 +7654,23 @@ renderer.setAnimationLoop(() => {
   if(performanceDebug)renderer.info.reset();
   renderer.render(scene, camera);
 
-  if (performanceDebug && measuringGameplay) {
-    const frameTime = performance.now() - frameStarted;
-    performanceFrameCount += 1;
-    performanceFrameTimeTotal += frameTime;
-    performanceFrameTimeMax = Math.max(performanceFrameTimeMax, frameTime);
-    const sampleDuration = performance.now() - performanceSampleStarted;
-    if (sampleDuration >= 5000) {
-      const report = {
-        build: "HORROR-18.3",
-        fps: Number((performanceFrameCount * 1000 / sampleDuration).toFixed(1)),
-        averageFrameMs: Number((performanceFrameTimeTotal / performanceFrameCount).toFixed(2)),
-        maxFrameMs: Number(performanceFrameTimeMax.toFixed(2)),
-        drawCalls: renderer.info.render.calls,
-        triangles: renderer.info.render.triangles,
-        geometries: renderer.info.memory.geometries,
-        textures: renderer.info.memory.textures,
-        jsHeapMB: performance.memory ? Number((performance.memory.usedJSHeapSize / 1048576).toFixed(1)) : "unavailable",
-        pixelRatio: renderer.getPixelRatio(),
-        viewport: `${window.innerWidth}x${window.innerHeight}`,
-        touchDevice: isTouchDevice,
-      };
-      console.info("[THE WOODS performance baseline]", report);
-      performanceOverlay.textContent=report.fps+" FPS · "+report.drawCalls+" DC · "+Math.round(report.triangles/1000)+"k tris · "+report.pixelRatio.toFixed(2)+"×";
-      performanceSampleStarted = performance.now();
-      performanceFrameCount = 0;
-      performanceFrameTimeTotal = 0;
-      performanceFrameTimeMax = 0;
-    }
-  }else if(performanceDebug){
-    performanceSampleStarted=performance.now();performanceFrameCount=0;performanceFrameTimeTotal=0;performanceFrameTimeMax=0;
+  if(performanceDebug){
+    if(measuringGameplay&&gameplayFrameActive()){
+      const completedAt=performance.now();
+      const sampleHeap=completedAt-performanceLastHeapAt>=1000;
+      if(sampleHeap)performanceLastHeapAt=completedAt;
+      if(performanceProfiler.endFrame(completedAt,captureRenderCounters(renderer,performance,{sampleHeap}))){
+        performancePixelRatio=Number(renderer.getPixelRatio().toFixed(2));
+        performanceViewport=window.innerWidth+"x"+window.innerHeight;
+        if(completedAt-performanceLastUiAt>=1000){
+          performanceLastUiAt=completedAt;
+          performanceView.update(performanceReport());
+        }
+      }
+    }else pausePerformance();
   }
 });
 
-if (performanceDebug) {
-  console.info("[THE WOODS performance baseline] Debug sampling enabled; open DevTools console.");
-}
 function moveBetweenLevels(x,z,yaw) {
     if((camera.position.z>400)!==(z>400))observePlayerPassage(camera.position,{x,z},"player-1");
     if (onDeck(tower, camera.position.x, camera.position.z) || onDeck(tower, x, z))
