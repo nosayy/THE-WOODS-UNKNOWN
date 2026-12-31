@@ -178,7 +178,7 @@ export function dressHut(part,block,x,z,role){
     p(2.05,.86,-1.85,2.15,.13,1.08,wood);
     for(const u of [1.14,2.93])for(const v of [-2.28,-1.44])p(u,.42,v,.15,.83,.15,dark);
     p(2.06,1.61,-2.68,2.19,1.34,.08,0x4d4334);
-    for(let i=0;i<5;i++){
+    for(let i=0;i<(role==="workshop"?2:5);i++){
       p(1.25+i*.40,1.71,-2.60,.07,.64,.06,0x998365,'beam',0,(i-2)*.12);
       p(1.25+i*.40,2.0,-2.59,.23,.14,.055,steel,'beam');
     }
@@ -206,6 +206,42 @@ export function dressHut(part,block,x,z,role){
     p(2.5,1.07,-1.7,.49,.25,.37,0x474747,'beam');
     p(2.3,1.22,-1.7,.11,.14,.42,steel,'beam');
     p(2.7,1.22,-1.7,.11,.14,.42,steel,'beam');
+  }
+  // Silhouettes at eye level derived from each occupation, fixed on the
+  // side/rear wall above the existing furniture. Keep the centre escape
+  // lane and the ranger's ladder landing completely free.
+  if(role==="fishers"){
+    p(3.10,1.95,-.85,.13,.09,1.67,wood,'arch-beam');
+    for(let i=0;i<5;i++){
+      p(3.07,1.76,-1.55+i*.28,.08,.37,.09,canvas,'arch-padded');
+      p(3.09,2.07,-1.55+i*.28,.105,.15,.13,steel,'arch-stack');
+    }
+    p(3.07,1.95,-1.02,1.42,.66,.05,canvas,'arch-net',Math.PI/2);
+  }else if(role==="boat-repair"){
+    for(let i=0;i<3;i++)p(2.19+i*.29,2.18,-2.62,.12,1.1,.07,0x9a815e,'arch-beam',0,.55+i*.11);
+    p(2.37,2.42,-2.63,1.32,.095,.13,0x76664e,'arch-beam');
+    p(3.07,1.55,-1.97,.08,.30,1.05,steel,'arch-beam');
+  }else if(role==="forest-service"){
+    p(2.04,2.21,-2.60,1.95,.28,.10,0x747e65,'arch-wood');
+    for(let i=0;i<4;i++)p(1.38+i*.42,2.05,-2.52,.25,.09,.16,0x686c63,'arch-metal');
+    p(3.05,1.83,-1.73,.12,.67,.47,0x858b73,'arch-drape',Math.PI/2);
+  }else if(role==="ranger"){
+    p(3.07,1.99,-1.52,.15,.11,1.47,wood,'arch-beam');
+    p(3.04,1.56,-1.34,.10,.81,.62,0x83775b,'arch-drape',Math.PI/2,.04);
+    p(3.05,1.79,-2.0,.10,.52,.39,0x616d57,'arch-drape',Math.PI/2);
+  }else if(role==="quarters"){
+    p(3.08,2.27,-1.54,.11,.11,1.82,wood,'arch-beam');
+    p(3.04,1.79,-1.76,1.10,.88,.12,0xa9a090,'arch-drape',Math.PI/2);
+  }else if(role==="workshop"){
+    p(3.08,1.66,-1.84,.12,.89,1.35,0x737768,'arch-painted');
+    for(let i=0;i<5;i++){
+      const z=-2.36+i*.25;
+      p(2.98,1.56,z,.055,.53,.065,steel,'arch-metal');
+      p(2.95,1.83,z,.07,.10,.16,steel,'arch-metal');
+    }
+  }else{
+    p(3.08,2.13,-1.78,.23,.11,1.92,wood,'arch-beam');
+    for(let i=0;i<3;i++)p(2.97,2.27,-2.30+i*.51,.29,.26,.38,0x90947b,'arch-padded');
   }
   // The actual hanging lamp is moved independently by the atmosphere scene.
 }

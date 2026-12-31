@@ -19,7 +19,7 @@ import { createStoneAuthority, validStoneSnapshot, stonePositionAt, STONE_COOLDO
 import { stanceProfile, stepStanceHeight, lowCoverBlocksSight, sprintIntent } from "./player/stealth.js";
 import { cabinBoardTexture } from "./world/cabin-art.js";
 import {applyMatteHighlights} from "./world/matte-material.js";
-import {architectureMaterial} from "./world/architecture-materials.js";
+import {architectureMaterial,sharedArchitectureMaterial} from "./world/architecture-materials.js";
 import {acousticRooms,roomAt,weatherAt} from "./world/interior-atmosphere-layout.js";
 import {createInteriorAtmosphere} from "./world/interior-atmosphere-art.js";
 import {decorateStoryCabin,decorateBunkerArchitecture} from "./world/architecture-interiors.js";
@@ -32,7 +32,10 @@ import {createActorContactShadows} from "./world/contact-shadows.js";
 import {applyMaterialQuality} from "./world/material-quality.js";
 import {createNightSky} from "./world/night-sky.js";
 import {createCinematicLighting} from "./world/cinematic-lighting.js";
-import {subterraneanDetails} from "./world/cavern.js";
+import {illuminationRegion} from "./world/scene-illumination.js";
+import {ambientArtIntensity} from "./world/cinematic-finish-policy.js";
+import {createCinematicVignette,createBeamMotes,createLocalScenicFx,installFilmGrain} from "./world/cinematic-finish.js";
+import {subterraneanDetails,addMineWheelMount} from "./world/cavern.js";
 import { emergencyRouteArt } from "./world/emergency-route-art.js";
 import { drainCharge, emergencyRouteVisible } from "./world/emergency-route.js";
 import {facilityMaterial,facilityBox,facilityPaper,facilityScreen,decorateFacility} from "./world/lumen-art.js";
@@ -49,7 +52,7 @@ import { bindNarrationControls } from "./audio/narration-controls.js";
 import { createControlSettings } from "./ui/control-settings.js";
 import {visibleArchiveEntries,showDeferredArchiveReward} from "./ui/archive-presentation.js";
 import {attachSoundCaptionHud} from "./ui/sound-captions.js";
-import {createTouchAction,radialInput,controlPresentation} from "./ui/touch-preferences.js";
+import {createTouchAction,radialInput,controlPresentation,batteryOptics} from "./ui/touch-preferences.js";
 import {createGamepadReader} from "./ui/gamepad-input.js";
 import {createExplorationJournal,attachExplorationMap} from "./ui/exploration-map.js";
 import {createTrainingCoach} from "./ui/training-coach.js";
@@ -94,6 +97,8 @@ import { loadForestEntityModel } from "./entities/entity-model.js";
 import {createAssetReadiness} from "./entities/predator-render-detail.js";
 import {loadResearcherModel} from "./player/researcher-model.js";
 import {createFirstPersonKit} from "./player/first-person-kit.js";
+import {createBreathVapor} from "./player/breath-vapor.js";
+import {coldBreathRoom} from "./player/breath-timing.js";
 import { getAtmosphereProfile } from "./core/atmosphere.js";
 import { clearSight } from "./core/sight.js";
 import { buildValley } from "./world/valley-scene.js";
@@ -124,6 +129,7 @@ import {createMenuScene} from "./ui/menu-scene.js";
 import {bindRendererRecovery} from "./core/runtime-recovery.js";
 import {showRecoveryPanel,hideRecoveryPanel} from "./ui/recovery-panel.js";
 import {createPerformanceProfiler,captureRenderCounters,renderBackendEvidence,buildLabel} from "./core/performance-profiler.js";
+import {prepareScannedArchitecture,scannedArchitectureStats} from "./world/scanned-architecture.js";
 import {mountPerformanceDebug} from "./ui/performance-debug.js";
 
 function disposeLatePredator(model){
@@ -513,14 +519,22 @@ renderer.toneMappingExposure = 1.42;
 const graphicsSettings=attachGraphicsSettings(renderer,isTouchDevice);
 const softSpotlight=installSoftSpotlight(THREE.ShaderChunk);
 const heightFog=installHeightFog(THREE.ShaderChunk);
+installFilmGrain(THREE.ShaderChunk);
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 gameRoot.prepend(renderer.domElement);
+// Resolve the real hardware texture path before building shared architecture.
+await prepareScannedArchitecture(renderer);
 
 const scene = new THREE.Scene();
+const cinematicVignette=createCinematicVignette(scene);
+const beamMotes=createBeamMotes(scene);
 scene.background = new THREE.Color(0x0a1016);
 scene.fog = new THREE.FogExp2(0x1b262c, atmosphereProfile.fogDensity);
 const nightSky=createNightSky(scene);
-const forestFog=new THREE.Color(0x1b262c),riverFog=new THREE.Color(0x1d2b31),caveFog=new THREE.Color(0x101915);
+const forestFog=new THREE.Color(0x293642),riverFog=new THREE.Color(0x2d3a43),caveFog=new THREE.Color(0x1d232c);
+const roomFog=new THREE.Color(0x262b30),lumenFog=new THREE.Color(0x28333a);
+const skyFill=new THREE.Color(0xadc2d8),groundFill=new THREE.Color(0x666253),roomFill=new THREE.Color(0x9ba1a5),
+  caveFill=new THREE.Color(0x828e9b),industrialFill=new THREE.Color(0x8fa0ad),moonTint=new THREE.Color(0xb9cde0);
 
 const camera = new THREE.PerspectiveCamera(
   72,
@@ -543,6 +557,7 @@ camera.add(flashlight);
 camera.add(flashlight.target);
 flashlight.visible = true;
 
+const torchBaseColor=new THREE.Color(0xffefda),torchWeakColor=new THREE.Color(0xffce70),fillBaseColor=new THREE.Color(0xffdca5);
 const flashlightFill = new THREE.PointLight(0xffdca5, 1.35, 4.5, 2);
 flashlightFill.position.set(0.12, -0.1, -0.18);
 camera.add(flashlightFill);
@@ -568,6 +583,7 @@ function updateOpticalSlots(){
  }
 }
 const firstPersonKit=createFirstPersonKit();camera.add(firstPersonKit.group);
+const breathVapor=createBreathVapor(scene,camera,renderer);
 const kitReducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)");
 
 
@@ -831,7 +847,7 @@ interiorAtmosphere.register(interactionSystem,{
 });
 
 // Moonlight and a restrained ambient fill keep silhouettes readable.
-const ambientLight = new THREE.HemisphereLight(0xacc7ce, 0x68665b, atmosphereProfile.ambientIntensity * 1.6);
+const ambientLight = new THREE.HemisphereLight(0xa6c8ed, 0x4e5e56, ambientArtIntensity(atmosphereProfile.ambientIntensity * 1.6));
 scene.add(ambientLight);
 
 const moonLight = new THREE.DirectionalLight(0xb6ccd8, atmosphereProfile.moonIntensity);
@@ -1189,8 +1205,7 @@ const caveWheel = new THREE.Group();
 caveWheel.position.set(-32.2, 1.35, -31.85);
 addGateWheel(caveWheel);
 cave.add(caveWheel);
-const wheelMount=new THREE.Mesh(new THREE.BoxGeometry(.62,.67,.91),caveStoneMaterial({color:0x8a9289}));
-wheelMount.position.set(-32.2,1.35,-31.37);cave.add(wheelMount);
+addMineWheelMount(cave,-32.2,1.35,-31.85);
 
 const caveCrystal = new THREE.Group();
 caveCrystal.position.set(-40.2, 0.58, -34.2);
@@ -1685,6 +1700,9 @@ const mastReceiverScreenMaterial = new THREE.MeshStandardMaterial({
 const mastReceiverScreen = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.32, 0.24), mastReceiverScreenMaterial);
 mastReceiverScreen.position.set(0.27, 0.68, 0);
 mastReceiver.add(mastReceiverScreen);
+const mastGlass=new THREE.Mesh(new THREE.PlaneGeometry(.236,.312),sharedArchitectureMaterial("window-glass"));
+mastGlass.position.set(.281,.68,0);mastGlass.rotation.y=Math.PI/2;mastGlass.name="weathered-glass";
+mastReceiver.add(mastGlass);
 const mastReceiverAntenna = new THREE.Mesh(
   new THREE.CylinderGeometry(0.018, 0.028, 0.68, 6),
   mastMaterial,
@@ -2103,6 +2121,7 @@ function updateBatteryHud() {
 }
 
 function updateStaminaHud(snapshot = staminaSystem.getSnapshot()) {
+  gameRoot.dataset.visualExhausted=String(snapshot.exhausted);
   const roundedStamina = Math.ceil(snapshot.current);
   staminaFill.style.width = `${snapshot.ratio * 100}%`;
   staminaValue.textContent = `${roundedStamina}%`;
@@ -2114,6 +2133,7 @@ function updateStaminaHud(snapshot = staminaSystem.getSnapshot()) {
 }
 
 function updateHealthHud(snapshot = healthSystem.getSnapshot()) {
+  gameRoot.dataset.visualCritical=String(snapshot.condition==="critical");
   const roundedHealth = Math.ceil(snapshot.current);
   healthFill.style.width = `${snapshot.ratio * 100}%`;
   healthValue.textContent = `${roundedHealth}%`;
@@ -2177,6 +2197,11 @@ cabinRecord.position.add(houseOffset);
 scene.add(cabinRecord);
 // Both existing evidence anchors now belong to one physical abandoned camp.
 const introCampArt=createIntroCamp(floorAt);
+const scenicFx=createLocalScenicFx(scene,{
+  hearth:[INTRO_CAMP.hearth.x,floorAt(INTRO_CAMP.hearth.x,INTRO_CAMP.hearth.z)+.095,INTRO_CAMP.hearth.z],
+  // Actual exposed ends of two LUMEN caged tube fixtures.
+  sockets:[[-54.5+.65,3.35,UNDERGROUND_Z-34.32],[-68-.65,3.35,UNDERGROUND_Z-34.08]]
+});
 scene.add(introCampArt.root);
 const introCampColliders=campColliders(PLAYER_RADIUS);
 colliders.push(...introCampColliders);
@@ -4007,8 +4032,8 @@ function updateStorySuspense(delta,elapsed=0) {
     bunkerLightMaterial.color.setHex(facilityLighting(powered).panel).multiplyScalar(lampDim);
     setFacilityLighting(powered,lampDim*(powered?circuitEffects(getLumenCircuit().route).lighting:1));
     // Keep the player's flashlight and the real power state untouched.
-    if(frame.cue==="lumen-sag") ambientLight.intensity=atmosphereProfile.ambientIntensity*.55*(.65+.35*dim);
-    else if(camera.position.z>400) ambientLight.intensity=atmosphereProfile.ambientIntensity*.55;
+    if(frame.cue==="lumen-sag") ambientLight.intensity=ambientArtIntensity(atmosphereProfile.ambientIntensity*.55*(.65+.35*dim));
+    else if(camera.position.z>400) ambientLight.intensity=ambientArtIntensity(atmosphereProfile.ambientIntensity*.55);
   }
   if(frame.cue==="mast-static"||previousStoryVisual==="mast-static"){
     const base=hasCampaignMilestone(milestones,"story-mast-return")?4.1
@@ -5214,10 +5239,12 @@ function updateFlashlightBattery(delta, elapsed) {
   }
 
   if (flashlightOn) {
-    const lowBattery = THREE.MathUtils.clamp((FLASHLIGHT_LOW_THRESHOLD - flashlightCharge) / FLASHLIGHT_LOW_THRESHOLD, 0, 1);
-    const presentation=controlPresentation({lowBattery,elapsed,reducedFlashes:controlSettings.reducedFlashes});
-    flashlight.intensity=presentation.beam*(softSpotlight ? .92 : bunkerTorchFactor()*campTorchFactor());
-    flashlightFill.intensity=presentation.fill*.72;
+    const optic=batteryOptics(flashlightCharge,elapsed,controlSettings.reducedFlashes);
+    const presentation=controlPresentation({lowBattery:0,elapsed,reducedFlashes:true});
+    flashlight.color.copy(torchBaseColor).lerp(torchWeakColor,optic.warm);
+    flashlightFill.color.copy(fillBaseColor).lerp(torchWeakColor,optic.warm);
+    flashlight.intensity=presentation.beam*optic.brightness*(softSpotlight ? .92 : bunkerTorchFactor()*campTorchFactor());
+    flashlightFill.intensity=presentation.fill*.72*optic.brightness;
   }
 }
 
@@ -7029,7 +7056,7 @@ function performanceReport(){
     deviceEvidence:navigator.webdriver===true?"browser-automation":"browser-physical-device-unverified",
     touchProfile:isTouchDevice,
     viewport:performanceViewport,pixelRatio:performancePixelRatio,
-    graphics:graphicsSettings.get(),softSpotlight,heightFog,cinematic:performanceCinematic,
+    graphics:graphicsSettings.get(),softSpotlight,heightFog,cinematic:performanceCinematic, architectureTextures:scannedArchitectureStats(),
     ...performanceProfiler.snapshot(),
   };
 }
@@ -7504,7 +7531,7 @@ function updateMaterialQuality(){
 const updateLighting = mobileLighting(scene, flashlightFill);
 const updateContactShadows=createActorContactShadows(scene,floorAt,[{actor:entityGroup,width:1.55,length:2.6},{actor:remotePlayerRoot,width:.95,length:1.25}]);
 updateOpticalSlots();
-cinematicLighting.update({profile:graphicsSettings.get(),outside:true,torch:true});
+cinematicLighting.update({profile:graphicsSettings.get(),outside:true,torch:true,camera});
 // Compile static shader variants once during startup rather than on the
 // first hut/shore camera turn. Do not pre-upload every texture or add a pass.
 if(typeof renderer.compileAsync==='function')renderer.compileAsync(scene,camera).catch(error=>console.warn('Príprava grafiky:',error));
@@ -7529,7 +7556,8 @@ menuCinematic=createMenuScene({
       fieldStationArt.hide();lumenCircuitArt.setVisible(false);
       moon.visible=stars.visible=true;moon.position.copy(p).add(moonOffset);moonGlow.position.copy(moon.position);
       stars.position.copy(p);moonLight.target.position.copy(p);moonLight.position.copy(p).add(lightOffset);
-      moonLight.intensity=atmosphereProfile.moonIntensity;ambientLight.intensity=atmosphereProfile.ambientIntensity*1.6;
+      moonLight.intensity=atmosphereProfile.moonIntensity;ambientLight.intensity=ambientArtIntensity(atmosphereProfile.ambientIntensity*1.6);
+      ambientLight.color.copy(skyFill);ambientLight.groundColor.copy(groundFill);moonLight.color.copy(moonTint);
       scene.background.set(scene.fog.color);scene.fog.density=atmosphereProfile.fogDensity*.80;
       nightSky.update({position:p,elapsed,rain:0,detail:graphicsSettings.get().weatherDetail,reducedMotion:kitReducedMotion.matches,fogColor:scene.fog.color,moon,stars});
       updateLighting(p,graphicsSettings.get().localLights);
@@ -7572,6 +7600,7 @@ renderer.setAnimationLoop(() => {
   const inputDelta=Math.min(clock.getDelta(),.05);
   updateGamepad(inputDelta);
   if(!sceneStarted){
+    breathVapor.update(0);
     pausePerformance();
     if(performanceDebug)renderer.info.reset();
     // Never simulate AI, pickups, quest, network world or player in the menu.
@@ -7734,16 +7763,26 @@ renderer.setAnimationLoop(() => {
   const darkwood = Math.max(0,Math.min(1,(camera.position.x-145)/100,(158-camera.position.z)/50));
   const caveApproach=belowGround?0:Math.min(...caveAtmosphereSites.map(s=>Math.hypot(s.x-camera.position.x,s.z-camera.position.z)));
   const climate=zoneAtmosphere({belowGround,shore:belowGround?Infinity:shoreDistance(camera.position.x,camera.position.z),cave:caveApproach,darkwood,rain:weatherAt(elapsed)});
+  const illumination=illuminationRegion({x:camera.position.x,z:camera.position.z,rooms:atmosphericRooms,belowGround});
   scene.fog.color.copy(forestFog).lerp(riverFog,climate.shoreMix*.65).lerp(caveFog,belowGround?1:climate.caveMix*.34);
+  // A wet night has a soft blue distance, warm pools of practical light
+  // indoors, and a distinct cool mineral/industrial underground palette.
+  if(belowGround)scene.fog.color.lerp(lumenFog,illumination.lumenMix*.75);
+  else scene.fog.color.lerp(roomFog,illumination.roomMix*.8);
   scene.background.set(belowGround ? 0x080e0b : scene.fog.color);
   moon.position.copy(camera.position).add(moonOffset);
   moonGlow.position.copy(moon.position);
   stars.position.copy(camera.position);
   moonLight.target.position.copy(camera.position);
   moonLight.position.copy(camera.position).add(lightOffset);
-  moonLight.intensity = belowGround ? 0 : atmosphereProfile.moonIntensity;
-  ambientLight.intensity = atmosphereProfile.ambientIntensity * climate.ambientScale;
-  scene.fog.density = atmosphereProfile.fogDensity * climate.fogScale;
+  moonLight.color.copy(moonTint);
+  moonLight.intensity = belowGround ? 0 : atmosphereProfile.moonIntensity*(1.15-.88*illumination.roomMix)*(1-.18*weatherAt(elapsed));
+  ambientLight.color.copy(belowGround?caveFill:skyFill);
+  if(belowGround)ambientLight.color.lerp(industrialFill,illumination.lumenMix);
+  else ambientLight.color.lerp(roomFill,illumination.roomMix);
+  ambientLight.groundColor.copy(groundFill).lerp(roomFill,belowGround?.25:illumination.roomMix*.45);
+  ambientLight.intensity = ambientArtIntensity(atmosphereProfile.ambientIntensity * climate.ambientScale*(belowGround?1.32:(.76+.06*illumination.roomMix)));
+  scene.fog.density = atmosphereProfile.fogDensity * climate.fogScale*(belowGround?.90:1-.34*illumination.roomMix);
 
   stars.rotation.y = Math.sin(elapsed * 0.025) * 0.012;
   const storyFrame=updateStorySuspense(delta,elapsed);
@@ -7751,12 +7790,13 @@ renderer.setAnimationLoop(() => {
 
   if(onDeck(tower,camera.position.x,camera.position.z)) scene.fog.density *= .35;
   valley.update(camera.position.x, camera.position.z, elapsed, onDeck(tower, camera.position.x, camera.position.z),graphicsSettings.get().vegetationDetail,camera);
-  updateLighting(camera.position,graphicsSettings.get().localLights);
+  const practicalLights=updateLighting(camera.position,graphicsSettings.get().localLights);
   updateContactShadows(camera.position,graphicsSettings.get().contactShadows);
   updateOpticalSlots();
-  performanceCinematic=cinematicLighting.update({profile:graphicsSettings.get(),outside:!belowGround,torch:flashlightOn});
+  performanceCinematic=cinematicLighting.update({profile:graphicsSettings.get(),outside:!belowGround,torch:flashlightOn,camera});
   const weatherDetail=graphicsSettings.get().weatherDetail;
   const rainReducedMotion=kitReducedMotion.matches||controlSettings.reducedFlashes;
+  gameRoot.dataset.visualReduceMotion=String(rainReducedMotion);
   const localAtmosphere=interiorAtmosphere.update(camera,sceneStarted?elapsed:0,
     sceneStarted&&entityGroup.visible&&stalkStarted&&!stalkFinished?{visible:true,x:entityGroup.position.x,z:entityGroup.position.z}:null,
     {detail:weatherDetail,reducedMotion:rainReducedMotion});
@@ -7765,13 +7805,23 @@ renderer.setAnimationLoop(() => {
   valley.updateWaterReflection(renderer,scene,camera,elapsed,weatherDetail);
   if(sceneStarted)audioEngine.updateInteriorAcoustics(localAtmosphere.room,localAtmosphere.rain);
   firstPersonKit.update(delta,{active:measuringGameplay&&!activeHiding,flashlight:flashlightOn,speed:Math.hypot(localSnapshotVelocity.x,localSnapshotVelocity.z),crouching,reducedMotion:kitReducedMotion.matches,aspect:camera.aspect,usingItem:consumableSystem.isActive()});
+  // Cosmetic condensation: the existing room, velocity and replicated
+  // stance determine visibility. No extra simulation/network fields.
+  const partnerRoom=remoteState?roomAt(remoteState.position[0],remoteState.position[2],atmosphericRooms)?.profile??'outdoor':null;
+  breathVapor.update(delta,{active:measuringGameplay&&!activeHiding,reducedMotion:rainReducedMotion,
+    localCold:coldBreathRoom(localAtmosphere.room),localSprint:localSprintIntent()&&Math.hypot(localSnapshotVelocity.x,localSnapshotVelocity.z)>4.3,
+    remoteCold:coldBreathRoom(partnerRoom),remoteVisible:remotePlayerRoot.visible&&remotePlayerHealth>0,
+    remoteSprinting:Boolean(remoteState?.sprinting),remoteHead:remoteResearcher?.root.getObjectByName('Head')??remoteHead,remoteYaw:remotePlayerRoot.rotation.y});
   // Change only the imported skinned mesh draw topology/visibility. The
   // actor, movement, animation pose, audio and network state are untouched.
   importedEntity?.updateRenderDetail?.(camera,entityGroup,flashlight);
   if(remotePlayerRoot.visible)remoteResearcher?.updateRenderDetail?.(camera,{
     low:graphicsSettings.get().artKey==='low',limitedVisibility:localAtmosphere.rain>.55||scene.fog.density>=.037
   });
-  if(!rendererRecovery.render(()=>renderer.render(scene, camera))){pausePerformance();return;}
+  beamMotes.update(camera,{torch:flashlightOn,practicals:practicalLights,elapsed,reducedMotion:rainReducedMotion,pixelRatio:renderer.getPixelRatio()});
+  scenicFx.update(camera,{elapsed,reducedMotion:kitReducedMotion.matches,reducedFlashes:controlSettings.reducedFlashes,pixelRatio:renderer.getPixelRatio()});
+  try{if(!rendererRecovery.render(()=>cinematicVignette.render(renderer,camera))){pausePerformance();return;}}
+  finally{beamMotes.hide();scenicFx.hide();}
 
   if(performanceDebug){
     if(measuringGameplay&&gameplayFrameActive()){

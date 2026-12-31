@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { outdoorTexels } from './ground-detail.js';
+import {scannedStrataTextures} from './rock-scan.js';
 
 // sRGB colour and linear alpha-height in one texture. Terrain needs precisely
 // two samples; timber one. Each surface is a shared material with generated
@@ -60,19 +61,23 @@ export function createTerrainMaterial(rainVisual=null){
   const placeholder=new T.DataTexture(new Uint8Array([128,128,255,255]),1,1,T.RGBAFormat);
   placeholder.repeat.set(48,48);placeholder.wrapS=placeholder.wrapT=T.RepeatWrapping;placeholder.needsUpdate=true;
   const material=new T.MeshStandardMaterial({map:soil,normalMap:placeholder,vertexColors:true,color:0xd7d8cb,roughness:.96});
-  const ready={value:0},trailMap={value:trail},trailDetail={value:placeholder};
-  material.name='woods-ground-photogrammetry';material.customProgramCacheKey=()=> 'woods-ground-scans-v21'+(rainVisual?'-rain-v2':'');
+  const ready={value:0},trailMap={value:trail},trailDetail={value:placeholder},litterMap={value:soil};
+  const strata=scannedStrataTextures(),strataMap={value:strata.map},strataNormal={value:strata.normalMap};
+  material.name='woods-ground-photogrammetry';material.customProgramCacheKey=()=> 'woods-ground-strata-v22'+(rainVisual?'-rain-v2':'');
   Promise.all([loadTerrainScan('soil'),loadTerrainScan('trail')]).then(([a,b])=>{
     material.map=a.color;material.normalMap=a.detail;trailMap.value=b.color;trailDetail.value=b.detail;
     ready.value=1;material.needsUpdate=true;
-    soil.dispose();trail.dispose();placeholder.dispose();
+    trail.dispose();placeholder.dispose(); // retained forest-floor scan supplies the litter stratum
   }).catch(error=>console.warn('Optional terrain scans unavailable; using older surface',error));
   material.onBeforeCompile=shader=>{
     shader.uniforms.outdoorTrailMap=trailMap;
     shader.uniforms.outdoorTrailDetail=trailDetail;
     shader.uniforms.outdoorScanReady=ready;
-    shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 outdoorLayers;varying vec2 vOutdoorLayers;').replace('#include <begin_vertex>','#include <begin_vertex>\nvOutdoorLayers=outdoorLayers;');
-    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D outdoorTrailMap;uniform sampler2D outdoorTrailDetail;uniform float outdoorScanReady;varying vec2 vOutdoorLayers;').replace('#include <map_fragment>',`
+    shader.uniforms.outdoorLitterMap=litterMap;
+    shader.uniforms.outdoorStrataMap=strataMap;
+    shader.uniforms.outdoorStrataNormal=strataNormal;
+    shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 outdoorLayers; attribute vec4 outdoorBiome; varying vec2 vOutdoorLayers; varying vec4 vOutdoorBiome; varying vec2 vScenicWorld;').replace('#include <begin_vertex>','#include <begin_vertex>\nvOutdoorLayers=outdoorLayers; vOutdoorBiome=outdoorBiome; vScenicWorld=(modelMatrix*vec4(position,1.0)).xz;');
+    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D outdoorTrailMap;uniform sampler2D outdoorTrailDetail;uniform float outdoorScanReady; uniform sampler2D outdoorLitterMap; uniform sampler2D outdoorStrataMap; uniform sampler2D outdoorStrataNormal; varying vec2 vOutdoorLayers; varying vec4 vOutdoorBiome; varying vec2 vScenicWorld;').replace('#include <map_fragment>',`
       vec4 soilSample=texture2D(map,vMapUv),trailSample=texture2D(outdoorTrailMap,vMapUv);
       float trailWeight=clamp(vOutdoorLayers.x,0.0,1.0);
       vec4 soilDetail=vec4(.5,.5,.96,1.),pathDetail=soilDetail;
@@ -82,8 +87,20 @@ export function createTerrainMaterial(rainVisual=null){
       }
       float edgeVariation=outdoorScanReady>.5?(soilDetail.a-.75)*.22:(soilSample.a-.5)*.18;
       float pathBlend=clamp(trailWeight+edgeVariation*4.0*trailWeight*(1.0-trailWeight),0.0,1.0);
-      vec4 outdoorSample=mix(soilSample,trailSample,pathBlend);
-      vec4 outdoorDetail=mix(soilDetail,pathDetail,pathBlend);
+      // Ground is a succession of decomposing litter, mineral soil and
+      // exposed rock. A broad non-repeating field is broken at leaf/stone scale.
+      float leafEdge=clamp(vOutdoorBiome.x+(.50-soilDetail.a)*.38,0.,1.);
+      float exposedRock=clamp(vOutdoorBiome.y*1.24,0.,.86)*(1.-pathBlend);
+      vec2 litterUV=vScenicWorld*.58+vec2(.31,.77);
+      vec4 litter=texture2D(outdoorLitterMap,litterUV);
+      vec4 strata=texture2D(outdoorStrataMap,vScenicWorld*.42);
+      vec2 rockXY=texture2D(outdoorStrataNormal,vScenicWorld*.42).rg;
+      vec3 forestColour=mix(soilSample.rgb,litter.rgb*vec3(1.05,.97,.86),leafEdge*.78);
+      forestColour*=mix(vec3(.82,.93,.79),vec3(1.13,1.05,.93),vOutdoorBiome.z);
+      forestColour=mix(forestColour,strata.rgb*vec3(.83,.86,.82),exposedRock);
+      vec4 outdoorSample=mix(vec4(forestColour,soilSample.a),trailSample,pathBlend);
+      vec4 baseDetail=mix(soilDetail,vec4(rockXY,.88,.82),exposedRock);
+      vec4 outdoorDetail=mix(baseDetail,pathDetail,pathBlend);
       diffuseColor.rgb*=outdoorSample.rgb;
     `).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
       if(outdoorScanReady>.5)roughnessFactor=clamp(outdoorDetail.b,.58,.98);

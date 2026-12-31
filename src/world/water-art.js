@@ -15,13 +15,24 @@ const SHOREFIELD=`uniform sampler2D woodsShoreMap;
 function attachGroundShoreMask(ground,texture){
   // Compose existing shader hooks rather than replacing the rain/material kit.
   const previous=ground.onBeforeCompile,key=ground.customProgramCacheKey.bind(ground);
-  ground.customProgramCacheKey=()=>key()+'-wet-contour-v1';
+  ground.customProgramCacheKey=()=>key()+'-wet-contour-v2';
   ground.onBeforeCompile=function(shader,renderer){
     previous.call(this,shader,renderer);
     shader.uniforms.woodsShoreMap={value:texture};
     shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vWoodsTerrainXZ;').replace('#include <project_vertex>','#include <project_vertex>\nvWoodsTerrainXZ=(modelMatrix*vec4(transformed,1.0)).xz;');
     shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vWoodsTerrainXZ;\n'+SHOREFIELD).replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
-      if(woodsShoreDistance(vWoodsTerrainXZ)<${SHORE_WET_LIMIT.toFixed(2)}) discard;`);
+      if(woodsShoreDistance(vWoodsTerrainXZ)<${SHORE_WET_LIMIT.toFixed(2)}) discard;`).replace('#include <color_fragment>',`#include <color_fragment>
+      // Irregular deposit layers on the actual dry-side bank, independent
+      // of the physical mask. Flecks and dark damp margins blend into land.
+      float bankDist=woodsShoreDistance(vWoodsTerrainXZ);
+      vec2 bankXZ=vWoodsTerrainXZ;
+      float bankBreak=.42*sin(bankXZ.x*.88+bankXZ.y*.44)+.26*sin(bankXZ.y*1.63-bankXZ.x*.79);
+      float bankBand=(1.0-smoothstep(.22,1.55,bankDist+bankBreak));
+      float gravel=pow(max(0.0,sin(bankXZ.x*16.3+bankXZ.y*13.9)*sin(bankXZ.y*17.4-bankXZ.x*9.5)),2.0);
+      float silt=(1.0-smoothstep(.04,.81,bankDist+bankBreak*.4));
+      diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.76,.65,.51)+vec3(.024,.020,.013)+gravel*vec3(.041,.036,.027),bankBand*.68);
+      diffuseColor.rgb*=1.0-silt*.20;
+    `);
   };
 }
 function supportFlowField(bridges){
@@ -56,7 +67,7 @@ export function createWaterArt(scene,terrain,flowAt,shoreDistance,ground,bridges
   normals.repeat.set(90,60);normals.magFilter=T.LinearFilter;normals.minFilter=T.LinearMipmapLinearFilter;normals.generateMipmaps=true;normals.needsUpdate=true;
   const time={value:0};
   const material=new T.MeshStandardMaterial({color:0xffffff,normalMap:normals,normalScale:new T.Vector2(.31,.31),roughness:.26,metalness:0,emissive:0x010101});
-  material.name='woods-watershed-flow';material.customProgramCacheKey=()=> 'woods-water-contour-flow-v6';
+  material.name='woods-watershed-flow';material.customProgramCacheKey=()=> 'woods-water-contour-flow-v7';
   const reflectUniforms=reflection?.uniforms??{localWaterReflection:{value:depth},localWaterReflectionMatrix:{value:new T.Matrix4()},localWaterReflectionInfo:{value:new T.Vector4()}};
   material.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,reflectUniforms);
@@ -66,15 +77,23 @@ export function createWaterArt(scene,terrain,flowAt,shoreDistance,ground,bridges
       float shore=woodsShoreDistance(vWaterXZ);
       if(shore>=${SHORE_WET_LIMIT.toFixed(2)}) discard;
       float d=clamp(-shore/2.0,0.0,1.0);
+      float slopePatch=.38*sin(vWaterXZ.x*.56+vWaterXZ.y*.39)+.31*sin(vWaterXZ.y*.17-vWaterXZ.x*.71);
+      float shelfD=clamp(d+slopePatch*(1.0-d)*.31,0.0,1.0);
       vec2 uvDepth=(vWaterXZ+vec2(576.0,384.0)+vec2(1.0))/vec2(1154.0,770.0);
       vec4 field=texture2D(waterDepthMap,uvDepth);
       vec2 flow=field.gb*2.0-1.0;float current=length(flow);
-      float shallow=1.0-smoothstep(.06,.77,d);
+      float shallow=1.0-smoothstep(.04,.92,shelfD);
       // Coarse wind on the still lake, faster directional bands in the river.
       vec2 detail=vWaterXZ-flow*waterTime*.95-vec2(.04,-.055)*waterTime;
       float wave=sin(detail.x*2.5+detail.y*1.25+1.6*sin(detail.y*.83+detail.x*.43-waterTime*.12)+.60*sin(detail.x*.31-detail.y*.56));
       float crossWave=sin(detail.x*.75-detail.y*4.25+.75*sin(detail.x*1.17+detail.y*.65)+waterTime*.30);
       float silver=pow(max(0.0,wave*.68+crossWave*.32),9.0);
+      vec2 along=normalize(flow+vec2(.0001,.00004));
+      vec2 crossFlow=vec2(-along.y,along.x);
+      float slip=sin(dot(detail,crossFlow)*6.8+2.7*sin(dot(detail,along)*.83)+1.4*sin(detail.x*1.71+detail.y*.65)+waterTime*.27);
+      float streakBreak=smoothstep(.24,.91,sin(dot(detail,along)*1.71+sin(detail.x*.39-detail.y*.73))*.5+.5);
+      float streamRibbon=smoothstep(.88,.99,slip)*streakBreak*smoothstep(.10,.47,current)*smoothstep(.04,.50,d);
+
       // Sediment at the lip merges into the darker channel. No uniform white
       // line or foam sheet: short broken wake only near actual bridge piles.
       float shingle=sin(vWaterXZ.x*13.7+vWaterXZ.y*4.5+2.2*sin(vWaterXZ.y*9.1))*sin(vWaterXZ.y*12.3-vWaterXZ.x*5.7+1.5*sin(vWaterXZ.x*7.4));
@@ -84,10 +103,10 @@ export function createWaterArt(scene,terrain,flowAt,shoreDistance,ground,bridges
       // View-dependent reflectance belongs to dielectric specular, not a
       // permanent blue colour in diffuse/albedo. At the banks real sediment
       // remains visible; the deep channel is neutral, dark forest water.
-      vec3 deep=vec3(.005,.010,.008),mud=vec3(.071,.057,.037),damp=vec3(.035,.032,.024);
-      diffuseColor.rgb=mix(deep,mud,shallow)+grit*vec3(.030,.024,.016);
+      vec3 deep=vec3(.010,.016,.012),mud=mix(vec3(.068,.056,.037),vec3(.105,.087,.055),clamp(.5+slopePatch,0.0,1.0)),damp=vec3(.047,.040,.026);
+      diffuseColor.rgb=mix(deep,mud,shallow)+grit*vec3(.010,.008,.005);
       diffuseColor.rgb=mix(diffuseColor.rgb,damp,wetLip*.55);
-      diffuseColor.rgb+=foam*vec3(.10,.105,.093);
+      diffuseColor.rgb+=foam*vec3(.10,.105,.093)+streamRibbon*vec3(.003,.004,.003)+silver*vec3(.005,.007,.006);
       vec2 warp=vec2(sin(detail.x*.43+detail.y*.27),sin(detail.y*.31-detail.x*.25))*.09;
       vec2 waterNormalUV=vWaterXZ*vec2(.078125,.078125)+warp-flow*waterTime*.072-vec2(.003,-.004)*waterTime;
       vec2 waterCrossUV=mat2(.71,-.71,.71,.71)*waterNormalUV*1.73+vec2(.13,.41)-warp*.75;
@@ -98,9 +117,14 @@ export function createWaterArt(scene,terrain,flowAt,shoreDistance,ground,bridges
       vec3 worldNormal=inverseTransformDirection(normal,viewMatrix);
       float planarWeight;
       vec3 local=waterProjectedReflection(vWaterWorld,worldNormal,roughnessFactor,2.0,planarWeight);
-      float waterCoverage=1.0-.76*wetLip;
+      vec3 reflectedDir=reflect(-inverseTransformDirection(normalize(vViewPosition),viewMatrix),worldNormal);
+      vec3 stormLight=mix(vec3(.060,.074,.079),vec3(.034,.043,.039),clamp(reflectedDir.y,0.0,1.0));
+      local=max(local,stormLight*.64);
+      float waterCoverage=1.0-.59*wetLip;
+      reflectedLight.indirectSpecular+=stormLight*fresnel*(1.0-planarWeight*.65)*.75*waterCoverage;
+      reflectedLight.directSpecular*=1.0-.65*wetLip;
       #ifndef USE_ENVMAP
-        reflectedLight.indirectSpecular+=vec3(.041,.045,.043)*fresnel*waterCoverage;
+        reflectedLight.indirectSpecular+=vec3(.065,.075,.069)*fresnel*waterCoverage;
       #endif
       reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular,local*fresnel,planarWeight*waterCoverage*.72);
       reflectedLight.directDiffuse*=1.0-fresnel*waterCoverage*.87;

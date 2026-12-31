@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { loadRiggedAsset, createRiggedModelController } from './rigged-model.js';
 import { validateRiggedAssetClips } from './rigged-asset-contract.js';
 import { predatorGaitSpeed } from './entity-gait.js';
+import {actorMaterialResponse} from './actor-material-response.js';
 import {createPredatorRenderDetail,predatorBeamTint} from './predator-render-detail.js';
 import {PREDATOR_LOD,decodePredatorFarIndices} from './predator-lod-indices.js';
 
@@ -57,7 +58,17 @@ export async function loadForestEntityModel() {
   const detail=createPredatorRenderDetail();
   const frustum=new Frustum(),projectionView=new Matrix4(),boundsSphere=new Sphere(new Vector3(),5),eye=new Vector3();
   let selectedDetail='full';
-  const baseColor=skin.material.color.clone(),beamOrigin=new Vector3(),beamAxis=new Vector3(),towardActor=new Vector3();
+  const beamGain={value:1};
+  // Original predator skin/map remains intact. Rolloff is direct only rather
+  // than multiplying the original albedo (which darkened unlit shadows too).
+  if(skin.material.isMeshStandardMaterial){
+    skin.material.onBeforeCompile=shader=>{
+      shader.uniforms.woodsActorBeamGain=beamGain;
+      shader.fragmentShader=actorMaterialResponse(shader.fragmentShader,{matte:.52,diffuseCap:.80,specularCap:.075,ambientEdge:.13,beamGain:true});
+    };
+    skin.material.customProgramCacheKey=()=> 'woods-predator-local-art-v22';
+  }
+  const beamOrigin=new Vector3(),beamAxis=new Vector3(),towardActor=new Vector3();
   function updateRenderDetail(camera,actor,torch=null){
     if(!camera?.isCamera||!actor?.getWorldPosition)return selectedDetail;
     camera.updateMatrixWorld(true);
@@ -78,7 +89,7 @@ export async function loadForestEntityModel() {
       const distance=towardActor.length(),dot=distance>0?towardActor.multiplyScalar(1/distance).dot(beamAxis):1;
       tint=predatorBeamTint({distance,beamDot:dot,intensity:torch.intensity,visible:torch.visible});
     }
-    skin.material.color.copy(baseColor).multiplyScalar(tint);
+    beamGain.value=tint;
     const geometry=selectedDetail==='far'&&farGeometry?farGeometry:fullGeometry;
     if(skin.geometry!==geometry)skin.geometry=geometry;
     return selectedDetail;

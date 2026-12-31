@@ -1,6 +1,6 @@
 import * as T from "three";
 
-import {houseSpec,roofProfile} from "./architecture-layout.js";
+import {houseSpec,roofProfile,facadeRecipe} from "./architecture-layout.js";
 export {roofProfile};
 
 // Architectural kit coordinates are local to the already-existing collision hull.
@@ -80,6 +80,10 @@ export function buildHouse(part,x,z,kind,role=kind==="story"?"story":kind==="fis
   faceRect(front,w+ww,hi,yBase,top);
   faceRect(front,w-ww,w+ww,yBase,wy-wh);
   faceRect(front,w-ww,w+ww,wy+wh,top);
+  // Recessed weathered glazing is a lightweight transparent plane inside
+  // the existing aperture, behind the actual shutters and timber joinery.
+  // Sight lines and the original solid wall collision are intentionally unchanged.
+  p("arch-window-glass",w,wy,depth-.08,s.windowW-.035,s.windowH-.035,1,0xffffff);
   // Real slat gaps admit visual inspection; the original wall collision remains solid.
   for(const a of [-1,1]){
    beam(w+a*(ww+.045),wy,depth+.045,.115,s.windowH+.22,.15);
@@ -203,10 +207,53 @@ export function buildHouse(part,x,z,kind,role=kind==="story"?"story":kind==="fis
  // Genuine shallow porch hood and corbel joinery above the established
  // entrance: no ground posts or false new blocked lane. Role-specific depth
  // changes facade silhouette while retaining the collision footprint.
- const porchW=Math.min(half*2-.5,2*gap+1.05),porchDepth=story?.90:role==="fishers"||role==="boat-repair"?1.06:.72;
+ const facade=facadeRecipe(role),porchW=facade.hoodWidth,porchDepth=facade.hood;
  const porchBack=top-.12,porchFront=Math.max(2.30,porchBack-.26),porchAngle=Math.atan2(porchBack-porchFront,porchDepth);
  const canopyZ=depth+porchDepth*.48,canopyY=(porchBack+porchFront)*.5;
- p(s.roof==="rust"?"arch-standing-seam":"arch-roof-base",0,canopyY,canopyZ,porchW,.12,porchDepth+.15,roofTint,Math.PI/2,porchAngle);
+ // The roof's local X is the slope direction; yaw translates that slope
+ // towards the approach. Long depth runs along the entire facade.
+ p(s.roof==="rust"?"arch-standing-seam":"arch-roof-base",0,canopyY,canopyZ,porchDepth+.15,.12,porchW,roofTint,Math.PI/2,porchAngle);
+ for(let i=0;i<Math.ceil(porchW/.46);i++){
+   const u=-porchW*.5+.23+i*.46;
+   if(u>porchW*.5)break;
+   beam(u,canopyY-.11,canopyZ,porchDepth+.07,.11,.08,trim,Math.PI/2,porchAngle);
+ }
+ // Continuous gutter profile follows the new verandah, not the walking lane.
+ if(s.roof==="rust"||role==="workshop")
+   p("arch-gutter",0,porchFront+.005,depth+porchDepth+.08,.18,.18,porchW+.14,0x69716a,Math.PI/2);
+ // Role-specific gable treatments at high level: former dwelling shutters,
+ // workshop hoist, ventilation louvres and exposed timber framing.
+ const gableY=eave+(ridge-eave)*.36,gableZ=depth+.14;
+ if(facade.detail==="dormer"){
+   p("arch-metal",0,gableY,gableZ,1.08,.72,.10,0x373c32);
+   for(const side of [-1,1]){
+     beam(side*.58,gableY,gableZ+.07,.11,.84,.13,facade.c);
+     beam(side*.29,gableY+.44,gableZ+.06,.74,.15,.25,trim,0,-side*.54);
+     for(let i=0;i<3;i++)p("arch-lapboard",side*.26,gableY-.26+i*.245,gableZ+.11,.47,.23,.05,facade.c);
+   }
+   beam(0,gableY-.38,gableZ+.06,1.24,.12,.17,trim);
+   beam(0,gableY+.45,gableZ+.18,.14,.12,.23,trim);
+ }else if(facade.detail==="vent"){
+   p("arch-beam",0,gableY,gableZ,1.74,.72,.16,trim);
+   p("arch-metal",0,gableY,gableZ+.09,1.54,.56,.035,0x2d3934);
+   for(let j=0;j<5;j++)p("arch-metal",0,gableY-.23+j*.113,gableZ+.13,1.47,.085,.12,facade.c);
+ }else if(facade.detail==="cross"){
+   for(const side of [-1,1]){
+     beam(side*.82,gableY-.05,gableZ,1.62,.17,.15,trim,0,side*.54);
+     beam(side*.82,gableY-.05,gableZ,1.62,.17,.15,facade.c,0,-side*.54);
+   }
+   beam(0,gableY-.05,gableZ+.04,.17,1.22,.16,trim);
+ }else {
+   // Old overhead lifting rail and brackets, physically fixed to gable;
+   // no dangling chain or hazard crossing the opening.
+   beam(0,gableY-.10,gableZ+.07,3.8,.22,.29,trim);
+   for(const side of [-1,1]){
+     p("arch-metal",side*1.52,gableY-.10,gableZ+.22,.31,.32,.13,facade.c);
+     p("arch-stud",side*1.52,gableY-.10,gableZ+.30,.075,.075,.045,0x95978c);
+   }
+   p("arch-metal",.72,gableY-.22,gableZ+.23,.44,.28,.21,0x62584a);
+   p("arch-stack",.72,gableY-.42,gableZ+.22,.13,.20,.13,0x4f5651);
+ }
  for(const side of [-1,1]){
   const u=side*(porchW*.5-.16);
   // The triangular wall corbel starts at the jamb and ends overhead, outside the aperture.
@@ -221,6 +268,32 @@ export function buildHouse(part,x,z,kind,role=kind==="story"?"story":kind==="fis
   const width=half-gap-.15;
   stone(side*(gap+.12+width*.50),.06,depth+.05,width,.12,.41,0x93918a);
  }
+ // Rain streaks are interrupted by attachment surfaces; building
+ // functions read from their silhouette, not from an extra floating icon.
+ const fx=half-.34;
+ if(role==="fishers"||role==="boat-repair"){
+   for(const side of [-1,1]){
+     p("arch-beam",side*fx,1.12,depth+.07,.13,1.51,.13,trim);
+     p("arch-net",side*fx,1.62,depth+.135,.31,.52,.045,0xa69b7c);
+   }
+ }else if(role==="workshop"||role==="forest-service"){
+   p("arch-metal",-fx,1.46,depth+.13,.34,.68,.12,0x717970);
+   for(let i=0;i<3;i++)p("arch-metal",-fx,1.25+i*.18,depth+.21,.25,.045,.02,0x444e46);
+ }else{
+   beam(-fx,2.38,depth+.13,.35,.15,.24,facade.c);
+   beam(fx,2.38,depth+.13,.35,.15,.24,facade.c);
+ }
+ // Wet ground darkens only the bottom portion of the facade. A thin
+ // alpha-masked mottled texture sits against the actual rough cladding,
+ // with irregular moisture height and clear upper boards. All entrances
+ // and existing raised stone plinths retain their original bounds.
+ const splashOffset=s.style==="logs"?.123:s.style==="stone"?.113:s.style==="framed"?.070:.104;
+ for(const side of [-1,1]){
+   p("arch-damp-wall",side*(half+splashOffset),.62,0,depth*2-.38,.84,1,0xffffff,Math.PI/2);
+   p("arch-damp-wall",side*(gap+.10+(half-gap-.22)*.5),.62,depth+splashOffset,half-gap-.22,.84,1,0xffffff);
+   if(role==="workshop")p("arch-damp-wall",side*(1.20+(half-1.42)*.5),.62,-depth-splashOffset,half-1.42,.84,1,0xffffff);
+ }
+ if(role!=="workshop")p("arch-damp-wall",0,.62,-depth-splashOffset,half*2-.36,.84,1,0xffffff);
  // Interior floor: individual staggered planks sit at the existing level.
  if(!story){
   for(let j=0;j<22;j++){
@@ -273,6 +346,19 @@ export function dressTower(part,x,z){
   for(const end of [-1,1])p("arch-beam",side*span*.5,center-.04,end*3.43,length+.12,.23,.15,wood,0,-side*pitch);
   p("arch-beam",side*span,eave-.10,0,.18,.19,6.9,wood);
  }
+ // Steel triangular gussets, staggered diagonal bracing at each support
+ // panel, and exposed decking joists below the existing walkable deck.
+ for(const side of [-1,1]){
+   for(let j=0;j<3;j++){
+     const y=2+j*4;
+     p("arch-beam",0,y,side*2.08,5.63,.16,.17,wood,0,side*.78);
+     p("arch-metal",side*2.17,y,0,5.60,.14,.15,iron,Math.PI/2,-side*.78);
+     p("arch-metal",0,y,side*2.22,.31,.31,.14,rust);
+   }
+   if(side>0)for(let j=0;j<7;j++)p("arch-beam",0,11.86,-2.62+j*.86,5.75,.26,.18,wood);
+   p("arch-beam",side*2.80,12.99,0,.16,.17,5.64,wood);
+ }
+ p("arch-metal",0,13.16,-2.82,5.68,.14,.14,iron);
  p("arch-metal",0,ridge+.09,0,.24,.22,7.0,iron);
  p("lamp",0,ridge+.34,0,.25,.43,.25,0xfa3016);
  p("lamp",0,15.2,0,.34,.31,.34,0xf2bd67);
@@ -328,6 +414,16 @@ export function dressFacility(part,x,z){
   const u=-8+j*2;
   p("arch-metal",u,5.26,0,1.89,.13,9.78,shadeRoof(j),0,0);
   p("arch-concrete",u,5.38,-5.02,1.96,.65,.27,concrete);
+ }
+ // The front now reads as a heavy industrial portal with a layered
+ // concrete lintel and weathered set-back cable service conduit.
+ for(const side of [-1,1]){
+   p("arch-concrete",side*3.71,4.02,5.43,4.1,.38,.42,concrete);
+   p("arch-metal",side*4.25,4.12,5.72,5.3,.085,.10,steel);
+   p("arch-stack",side*7.0,2.41,5.51,.18,3.78,.18,steel);
+   for(let j=0;j<4;j++)p("arch-metal",side*7.0,.95+j*.92,5.53,.32,.095,.34,rust);
+   p("arch-metal",side*3.15,2.1,5.43,.56,1.27,.14,0x59645b);
+   for(let j=0;j<8;j++)p("arch-metal",side*3.15,1.55+j*.145,5.54,.48,.075,.09,dark);
  }
  p("arch-metal",0,4.64,5.89,4.52,.23,1.98,steel);
  p("lamp",0,4.45,6.52,2.74,.095,.15,0x966041);

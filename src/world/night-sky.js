@@ -7,20 +7,27 @@ export function createNightSky(scene){
  for(let y=0;y<height;y++)for(let x=0;x<width;x++)data[y*width+x]=Math.round(255*skyNoise(x/width,y/height));
  const clouds=new T.DataTexture(data,width,height,T.RedFormat);
  clouds.magFilter=clouds.minFilter=T.LinearFilter;clouds.wrapS=clouds.wrapT=T.RepeatWrapping;clouds.needsUpdate=true;
- const uniforms={cloudMap:{value:clouds},horizon:{value:new T.Color(0x1b262c)},zenith:{value:new T.Color(0x080f1c)},
-  cloudColor:{value:new T.Color(0x333d42)},cloudOpacity:{value:.14},offset:{value:0},detail:{value:1}};
+ const uniforms={cloudMap:{value:clouds},horizon:{value:new T.Color(0x1b262c)},zenith:{value:new T.Color(0x060d1b)},
+  moonDirection:{value:new T.Vector3(-.5,.7,-.4).normalize()},rain:{value:0},
+  cloudColor:{value:new T.Color(0x283c50)},cloudOpacity:{value:.14},offset:{value:0},detail:{value:1}};
  const material=new T.ShaderMaterial({uniforms,side:T.BackSide,depthWrite:false,depthTest:true,toneMapped:false,
   vertexShader:`varying vec3 skyDirection;void main(){skyDirection=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
-  fragmentShader:`uniform sampler2D cloudMap;uniform vec3 horizon,zenith,cloudColor;uniform float cloudOpacity,offset,detail;varying vec3 skyDirection;
+  fragmentShader:`uniform sampler2D cloudMap;uniform vec3 horizon,zenith,cloudColor;uniform float cloudOpacity,offset,detail,rain;uniform vec3 moonDirection;varying vec3 skyDirection;
   void main(){
     vec3 dir=normalize(skyDirection);
     float h=max(0.0,dir.y);
-    vec3 c=mix(horizon,zenith,smoothstep(.02,.85,h));
+    // Taller ridgelines merge into a slate horizon while the upper sky
+    // remains dark. The far side of the moon has a physically motivated glow.
+    vec3 c=mix(horizon,zenith,smoothstep(.015,.66,h));
+    float glow=pow(max(0.0,dot(dir,moonDirection)),9.0);
+    c+=vec3(.011,.018,.029)*glow*(1.0-.65*rain);
     vec2 uv=vec2(atan(dir.z,dir.x)/6.2831853+.5+offset,asin(clamp(dir.y,-1.0,1.0))/3.14159265+.5);
     float cloud=texture2D(cloudMap,uv).r;
     if(detail>1.5)cloud=cloud*.77+texture2D(cloudMap,uv*vec2(1.7,1.25)+vec2(.13,-offset*.6)).r*.23;
-    float density=smoothstep(.37,.69,cloud)*smoothstep(.035,.22,h)*cloudOpacity;
-    c=mix(c,cloudColor,density);
+    float density=smoothstep(.37,.69,cloud)*smoothstep(.035,.19,h)*cloudOpacity;
+    // Layering and a directional rim distinguish rain bands from plain gray.
+    vec3 silver=cloudColor*(.46+.76*glow);
+    c=mix(c,silver,density);
     gl_FragColor=vec4(c,1.0);
     #include <colorspace_fragment>
   }`});
@@ -32,6 +39,8 @@ export function createNightSky(scene){
   if(!visible)return;
   sky.position.copy(position);if(fogColor)uniforms.horizon.value.copy(fogColor);
   const state=nightSkyWeather(rain,detail,reducedMotion);
+  uniforms.rain.value=rain;
+  if(moon)uniforms.moonDirection.value.copy(moon.position).sub(position).normalize();
   uniforms.detail.value=state.detail;uniforms.cloudOpacity.value=state.cloudOpacity;uniforms.offset.value=elapsed*state.drift;
   if(moon)moon.material.color.copy(moonBase).multiplyScalar(state.moonVisibility);
   if(stars)stars.material.opacity=state.starOpacity;

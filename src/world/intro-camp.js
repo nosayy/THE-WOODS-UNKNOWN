@@ -115,7 +115,7 @@ export function createIntroCamp(floorAt){
   // leaving four thin bare sticks propping up a rigid rectangle.
   for(const [x,z] of campPosts()){
     const y=floorAt(x,z),side=x<s.x?-1:1,front=z<s.z?-1:1;
-    rod([x,y,z],[x,base+s.eave+.02,z],.061,wood,0xb1a188,root,10);
+    rod([x,y,z],[x,base+s.eave+.02,z],.065,wood,0xb1a188,root,10);
     rod([x,y+.035,z],[x,y+.26,z],.079,metal,0x63675d,root,10);
     for(let i=0;i<4;i++){const wrap=new T.TorusGeometry(.064,.013,4,10).rotateX(Math.PI/2);wrap.translate(x,base+s.eave-.13+i*.027,z);part(wrap,cloth,0xaaa485,root);}
     rod([x,base+s.eave-.17,z],[x-side*.47,base+s.eave+.24,z-front*.29],.047,wood,0xa69b82,root,8);
@@ -129,13 +129,56 @@ export function createIntroCamp(floorAt){
     for(const z of [s.z-s.depth/2+.18,s.z+s.depth/2-.18])rod([x,base+s.eave,z],[s.x,top-.035,z],.043,wood,0xa49b85);
   }
   rod([s.x,top-.04,s.z-s.depth/2],[s.x,top-.04,s.z+s.depth/2],.047,wood,0xa79b83);
+  // Sewn end gables turn the canopy into a recognizable field shelter,
+  // not a freestanding umbrella. The fabric is fixed to the roof plane;
+  // even the lower scalloped edge stays above 2.20m across both approaches.
+  for(const end of [-1,1]){
+    const z=s.z+end*(s.depth*.5-.035);
+    for(const side of [-1,1]){
+      const w=s.width*.5;
+      structuralTextile(16,12,(u,v)=>{
+        const x=s.x+side*u*w;
+        const edge=top-(top-base-s.eave)*u;
+        return [x,base+2.20+(Math.max(base+2.20,edge-.025)-base-2.20)*v,z+end*.045*Math.sin(u*19)*Math.sin(v*Math.PI)];
+      },end<0?0x89977c:0x9ca486);
+      for(let j=0;j<20;j++){
+        const a=j/20,b=(j+1)/20;
+        rod([s.x+side*w*a,base+2.21,z],[s.x+side*w*b,base+2.21,z],.019,cloth,0x626e53,root,5);
+      }
+    }
+  }
+  // Strong diagonals and tied transverse beams are visibly load bearing;
+  // all additional solid members are overhead; the four post colliders
+  // are the only permanent supports on the ground.
+  for(const v of [-.333,0,.333]){
+    const z=s.z+s.depth*v;
+    rod([s.x-s.width*.5+.17,base+2.27,z],[s.x+s.width*.5-.17,base+2.27,z],.042,wood,0x8e836b);
+    rod([s.x-s.width*.5+.17,base+2.27,z],[s.x,top-.10,z],.041,wood,0x9f9077);
+    rod([s.x+s.width*.5-.17,base+2.27,z],[s.x,top-.10,z],.041,wood,0x9f9077);
+  }
+  // Individual ground sheets at the writing and communications stations
+  // are fitted directly to the existing terrain, rather than a flat plane
+  // hovering above wet ground. Fabric breaks the monotonous open clearing.
+  for(const [x,z,w,d] of [[2.35,-26.5,2.38,1.94],[4.65,-31.4,2.32,1.64]]){
+    const sheet=surface(16,14,(u,v)=>{
+      const xx=x+(u-.5)*w+.035*Math.sin(v*18),zz=z+(v-.5)*d+.038*Math.cos(u*23);
+      return [xx,floorAt(xx,zz)+.019+.004*Math.sin(u*23+v*16),zz];
+    });
+    sheet.userData.canvasWeather=true;part(sheet,cloth,0x686b55,details);
+    for(const end of [-1,1]){
+      for(let i=0;i<12;i++){
+        const a=x+(i/12-.5)*w,b=x+((i+1)/12-.5)*w,zz=z+end*d*.5;
+        rod([a,floorAt(a,zz)+.025,zz],[b,floorAt(b,zz)+.025,zz],.014,cloth,0x4f5544,details,5);
+      }
+    }
+  }
   // Visible entrance sign hung from the front support; walking clearance >2m.
-  const signZ=s.z+s.depth*.5-.09,signY=base+2.42;
+  const signZ=s.z+s.depth*.5+.15,signY=base+2.43;
   box(s.x,signY,signZ,1.88,.47,.055,wood,0xb0a186,root);
   const sign=new T.Mesh(new T.PlaneGeometry(1.82,.44),new T.MeshStandardMaterial({
     map:campSign(),roughness:.95,emissive:0x6d5f3b,emissiveIntensity:.32}));
   sign.position.set(s.x,signY,signZ+.031);root.add(sign);
-  for(const dx of [-.66,.66])rod([s.x+dx,signY+.22,signZ],[s.x+dx,top-.24,signZ],.014,solid,0x403b30,details,5);
+  for(const dx of [-.66,.66])rod([s.x+dx,signY+.22,signZ],[s.x+dx,top-.24,s.z+s.depth*.5-.05],.014,solid,0x403b30,details,5);
   // Hanging lamp is the landmark, not a glowing narrative pickup.
   const lx=s.x,lz=s.z-.12,ly=base+2.48;
   rod([lx,top-.03,lz],[lx,ly+.18,lz],.016,metal,0x5e584a);
@@ -160,14 +203,28 @@ export function createIntroCamp(floorAt){
   const tb=floorAt(t.x,t.z);
   const tentPoint=(u,v,side,lift=0)=>{
     const tapered=.91+.09*Math.sin(Math.PI*v),vestibule=Math.max(0,(v-.70)/.30),height=t.height*(.96-.19*vestibule);
-    const yaw=.033*Math.sin(v*7),arch=Math.max(0,1-.94*Math.pow(u,.88)-.06*u*u);
+    // Full expedition hoop profile rather than the old narrow A-frame:
+    // standing room along the centre, near-vertical sidewalls and a
+    // broad rainfly. The rectangular blocker remains exactly unchanged.
+    const yaw=.033*Math.sin(v*7),arch=Math.pow(Math.max(0,Math.cos(u*Math.PI*.5)),.77);
     const sag=.10*Math.sin(Math.PI*u)*Math.sin(v*Math.PI*3)**2;
     const pleat=(.026*Math.sin(u*43+v*20)+.025*Math.sin(v*42-u*9))*Math.sin(Math.PI*u)*Math.sin(v*Math.PI*3)**2;
     return [t.x+side*(t.width*.49*tapered*u-sag*.44+lift)+yaw,tb+.035+height*arch-sag+pleat,t.z+(v-.5)*t.depth];
   };
   for(const side of [-1,1]){
     for(let panel=0;panel<3;panel++){
-      structuralTextile(25,18,(u,v)=>tentPoint(u,(panel+v)/3,side),panel===2?0x79896a:side<0?0x72816d:0x87967d);
+      structuralTextile(25,18,(u,v)=>tentPoint(u,(panel+v)/3,side),panel===2?0x9b9d7b:side<0?0x87917b:0xa0a58a);
+    }
+    // Separate rainfly covers the upper body, leaving the darker lower
+    // tent wall visible. Its folded hem stands off the inner fabric.
+    structuralTextile(19,22,(u,v)=>{
+      const q=tentPoint(u*.70,.04+v*.92,side);
+      return [q[0]+side*.035*Math.sin(u*Math.PI),q[1]+.045+.02*Math.sin(v*22)*u,q[2]];
+    },0x9a9e80);
+    for(let i=0;i<25;i++){
+      const a=tentPoint(.70,.04+i*.92/25,side),b=tentPoint(.70,.04+(i+1)*.92/25,side);
+      a[1]+=.04;b[1]+=.04;
+      rod(a,b,.021,cloth,0x646e54,details,5);
     }
     // Real reinforced lower skirt and three exterior pole sleeves.
     part(surface(5,24,(u,v)=>{const a=tentPoint(.91+.09*u,v,side,.009);return [a[0],a[1]-u*.014,a[2]];}),cloth,0x424e40,root);
@@ -266,6 +323,16 @@ export function createIntroCamp(floorAt){
   oldCrate.position.set(-c.x-.43,-cy,-c.z);
   const crateArt=createEnvironmentalProp("crate-a",{width:.58,height:.44,depth:.55},oldCrate);
   crateArt.position.set(c.x+.43,cy,c.z);details.add(crateArt);
+  // Packed sleeping roll and folded canvas tied with leather straps:
+  // form a coherent load of equipment on top of the original closed crate.
+  // They are independent of asynchronous replacement asset success.
+  const rollX=c.x+.41,rollY=cy+.56,rollZ=c.z+.10;
+  rod([rollX-.24,rollY,rollZ],[rollX+.24,rollY+.015,rollZ],.11,cloth,0x98957c,details,12);
+  for(const dx of [-.16,.16]){
+    const strap=new T.TorusGeometry(.111,.014,5,16).rotateY(Math.PI/2);
+    strap.translate(rollX+dx,rollY,rollZ);part(strap,solid,0x514b39,details);
+  }
+  box(c.x+.44,cy+.49,c.z-.10,.40,.10,.27,cloth,0xa29578,details,-.13);
   const thermos=createEnvironmentalProp("field-thermos",{width:.14,height:.25,depth:.11});
   thermos.position.set(c.x+.43,cy+.44,c.z-.08);details.add(thermos);
   // Cold kettle knocked into an awkward position within the hearth's existing

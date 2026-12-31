@@ -69,7 +69,9 @@ export function portalApronPoint(a,t,mine=false){
  const innerX=2.46,outerX=7.65;
  const x=co*(innerX+(outerX-innerX)*t+broken*t);
  const innerY=-.28+si**(mine?.42:.58)*4.37;
- const outerY=-.38+si**(mine?.56:.78)*(5.75+.40*Math.sin(a*3)+.26*Math.sin(a*7));
+ // Rock bedding follows an asymmetric broad shoulder rather than a
+ // symmetric round-shaped boulder. Centre tunnel opening is unchanged.
+ const outerY=-.38+si**(mine?.38:.62)*(6.36+.55*Math.sin(a*3)+.29*Math.sin(a*7)+.40*Math.cos(a*2.7)+.22*Math.sin(a*17));
  const y=innerY*(1-t)+outerY*t+broken*si*Math.sin(Math.PI*t)*1.4;
  const z=.42-t*1.50+.34*Math.sin(a*7+t*9)*Math.sin(Math.PI*t);
  return [x,y,z];

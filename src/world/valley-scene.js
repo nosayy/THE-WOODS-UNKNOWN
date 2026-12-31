@@ -1,9 +1,15 @@
+import {createForestWind,updateForestWind} from "./forest-wind.js";
+import {createMudTraces} from "./mud-trace-art.js";
+import {attachNaturalRain} from "./natural-surface-wetness.js";
 import {createWorldSign} from "./world-sign-art.js";
 import { createUnderstory } from "./understory.js";
 import { createForest } from "./forest-lod.js";
 import { createWaterReflection } from "./water-reflection.js";
 import { createWaterArt, reedGeometry } from "./water-art.js";
+import {createBridgeArt} from "./bridge-art.js";
+import {createShoreScene} from "./shore-scene-art.js";
 import { bridgePoint, bridgeYaw, FISHER_PIER, onFishingPier, pierPathDistance } from "./water-layout.js";
+import { scenicRelief,scenicBiome } from "./scenic-terrain.js";
 import { distantIndices, terrainLayerWeights } from "./ground-detail.js";
 import { createRainSurface } from "./rain-surface.js";
 import { createTerrainMaterial, createWeatheredDeckMaterial } from "./outdoor-materials.js";
@@ -50,7 +56,7 @@ export function buildValley(scene, mobile = false) {
   const boards=createWeatheredDeckMaterial(rainVisual);
   const wallWoodMap=new T.TextureLoader().load(new URL("../../assets/textures/dark-wooden-planks.webp",import.meta.url).href);
   wallWoodMap.colorSpace=T.SRGBColorSpace;
-  const wallWood=new T.MeshStandardMaterial({map:wallWoodMap,bumpMap:wallWoodMap,bumpScale:.025,roughness:.96});
+  const wallWood=attachNaturalRain(new T.MeshStandardMaterial({map:wallWoodMap,bumpMap:wallWoodMap,bumpScale:.025,roughness:.96}),rainVisual,"timber");
 
   // Fern geometry: narrow curved fronds and opposing leaflets, not five spiky triangles.
   const sprig = new T.BufferGeometry();
@@ -74,7 +80,7 @@ export function buildValley(scene, mobile = false) {
   // Six official CC0 photogrammetric boulder silhouettes, genuine UV
   // albedo/normal/roughness. Every distance remains the same natural scan.
   const scanLevels=Array.from({length:6},(_,i)=>scannedRockGeometries('stone'+i));
-  const rockStone=scannedRockMaterial();
+  const rockStone=attachNaturalRain(scannedRockMaterial(),rainVisual,"stone");
   const scannedCaveStone=scannedRockMaterial({color:0xc2c5bd,normalScale:new T.Vector2(.80,.80)});
   const shapes = {
     ...architectureShapes(mobile),
@@ -109,6 +115,10 @@ export function buildValley(scene, mobile = false) {
     dummy.scale.set(w,type==="stone"&&Math.max(w,h,d)>=.8?h*scannedRockNaturalHeight('stone'+variant):h,d);
     dummy.updateMatrix();
     batches.get(key).items.push([dummy.matrix.clone(), tint]);
+    if(type==="stone"&&z<400&&!buildingBatch&&Math.max(w,h,d)<1.8){
+      const base=terrain(x,z),visual=base+scenicRelief(x,z,base,siteDistance(x,z),trailDistance(x,z),pierPathDistance(x,z),shoreDistance(x,z));
+      part("arch-shadow",x,visual+.018,z,w*1.24,1,d*1.24,0xffffff,yaw);
+    }
   }
   function wall(x, y, z, w, h, d, tint = wood,type="beam") {
     part(type, x, y, z, w, h, d, tint);
@@ -123,13 +133,15 @@ export function buildValley(scene, mobile = false) {
       const geometry = new T.PlaneGeometry(96, 96, 48, 48);
       geometry.rotateX(-Math.PI / 2);
       const p = geometry.attributes.position,
-        colors = [],layers=[],
+        colors = [],layers=[],biomes=[],
         normals = geometry.attributes.normal;
       for (let i = 0; i < p.count; i++) {
         const x = cx + p.getX(i),
           z = cz + p.getZ(i),
           h = terrain(x, z);
-        p.setY(i, h);
+        const shore=shoreDistance(x,z),path=trailDistance(x,z),pier=pierPathDistance(x,z);
+        const offset=scenicRelief(x,z,h,siteDistance(x,z),path,pier,shore);
+        p.setY(i, h+offset);
         const n = reliefNormal
           .set(terrain(x - 1, z) - terrain(x + 1, z), 2, terrain(x, z - 1) - terrain(x, z + 1))
           .normalize();
@@ -138,15 +150,20 @@ export function buildValley(scene, mobile = false) {
           h > 45 ? 0xbec5c4 : h > 12 || (x < -255 && z > 0) ? 0x9c9b8e : x > 145 ? 0x738174 : 0x999780,
         );
         color.multiplyScalar(
-          0.94 + 0.14 * Math.sin(x * 0.65 + z * 0.34) + 0.09 * Math.cos(x * 0.17 - z * 0.31),
+          0.96 + 0.055 * Math.sin(x * 0.37 + z * 0.20) + 0.06 * Math.cos(x * 0.12 - z * 0.18),
         );
-        const shore=shoreDistance(x,z),{trail,bank}=terrainLayerWeights(trailDistance(x,z),pierPathDistance(x,z),shore,x,z);
+        const {trail,bank}=terrainLayerWeights(path,pier,shore,x,z);
+        const biome=scenicBiome(x,z,h,Math.sqrt(Math.max(0,1-n.y*n.y)),path,shore);
+        biomes.push(...biome.map(v=>Math.round(v*255)));
         color.lerp(shore<.7?wetSoil:bankColor,bank);
+        color.lerp(new T.Color(0x9a927a),biome[0]*.37);
+        color.lerp(new T.Color(0xb2b1a3),biome[1]*.55);
         color.lerp(routeColor,trail);
         colors.push(color.r,color.g,color.b);layers.push(Math.round(trail*255),Math.round(bank*255));
       }
       geometry.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
       geometry.setAttribute("outdoorLayers",new T.Uint8BufferAttribute(layers,2,true));
+      geometry.setAttribute("outdoorBiome",new T.Uint8BufferAttribute(biomes,4,true));
       const mesh = new T.Mesh(geometry, ground);
       mesh.position.set(cx, 0, cz);
       mesh.receiveShadow = true;
@@ -154,10 +171,12 @@ export function buildValley(scene, mobile = false) {
       patches.push({ mesh, full: geometry.index });
     }
   const waterArt=createWaterArt(scene,terrain,waterFlowAt,shoreDistance,ground,bridges,waterReflection);
+  const bridgeArt=createBridgeArt(scene,boards,new T.MeshStandardMaterial({roughness:.66,metalness:.37}),light);
   // Match every structural member to the real bridge traversal transform.
   for (const bridge of bridges) {
     function plank(u,v,y,w,h,d,tint,type="beam"){
-      const p=bridgePoint(bridge,u,v);part(type,p.x,y,p.z,w,h,d,tint,bridgeYaw(bridge));
+      if(type==="stone"){const p=bridgePoint(bridge,u,v);part(type,p.x,y,p.z,w,h,d,tint,bridgeYaw(bridge));}
+      else bridgeArt.member(bridge,u,v,y,w,h,d,tint,type);
     }
     for(let i=-32;i<=32;i++)plank(i*.4,0,.03,5,.26,.38,rand()<.5?wood:0x735844,"plank");
     // Longitudinal stringers run below the deck, and the piles reach the bed.
@@ -200,6 +219,7 @@ export function buildValley(scene, mobile = false) {
     }
   }
 
+  bridgeArt.finish();
   // Weathered enamel signs are readable from either direction on the path.
   function sign(x, z, label) {
     const y = floorAt(x,z),panel=createWorldSign(label,rand);
@@ -445,7 +465,16 @@ export function buildValley(scene, mobile = false) {
     if (y > 21 || (x < -245 && z > 0) || rand() < 0.09) {
       const r = 0.55 + rand() * 1.7;
       const yaw=rand()*6;
-      if(!nearPier){part("stone",x,y,z,r,r*1.4,r,slate,yaw);obstacles.add(x,z,r*1.5,r*1.5);}
+      if(!nearPier){
+        part("stone",x,y,z,r,r*1.4,r,slate,yaw);obstacles.add(x,z,r*1.5,r*1.5);
+        // Fractured talus only within the original rock obstacle, staggered
+        // down-slope. No new RNG calls or colliders, and no scattered clutter.
+        if(r>1.5&&Math.sin(x*.17+z*.13)>.05)for(let k=0;k<4;k++){
+          const a=yaw+k*1.37,dist=r*(.48+.05*Math.sin(k*7.7)),tx=x+Math.cos(a)*dist,tz=z+Math.sin(a)*dist;
+          const size=.16+.18*Math.sin(k*4.2+x)**2;
+          part("stone",tx,terrain(tx,tz)+.02,tz,size*1.8,size*.65,size,0x64695e,a);
+        }
+      }
     } else {
       const dead=rand()<=.13;
       if(!nearPier){obstacles.add(x,z,.46,.46);trees.push({x,y,z,h,dark,dead});}
@@ -454,20 +483,11 @@ export function buildValley(scene, mobile = false) {
       for (let j = 0; j < 6; j++) rand();
     }
   }
-  const updateForest = createForest(scene, trees, mobile);
-  // Patchy sedges, river stones, and stranded timber, all attached to the bank.
-  // This decoration is intentionally non-blocking; crossable ground is unchanged.
-  for(let i=0;i<18000;i++){
-    const x=rand()*790-470,z=rand()*460-195,shore=shoreDistance(x,z);
-    if(shore<.04||shore>3.1||pierPathDistance(x,z)<2.3||onFishingPier(x,z)||trailDistance(x,z)<3||siteDistance(x,z)<14||bridges.some(b=>Math.hypot(b.x-x,b.z-z)<16))continue;
-    const y=terrain(x,z),yaw=rand()*6.28,patch=Math.sin(x*.31+z*.18)+Math.cos(z*.27-x*.16);
-    if(i%4===0){
-      const size=.27+rand()*.45;
-      part("stone",x,y-.025,z,size,.15+rand()*.23,size*.8,0x646960,yaw);
-      if(i%3===0)part("stone",x+.36,terrain(x+.36,z)-.025,z,size*.5,.14,size*.48,0x737668,yaw+.4);
-    }else if(i%11===0){part("trunk",x,y+.12,z,.23,1.6,.24,0x665c4b,yaw,1.52);}
-    else if(patch>-.5){const height=.52+rand()*.57;part("reed",x,y-.02,z,.80,height,.80,i%3?0x76734b:0x59644b,yaw);}
-  }
+  const forestWind=createForestWind();
+  const updateForest = createForest(scene, trees, mobile,forestWind,rainVisual);
+  // Every item is rooted to the physical shoreline. This replaces the legacy
+  // random scattered decoration without touching collision or the tree RNG.
+  const shoreScene=createShoreScene(scene,{terrain,shoreDistance,trailDistance,siteDistance,pierPathDistance,onFishingPier,bridges},wallWood,rockStone);
   for (const { type, items,building,inside,scan,variant,small } of batches.values()) {
     const mesh = new T.InstancedMesh(
       scan?scanLevels[variant][2]:shapes[type],
@@ -490,10 +510,15 @@ export function buildValley(scene, mobile = false) {
     scene.add(mesh);
     chunks.push(mesh);
   }
+  const updateMudTraces=createMudTraces(scene,{
+    trail:trailDistance,shore:shoreDistance,
+    allowed:(x,z)=>!blocked(x,z)&&!obstacles.contains(x,z)&&!onFishingPier(x,z)&&!bridges.some(b=>Math.hypot(b.x-x,b.z-z)<4)&&terrain(x,z)>=0,
+    vertexHeight:(x,z)=>{const h=terrain(x,z);return h+scenicRelief(x,z,h,siteDistance(x,z),trailDistance(x,z),pierPathDistance(x,z),shoreDistance(x,z));}
+  });
   const updateUnderstory=createUnderstory(scene,{
-    trail:trailDistance,height:terrain,
-    allowed:(x,z)=>{
-      if(x<-540||x>540||z<-328||z>328||blocked(x,z)||siteDistance(x,z)<13||shoreDistance(x,z)<.7||pierPathDistance(x,z)<2.9||onFishingPier(x,z))return false;
+    trail:trailDistance,height:terrain,mounts:trees,wind:forestWind,
+    allowed:(x,z,kind)=>{
+      if(x<-540||x>540||z<-328||z>328||blocked(x,z)||siteDistance(x,z)<(kind==='litter'?9:13)||shoreDistance(x,z)<.7||pierPathDistance(x,z)<2.9||onFishingPier(x,z))return false;
       if(bridges.some(b=>Math.hypot(b.x-x,b.z-z)<15))return false;
       const y=terrain(x,z);if(y<0||y>32)return false;
       for(const [dx,dz] of [[0,0],[.45,0],[-.45,0],[0,.45],[0,-.45]])if(obstacles.contains(x+dx,z+dz)||Math.abs(terrain(x+dx,z+dz)-y)>.29)return false;
@@ -504,6 +529,7 @@ export function buildValley(scene, mobile = false) {
     obstacles,
     setRainVisual(options){
       rainVisual.set(options);
+      updateForestWind(forestWind,options.elapsed,options.intensity,options.reducedMotion);
       if(rainVisual.debug().detail!==2)waterReflection.disable();
     },
     updateWaterReflection(renderer,world,camera,elapsed,detail=rainVisual.debug().detail){
@@ -514,11 +540,14 @@ export function buildValley(scene, mobile = false) {
     treeMounts:trees.map(({x,y,z,h,dead})=>({x,y,z,h,dead})),
     update(x, z, elapsed = 0, deck = false, vegetationDetail = 1, camera = null) {
       const range = deck ? 174 : mobile ? 72 : 102;
+      forestWind.woodsWindTime.value=Number.isFinite(elapsed)?Math.max(0,elapsed):0;
       // Whole geological silhouettes stay in range well beyond the close fog/terrain budget.
       for(const portal of surfacePortals){const distance=Math.hypot(x-portal.x,z-portal.z);portal.root.visible=z<400&&distance<range+32;if(portal.root.visible)portal.updateRockDetail?.(distance,vegetationDetail);}
       updateForest(x, z, deck, range, vegetationDetail, camera);
-      updateUnderstory(x,z,vegetationDetail,deck);
+      updateUnderstory(x,z,vegetationDetail,deck,camera);
+      updateMudTraces(x,z,rainVisual.debug().wet);
       waterArt.update(x,z,elapsed,range);
+      shoreScene.update(x,z,vegetationDetail,deck);
       for (const { mesh, full } of patches) {
         const dx = Math.max(0, Math.abs(mesh.position.x - x) - 48);
         const dz = Math.max(0, Math.abs(mesh.position.z - z) - 48);

@@ -36,5 +36,5 @@ test('original mobile researcher asset preserves nine clips and actual UV/PBR/so
       if(weights.filter(w=>w>.001).length>1)mixed++;
     }
   }
-  assert.ok(total>4000&&mixed>=160, {total,mixed});
+  assert.ok(total>4000&&mixed>=480, {total,mixed});
 });

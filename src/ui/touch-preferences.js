@@ -95,3 +95,11 @@ export function controlPresentation({lowBattery=0,elapsed=0,reducedFlashes=false
   const weakFlicker=reducedFlashes?-24*lowBattery:Math.sin(elapsed*31)>.35?0:-48*lowBattery;
   return {beam:Math.max(8,138+normalFlicker+weakFlicker),fill:Math.max(.12,1.35-lowBattery*.85)};
 }
+
+// Optical presentation only: AI illumination range and battery drain remain unchanged.
+export function batteryOptics(charge=100,elapsed=0,reducedFlashes=false){
+ const low=Math.max(0,Math.min(1,(25-charge)/25));
+ const critical=Math.max(0,Math.min(1,(10-charge)/10));
+ const dip=reducedFlashes?0:critical*.13*Math.pow(Math.max(0,Math.sin(elapsed*1.41)*Math.sin(elapsed*.71+1.6)),4);
+ return {warm:low*.54,brightness:1-low*.48-dip};
+}

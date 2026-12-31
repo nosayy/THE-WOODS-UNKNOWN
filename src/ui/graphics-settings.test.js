@@ -49,7 +49,7 @@ test('quality controls real art tiers even at DPR 1',()=>{
  const low=graphicsProfile({quality:'low'},1,true),balanced=graphicsProfile({quality:'balanced'},1,true),high=graphicsProfile({quality:'high'},1,true);
  assert.deepEqual([low.weatherDetail,balanced.weatherDetail,high.weatherDetail],[0,1,2]);
  assert.deepEqual([low.vegetationDetail,balanced.vegetationDetail,high.vegetationDetail],[0,1,2]);
- assert.deepEqual([low.localLights,balanced.localLights,high.localLights],[2,4,5]);
+ assert.deepEqual([low.localLights,balanced.localLights,high.localLights],[4,4,4]);
  assert.equal(high.shadowMap,true);
  assert.equal(graphicsProfile({quality:'high'},1,false).shadowMap,true);
  assert.equal(graphicsProfile({quality:'low'},1,false).shadowMap,false);

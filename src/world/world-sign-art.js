@@ -10,10 +10,12 @@ export function createWorldSign(label,rand){
   const coat=g.createLinearGradient(0,0,0,c.height);
   coat.addColorStop(0,"#37544b");coat.addColorStop(.52,"#29453d");coat.addColorStop(1,"#303a32");
   g.fillStyle=coat;g.fillRect(0,0,1024,192);
-  g.strokeStyle="#808777";g.lineWidth=5;g.strokeRect(10,10,1004,172);
-  g.strokeStyle="#aeb298";g.lineWidth=2;g.strokeRect(19,19,986,154);
-  g.textAlign="center";g.textBaseline="middle";g.font="bold 91px sans-serif";
-  g.fillStyle="#dedbc1";g.fillText(label,512,100,924);
+  // Narrow, inset enamel perimeter with a dull rusted edge; no luminous
+  // HUD-like border or synthetic pure-white type.
+  g.strokeStyle="#6c7565";g.lineWidth=5;g.strokeRect(16,16,992,160);
+  g.strokeStyle="#989682";g.lineWidth=2;g.strokeRect(25,25,974,142);
+  g.textAlign="center";g.textBaseline="middle";g.font="bold 82px sans-serif";
+  g.fillStyle="#c6c8b2";g.fillText(label,512,100,913);
   // Preserve the deterministic world generator's original random sequence.
   // Paint chips collect especially along weather-exposed edges, not in lettering.
   for(let i=0;i<800;i++){
@@ -28,19 +30,27 @@ export function createWorldSign(label,rand){
   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
   const faceMaterial=new T.MeshStandardMaterial({map,roughness:.91,metalness:.08,emissive:0x7d7a64,emissiveMap:map,emissiveIntensity:.07});
   const root=new T.Group();
-  const panel=new T.Mesh(new T.BoxGeometry(3,.56,.19),backMaterial);panel.receiveShadow=true;root.add(panel);
+  // Actual shallow, soft-cornered pressed plate: no anonymous thick
+  // rectangular block. Original panel's centered 3m silhouette retained.
+  const shape=new T.Shape(),w=1.5,h=.28,r=.065;
+  shape.moveTo(-w+r,-h);shape.lineTo(w-r,-h);shape.quadraticCurveTo(w,-h,w,-h+r);
+  shape.lineTo(w,h-r);shape.quadraticCurveTo(w,h,w-r,h);shape.lineTo(-w+r,h);
+  shape.quadraticCurveTo(-w,h,-w,h-r);shape.lineTo(-w,-h+r);shape.quadraticCurveTo(-w,-h,-w+r,-h);
+  const plate=new T.ExtrudeGeometry(shape,{depth:.062,bevelEnabled:true,bevelThickness:.012,bevelSize:.014,bevelSegments:1,curveSegments:4});
+  plate.translate(0,0,-.031);
+  const panel=new T.Mesh(plate,backMaterial);panel.receiveShadow=true;root.add(panel);
   const geos=[];
   for(const direction of [-1,1]){
-    const face=new T.PlaneGeometry(2.94,.515);
+    const face=new T.PlaneGeometry(2.91,.488);
     if(direction<0)face.rotateY(Math.PI);
-    face.translate(0,0,direction*.097);geos.push(face);
+    face.translate(0,0,direction*.044);geos.push(face);
   }
   const faces=new T.Mesh(mergeGeometries(geos),faceMaterial);faces.receiveShadow=true;root.add(faces);geos.forEach(g=>g.dispose());
   const hardware=[];
   for(const side of [-1,1]){
-    const brace=new T.BoxGeometry(.085,.46,.035);brace.translate(side*1.12,0,-.099);hardware.push(brace);
+    const brace=new T.BoxGeometry(.085,.46,.035);brace.translate(side*1.12,0,-.053);hardware.push(brace);
     for(const dir of [-1,1])for(const y of [-.17,.17]){
-      const bolt=new T.CylinderGeometry(.021,.021,.014,6);bolt.rotateX(Math.PI/2);bolt.translate(side*1.12,y,dir*.108);hardware.push(bolt);
+      const bolt=new T.CylinderGeometry(.021,.021,.014,6);bolt.rotateX(Math.PI/2);bolt.translate(side*1.12,y,dir*.053);hardware.push(bolt);
     }
   }
   root.add(new T.Mesh(mergeGeometries(hardware),hardwareMaterial));hardware.forEach(g=>g.dispose());

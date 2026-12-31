@@ -1,4 +1,5 @@
 import {AnimationMixer, Group, LoopOnce, LoopRepeat, Quaternion, Vector3, SpotLight, ShaderChunk, BufferGeometry, BufferAttribute} from 'three';
+import {actorMaterialResponse} from '../entities/actor-material-response.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {loadRiggedAsset,createRiggedModelController} from '../entities/rigged-model.js';
 import {researcherPose,gaitPlayback,researcherVariant,researcherLightingShader,researcherTorchPose} from './researcher-presentation.js';
@@ -19,8 +20,15 @@ export async function loadResearcherModel(){
       if(material.name==='Field jacket')jacket.push(material);
       if(material.name==='Torch lens')lens.push(material);
       if(material.isMeshStandardMaterial){
-        material.onBeforeCompile=shader=>{shader.fragmentShader=researcherLightingShader(shader.fragmentShader,ShaderChunk.lights_fragment_begin);};
-        material.customProgramCacheKey=()=> 'woods-researcher-highlight-v4';
+        const optical=material.name==='Torch lens',hardware=material.name==='Buckles and torch';
+        // Canvas, skin and glove retain material detail in close practical
+        // lighting. The actual torch lens is exempt from the matte floor.
+        const matte=optical?0:hardware?.42:material.name==='Skin'?.66:.76;
+        material.onBeforeCompile=shader=>{
+          const calibrated=researcherLightingShader(shader.fragmentShader,ShaderChunk.lights_fragment_begin);
+          shader.fragmentShader=actorMaterialResponse(calibrated,{matte,diffuseCap:.85,specularCap:optical?.12:.060,ambientEdge:.20});
+        };
+        material.customProgramCacheKey=()=> 'woods-researcher-highlight-v22-'+matte;
       }
     }
   });

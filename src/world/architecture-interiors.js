@@ -84,6 +84,27 @@ export function decorateStoryCabin(parent){
   p("arch-beam",-1.65,.12,-1.72,1.25,.13,.43,beam);
   p("arch-beam",-1.65,1.89,-1.72,1.25,.12,.43,trim);
  }
+ // Authored shelter evidence: a rain cape hangs behind the desk, a
+ // rail of maintenance records divides the front room from the storage.
+ // All pieces remain against existing wall/furniture planes.
+ p("arch-beam",2.32,2.38,1.20,.12,.17,1.45,0x806d55);
+ for(let i=0;i<5;i++){
+  const z=.66+i*.28;
+  p("arch-metal",2.22,2.29,z,.17,.07,.07,0x68706a);
+  p("arch-stud",2.14,2.24,z,.095,.15,.075,0x7d8174);
+ }
+ p("arch-drape",2.25,1.73,.69,.65,1.08,.14,0x6a755f,Math.PI/2,.045);
+ p("arch-drape",2.24,2.00,.68,.40,.48,.12,0x69705d,Math.PI/2);
+ // Three stacks of weathered folded canvas live in the solid shelf
+ // footprint, without touching the actual puzzle latch or key.
+ for(let i=0;i<3;i++)p("arch-padded",-1.92,.28+i*.088,-1.80,.46,.085,.29,i%2?0x929077:0x777e68,-i*.04);
+ for(let i=0;i<4;i++){
+  p("arch-wood",-2.06+i*.25,1.76,-1.88,.18,.25,.25,i%2?0x8d7a60:0x69715d,(-1+i)*.04);
+  p("arch-metal",-2.06+i*.25,1.79,-1.746,.11,.025,.02,0xae9f80);
+ }
+ // Additional worn plinth and concrete hearthback highlight storage
+ // damp staining without a new floor step or gameplay volume.
+ for(let i=0;i<6;i++)p("arch-stone",-2.39,.18+i*.16,-1.15,.095,.15,.56,i%2?0x867b69:0x756f5f);
  // Broken masonry chimney replaces a uniform upright block; all above old roof.
  for(let j=0;j<7;j++)for(const side of [-1,1])p("arch-stone",-1.72+side*.17,3.42+j*.20,-1.45,.36,.225,.75,j%2?0x77796b:0x626858,0,(j%2-.5)*.045);
  p("arch-stone",-1.72,4.84,-1.45,.94,.20,.97,0x727467);
@@ -169,6 +190,24 @@ export function decorateBunkerArchitecture(parent){
    p("arch-concrete",x,2.65,-34.2+side*3.95,.55,.72,.24,concrete);
   }
   p("arch-beam",x,3.63,-34.2,.24,.14,7.36,rust);
+ }
+ // Paired pressure conduits and couplings in the existing roof service
+ // zone break up the repeating tunnel ribs. Lower service boxes stay
+ // against walls. No additional light or physics dependency.
+ for(const side of [-1,1]){
+  const z=-34.2+side*2.88;
+  for(const off of [-.11,.12]){
+   p("arch-stack",-61,3.54,z+off,.16,33.0,.16,0x78827a,0,Math.PI/2);
+   for(let j=0;j<12;j++)p("arch-stack",-46.5-j*2.66,3.54,z+off,.23,.095,.23,rust,0,Math.PI/2);
+  }
+  for(const x of [-49.8,-59.2,-72.6]){
+   const zz=-34.2+side*3.86;
+   p("arch-metal",x,1.8,zz,.52,.86,.12,0x6a746b);
+   for(const y of [1.50,2.09]){
+    p("arch-metal",x,y,zz-side*.08,.42,.045,.045,rust);
+    p("arch-stud",x-.17,y,zz-side*.115,.035,.035,.025,dark);
+   }
+  }
  }
  // Floor tracks are almost flush to level 0. No new step or collision.
  for(const z of [-34.2-2.62,-34.2+2.62]){

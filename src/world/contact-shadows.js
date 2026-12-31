@@ -36,3 +36,22 @@ export function createActorContactShadows(scene,floorAt,actors){
   }
  };
 }
+
+// Shared soft contact decal for small props on existing support surfaces.
+let propShadowGeometry,propShadowMaterial;
+export function createPropContactShadow(width,depth,y=0){
+ if(!propShadowMaterial){
+  const size=32,pixels=new Uint8Array(size*size*4);
+  for(let j=0;j<size;j++)for(let i=0;i<size;i++){
+   const r=Math.hypot((i+.5)/size*2-1,(j+.5)/size*2-1);
+   pixels[(j*size+i)*4+3]=Math.round(255*Math.pow(Math.max(0,1-r*r),2));
+  }
+  const map=new T.DataTexture(pixels,size,size,T.RGBAFormat);
+  map.magFilter=map.minFilter=T.LinearFilter;map.needsUpdate=true;
+  propShadowGeometry=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2);
+  propShadowMaterial=new T.MeshBasicMaterial({map,transparent:true,opacity:.43,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+ }
+ const mesh=new T.Mesh(propShadowGeometry,propShadowMaterial);
+ mesh.name="prop-contact-shadow";mesh.position.y=y;mesh.scale.set(width,1,depth);
+ return mesh;
+}

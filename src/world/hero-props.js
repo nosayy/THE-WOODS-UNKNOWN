@@ -1,3 +1,4 @@
+import {createPropContactShadow} from "./contact-shadows.js";
 import * as T from 'three';
 import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -22,7 +23,20 @@ function make(name,build){
  const cyl=(kind,r1,r2,h,x,y,z,rotation=[0,0,0],segments=12)=>part(new T.CylinderGeometry(r1,r2,h,segments),kind,[x,y,z],rotation);
  const torus=(kind,r,t,x,y,z,rotation=[0,0,0],arc=Math.PI*2)=>part(new T.TorusGeometry(r,t,5,16,arc),kind,[x,y,z],rotation);
  const screw=(x,y,z,rot=[0,0,0],r=.009)=>cyl('steel',r,r,.004,x,y,z,rot,8);
- build({part,box,plane,cyl,torus,screw});
+ // Tailored sewn pouch: shaped panel corners, compressed zipper band, raised
+ // fabric folds. A low-resolution longitudinal section preserves a soft silhouette.
+ const sewnPouch=(kind,w,h,d,x,y,z)=>{
+  const geometry=new T.SphereGeometry(1,28,16);
+  const a=geometry.getAttribute('position');
+  for(let i=0;i<a.count;i++){
+   const px=a.getX(i),py=a.getY(i),pz=a.getZ(i);
+   const squircle=q=>Math.sign(q)*Math.pow(Math.abs(q),.42);
+   const fold=.035*Math.cos(px*13+pz*7)*Math.sin(py*11)*(1-py*py);
+   a.setXYZ(i,squircle(px)*w*.5*(1+fold),squircle(py)*h*.5*(1+.06*Math.cos(px*8)),squircle(pz)*d*.5*(1+fold));
+  }
+  geometry.computeVertexNormals();part(geometry,kind,[x,y,z]);
+ };
+ build({part,box,plane,cyl,torus,screw,sewnPouch});
  const combined=mergeGeometries(parts,false);
  for(const p of parts)p.dispose();
  if(!combined)throw Error('Incompatible hero meshes '+name);
@@ -31,7 +45,18 @@ function make(name,build){
  merged.computeBoundingBox();merged.computeBoundingSphere();geometryCache.set(name,merged);
  const mesh=new T.Mesh(merged,heroAtlasMaterial());mesh.name=name;mesh.receiveShadow=true;return mesh;
 }
-function add(parent,name,build){const mesh=make(name,build);parent.add(mesh);return mesh;}
+function add(parent,name,build){
+ const mesh=make(name,build);parent.add(mesh);
+ if(!/wheel|screwdriver|cabinet|terminal|cartridge|access card/i.test(name)){
+   const bounds=mesh.geometry.boundingBox;
+   if(bounds){
+     const shade=createPropContactShadow((bounds.max.x-bounds.min.x)*1.24,(bounds.max.z-bounds.min.z)*1.24,bounds.min.y+.005);
+     shade.position.x=(bounds.max.x+bounds.min.x)/2;shade.position.z=(bounds.max.z+bounds.min.z)/2;
+     mesh.add(shade);
+   }
+ }
+ return mesh;
+}
 const flat=[-Math.PI/2,0,0],forward=[Math.PI/2,0,0],across=[0,0,Math.PI/2];
 export function addBatteryPack(root){
  const {width:w,height:h,depth:d,centerY:y}=E.battery;
@@ -46,11 +71,17 @@ export function addBatteryPack(root){
 }
 export function addMedicalPack(root){
  const {width:w,height:h,depth:d,centerY:y}=E.medkit;
- return add(root,'field-medical-pouch',({box,plane,torus})=>{
-  // Soft rolled rescue pouch with zipper perimeter, straps and stitched label.
-  box('nylon',w*.96,h,d*.94,0,y,0,.030);
-  box('nylon',w,h*.20,d,0,y-h*.20,0,.019);
-  box('rubber',w*.96,.016,d*.96,0,y+h*.10,0,.006);
+ return add(root,'field-medical-pouch',({part,box,plane,torus,sewnPouch})=>{
+  // Stuffed soft rescue pouch with a load-compressed zipper perimeter.
+  sewnPouch('nylon',w*.98,h,d*.96,0,y,0);
+  // One continuous zipper follows rounded textile corners, rather than a box
+  // pasted around the case. Teeth are supplied by the existing textured cuff.
+  const path=[];
+  for(let i=0;i<=48;i++){
+   const a=i/48*Math.PI*2,q=v=>Math.sign(v)*Math.pow(Math.abs(v),.48);
+   path.push(new T.Vector3(q(Math.cos(a))*w*.495,y+h*.10,q(Math.sin(a))*d*.484));
+  }
+  part(new T.TubeGeometry(new T.CatmullRomCurve3(path),48,.005,5,false),'cuff');
   box('rubber',.04,.011,d*.88,-w*.31,y+h/2+.003,0,.003);
   box('rubber',.04,.011,d*.88,w*.31,y+h/2+.003,0,.003);
   plane('medkit-label',.18,.23,0,y+h/2+.002,0,flat);
@@ -109,7 +140,7 @@ export function addKeycard(root){
  });
 }
 export function addKey(root){
- return add(root,'cast brass cabin key',({box,torus})=>{
+ return add(root,'cast brass cabin key',({box,torus,cyl})=>{
   // Real bit key: ring bow, narrow cylindrical-looking shaft, cut teeth.
   torus('brass',.045,.009,-.058,0,0,flat);
   box('brass',.11,.013,.017,.016,0,0,.004);
@@ -136,7 +167,15 @@ export function addNotebook(root,existingPageMaterial){
   box('brass',.020,.002,.076,.187,.027,-.105,.001);
  });
  // Existing authored narrative page (not a new clue or new text).
- const page=new T.Mesh(new T.PlaneGeometry(.457,.292),existingPageMaterial);
+ const pages=new T.PlaneGeometry(.457,.292,18,8);
+ const coordinates=pages.getAttribute('position');
+ for(let i=0;i<coordinates.count;i++){
+  const x=coordinates.getX(i),z=coordinates.getY(i);
+  const curl=.004*Math.sin(Math.abs(x)/.2285*Math.PI)+.0035*Math.pow(Math.abs(x)/.2285,8)*(1+.4*Math.sin(z*12));
+  coordinates.setZ(i,curl);
+ }
+ pages.computeVertexNormals();
+ const page=new T.Mesh(pages,existingPageMaterial);
  page.rotation.x=-Math.PI/2;page.position.y=.028;root.add(page);
  return body;
 }

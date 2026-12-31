@@ -1,7 +1,7 @@
 import * as T from "three";
 import {dripstoneGeometry} from "./cave-art.js";
 import {scanRockRelief} from "./rock-scan-layout.js";
-import {scannedRockMaterial} from "./rock-scan.js";
+import {scannedRockMaterial,scannedRockGeometries} from "./rock-scan.js";
 import {geologicalSection} from "./structural-art-data.js";
 import {strataMaterial,createPortalMass,sedimentChipGeometry,dampPatchGeometry} from "./cave-strata-art.js";
 import {metricBoxGeometry} from "./structural-geometry.js";
@@ -177,7 +177,8 @@ export function subterraneanDetails(cave,bunker) {
     });
     parent.add(mesh);
   }
-  const gravel = [],
+  const ledges = [],
+    gravel = [],
     teeth = [],
     pipes = [],
     ribs = [],
@@ -203,6 +204,35 @@ export function subterraneanDetails(cave,bunker) {
   const basalt=strataMaterial("cave",{color:0x92968d});
   batch(cave,sedimentChipGeometry(),scannedRockMaterial({color:0xadb3a7}),gravel);
   batch(cave,dripstoneGeometry().rotateX(Math.PI),basalt,teeth);
+  // Actual scanned fractured limestone ledges are seated at the existing
+  // wall, exposing different bedding depths without changing the route.
+  // Lower talus shelves remain behind the original collision side limit.
+  for(const side of [-1,1])for(let i=0;i<8;i++){
+    const x=-16.6-i*3.27+.31*Math.sin(i*17+side);
+    const z=-34.2+side*(3.74+.12*Math.sin(i*2.4));
+    ledges.push([x,.62+.45*Math.sin(i*8.2)**2,z,1.28+.51*Math.sin(i*2)**2,.72+.45*Math.cos(i*2.7)**2,.53+.11*Math.sin(i*5)**2,side*(.11+.08*Math.sin(i))]);
+  }
+  batch(cave,scannedRockGeometries('stone4')[1],scannedRockMaterial({color:0x9ca99b}),ledges);
+  // One physically connected geological seam with a natural water-stained
+  // base; each band is continuous over several metres, not repeated jewels.
+  const bandGeo=new T.BufferGeometry(),positions=[],bandUV=[],bandFaces=[];
+  for(const sign of [-1,1]){
+    let start=positions.length/3;
+    for(let i=0;i<=38;i++){
+      const x=-15.3-i*.72;
+      const seamY=.91+.18*Math.sin(i*.68+sign)+.16*Math.cos(i*.16+sign);
+      for(let j=0;j<3;j++){
+        const y=seamY+j*.16;
+        const z=-34.2+sign*(3.85-.15*Math.sin(j*Math.PI/2)-.08*Math.sin(i*2.3));
+        positions.push(x,y,z);bandUV.push(x*.43,y*.75);
+        if(i&&j){const k=start+i*3+j;bandFaces.push(k,k-1,k-4,k,k-4,k-3);}
+      }
+    }
+  }
+  bandGeo.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+  bandGeo.setAttribute('uv',new T.Float32BufferAttribute(bandUV,2));
+  bandGeo.setIndex(bandFaces);bandGeo.computeVertexNormals();
+  cave.add(new T.Mesh(bandGeo,strataMaterial('cave',{side:T.DoubleSide,color:0x797f72})));
   // Worn mine sleepers and low profile rails through the existing chamber.
   const railMaterial=architectureMaterial("steel",0x625e51),sleepers=architectureMaterial("timber",0x67513a);
   const mineRails=[],mineSleepers=[];
@@ -238,4 +268,27 @@ export function subterraneanDetails(cave,bunker) {
     lamp.position.set(x, 2.64, z);
     (x < -44 ? bunker : cave).add(lamp);
   }
+}
+
+// The rotating puzzle's wheel root is unchanged. Replace the unarticulated
+// suspended stone cube with a fixed, wall-anchored worm-gear bearing.
+export function addMineWheelMount(parent,x,y,z){
+ const root=new T.Group();root.name='mine-gate-worm-gear-mount';root.position.set(x,y,z);parent.add(root);
+ const iron=architectureMaterial('steel',0x6a655b,{metalness:.63,roughness:.89});
+ const rust=architectureMaterial('steel',0x564738,{metalness:.45,roughness:.94});
+ const make=(geo,mat,px,py,pz,rx=0)=>{const mesh=new T.Mesh(geo,mat);mesh.position.set(px,py,pz);mesh.rotation.x=rx;root.add(mesh);return mesh;};
+ make(new T.BoxGeometry(.61,.71,.075),rust,0,0,.92);
+ // Two mounting straps seat against the wall, then the short support and
+ // cylindrical bearing bridge the existing gap to the rotating handwheel.
+ for(const s of [-1,1]){
+   make(new T.BoxGeometry(.11,.54,.79),rust,s*.21,0,.52);
+   for(const v of [-1,1])make(new T.CylinderGeometry(.036,.036,.048,6),iron,s*.22,v*.27,.863,Math.PI/2);
+ }
+ make(new T.CylinderGeometry(.19,.21,.53,12),rust,0,0,.41,Math.PI/2);
+ make(new T.CylinderGeometry(.245,.245,.052,16),iron,0,0,.145,Math.PI/2);
+ for(let i=0;i<6;i++){
+   const a=i*Math.PI/3;make(new T.CylinderGeometry(.024,.024,.038,6),iron,Math.sin(a)*.194,Math.cos(a)*.194,.107,Math.PI/2);
+ }
+ make(new T.CylinderGeometry(.069,.069,.29,12),iron,0,0,.08,Math.PI/2);
+ return root;
 }

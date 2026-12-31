@@ -1,7 +1,8 @@
 import * as T from "three";
 import {createEnvironmentalProp} from "./environmental-props.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { cabinBoardTexture } from "./cabin-art.js";
+import {architectureSurface} from "./architecture-materials.js";
+import {metricBoxGeometry} from "./structural-geometry.js";
 import {applyMatteHighlights} from "./matte-material.js";
 
 // Fixed physical stations; coordinates intentionally unchanged for saves/CO-OP.
@@ -53,7 +54,7 @@ export function notebookPageTexture(){
 // the label is its own atlas. No per-plank render calls.
 export function createIntroStation(s,floor){
   const root=new T.Group();root.position.set(s.x,floor,s.z);
-  const woodMaterial=applyMatteHighlights(new T.MeshStandardMaterial({map:cabinBoardTexture(),color:0x675844,roughness:.96}));
+  const woodMaterial=applyMatteHighlights(new T.MeshStandardMaterial({...architectureSurface("timber"),color:0xb29c81,roughness:.96}));
   const ironMaterial=new T.MeshStandardMaterial({color:0x48483e,metalness:.45,roughness:.9});
   const woods=[],irons=[];
   function box(list,w,h,d,x,y,z,rz=0){
@@ -74,6 +75,33 @@ export function createIntroStation(s,floor){
     list.forEach(geo=>geo.dispose());
   }
   root.add(createEnvironmentalProp(s.id==="notebook"?"field-table-a":"field-table-b",{width:s.width,height:s.top,depth:s.depth},fallback));
+  // Fill the established table envelope, not the player approach or
+  // notebook/radio tabletop. Each workstation has a visibly different
+  // practical form: file storage and rain apron versus transport case.
+  // These pieces are independent of whether the optional scanned desk
+  // model loads, and remain below the interaction targets.
+  const bundle=[];
+  function stock(x,y,z,w,h,d){
+    const g=metricBoxGeometry(w,h,d,"timber");
+    g.translate(x,y,z);bundle.push(g);
+  }
+  if(s.id==="notebook"){
+    stock(0,.27,-.015,s.width*.74,.07,s.depth*.75);
+    for(let i=0;i<3;i++)stock(-.16,.33+i*.065,-.06,.40,.061,.32-i*.015);
+    stock(.25,.43,-.02,.29,.26,.38);
+  }else{
+    stock(0,.27,-.08,s.width*.70,.06,s.depth*.72);
+    stock(-.05,.46,-.08,.61,.32,.44);
+    const metalParts=[];
+    for(const x of [-.25,.18]){
+      const g=metricBoxGeometry(.065,.30,.025,"steel");g.translate(x,.46,.15);metalParts.push(g);
+    }
+    const handle=metricBoxGeometry(.18,.065,.075,"steel");handle.translate(-.035,.52,.17);metalParts.push(handle);
+    const iron=new T.Mesh(mergeGeometries(metalParts),ironMaterial);
+    iron.receiveShadow=true;root.add(iron);metalParts.forEach(g=>g.dispose());
+  }
+  const stocked=new T.Mesh(mergeGeometries(bundle),woodMaterial);
+  stocked.receiveShadow=true;root.add(stocked);bundle.forEach(g=>g.dispose());
   if(s.id==="notebook"){
     const board=new T.BoxGeometry(.74,.035,.45);board.rotateX(.30);board.translate(0,s.top+.074,.02);
     const rest=new T.BoxGeometry(.62,.067,.065);rest.translate(0,s.top+.055,-.14);

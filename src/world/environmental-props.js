@@ -1,3 +1,4 @@
+import {createPropContactShadow} from "./contact-shadows.js";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import {applyMatteHighlights} from "./matte-material.js";
@@ -64,7 +65,7 @@ export function createEnvironmentalProp(id,{width,height,depth},fallback=new T.G
   if(!ids.has(id)||![width,height,depth].every(n=>Number.isFinite(n)&&n>0))throw new Error("Invalid camp prop");
   const root=new T.Group(),mesh=new T.Mesh(new T.BoxGeometry(.001,.001,.001),materialPlaceholder);
   mesh.userData.environmentalProp=id;mesh.userData.environmentalLoaded=false;
-  mesh.visible=false;mesh.receiveShadow=true;root.add(fallback,mesh);
+  mesh.visible=false;mesh.receiveShadow=true;root.add(fallback,mesh,createPropContactShadow(width*1.22,depth*1.22,.012));
   load(id).promise.then(asset=>{
     if(!asset)return;
     mesh.geometry.dispose();mesh.geometry=asset.geometry;mesh.material=asset.materials;

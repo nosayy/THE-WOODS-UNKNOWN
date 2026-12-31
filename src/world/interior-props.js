@@ -124,6 +124,8 @@ export function createCellarArt(scene,origin,layout){
  const mat=architectureMaterial('stone',0x726f61);
  const wood=architectureMaterial('timber',0x5c4936);
  const metal=architectureMaterial('steel',0x585941);
+ const mortar=architectureMaterial('stone',0x8c8272);
+ const damp=architectureMaterial('stone',0x565e52);
  const dark=architectureMaterial('boards',0x594a35);
  const box=(parent,material,x,y,z,w,h,d)=>{const mesh=new T.Mesh(metricBoxGeometry(w,h,d,material===mat?'stone':material===metal?'steel':'timber'),material);mesh.position.set(x,y,z);parent.add(mesh);return mesh;};
  box(group,mat,0,-.10,0,5.2,.2,4.8);box(group,wood,0,2.52,0,5.2,.20,4.8);
@@ -137,6 +139,25 @@ export function createCellarArt(scene,origin,layout){
   box(group,dark,side*2.44,.15,0,.062,.27,4.6);
  }
  for(const z of [-1.4,0,1.4])box(group,wood,0,2.25,z,5.0,.22,.19);
+ // Thick cellar foundation blocks with staggered mortar courses and
+ // individual relief, contained within the old wall plane. At the base
+ // the material darkens where moisture is trapped against the ground.
+ for(const side of [-1,1]){
+  for(let row=0;row<7;row++){
+   const y=.16+row*.33,step=.76;
+   for(let j=0;j<6;j++){
+    const z=-2.08+j*step+(row%2?.28:0),w=Math.min(.73,2.4-z+.34);
+    if(w<.12)continue;
+    box(group,row<2?damp:mortar,side*2.466,y,z,.09,.303,w);
+   }
+   for(let j=0;j<7;j++){
+    const x=-2.25+j*.71+(row%2?.21:0);
+    if(x>2.42)continue;
+    box(group,row<2?damp:mortar,x,y,side*2.285,.65,.303,.095);
+   }
+  }
+  for(const yy of [.11,1.9])box(group,wood,side*2.40,yy,0,.08,.095,4.2);
+ }
  // Ladder against north wall; no freestanding obstacle through walking corridor.
  for(const side of [-1,1])box(group,wood,side*.44,1.20,-2.14,.095,2.33,.16);
  for(let i=0;i<8;i++)box(group,wood,0,.23+i*.27,-2.10,.88,.075,.15);
@@ -221,6 +242,18 @@ export function createAtticArt(scene,ranger,layout){
  box(group,wood,0,.79,1.55,1.0,.09,.55);
  for(const s of [-1,1])box(group,wood,s*.42,.36,1.55,.09,.72,.42);
  box(group,new T.MeshStandardMaterial({color:0xc9bd97,roughness:.94}),0,.848,1.53,.39,.025,.26);
+ // Local craft details: squared rafters receive longitudinal purlins
+ // and pegged knee braces; packed textiles and crates have straps and
+ // layered lids within their original collision footprints.
+ for(const s of [-1,1]){
+   for(const u of [.55,1.5,2.1])box(group,wood,s*u,3.10-u*.48,0,.12,.17,4.02);
+   for(const z of [-1.6,-.54,.54,1.6]){
+     box(group,metal,s*1.50,2.42,z,.17,.13,.21);
+   }
+   for(let j=0;j<3;j++)box(group,wood,s*1.50,.15+j*.24,1.535,.84,.025,.035);
+   box(group,wood,s*1.5,.75,1.15,.88,.07,.72);
+   for(const dx of [-.29,.29])box(group,metal,s*1.5+dx,.798,1.15,.048,.045,.71);
+ }
  // Suspended storage rails and arch braces sit above the walkable envelope.
  for(const side of [-1,1])for(const z of [-1.1,1.1]){
    const brace=box(group,wood,side*2.08,2.22,z,.14,.72,.16);brace.rotation.z=side*.64;

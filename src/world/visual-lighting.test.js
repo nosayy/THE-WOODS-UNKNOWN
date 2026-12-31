@@ -4,8 +4,8 @@ import {softTorchAttenuation,patchSpotlightChunk} from './visual-lighting.js';
 test('spotlight near-field softening eliminates inverse-square glare, preserving far beam',()=>{
  assert.ok(softTorchAttenuation(.7)<.12);
  assert.ok(softTorchAttenuation(1.7)<.5);
- assert.ok(softTorchAttenuation(4)>.75);
- assert.ok(softTorchAttenuation(12)>.95);
+ assert.ok(softTorchAttenuation(4)>.60);
+ assert.ok(softTorchAttenuation(12)>.93);
  assert.equal(softTorchAttenuation(Infinity),1);
  assert.equal(softTorchAttenuation(-1),0);
 });
@@ -30,7 +30,8 @@ test('contact shadow is distance limited, fade-safe and never follows airborne f
 test('height-aware fog patch is complete, atomic and keeps original linear fog',async()=>{
  const {patchHeightFog,heightFogWeight}=await import('./visual-lighting.js');
  const chunks={fog_pars_vertex:'varying float vFogDepth;',fog_vertex:'vFogDepth = - mvPosition.z;',fog_pars_fragment:'varying float vFogDepth;',fog_fragment:'float fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth ); float linear = smoothstep( fogNear, fogFar, vFogDepth );'};
- assert.ok(heightFogWeight(0,0)>heightFogWeight(4,4));
+ assert.ok(heightFogWeight(1.7,0)>heightFogWeight(1.7,4));
+ assert.ok(Math.abs(heightFogWeight(21.7,20)-heightFogWeight(1.7,0))<1e-8);
  assert.ok(heightFogWeight(40,40)>.6);
  const patched=patchHeightFog(chunks);
  assert.ok(patched.fog_vertex.includes('mvPosition.xyz'));

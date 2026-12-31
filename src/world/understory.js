@@ -1,83 +1,152 @@
 import * as T from 'three';
 import {understoryCell,UNDERSTORY_STEP,UNDERSTORY_RANGE,UNDERSTORY_GUARD} from './understory-data.js';
+import {loadSourceForestAtlas} from "./forest-source.js";
+import {applyForestWindShader,createForestWind} from "./forest-wind.js";
+import {forestViewCone,forestViewChanged} from './forest-art.js';
 
-function plantGeometry(fern){
+// Underfoot and mid-height masses from the existing CC0 source atlases.
+// Wide folded sprays instead of repeatedly placing tiny isolated grass blades.
+const kinds=['fern','grass','shrub','sapling','litter'];
+const budgets=[185,140,126,82,200];
+function patchGeometry(kind){
  const p=[],uv=[];
- const n=fern?7:10;
- for(let i=0;i<n;i++){
-  const a=i*2.399963,dx=Math.sin(a),dz=Math.cos(a),tx=Math.cos(a),tz=-Math.sin(a);
-  const height=fern?.31+.17*Math.sin(i*3.1)**2:.32+.25*Math.sin(i*3.2)**2;
-  const reach=fern?.38+.15*Math.sin(i*4.4)**2:.08+.10*Math.cos(i*2.8)**2;
-  const width=fern?.105+.035*Math.cos(i*4.5)**2:.035+.026*Math.sin(i*5)**2;
-  const tile=(fern?0:3)+i%3;
-  const point=(t,s)=>{
-   // Three connected curved segments; genuine source texture along each
-   // radially oriented frond, never an upright square billboard.
-   const y=fern?height*Math.sin(t*2.04):height*t;
-   const r=reach*t*t;
-   const w=width*(.83+.17*Math.sin(Math.PI*t));
-   return [dx*r+tx*w*s,y-.012,dz*r+tz*w*s];
-  };
-  const rect=(t,s)=>[(tile*170+(s===-1?5:165))/1024,1-(506-500*t)/512];
-  const steps=fern?3:2;
+ function ribbon(n,tip,center,width,texture,steps,curve){
+  const a=n*2.399963,dx=Math.sin(a),dz=Math.cos(a),tx=Math.cos(a),tz=-Math.sin(a);
+  function point(t,s){
+   return [dx*(center[0]+tip[0]*t*t)+tx*width*s*(.9+.1*Math.sin(t*Math.PI)),
+     center[1]+tip[1]*t+curve*Math.sin(Math.PI*t),dz*(center[0]+tip[0]*t*t)+tz*width*s*(.9+.1*Math.sin(t*Math.PI))];
+  }
   for(let k=0;k<steps;k++){
    const t=k/steps,u=(k+1)/steps;
    for(const [tt,ss] of [[t,-1],[t,1],[u,1],[t,-1],[u,1],[u,-1]]){
-    p.push(...point(tt,ss));uv.push(...rect(tt,ss));
+    p.push(...point(tt,ss));uv.push(texture[ss===-1?0:2],texture[1]+(texture[3]-texture[1])*tt);
    }
   }
+ }
+ const under=(tile)=>[(tile*170+5)/1024,6/512,(tile*170+165)/1024,506/512];
+ const twig=(species,sub)=>[(species*512+sub*256+6)/2048,.506,(species*512+sub*256+250)/2048,.994];
+ if(kind==='fern'){
+  // Two overlapping crowns offset at their roots: visible low drifts,
+  // not a row of individual ferns.
+  for(let i=0;i<11;i++)ribbon(i,[.49+.14*Math.sin(i)**2,.16],[i%2*.16,.01],.105+.035*Math.cos(i)**2,under(i%3),2,.33);
+ }else if(kind==='grass'){
+  for(let i=0;i<13;i++)ribbon(i,[.14+.14*Math.cos(i)**2,.24+.19*Math.sin(i)**2],[i%3*.09,.01],.036+.018*Math.sin(i*3)**2,under(3+i%3),1,.07);
+ }else if(kind==='shrub'){
+  // Broadleaf branches and foliage in two asymmetric overlapping tiers.
+  for(let i=0;i<12;i++){
+   const tier=i<7?0:1;
+   ribbon(i,[tier?.32:.5,tier?.39:.30],[tier?.035:.09,tier?.18:.015],tier?.16:.23,twig(2,i%2),2,tier?.04:.13);
+  }
+ }else if(kind==='sapling'){
+  // Juvenile spruce profiled with needle boughs from actual source texture.
+  // Three uneven radial whorls, narrower at the tip, extending from trunk.
+  // Actual source juvenile crown silhouette on crossing planes supports
+  // mid-distance coherence; the surrounding angled needles give it depth.
+  // Never rely on a billboard alone for the foreground sapling.
+  for(let axis=0;axis<2;axis++){
+   const a=axis*Math.PI*.5,dx=Math.sin(a),dz=Math.cos(a),r=.40;
+   const q=[[-dx*r,0,-dz*r],[dx*r,0,dz*r],[dx*r,1.10,dz*r],[-dx*r,1.10,-dz*r]];
+   const tex=[[6/2048,6/1024],[506/2048,6/1024],[506/2048,506/1024],[6/2048,506/1024]];
+   for(const j of [0,1,2,0,2,3]){p.push(...q[j]);uv.push(...tex[j]);}
+  }
+  for(let i=0;i<5;i++){
+   const ring=(j,r,y)=>[Math.cos(j*Math.PI*2/5)*r,y,Math.sin(j*Math.PI*2/5)*r];
+   const q=[ring(i,.028,0),ring(i+1,.028,0),ring(i+1,.004,.91),ring(i,.004,.91)];
+   for(const j of [0,1,2,0,2,3]){p.push(...q[j]);uv.push(.758+(j===0||j===3?0:.036),j<2?.51:.99);}
+  }
+  for(let i=0;i<17;i++){
+   const tier=Math.floor(i/5),width=[.19,.15,.11,.08][tier],r=[.37,.29,.19,.09][tier];
+   ribbon(i,[r,.15],[0,.16+tier*.22],width,twig(0,i%2),1,.05);
+  }
+ }else{
+  // Discrete flattened foliage from the broadleaf source atlas. Warm tint and
+  // shallow height anchor the wet leaf drifts without z-fighting or fake grass.
+  for(let i=0;i<7;i++)ribbon(i,[.19+.23*Math.sin(i)**2,.018],[.07+.12*Math.cos(i*2)**2,.013],.08,twig(2,i%2),1,.018);
  }
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeVertexNormals();return g;
 }
 export function createUnderstory(scene,env){
- let meshes=null,loading=false,lastX=Infinity,lastZ=Infinity,wasHigh=false;
- const dummy=new T.Object3D(),tint=new T.Color(),cap=320,cells=new Map();
+ const wind=env.wind||createForestWind();
+ let meshes=null,loading=false,lastX=Infinity,lastZ=Infinity,lastDetail,lastView=null;
+ const dummy=new T.Object3D(),tint=new T.Color(),cells=new Map(),roots=new Map(),forward=new T.Vector3(),step=UNDERSTORY_STEP;
+ // Deterministic near-trunk colonies tie vegetation into the mature stands;
+ // placements obey original geometry/trail/water restrictions. Render only.
+ for(const t of env.mounts||[]){
+  if(t.dead||Math.sin(t.x*5.31+t.z*8.01)<.52)continue;
+  const yaw=t.x*7.7+t.z,r=.85+t.h*.10;
+  for(let k=0;k<2;k++){
+   const a=yaw+k*2.1, x=t.x+Math.sin(a)*r,z=t.z+Math.cos(a)*r;
+   const kind=k===0?'shrub':'fern';
+   if(env.trail(x,z)<3.7||!env.allowed(x,z,kind))continue;
+   const key=Math.floor(x/step)+':'+Math.floor(z/step);
+   if(!roots.has(key))roots.set(key,[]);
+   roots.get(key).push({x,z,y:env.height(x,z),kind,scale:(k===0?1.55:1.75)*(.9+.16*Math.cos(yaw)**2),yaw:a,tint:.8+.15*Math.sin(yaw)**2,dark:t.dark});
+  }
+ }
  function cell(i,j){
   const key=i+':'+j;
   if(cells.has(key))return cells.get(key);
-  const items=understoryCell(i,j,env);cells.set(key,items);
-  // Fixed small neighborhood cache, no world-wide plant object allocation.
-  if(cells.size>1024)cells.delete(cells.keys().next().value);
+  const items=understoryCell(i,j,env).concat(roots.get(key)||[]);cells.set(key,items);
+  if(cells.size>1536)cells.delete(cells.keys().next().value);
   return items;
  }
  function prepare(){
   loading=true;
-  new T.TextureLoader().loadAsync(new URL('../../assets/models/understory/understory.webp',import.meta.url).href).then(map=>{
-   map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
-   const mat=new T.MeshStandardMaterial({map,alphaTest:.28,alphaToCoverage:true,side:T.DoubleSide,roughness:.96});
-   mat.customProgramCacheKey=()=> 'woods-authored-understory-v1';
-   mat.onBeforeCompile=shader=>{
-    shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying float vUnderDistance;').replace('#include <begin_vertex>',`#include <begin_vertex>
-     vec3 underCenter=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;
-     vUnderDistance=length(underCenter.xz-cameraPosition.xz);`);
-    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vUnderDistance;')
-     .replace('#include <alphatest_fragment>',`diffuseColor.a*=1.-smoothstep(18.,23.,vUnderDistance);\n#include <alphatest_fragment>`);
-   };
-   meshes=[true,false].map(fern=>{
-    const mesh=new T.InstancedMesh(plantGeometry(fern),mat,cap);mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
-    mesh.name='woods-authored-understory';mesh.receiveShadow=true;mesh.visible=false;mesh.count=0;scene.add(mesh);return mesh;
+  const loader=new T.TextureLoader();
+  Promise.all([loader.loadAsync(new URL('../../assets/models/understory/understory.webp',import.meta.url).href),loadSourceForestAtlas()]).then(maps=>{
+   for(const map of maps){map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;}
+   const mats=[maps[0],maps[1],maps[1]].map((map,index)=>{
+    const mat=new T.MeshStandardMaterial({map,alphaTest:.37,alphaToCoverage:true,side:T.DoubleSide,roughness:.88});
+    // Render-only leaves may brush through the player. Fade close surfaces
+    // before alpha test instead of putting a bright leaf card across the lens.
+    mat.customProgramCacheKey=()=> 'woods-ecology-near-cover-v1'+(index===2?'-static':'-wind');
+    mat.onBeforeCompile=shader=>{
+     if(index!==2)applyForestWindShader(shader,wind,"plant");
+     shader.fragmentShader=shader.fragmentShader.replace('#include <alphatest_fragment>',
+      'diffuseColor.a*=smoothstep(.45,1.10,length(vViewPosition));\n#include <alphatest_fragment>');
+    };
+    return mat;
+   });
+   meshes=kinds.map((kind,k)=>{
+    const mesh=new T.InstancedMesh(patchGeometry(kind),mats[k===4?2:k<2?0:1],budgets[k]);
+    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.name='woods-authored-understory';
+    mesh.userData.ecologyKind=kind;mesh.receiveShadow=true;mesh.visible=false;mesh.count=0;scene.add(mesh);return mesh;
    });
    lastX=Infinity;
-  }).catch(()=>{});
+  }).catch(error=>console.warn('Optional ecological ground cover unavailable',error));
  }
- return (x,z,detail,deck=false)=>{
-  const high=detail===2&&!deck&&z<400;
-  if(!high){if(meshes)for(const m of meshes)m.visible=false;wasHigh=false;return;}
+ return (x,z,detail,deck=false,camera=null)=>{
+  if(deck||z>=400){if(meshes)for(const m of meshes)m.visible=false;lastDetail=undefined;return;}
   if(!loading)prepare();if(!meshes)return;
-  if(wasHigh&&Math.hypot(lastX-x,lastZ-z)<1.9)return;
-  lastX=x;lastZ=z;wasHigh=true;
-  const radius=UNDERSTORY_RANGE+UNDERSTORY_GUARD,groups=[[],[]],step=UNDERSTORY_STEP;
+  let view=null;
+  if(camera?.isPerspectiveCamera){camera.getWorldDirection(forward);view=forestViewCone(Math.atan2(forward.x,forward.z),Math.asin(T.MathUtils.clamp(forward.y,-1,1)),T.MathUtils.degToRad(camera.getEffectiveFOV()),camera.aspect);}
+  if(lastDetail===detail&&!forestViewChanged(lastView,view)&&Math.hypot(lastX-x,lastZ-z)<1.9)return;
+  lastX=x;lastZ=z;lastDetail=detail;lastView=view;
+  const radius=[18,22,UNDERSTORY_RANGE][detail]+UNDERSTORY_GUARD,groups=kinds.map(()=>[]);
   for(let i=Math.floor((x-radius)/step);i<=Math.floor((x+radius)/step);i++)
    for(let j=Math.floor((z-radius)/step);j<=Math.floor((z+radius)/step);j++)
     for(const plant of cell(i,j)){
-     const d=Math.hypot(plant.x-x,plant.z-z);if(d<=radius)groups[plant.fern?0:1].push({...plant,d});
+     const dx=plant.x-x,dz=plant.z-z,d=Math.hypot(dx,dz);
+     if(d>radius)continue;
+     // Low-height cover always remains immediately around the player.
+     // Distant clusters can be skipped outside a guarded camera cone.
+     if(view&&d>12&&dx*view.dx+dz*view.dz<d*Math.cos(Math.min(Math.PI,view.half+.25)))continue;
+     groups[kinds.indexOf(plant.kind)].push({...plant,d});
     }
-  for(let k=0;k<2;k++){
-   const m=meshes[k],items=groups[k].sort((a,b)=>a.d-b.d).slice(0,cap);
+  for(let k=0;k<meshes.length;k++){
+   const m=meshes[k],cap=Math.floor(budgets[k]*[.56,.80,1][detail]),items=groups[k].sort((a,b)=>a.d-b.d).slice(0,cap);
    m.count=items.length;m.visible=!!items.length;
    items.forEach((v,i)=>{
-    dummy.position.set(v.x,v.y-.012,v.z);dummy.rotation.set(0,v.yaw,0);dummy.scale.set(v.scale,v.scale,v.scale);dummy.updateMatrix();
-    m.setMatrixAt(i,dummy.matrix);tint.setRGB(v.tint,v.tint*.98,v.tint*.91);m.setColorAt(i,tint);
+    dummy.position.set(v.x,v.y-.006,v.z);dummy.rotation.set(0,v.yaw,0);
+    dummy.scale.set(v.scale,v.scale,v.scale);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);
+    // Warm senescent foliage around rain darkened evergreen stands.
+    if(v.kind==='litter')tint.setRGB(v.tint*.83,v.tint*.39,v.tint*.13);
+    else if(v.kind==='shrub'){
+     const senescent=(Math.sin(v.x*.08+v.z*.11)+1)*.5;
+     tint.setRGB(v.tint*.88,v.tint*(v.dark?.63:.53+.18*senescent),v.tint*.35);
+    }
+    else tint.setRGB(v.tint*(v.dark?.75:.91),v.tint*.91,v.tint*.76);
+    m.setColorAt(i,tint);
    });
    for(const attr of [m.instanceMatrix,m.instanceColor])if(attr){attr.clearUpdateRanges();attr.addUpdateRange(0,m.count*attr.itemSize);attr.needsUpdate=true;}
    if(m.count)m.computeBoundingSphere();

@@ -1,4 +1,5 @@
 import * as T from "three";
+import {wallDampTexels,glassWearTexels} from "./architecture-layout.js";
 import {lapBoardGeometry,standingSeamGeometry,splitStoneGeometry} from "./built-architecture.js";
 import {scannedArchitectureSurface} from "./scanned-architecture.js";
 import { ConvexGeometry } from "three/addons/geometries/ConvexGeometry.js";
@@ -54,6 +55,8 @@ function contactMaterial(){
 export function sharedArchitectureMaterial(kind){
  if(!shared.has(kind)){
   if(kind==='contact')shared.set(kind,contactMaterial());
+  else if(kind==='window-glass')shared.set(kind,new T.MeshStandardMaterial({map:tex(glassWearTexels(),128,true),color:0xffffff,transparent:true,opacity:.85,depthWrite:false,roughness:.36,metalness:.18,envMapIntensity:.35,side:T.DoubleSide}));
+  else if(kind==='wall-damp')shared.set(kind,new T.MeshStandardMaterial({map:tex(wallDampTexels(),128,true),color:0xffffff,transparent:true,depthWrite:false,roughness:.97,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
   else{
    const source=kind==='gutter'?'steel':kind;
    const material=architectureMaterial(source,0xffffff,['linen','gutter'].includes(kind)?{side:T.DoubleSide}:{});
@@ -100,10 +103,10 @@ export function architectureShapes(mobile=false){
  const root=new T.CylinderGeometry(.32,.54,1,6,1,false);
  const shapes={'arch-wood':wood,'arch-beam':beam,'arch-log':log,'arch-stone':stone,'arch-roof':tile,'arch-roof-metal':tile,'arch-roof-base':wood,'arch-roof-base-metal':wood,'arch-metal':beam,'arch-concrete':wood,'arch-plaster':wood,'arch-moss':stone,'arch-root':root,'arch-stack':new T.CylinderGeometry(.5,.5,1,12),
   'arch-lapboard':lapBoardGeometry(),'arch-lap-painted':lapBoardGeometry(),'arch-standing-seam':standingSeamGeometry(),'arch-rubble':splitStoneGeometry(),'arch-painted':wood,'arch-floor':wood,'arch-padded':fabricCushionGeometry(mobile?12:16),'arch-drape':hangingClothGeometry(),
-  'arch-gutter':gutterGeometry(),'arch-vault-rib':vaultRibGeometry(),'arch-net':fishingNetGeometry(),'arch-shadow':new T.PlaneGeometry().rotateX(-Math.PI/2),
+  'arch-gutter':gutterGeometry(),'arch-vault-rib':vaultRibGeometry(),'arch-net':fishingNetGeometry(),'arch-shadow':new T.PlaneGeometry().rotateX(-Math.PI/2),'arch-damp-wall':new T.PlaneGeometry(),'arch-window-glass':new T.PlaneGeometry(),
   'arch-stud':new T.CylinderGeometry(.5,.5,1,6,1,false).rotateX(Math.PI/2)};
  shapeCache.set(Boolean(mobile),Object.freeze(shapes));return shapes;
 }
 const mapKind={'arch-wood':'timber','arch-beam':'timber','arch-log':'timber','arch-stone':'stone','arch-roof':'roof','arch-roof-metal':'roofMetal','arch-roof-base':'roof','arch-roof-base-metal':'roofMetal','arch-metal':'steel','arch-concrete':'concrete','arch-plaster':'plaster','arch-moss':'moss','arch-root':'timber','arch-stack':'steel',
- 'arch-lapboard':'timber','arch-lap-painted':'painted','arch-standing-seam':'roofMetal','arch-rubble':'stone','arch-painted':'painted','arch-floor':'floor','arch-padded':'linen','arch-drape':'linen','arch-net':'linen','arch-gutter':'gutter','arch-vault-rib':'steel','arch-shadow':'contact','arch-stud':'steel'};
+ 'arch-lapboard':'timber','arch-lap-painted':'painted','arch-standing-seam':'roofMetal','arch-rubble':'stone','arch-painted':'painted','arch-floor':'floor','arch-padded':'linen','arch-drape':'linen','arch-net':'linen','arch-gutter':'gutter','arch-vault-rib':'steel','arch-shadow':'contact','arch-damp-wall':'wall-damp','arch-window-glass':'window-glass','arch-stud':'steel'};
 export function architecturePartMaterial(type){return mapKind[type]?sharedArchitectureMaterial(mapKind[type]):null;}

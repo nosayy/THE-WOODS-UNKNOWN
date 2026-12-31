@@ -66,3 +66,11 @@ test('reduced flashes preserves low-battery dimming without intermittent flashli
   const b=controlPresentation({lowBattery:1,elapsed:4,reducedFlashes:true});
   assert.deepEqual(a,b);assert.ok(a.beam<138);
 });
+
+test('low battery optics progressively warm and dim, with no flicker when reduced flashes is enabled',async()=>{
+ const {batteryOptics}=await import('./touch-preferences.js');
+ assert.deepEqual(batteryOptics(25,2),{warm:0,brightness:1});
+ assert.ok(batteryOptics(12,2).brightness<1);
+ assert.ok(batteryOptics(5,2).warm>batteryOptics(12,2).warm);
+ assert.deepEqual(batteryOptics(4,1,true),batteryOptics(4,18,true));
+});

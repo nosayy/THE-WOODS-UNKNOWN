@@ -1,7 +1,7 @@
 // The pinned Three.js r182 spotlight currently treats a handheld bulb as a
 // mathematical point source. Give it a finite optical source radius without
 // touching gameplay range/cone, battery, directional or point lighting.
-const OPTICAL_RADIUS2=4.84;
+const OPTICAL_RADIUS2=9.61;
 const original='light.color *= getDistanceAttenuation( lightDistance, spotLight.distance, spotLight.decay );';
 export function softTorchAttenuation(distance){
   if(distance===Infinity)return 1;
@@ -27,8 +27,8 @@ export function contactShadowOpacity({enabled=false,visible=false,distance=Infin
  return .32*Math.min(1,Math.max(0,(16-distance)/12))*Math.max(0,1-height/.8);
 }
 export function heightFogWeight(cameraY,worldY){
- const h=Math.max(0,(cameraY+worldY)*.5);
- return .70+.65*Math.exp(-h*.33);
+ const relativeHeight=Math.max(-2.2,worldY-cameraY);
+ return .58+.94*Math.exp(-Math.max(0,relativeHeight+1.6)*.72);
 }
 // Continuous height-aware atmosphere at the cost of one varying and a
 // single scalar exp. No fog sprites, overdraw volumes or second render pass.
@@ -43,7 +43,7 @@ export function patchHeightFog(chunks){
   anchors[0]+'\n varying float woodsFogHeight;',
   anchors[1]+'\n woodsFogHeight = cameraPosition.y + dot(viewMatrix[1].xyz, mvPosition.xyz);',
   anchors[2]+'\n varying float woodsFogHeight;',
-  'float woodsFogWeight = .70 + .65 * exp(-max(0.0, (cameraPosition.y + woodsFogHeight) * .5) * .33);\n float fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth * woodsFogWeight );'
+  'float woodsFogWeight = .58 + .94 * exp(-max(0.0, woodsFogHeight-cameraPosition.y+1.6) * .72);\n float fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth * woodsFogWeight );'
  ];
  return Object.fromEntries(keys.map((k,i)=>[k,values[i].replace(anchors[i],replacement[i])]));
 }

@@ -1,8 +1,8 @@
 const LEVELS=Object.freeze({low:.85,balanced:1.2,high:1.6});
 const ART=Object.freeze({
- low:Object.freeze({weatherDetail:0,vegetationDetail:0,localLights:2,textureAnisotropy:1,contactShadows:false}),
+ low:Object.freeze({weatherDetail:0,vegetationDetail:0,localLights:4,textureAnisotropy:1,contactShadows:false}),
  balanced:Object.freeze({weatherDetail:1,vegetationDetail:1,localLights:4,textureAnisotropy:2,contactShadows:true}),
- high:Object.freeze({weatherDetail:2,vegetationDetail:2,localLights:5,textureAnisotropy:8,contactShadows:true})
+ high:Object.freeze({weatherDetail:2,vegetationDetail:2,localLights:4,textureAnisotropy:8,contactShadows:true})
 });
 export function graphicsProfile(settings={},devicePixelRatio=1,mobile=true){
  const quality=Object.hasOwn(LEVELS,settings.quality)?settings.quality:'auto';

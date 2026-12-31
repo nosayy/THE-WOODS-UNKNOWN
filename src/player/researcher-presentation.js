@@ -13,7 +13,7 @@ export function gaitPlayback(pose,velocity){
   return Math.min(1.65,Math.max(.25,Math.hypot(velocity[0],velocity[2])/standard));
 }
 export function researcherVariant(slot){
-  return slot==='player-2'?0x75634d:0x536d58;
+  return slot==='player-2'?0x77705e:0x5f7167;
 }
 
 // Preserve warm skin and dark canvas in intense close practical-light beams.

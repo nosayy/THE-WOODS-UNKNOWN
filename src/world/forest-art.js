@@ -116,3 +116,28 @@ export function forestViewContains(view,dx,dz,distance,height,padding=.40){
  const limit=Math.min(Math.PI,view.half+allowance);
  return (dx*view.dx+dz*view.dz)>=distance*Math.cos(limit);
 }
+
+// Broad soil/moisture stands with a secondary deterministic seed for age and
+// local diversity; never consume the generation RNG or change tree mounts.
+export function forestEcology(x,z,dark){
+ const stand=.56*Math.sin(x*.067+z*.035)+.44*Math.cos(z*.077-x*.031);
+ const local=(forestVariant(x,z)===0?-.12:forestVariant(x,z)===1?.02:.14);
+ const value=stand+local+(dark?-.42:0);
+ const variant=value<-.18?0:value<.42?1:2;
+ const age=.5+.5*Math.sin(x*2.9+z*5.7);
+ const width=(variant===2?1.13:variant===0?1.20:1.04)+age*(dark?.30:.25);
+ return {variant,width,depth:width*(.91+.14*Math.cos(x*3.1+z*2.4)**2),age};
+}
+
+// One mesh at a time; neighboring LODs are variations of the same CC0
+// silhouette. Hysteresis covers the spatial refresh guard without literally
+// perforating the canopy with screen-space dither across broad bands.
+export function forestStableLod(distance,mobile,detail,previous=-1){
+ const near=(mobile?4.5:7)*(detail===2?1:detail===1?.55:0);
+ const far=(mobile?16:27)*(detail===2?1:detail===1?.85:.65);
+ const guard=1.5;
+ if(previous===0&&near>0&&distance<near+guard)return 0;
+ if(previous===2&&distance>far-guard)return 2;
+ if(near>0&&distance<(previous===1?near-guard:near))return 0;
+ return distance<(previous===1?far+guard:far)?1:2;
+}

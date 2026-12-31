@@ -1,17 +1,22 @@
 import * as T from 'three';
 import {parseForestSource} from './forest-source-data.js';
 
-// Optional High-only asset, local to the package. Low/Balanced do not load or
-// allocate these meshes. If load fails the equivalent old LOD remains usable.
+// One shared texture across the canopy, saplings and ground-cover. All quality
+// presets use the same local CC0 source silhouette; fallback is only for failure.
+let sourceAtlas=null;
+export function loadSourceForestAtlas(){
+ if(!sourceAtlas)sourceAtlas=new T.TextureLoader().loadAsync(new URL('../../assets/models/forest-source/foliage-atlas.webp',import.meta.url).href).then(atlas=>{
+  atlas.colorSpace=T.SRGBColorSpace;atlas.anisotropy=4;atlas.magFilter=T.LinearFilter;
+  atlas.minFilter=T.LinearMipmapLinearFilter;atlas.generateMipmaps=true;return atlas;
+ }).catch(error=>{sourceAtlas=null;throw error;});
+ return sourceAtlas;
+}
 export async function loadSourceForest(){
- const urls={mesh:new URL('../../assets/models/forest-source/forest-meshes.bin',import.meta.url),
-  atlas:new URL('../../assets/models/forest-source/foliage-atlas.webp',import.meta.url)};
+ const urls={mesh:new URL('../../assets/models/forest-source/forest-meshes.bin',import.meta.url)};
  const response=await fetch(urls.mesh);
  if(!response.ok)throw Error('Source forest unavailable');
  const source=parseForestSource(await response.arrayBuffer());
- const atlas=await new T.TextureLoader().loadAsync(urls.atlas.href);
- atlas.colorSpace=T.SRGBColorSpace;atlas.anisotropy=8;atlas.magFilter=T.LinearFilter;
- atlas.minFilter=T.LinearMipmapLinearFilter;atlas.generateMipmaps=true;
+ const atlas=await loadSourceForestAtlas();
  const geometries=source.map(record=>{
   const g=new T.BufferGeometry();
   g.setAttribute('position',new T.BufferAttribute(record.positions,3));

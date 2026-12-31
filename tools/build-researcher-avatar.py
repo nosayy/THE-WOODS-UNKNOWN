@@ -38,7 +38,7 @@ def img(name,rgb,linear=False):
     if linear:a.colorspace_settings.name='Non-Color'
     rgba=np.ones((N,N,4),dtype=np.float32);rgba[:,:,:3]=np.clip(rgb,0,1)
     a.pixels.foreach_set(rgba.ravel());a.pack();return a
-gray=np.clip(.79+wear+weave+grain*.014,.64,.92)
+gray=np.clip(.74+wear*1.65+weave+grain*.018,.58,.91)
 color=img('Weathered woven canvas',np.repeat(gray[:,:,None],3,axis=2))
 rough=img('Canvas roughness',np.repeat(np.clip(.82+wear*.28+grain*.018,.62,.97)[:,:,None],3,axis=2),True)
 gy,gx=np.gradient(height);normal=np.stack((-gx*2,-gy*2,np.ones_like(gx)),axis=2)
@@ -53,7 +53,7 @@ def cloth(m):
     mix=n.new('ShaderNodeMixRGB');mix.blend_type='MULTIPLY';mix.inputs[0].default_value=1;mix.inputs[1].default_value=tint
     l.new(t.outputs['Color'],mix.inputs[2]);l.new(mix.outputs[0],p.inputs['Base Color'])
     r=n.new('ShaderNodeTexImage');r.image=rough;l.new(r.outputs['Color'],p.inputs['Roughness'])
-    nm=n.new('ShaderNodeTexImage');nm.image=norm;nmnode=n.new('ShaderNodeNormalMap');nmnode.inputs['Strength'].default_value=.48
+    nm=n.new('ShaderNodeTexImage');nm.image=norm;nmnode=n.new('ShaderNodeNormalMap');nmnode.inputs['Strength'].default_value=.72
     l.new(nm.outputs['Color'],nmnode.inputs['Color']);l.new(nmnode.outputs['Normal'],p.inputs['Normal'])
 fabric=mat('Field jacket' ,(.135,.20,.153))
 pants=mat('Weathered cargo',(.076,.081,.072))
@@ -164,6 +164,10 @@ def limb(name,start,end,radii,material,bone,n=12):
             p=j*n+i;q=j*n+(i+1)%n;faces.append((p,q,q+n,p+n))
     faces.append(tuple(range(n-1,-1,-1)));faces.append(tuple(range((len(radii)-1)*n,len(radii)*n)))
     return mesh(name,verts,faces,material,bone)
+def blend(a,b,t):
+    t=max(0,min(1,t));q=t*t*(3-2*t)
+    return {a:1-q,b:q}
+
 def weighted_rings(name,rows,material,weights,n=18):
     obj=rings(name,rows,material,next(iter(weights[0])),n,True)
     for vg in list(obj.vertex_groups):obj.vertex_groups.remove(vg)
@@ -183,7 +187,7 @@ def tailored_leg(side,s):
           (s*.116,.016,.47,.074,.077),(s*.115,.014,.51,.077,.081),
           (s*.114,.012,.55,.079,.084),(s*.113,.008,.59,.087,.089),
           (s*.113,.002,.67,.086,.093),(s*.11,0,.77,.096,.098),(s*.106,0,.90,.099,.100)]
-    weights=[{k:1} if z<=.43 else {t:1} if z>=.59 else {k:1-(z-.43)/.16,t:(z-.43)/.16} for _,_,z,_,_ in rows]
+    weights=[blend('Foot.'+side,k,(z-.135)/.19) if z<.33 else blend(k,t,(z-.33)/.37) if z<.70 else blend(t,'Hips',(z-.70)/.26*.65) for _,_,z,_,_ in rows]
     return weighted_rings('Continuous cargo leg '+side,rows,pants,weights)
 def tailored_sleeve(side,s):
     u='UpperArm.'+side;f='Forearm.'+side
@@ -192,7 +196,7 @@ def tailored_sleeve(side,s):
           (s*.28,.016,1.12,.064,.067),(s*.275,.012,1.16,.068,.071),
           (s*.264,.008,1.205,.072,.076),(s*.247,.004,1.26,.068,.071),
           (s*.220,0,1.34,.076,.075),(s*.207,0,1.397,.062,.066)]
-    weights=[{f:1} if z<=1.075 else {u:1} if z>=1.205 else {f:1-(z-1.075)/.13,u:(z-1.075)/.13} for _,_,z,_,_ in rows]
+    weights=[blend('Hand.'+side,f,.48+(z-.877)/.15) if z<.96 else blend(f,u,(z-1.00)/.27) if z<1.27 else blend(u,'Spine',(z-1.27)/.15*.80) for _,_,z,_,_ in rows]
     return weighted_rings('Continuous weather sleeve '+side,rows,fabric,weights)
 # Constructed front clothing panels: shallow bevel, no inflated pill
 # shapes. Curves follow the body and preserve flat webbing silhouette.
@@ -218,10 +222,12 @@ def flat_band(name,points,width,material,bone,depth=.004):
     return mesh(name,v,faces,material,bone)
 
 # Lean body, shoulder line and a longer jacket hem over the trousers.
-rings('Tailored storm jacket',[(0,0,.88,.168,.113),(0,.002,.94,.175,.119),
-  (0,.003,1.01,.162,.109),(0,.008,1.10,.172,.12),(0,.012,1.20,.188,.128),
+jacket_rows=[(0,0,.88,.168,.113),(.003,.002,.94,.175,.119),
+  (.004,.003,1.01,.162,.109),(.002,.008,1.10,.172,.12),(0,.012,1.20,.188,.128),
   (0,.009,1.30,.202,.123),(0,.005,1.37,.217,.108),(0,0,1.42,.155,.091),
-  (0,0,1.46,.083,.073)],fabric,'Spine',22,True)
+  (0,0,1.46,.083,.073)]
+weighted_rings('Tailored storm jacket',jacket_rows,fabric,
+    [blend('Hips','Spine',(z-.84)/.30) if z<1.14 else blend('Spine','Neck',(z-1.37)/.18*.5) for _,_,z,_,_ in jacket_rows],22)
 rings('Trousers pelvis',[(0,0,.80,.167,.102),(0,0,.875,.183,.105),
   (0,0,.945,.173,.104),(0,0,.99,.161,.102)],pants,'Hips',18,True)
 # Collar is a fabric funnel, not a round cushion, with narrow scarf throat.

@@ -1,6 +1,7 @@
 import * as T from "three";
+import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
 import { facilityPbrTexels,facilityLighting,FACILITY_MARKINGS,combineFacilityScan } from "./lumen-art-data.js";
-import {structuralPbrTextures,applyMetricTrim,architectureSurface} from "./architecture-materials.js";
+import {structuralPbrTextures,applyMetricTrim,architectureSurface,sharedArchitectureMaterial} from "./architecture-materials.js";
 import {applyMatteHighlights} from "./matte-material.js";
 const tiles=new Map();
 function photographedConcrete(kind){
@@ -149,6 +150,84 @@ export function decorateFacility(parent,door,console,terminal){
   sign(door,"03","UZAVRETÁ ZÓNA",.25,1.1,0,1.2,.55,Math.PI/2,true);
   box(door,dark,.26,1.78,1.8,.12,.43,.3);
   box(door,ochre,.33,1.78,1.8,.035,.15,.13);
+  // Local oxidation and rubbed paint. One small alpha atlas shared by
+  // all four batches; visible weathering follows seams, mounts and handles
+  // rather than changing the whole object's tint. No interactive surfaces
+  // or door transforms are modified.
+  const wearMap=canvasTexture((g,w,h)=>{
+    const rand=(n)=>{const a=Math.sin(n*12.9898+23.17)*43758.5453;return a-Math.floor(a);};
+    for(let i=0;i<122;i++){
+      const x=w*(.13+.74*rand(i*3)),y=h*(.04+.48*rand(i*3+1)),r=3+18*rand(i*3+2);
+      const smear=g.createRadialGradient(x,y,0,x,y,r);smear.addColorStop(0,i%3?"#53341ec5":"#a65d3690");smear.addColorStop(1,"#613a2000");
+      g.fillStyle=smear;g.fillRect(x-r,y-r,r*2,r*2);
+      if(i%5===0){
+        const len=h*(.18+.36*rand(i+77));
+        const trail=g.createLinearGradient(x,y,x,y+len);trail.addColorStop(0,"#6e3c28a8");trail.addColorStop(1,"#59391f00");
+        g.fillStyle=trail;g.fillRect(x-1,y,2+rand(i+15)*3,len);
+      }
+    }
+    // Bright, broken abrasion marks along the worn edge of old enamel.
+    g.lineWidth=1.2;
+    for(let i=0;i<32;i++){
+      const x=w*(.18+.64*rand(i+300)),y=h*(.10+.25*rand(i+400));
+      g.strokeStyle=i%3?"#b5ac9270":"#2c2d276a";
+      g.beginPath();g.moveTo(x,y);g.lineTo(x+3+rand(i+500)*12,y+rand(i+600)*3-1.5);g.stroke();
+    }
+  },128,128);
+  const wearMaterial=new T.MeshStandardMaterial({map:wearMap,transparent:true,depthWrite:false,roughness:.96,metalness:.1,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+  const worn=new Map();
+  function wear(owner,x,y,z,w,h,angle=0,roll=0){
+    const geometry=new T.PlaneGeometry(w,h);geometry.rotateZ(roll);geometry.rotateY(angle);geometry.translate(x,y,z);
+    if(!worn.has(owner))worn.set(owner,[]);worn.get(owner).push(geometry);
+  }
+  // Blast door actually slides: oxidation runs from roller/guide fittings
+  // down the plate. On both faces, below the window and around lower seams.
+  for(const face of [-1,1]){
+    for(const z of [-2.26,-1.85,1.85,2.25]){
+      wear(door,face*.168,.72,z,.46,.98,face*Math.PI/2,z*.05);
+      wear(door,face*.168,2.43,z,.37,.53,face*Math.PI/2);
+    }
+    wear(door,face*.168,.24,0,4.92,.30,face*Math.PI/2,Math.PI);
+  }
+  for(const z of [-37.04,-31.36]){
+    wear(parent,-63.72,1.18,z+(z<-34?.102:-.102),.40,1.12,z<-34?0:Math.PI);
+  }
+  // Frame corners, vent edges, and handled cabinet corners; screen/labels
+  // and selectors themselves remain unobscured.
+  for(const z of [-.68,.68]){
+    wear(console,.301,.24,z,.19,.40,Math.PI/2);
+    wear(console,.225,-.76,z,.27,.54,Math.PI/2);
+    wear(terminal,.222,-.27,z*.83,.18,.27,Math.PI/2);
+  }
+  for(const z of [-31.3,-37.1]){
+    const face=z<-34?1:-1;
+    wear(parent,-69.43,.34,z+face*.334,.57,.53,face>0?0:Math.PI);
+    wear(parent,-69.47,1.30,z+face*.281,.53,.30,face>0?0:Math.PI);
+  }
+  wear(parent,-56.72,.45,-32.578,.64,.65,Math.PI);
+  for(const [owner,geometries] of worn){
+    const mesh=new T.Mesh(mergeGeometries(geometries),wearMaterial);mesh.name="lumen-local-wear";owner.add(mesh);
+    geometries.forEach(g=>g.dispose());
+  }
+  // Actual screens keep their existing emissive text and power-state
+  // behaviour. A single thin semi-transparent scratched overlay contributes
+  // a subtle physically based reflection under the scene environment.
+  const glassMaterial=sharedArchitectureMaterial("window-glass");
+  function glaze(parent,x,y,z,w,h,angle){
+    const mesh=new T.Mesh(new T.PlaneGeometry(w,h),glassMaterial);
+    mesh.position.set(x,y,z);mesh.rotation.y=angle;mesh.name="weathered-glass";parent.add(mesh);
+  }
+  glaze(terminal,.210,.42,0,1.10,.60,Math.PI/2);
+  glaze(door,.201,1.78,0,1.23,.30,Math.PI/2);
+  // Old field monitor in the acoustic lab, on the actual green glass face.
+  glaze(parent,-69.46,1.21,-37.1+.300,.37,.21,0);
+  // Original containment vessels remain translucent; only a mild roughness
+  // variation and dim environment reflection is added to their own material.
+  parent.traverse(node=>{
+    if(node.isMesh&&node.geometry?.type==="CylinderGeometry"&&node.material?.transparent&&node.material.opacity===.18){
+      node.material.envMapIntensity=.35;node.material.roughness=.29;
+    }
+  });
   // Desk and cabinet: furnishings remain inside their established collision envelopes.
   for(const x of [-56.99,-55.61])for(const z of [-32.52,-31.89])detail(dark,x,.49,z,.11,.93,.11);
   detail(paint,-56.72,.51,-32.2,.65,.84,.71);

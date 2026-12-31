@@ -1,0 +1,422 @@
+[
+  {
+    "source": "boards-color.jpg",
+    "sourceSha256": "66567156644415d06295410a7a8bc393f201e29a6ab7cef4b93e60e655ad9011",
+    "file": "boards-color.ktx2",
+    "sha256": "a347e95a1d5c4373ca71d3af48a314e407631c1a714708d117524b16ec6d04bb",
+    "bytes": 81115,
+    "size": [
+      512,
+      512
+    ],
+    "transfer": "srgb",
+    "sourceLicense": "CC0-1.0",
+    "generator": "KTX Software 4.4.2 ETC1S q255 clevel2, mipmaps, lower-left origin"
+  },
+  {
+    "source": "boards-normal.jpg",
+    "sourceSha256": "6836f28b3e3cb0956271852fa3cc559e7f04389c1549ca8a7a95562d0b268f62",
+    "file": "boards-normal.ktx2",
+    "sha256": "fe3130af6afc8fd539f8f6128be3e92936dddc8532b24f27259118a21c450fad",
+    "bytes": 290416,
+    "size": [
+      512,
+      512
+    ],
+    "transfer": "linear",
+    "sourceLicense": "CC0-1.0",
+    "generator": "KTX Software 4.4.2 UASTC quality 1 zstd 9, mipmaps, lower-left origin"
+  },
+  {
+    "source": "boards-orm.jpg",
+    "sourceSha256": "ed73af02881c3d68f1b063161f02322a84fa9b4751e9f33bc4542adb8f5a6be5",
+    "file": "boards-orm.ktx2",
+    "sha256": "9b8d6ba86083d82ebfdc27a942d9a5efd8b74c69b8266d5dc37103a8e1972555",
+    "bytes": 53975,
+    "size": [
+      512,
+      512
+    ],
+    "transfer": "linear",
+    "sourceLicense": "CC0-1.0",
+    "generator": "KTX Software 4.4.2 ETC1S q255 clevel2, mipmaps, lower-left origin"
+  },
+  {
+    "source": "canvas-color.jpg",
+    "sourceSha256": "59d78e771bfa8a174c881e8b8be73703c2a4f7182ad2daa09f0e1d624fb2f1e1",
+    "file": "canvas-color.ktx2",
+    "sha256": "8ff29e769fc81566edea6292a4d196faf26c487635aff1bd64234decd247629b",
+    "bytes": 81422,
+    "size": [
+      512,
+      512
+    ],
+    "transfer": "srgb",
+    "sourceLicense": "CC0-1.0",
+    "generator": "KTX Software 4.4.2 ETC1S q255 clevel2, mipmaps, lower-left origin"
+  },
+  {
+    "source": "canvas-normal.jpg",
+    "sourceSha256": "a15b25c724618bf6383c7fa35d94a6258f3329920d67700233b7afb6ec5a6b15",
+    "file": "canvas-normal.ktx2",
+    "sha256": "e471ccf2bedcf5e2de5869cd97956ccf6626acc6f9fb9887e18600dfd2165481",
+    "bytes": 301881,
+    "size": [
+      512,
+      512
+    ],
+    "transfer": "linear",
+    "sourceLicense": "CC0-1.0",
+    "generator": "KTX Software 4.4.2 UASTC quality 1 zstd 9, mipmaps, lower-left origin"
+  },
+  {
+    "source": "canvas-orm.jpg",
+    "sourceSha256": "89475d1ea6efd8d874ddbbd3262663f66e15422fe98c7741c11cf8d75ca5e621",
+    "file": "canvas-orm.ktx2",
+    "sha256": "c8780f4068d20e879691b94125559b3825f9c932065028fc6d5a94a4b0bce287",
+    "bytes": 101956,
+    "size": [
+      512,
+      512
+    ],
+    "transfer": "linear",
+    "sourceLicense": "CC0-1.0",
+    "generator": "KTX Software 4.4.2 ETC1S q255 clevel2, mipmaps, lower-left origin"
+  },
+  {
+    "source": "concrete-color.jpg",
+    "sourceSha256": "f8db11c21a9b8dc2f9cffb06316f0dbf064b1c578ac0b95d3e815ca2a19d1416",
+    "file": "concrete-color.ktx2",
+    "sha256": "0ffcac16f002a8f2be49a73cb1006f2f51a4ca648a56a11f363f4f80d7da252b",
+    "bytes": 81114,
+    "size": [
+      512,
+      512
+    ],
+    "transfer": "srgb",
+    "sourceLicense": "CC0-1.0",
+    "generator": "KTX Software 4.4.2 ETC1S q255 clevel2, mipmaps, lower-left origin"
+  },
+  {
+    "source": "concrete-normal.jpg",
+    "sourceSha256": "0dff5934bed9ba1ed71b621efe454f603b3a06bd0e3eff5de31831c658cbe8d6",
+    "file": "concrete-normal.ktx2",
+    "sha256": "4899f86696ee74df6d70accd99e2b863871134898b046992a656712e69830d3e",
+    "bytes": 245648,
+    "size": [
+      512,
+      512
+    ],
+    "transfer": "linear",
+    "sourceLicense": "CC0-1.0",
+    "generator": "KTX Software 4.4.2 UASTC quality 1 zstd 9, mipmaps, lower-left origin"
+  },
+  {
+    "source": "concrete-orm.jpg",
+    "sourceSha256": "22db84e776d63f203cfdca3e3d43ab9f530877832cb9ccb2ff94057a9d917a6b",
+    "file": "concrete-orm.ktx2",
+    "sha256": "4d32c303cec50b48f30ee69756bdb102a860db64304ec37529830645d16e10e9",
+    "bytes": 64318,
+    "size": [
+      512,
+      512
+    ],
+    "transfer": "linear",
+    "sourceLicense": "CC0-1.0",
+    "generator": "KTX Software 4.4.2 ETC1S q255 clevel2, mipmaps, lower-left origin"
+  },
+  {
+    "source": "floor-color.jpg",
+    "sourceSha256": "b18a34ec2bcc1d8dab545d6c90fa14d557b09076f8e2a516d3d63c0c47fb7768",
+    "file": "floor-color.ktx2",
+    "sha256": "ba8be14f9505c3b120f9a4073bd6d016ee7cea92ff7cbd2232adae8a561c9ee8",
+    "bytes": 76241,
+    "size": [
+      512,
+      512
+    ],
+    "transfer": "srgb",
+    "sourceLicense": "CC0-1.0",
+    "generator": "KTX Software 4.4.2 ETC1S q255 clevel2, mipmaps, lower-left origin"
+  },
+  {
+    "source": "floor-normal.jpg",
+    "sourceSha256": "128a58c154e81278da574a7a188046d03b09650b29cde2eade1813e444eb9ebe",
+    "file": "floor-normal.ktx2",
+    "sha256": "f87e82cd1d74b36c012b3f74b698b7b67e8147390cd791086e18cebff2b8d534",
+    "bytes": 257206,
+    "size": [
+      512,
+      512
+    ],
+    "transfer": "linear",
+    "sourceLicense": "CC0-1.0",
+    "generator": "KTX Software 4.4.2 UASTC quality 1 zstd 9, mipmaps, lower-left origin"
+  },
+  {
+    "source": "floor-orm.jpg",
+    "sourceSha256": "9498a3d4998ab966f49137ed39a7ee13e812751f53d47c4e26e837bf8bf73124",
+    "file": "floor-orm.ktx2",
+    "sha256": "28e63c9fba00ead5b47519325772dcbb1945e5c628820b84edebc2edd80c9481",
+    "bytes": 62694,
+    "size": [
+      512,
+      512
+    ],
+    "transfer": "linear",
+    "sourceLicense": "CC0-1.0",
+    "generator": "KTX Software 4.4.2 ETC1S q255 clevel2, mipmaps, lower-left origin"
+  },
+  {
+    "source": "painted-color.jpg",
+    "sourceSha256": "45d76d879a8c66e2b3a4db2732f6e59c8de7ae7367e576dff85dd364b7c34a73",
+    "file": "painted-color.ktx2",
+    "sha256": "f9094ddc41a9634b7597556b010387bf4219a4f3a9c12b88d3787c8782e31beb",
+    "bytes": 97310,
+    "size": [
+      512,
+      512
+    ],
+    "transfer": "srgb",
+    "sourceLicense": "CC0-1.0",
+    "generator": "KTX Software 4.4.2 ETC1S q255 clevel2, mipmaps, lower-left origin"
+  },
+  {
+    "source": "painted-normal.jpg",
+    "sourceSha256": "959237245ac63c5d94d440c18b3e94043bfe9634f196be556933099c5acc7c23",
+    "file": "painted-normal.ktx2",
+    "sha256": "5553e770ba9a9deb9c1b5c6fe2ef52ffce5445a15e2d9cefd5ae271a5656aa79",
+    "bytes": 286176,
+    "size": [
+      512,
+      512
+    ],
+    "transfer": "linear",
+    "sourceLicense": "CC0-1.0",
+    "generator": "KTX Software 4.4.2 UASTC quality 1 zstd 9, mipmaps, lower-left origin"
+  },
+  {
+    "source": "painted-orm.jpg",
+    "sourceSha256": "57215419c3e7bf0eea4f72b6758aa395d4cc45fcc4571ea34dc0b69fb1214c29",
+    "file": "painted-orm.ktx2",
+    "sha256": "ddade02546a931e8c85718e837624f3d777a09a5ca871a5f47df6d29eac6bb1a",
+    "bytes": 77680,
+    "size": [
+      512,
+      512
+    ],
+    "transfer": "linear",
+    "sourceLicense": "CC0-1.0",
+    "generator": "KTX Software 4.4.2 ETC1S q255 clevel2, mipmaps, lower-left origin"
+  },
+  {
+    "source": "roof-color.jpg",
+    "sourceSha256": "a1d5abe835832629ac9df5efa3592f1b5044747d26d27ed062b0782ae7649213",
+    "file": "roof-color.ktx2",
+    "sha256": "419b55623069cfc78d3aa86b82aedd1468cdae9b0da4cda0d7610e6056be44cf",
+    "bytes": 94966,
+    "size": [
+      512,
+      512
+    ],
+    "transfer": "srgb",
+    "sourceLicense": "CC0-1.0",
+    "generator": "KTX Software 4.4.2 ETC1S q255 clevel2, mipmaps, lower-left origin"
+  },
+  {
+    "source": "roof-normal.jpg",
+    "sourceSha256": "ad1b5310b0b201d3b1fd996c4996c41d11d8d204efd0bb7a6c5bababb4598dc9",
+    "file": "roof-normal.ktx2",
+    "sha256": "7ee481f4f04fd46c15a4fece337cb6cc553ad124311bd11280bd9f16f412ed7d",
+    "bytes": 330389,
+    "size": [
+      512,
+      512
+    ],
+    "transfer": "linear",
+    "sourceLicense": "CC0-1.0",
+    "generator": "KTX Software 4.4.2 UASTC quality 1 zstd 9, mipmaps, lower-left origin"
+  },
+  {
+    "source": "roof-orm.jpg",
+    "sourceSha256": "77123fb6c99b1d5093a070cef1f2ed9fd2340ada1a783e4e50b68bd9cba7d313",
+    "file": "roof-orm.ktx2",
+    "sha256": "a44e34dac8fe5078d4f83cfa616a6ea2666dfe9c2cf0253b3fe4cfb6118d1056",
+    "bytes": 87719,
+    "size": [
+      512,
+      512
+    ],
+    "transfer": "linear",
+    "sourceLicense": "CC0-1.0",
+    "generator": "KTX Software 4.4.2 ETC1S q255 clevel2, mipmaps, lower-left origin"
+  },
+  {
+    "source": "roofMetal-color.jpg",
+    "sourceSha256": "b287f4c4bc09e2befd3980867b851c4e49a0f3afae683200ad5fc2e9a29e71a0",
+    "file": "roofMetal-color.ktx2",
+    "sha256": "52b29a913b1bdf1c5e830938357978f81c9be197dca2870a56ff03ba2cfb5ec3",
+    "bytes": 68591,
+    "size": [
+      512,
+      512
+    ],
+    "transfer": "srgb",
+    "sourceLicense": "CC0-1.0",
+    "generator": "KTX Software 4.4.2 ETC1S q255 clevel2, mipmaps, lower-left origin"
+  },
+  {
+    "source": "roofMetal-normal.jpg",
+    "sourceSha256": "7f3c6f83d4f5f7ee00f8c9f448732156636ddf1d035a8a3bbfcb02ccf3afcc10",
+    "file": "roofMetal-normal.ktx2",
+    "sha256": "d61a6ddff33e84e05a9d79a5862a12b4c6ca998fea54f932a4757bb409826a3c",
+    "bytes": 157143,
+    "size": [
+      512,
+      512
+    ],
+    "transfer": "linear",
+    "sourceLicense": "CC0-1.0",
+    "generator": "KTX Software 4.4.2 UASTC quality 1 zstd 9, mipmaps, lower-left origin"
+  },
+  {
+    "source": "roofMetal-orm.jpg",
+    "sourceSha256": "c5c29cd52972f5afe8f7abe5383e911bc3c990db8aab0f7e639501813f58b1de",
+    "file": "roofMetal-orm.ktx2",
+    "sha256": "4d84d35a9a17f44d89d410e8bc913bf73d3657c84d7cd6f312cac8a288eb9ded",
+    "bytes": 29225,
+    "size": [
+      512,
+      512
+    ],
+    "transfer": "linear",
+    "sourceLicense": "CC0-1.0",
+    "generator": "KTX Software 4.4.2 ETC1S q255 clevel2, mipmaps, lower-left origin"
+  },
+  {
+    "source": "steel-color.jpg",
+    "sourceSha256": "2270b1417d1b96ddb845e75b47c897f584d571159720f8530f1192cb7ede92b3",
+    "file": "steel-color.ktx2",
+    "sha256": "0b4ccd0c47bbdf0230861ebae1df70a5887b405b73ab01cb0fa2b9cf6168ecac",
+    "bytes": 90069,
+    "size": [
+      512,
+      512
+    ],
+    "transfer": "srgb",
+    "sourceLicense": "CC0-1.0",
+    "generator": "KTX Software 4.4.2 ETC1S q255 clevel2, mipmaps, lower-left origin"
+  },
+  {
+    "source": "steel-normal.jpg",
+    "sourceSha256": "81b74d338f633e106ae29c3c6fbeff4aa67002c4fe6decb933a763fb13b62b09",
+    "file": "steel-normal.ktx2",
+    "sha256": "48aafb8363caae64718e384c85b690b37320a19741acbae3bab56d7a15940ce4",
+    "bytes": 146266,
+    "size": [
+      512,
+      512
+    ],
+    "transfer": "linear",
+    "sourceLicense": "CC0-1.0",
+    "generator": "KTX Software 4.4.2 UASTC quality 1 zstd 9, mipmaps, lower-left origin"
+  },
+  {
+    "source": "steel-orm.jpg",
+    "sourceSha256": "9931b3ecb53dbd78ccccc154407d449fb4a7cb64b25d7c1a9d3d2866cb33c660",
+    "file": "steel-orm.ktx2",
+    "sha256": "bb50fac7128d95c9095c80a9291f5d02616a286fb590c180e882514bbc2049d6",
+    "bytes": 85687,
+    "size": [
+      512,
+      512
+    ],
+    "transfer": "linear",
+    "sourceLicense": "CC0-1.0",
+    "generator": "KTX Software 4.4.2 ETC1S q255 clevel2, mipmaps, lower-left origin"
+  },
+  {
+    "source": "stone-color.jpg",
+    "sourceSha256": "36f460e49b86f67b3aafdf57ea8c6c698b056b626ec5f69c628477777efd02b8",
+    "file": "stone-color.ktx2",
+    "sha256": "cf8db4f3b2df8a7663e1ee7ac71524e529e84d179e0b1c465281e2d416c81b8c",
+    "bytes": 101641,
+    "size": [
+      512,
+      512
+    ],
+    "transfer": "srgb",
+    "sourceLicense": "CC0-1.0",
+    "generator": "KTX Software 4.4.2 ETC1S q255 clevel2, mipmaps, lower-left origin"
+  },
+  {
+    "source": "stone-normal.jpg",
+    "sourceSha256": "a4207a17ed6e6d721ca6dcaa557ad2eeeee4221900318c98b875d85f619cc84c",
+    "file": "stone-normal.ktx2",
+    "sha256": "417d12abd2d35281d7811f3ce44d514268067a42e60b596c8ba642b3b25888dc",
+    "bytes": 333799,
+    "size": [
+      512,
+      512
+    ],
+    "transfer": "linear",
+    "sourceLicense": "CC0-1.0",
+    "generator": "KTX Software 4.4.2 UASTC quality 1 zstd 9, mipmaps, lower-left origin"
+  },
+  {
+    "source": "stone-orm.jpg",
+    "sourceSha256": "300a51fc59dfce02b5f1828be25b12ab3945dec2cbef65148f1329ff03bab03a",
+    "file": "stone-orm.ktx2",
+    "sha256": "f82924d722d24f4bd4fbfd9c1351f64a7be46aa86b3f58346a3874db2cf134ec",
+    "bytes": 85650,
+    "size": [
+      512,
+      512
+    ],
+    "transfer": "linear",
+    "sourceLicense": "CC0-1.0",
+    "generator": "KTX Software 4.4.2 ETC1S q255 clevel2, mipmaps, lower-left origin"
+  },
+  {
+    "source": "timber-color.jpg",
+    "sourceSha256": "8e053c9e9e892ed4f3c537d0c22505e4de2d171ac1d408ea6cd150a6c2f865c9",
+    "file": "timber-color.ktx2",
+    "sha256": "e35652f0b604feeb600e50d5fb5f83006c05b20f889e88cd3a12ed2304ebab48",
+    "bytes": 92592,
+    "size": [
+      512,
+      512
+    ],
+    "transfer": "srgb",
+    "sourceLicense": "CC0-1.0",
+    "generator": "KTX Software 4.4.2 ETC1S q255 clevel2, mipmaps, lower-left origin"
+  },
+  {
+    "source": "timber-normal.jpg",
+    "sourceSha256": "eed989af91ca2a054889c5a6dde2abdc8852f78778a4252e573b01d6ab81609d",
+    "file": "timber-normal.ktx2",
+    "sha256": "5cfdc89617ddfcdd19962174888a60a07eeaab6960720d0942f2ee07808acebb",
+    "bytes": 317340,
+    "size": [
+      512,
+      512
+    ],
+    "transfer": "linear",
+    "sourceLicense": "CC0-1.0",
+    "generator": "KTX Software 4.4.2 UASTC quality 1 zstd 9, mipmaps, lower-left origin"
+  },
+  {
+    "source": "timber-orm.jpg",
+    "sourceSha256": "fea7e1fc9f52e4d03a1fbbcd7836f21a54bc38408c4565424fec0670e0fc6530",
+    "file": "timber-orm.ktx2",
+    "sha256": "1f9c51e6e9836709f2d67c26a6882bff7b3e9a44ac38102176ed65b72502ddbc",
+    "bytes": 78983,
+    "size": [
+      512,
+      512
+    ],
+    "transfer": "linear",
+    "sourceLicense": "CC0-1.0",
+    "generator": "KTX Software 4.4.2 ETC1S q255 clevel2, mipmaps, lower-left origin"
+  }
+]

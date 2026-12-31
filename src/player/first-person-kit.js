@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 import {torchVertexData} from './scanned-torch-data.js';
+import {sleeveSection} from './field-kit-shape.js';
 import {createKitPoseMotion} from './kit-pose-motion.js';
 import {getViewmodelMaterial,remapViewmodelUV} from './viewmodel-material.js';
 
@@ -34,23 +35,36 @@ export function createFirstPersonKit(){
   // Anatomically tapered fabric forearm: asymmetric profile, bunched wrist
   // folds, rolled elastic cuff, textured top-stitch lines in its real UVs.
   const fore=[.186,-.234,.23],wrist=[.049,-.018,.066],cuff=[.038,.003,.048];
-  along([[.073,0],[.072,.12],[.077,.21],[.074,.34],[.070,.46],[.064,.56],[.069,.64],[.060,.73],[.054,.83],[.050,.94],[.047,1]],fore,wrist,'sleeve',16);
+  const radial=28,steps=32,sleevePos=[],sleeveUV=[],sleeveIdx=[];
+  for(let i=0;i<=steps;i++)for(let j=0;j<=radial;j++){
+    const v=sleeveSection(i/steps,j/radial*Math.PI*2);
+    sleevePos.push(...v);sleeveUV.push(j/radial,i/steps);
+    if(i<steps&&j<radial){const a=i*(radial+1)+j,b=a+1,c=a+radial+1,d=c+1;sleeveIdx.push(a,c,b,b,c,d);}
+  }
+  const sleeveGeo=new THREE.BufferGeometry();
+  sleeveGeo.setAttribute('position',new THREE.Float32BufferAttribute(sleevePos,3));
+  sleeveGeo.setAttribute('uv',new THREE.Float32BufferAttribute(sleeveUV,2));
+  sleeveGeo.setIndex(sleeveIdx);sleeveGeo.computeVertexNormals();
+  const axis=V(wrist).sub(V(fore));
+  part(sleeveGeo,'sleeve',fore,new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),axis.clone().normalize()),[1,axis.length(),1],.94);
   // Raised double top-stitch seam follows the exact sleeve taper on its
   // camera-facing outer side; tiny geometry supplements the authored weave.
   const sleeveAxis=V(wrist).sub(V(fore)),sleeveQ=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),sleeveAxis.clone().normalize());
   const localView=new THREE.Vector3(-.4,.4,.7).applyQuaternion(sleeveQ.clone().invert());
   const seamAngle=Math.atan2(localView.z,localView.x);
   for(const angle of [seamAngle-.055,seamAngle+.055]){
-    const points=[[.072,.12],[.077,.21],[.074,.34],[.070,.46],[.064,.56],[.069,.64],[.060,.73],[.054,.83],[.050,.94]].map(([r,t])=>
-      new THREE.Vector3(Math.cos(angle)*(r+.0008),t*sleeveAxis.length(),Math.sin(angle)*(r+.0008)).applyQuaternion(sleeveQ).add(V(fore)));
+    const points=Array.from({length:25},(_,i)=>{
+      const t=.07+i*.037,[x,,z]=sleeveSection(t,angle);
+      return new THREE.Vector3(x*1.013,t*sleeveAxis.length(),z*1.013).applyQuaternion(sleeveQ).add(V(fore));
+    });
     const curve=new THREE.CatmullRomCurve3(points);
-    part(new THREE.TubeGeometry(curve,8,.0016,5,false),'cuff',[0,0,0],[0,0,0],[1,1,1],.90);
+    part(new THREE.TubeGeometry(curve,24,.0008,5,false),'cuff',[0,0,0],[0,0,0],[1,1,1],.90);
   }
 
   along([[.048,0],[.050,.10],[.047,.18],[.049,.29],[.045,.52],[.046,.70],[.043,.90],[.044,1]],wrist,cuff,'cuff',12);
   const cuffAxis=V(cuff).sub(V(wrist)).normalize();
   const cuffQ=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,0,1),cuffAxis);
-  part(new THREE.TorusGeometry(.043,.004,4,12),'rubber',cuff,cuffQ);
+  part(new THREE.TorusGeometry(.043,.0034,6,24),'rubber',cuff,cuffQ);
   // Tapered padded palm/backhand: hand volume is shaped by measured adult
   // palm and wrist sections rather than one spherical blob. Slight dorsal
   // panel above the metacarpals and a molded wrist strap are separately shaped.
@@ -61,7 +75,7 @@ export function createFirstPersonKit(){
       [.037,.021,.017,.024,.030],[.033,.023,-.001,.018,.025],
       [.030,.023,-.011,.005,.007],
     ];
-    const sides=12,pos=[],normal=[],uv=[],idx=[];
+    const sides=20,pos=[],normal=[],uv=[],idx=[];
     for(let i=0;i<rings.length;i++){
       const [x,y,z,rx,ry]=rings[i];
       for(let j=0;j<=sides;j++){
@@ -80,7 +94,7 @@ export function createFirstPersonKit(){
   part(ell(10,5),'glove',[.035,.005,.075],[.2,-.18,.1],[.023,.018,.026],.80);
   // Correctly split UV seam on finger trajectories. Curved ends taper almost
   // to a point, but realistic phalanx joints remain visible around the grip.
-  function finger(points,radii,surface='glove',sides=10){
+  function finger(points,radii,surface='glove',sides=16){
     const rings=points.map(V),verts=[],norm=[],uv=[],idx=[];
     for(let i=0;i<rings.length;i++){
       const tangent=rings[Math.min(i+1,rings.length-1)].clone().sub(rings[Math.max(0,i-1)]).normalize();
@@ -102,10 +116,10 @@ export function createFirstPersonKit(){
   // back over its camera-visible left flank. Ring and little finger taper.
   for(let i=0;i<4;i++){
     const z=.066-i*.023,r=[.010,.011,.012,.012][i],reach=[.004,.001,0,-.001][i];
-    finger([[.042,.022,z],[.034,.004,z],[.013,-.001,z],[-.009,.008,z],[-.027,.023+reach,z],[-.024,.043+reach,z],[-.015,.051+reach,z]],[r*.83,r,r,r,r,r*.75,.0025]);
+    finger([[.041,.023,z],[.034,.005,z],[.014,-.001,z],[-.012,.003,z],[-.033,.021+reach,z],[-.035,.039+reach,z],[-.029,.056+reach,z],[-.017,.064+reach,z]],[r*.83,r,r,r,r,r*.88,r*.55,.0017]);
     // Dark segmented knuckle guards, raised seams and separate finger
     // silhouettes rather than one oval surface painted with a line.
-    part(ell(8,4),'pad',[-.030,.025+reach,z],[.12,0,.24],[.008,.013,.009],.82);
+    part(ell(12,6),'pad',[-.039,.026+reach,z],[.12,0,.24],[.007,.010,.008],.9);
   }
   // Independent thumb arcs over the top of the grip. The tapered tip is
   // aligned toward the real recessed push button; not an invented second hand.

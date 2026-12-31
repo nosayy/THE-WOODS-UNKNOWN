@@ -3,6 +3,7 @@ import {scannedRockGeometries,scannedCliffMaterial,scannedStrataTextures,scanned
 import {scanRockRelief,scanRockLevel} from './rock-scan-layout.js';
 import {geologicalSection,portalApronPoint} from './structural-art-data.js';
 import {applyMatteHighlights} from './matte-material.js';
+import {portalShoulderPoint} from './scenic-terrain.js';
 
 export function strataMaterial(kind='cave',options={}){
  const tint=kind==='mine'?0xcac0a8:kind==='sediment'?0x99978c:0xbcbeb8;
@@ -34,15 +35,28 @@ export function createPortalMass(mine=false,shadow=false){
  root.add(new T.Mesh(face,material));
  const body=surface(34,54,(t,v)=>{
   const a=v*Math.PI,front=portalApronPoint(a,1,mine),d=t*12.7;
-  const spread=1+.09*Math.sin(d*.72)*Math.sin(Math.PI*t)+.028*Math.sin(a*7+d*2.7)*Math.sin(Math.PI*t);
-  const crown=.35*Math.sin(d*.63)*Math.sin(Math.PI*t)+.16*Math.sin(d*1.85+a*4)*Math.sin(Math.PI*t);
+  const spread=1+.045*Math.sin(d*.72)*Math.sin(Math.PI*t)+.025*Math.sin(a*7+d*2.7)*Math.sin(Math.PI*t);
+  const crown=(.72*Math.sin(d*.48+a*.4)+.44*Math.sin(d*1.11+a*4)+.18*Math.cos(d*3.1+a*9))*Math.sin(Math.PI*t);
+  const back=1-.19*Math.sin(Math.PI*Math.max(0,t-.65)/.7);
   const relief=.28*scanRockRelief(d/2.55,a*15/2.3)*Math.sin(Math.PI*t);
-  return [front[0]*spread+Math.cos(a)*relief,front[1]+(crown+relief)*Math.sin(a),front[2]-d];
+  return [front[0]*spread+Math.cos(a)*relief,front[1]*back+(crown+relief)*Math.sin(a),front[2]-d];
  },(u,v,p)=>[u*12.7/2.55,v*15/2.3],(t,v,p)=>{
   const shade=.78+.12*Math.sin(v*27+t*13)+.08*Math.sin(t*31)*Math.sin(v*Math.PI);
   return shadow?[shade*.87,shade*.94,shade*.89]:mine?[shade,shade*.96,shade*.86]:[shade,shade,shade*.92];
  });
  root.add(new T.Mesh(body,material));
+ // Sculpted geological buttresses emerge from the original collision
+ // footprints, tie into the dark soil, and taper down to the actual floor.
+ // Distinct local erosion on the two sides breaks the former single arch.
+ for(const side of [-1,1]){
+  const shoulder=surface(16,26,(u,v)=>portalShoulderPoint(side,u,v,mine),
+   (u,v,p)=>[p[0]/2.55+p[1]*.18,p[2]/2.25+p[1]*.25],
+   (u,v,p)=>{
+     const weather=.54+.29*Math.min(1,p[1]/2)+.07*Math.sin(u*19-v*21);
+     return mine?[weather*.98,weather*.93,weather*.82]:[weather*.83,weather*.97,weather*.82];
+   });
+  const mesh=new T.Mesh(shoulder,material);mesh.name='weathered-bedrock-shoulder';root.add(mesh);
+ }
  // Actual CC0 weathered cliff face scan. The flanks occupy the existing
  // non-walkable apron outside the inner tunnel radius; the continuous
  // crown remains above the original 4m opening. These aren't new
@@ -55,8 +69,12 @@ export function createPortalMass(mine=false,shadow=false){
   mesh.name='cc0-geological-face';root.add(mesh);scans.push(mesh);
  }
  for(const s of [-1,1]){
-  slab(s*4.77,1.66,-.42,3.38,3.22,.84,s*.13,s*.08);
-  slab(s*5.15,3.43,-.94,2.65,2.0,.73,s*.20,-s*.13);
+  slab(s*4.77,1.66,s===1?-.7:-.19,3.38,3.22,.84,s*.13,s*.08);
+  slab(s*5.11,s===1?3.14:3.64,-.94,2.65,2.0,.73,s*.20,-s*.13);
+  // Exposed strata are weathered along the outer, blocked shoulder rather
+  // than strewn around the floor. Align to the cave's own dolomite bedding.
+  slab(s*6.02,1.12,-4.25,2.25,1.75,1.19,s*1.28,-s*.13);
+  slab(s*5.94,1.55,-8.65,2.07,2.36,1.05,s*1.35,s*.14);
  }
  // The continuous crown already has source-derived relief. Do not expose
  // the rectangular survey cut of the open cliff scan as a floating lintel.

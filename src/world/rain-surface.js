@@ -1,3 +1,4 @@
+import {wetSurfaceResponse} from "./natural-surface-wetness.js";
 import * as T from "three";
 import { waterReflectionGLSL } from "./water-reflection.js";
 import { INTRO_CAMP } from "./intro-camp-layout.js";
@@ -100,7 +101,11 @@ export function createRainSurface(reflection=null){
         // Uniform dry branch skips every extra data texture/ring operation.
         if(rainWet>.001){
           float exposed=rainExposed(vRainWorldXZ);
-          vec3 micro=texture2D(rainPuddleMap,vRainWorldXZ/${PUDDLE_TILE_METRES.toFixed(1)}).rgb;
+          vec2 puddleUV=vRainWorldXZ/${PUDDLE_TILE_METRES.toFixed(1)};
+          // Warp the authored microbasin field over noncommensurate world
+          // wavelengths; separate nearby wet depressions instead of repeats.
+          puddleUV+=vec2(sin(vRainWorldXZ.x*.083+vRainWorldXZ.y*.113)+.37*sin(vRainWorldXZ.y*.229),sin(vRainWorldXZ.y*.094-vRainWorldXZ.x*.131)+.41*sin(vRainWorldXZ.x*.173))*.11;
+          vec3 micro=texture2D(rainPuddleMap,puddleUV).rgb;
           float flatness=smoothstep(.94,.994,vRainUp);
           float path=clamp(vOutdoorLayers.x,0.0,1.0);
           float shore=clamp(vOutdoorLayers.y,0.0,1.0);
@@ -109,17 +114,18 @@ export function createRainSurface(reflection=null){
           // Retain the established irregular mask, but let small gravel tops
           // emerge at the banks. Wider, continuously filtered coverage
           // removes bright cutout rims and grazing-angle stipple.
-          float threshold=mix(.81,.51,path)-.035*micro.b+.045*(outdoorSample.a-.5);
+          float drainage=.023*sin(vRainWorldXZ.x*.31+vRainWorldXZ.y*.213)+.014*sin(vRainWorldXZ.y*.49-vRainWorldXZ.x*.27);
+          float threshold=mix(.81,.51,path)-.035*micro.b+.055*(outdoorSample.a-.5)+drainage;
           rainHalo=exposed*rainWet*micro.g*flatness;
           rainSoilWet=exposed*rainWet*(.34+.42*micro.g+.24*(1.0-outdoorSample.a));
           float edgeWidth=clamp(1.3*fwidth(micro.r),.085,.14);
           rainPuddle=exposed*rainPool*flatness*(1.0-.70*shore)*
              smoothstep(threshold-edgeWidth,threshold+edgeWidth*.74,micro.r);
           rainDepth=smoothstep(threshold-.035,1.0,micro.r)*rainPuddle;
-          vec3 soaked=diffuseColor.rgb*mix(1.0,.57,rainSoilWet);
+          vec3 soaked=diffuseColor.rgb*mix(1.0,.67,rainSoilWet);
           // Shallow rainwater reveals the actual underlying sediment; deeper
           // centres attenuate that same colour, never paint a uniform blue.
-          vec3 sediment=soaked*exp(-rainDepth*vec3(.88,.81,.76));
+          vec3 sediment=soaked*exp(-rainDepth*vec3(.71,.64,.58));
           diffuseColor.rgb=mix(soaked,sediment,rainPuddle);
           if(rainPuddle>.08&&rainRingLayers>.5){
             rainRipple=rainRing(vRainWorldXZ,1.14,0.0);
@@ -154,15 +160,22 @@ export function createRainSurface(reflection=null){
           vec3 worldNormal=inverseTransformDirection(normal,viewMatrix);
           float planarWeight;
           vec3 local=waterProjectedReflection(world,worldNormal,poolRoughness,1.0,planarWeight);
+          // The cloudy horizon is a broad, neutral dielectric lobe. It
+          // remains visible even when the small planar probe is dominated
+          // by a black nearby silhouette. No diffuse tint to "paint" water.
+          vec3 reflectedDir=reflect(-inverseTransformDirection(normalize(vViewPosition),viewMatrix),worldNormal);
+          vec3 stormLight=mix(vec3(.065,.074,.076),vec3(.040,.049,.048),clamp(reflectedDir.y,0.0,1.0));
+          local=max(local,stormLight*.68);
+          reflectedLight.indirectSpecular+=stormLight*fresnel*rainPuddle*.72*(1.0-planarWeight*.65);
           // Coverage-weight the water lobe; avoid contrast mouldings at
           // banks rather than introducing a second outline/suppression band.
           reflectedLight.directSpecular*=mix(1.0,rainPuddle,waterCore);
           // Neutral reflected sky in true dielectric proportion. Existing
           // environment PBR and local lights continue to supply highlights.
           #ifndef USE_ENVMAP
-            reflectedLight.indirectSpecular+=rainPuddle*vec3(.059,.064,.061)*fresnel;
+            reflectedLight.indirectSpecular+=rainPuddle*vec3(.075,.083,.074)*fresnel;
           #endif
-          reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular,local*fresnel,rainPuddle*planarWeight*.63);
+          reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular,local*fresnel,rainPuddle*planarWeight*.74);
           // Water loses diffuse light at glancing angle as reflection grows.
           reflectedLight.directDiffuse*=1.0-rainPuddle*fresnel*.87;
           reflectedLight.indirectDiffuse*=1.0-rainPuddle*fresnel*.87;
@@ -181,5 +194,14 @@ export function createRainSurface(reflection=null){
       #include <metalnessmap_fragment>
     `);
   }
-  return {set,applyTerrain,applyDeck,debug:()=>({wet:uniforms.rainWet.value,pool:uniforms.rainPool.value,detail:detailLevel,ringLayers:uniforms.rainRingLayers.value,coverCount})};
+  function applyNatural(shader,category,{mask='1.0'}={}){
+    const target=wetSurfaceResponse(category,1);
+    attachShared(shader,uniforms,true);
+    shader.fragmentShader=shader.fragmentShader.replace("#include <color_fragment>",`#include <color_fragment>
+      float naturalWet=rainWet*rainExposed(vRainWorldXZ)*(0.35+0.65*smoothstep(.15,.95,abs(vRainUp)))*(${mask});
+      diffuseColor.rgb*=mix(1.0,${target.darken.toFixed(3)},naturalWet);
+    `).replace("#include <roughnessmap_fragment>",`#include <roughnessmap_fragment>
+      roughnessFactor=mix(roughnessFactor,${target.roughness.toFixed(3)},naturalWet);`);
+  }
+  return {set,applyTerrain,applyDeck,applyNatural,debug:()=>({wet:uniforms.rainWet.value,pool:uniforms.rainPool.value,detail:detailLevel,ringLayers:uniforms.rainRingLayers.value,coverCount})};
 }

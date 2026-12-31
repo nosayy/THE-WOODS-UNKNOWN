@@ -61,6 +61,6 @@ with sync_playwright() as pw:
  (out/'results.json').write_text(json.dumps({'rows':rows,'errors':errors},indent=2))
  assert not errors,errors
  assert len(rows)==21 and all(r['softSpotlight'] and r['heightFog'] for r in rows),rows
- assert {r['profile']['localLights'] for r in rows}=={2,4,5}
+ assert {r['profile']['localLights'] for r in rows}=={4}
  assert {r['profile']['textureAnisotropy'] for r in rows}=={1,2,8}
  browser.close()
