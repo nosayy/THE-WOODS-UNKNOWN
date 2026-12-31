@@ -36,6 +36,7 @@ import { ForestAudio } from "./audio/audio.js";
 import { bindAudioSettings } from "./audio/audio-settings.js";
 import { bindNarrationControls } from "./audio/narration-controls.js";
 import { createControlSettings } from "./ui/control-settings.js";
+import {visibleArchiveEntries,showDeferredArchiveReward} from "./ui/archive-presentation.js";
 import {attachSoundCaptionHud} from "./ui/sound-captions.js";
 import {createTouchAction,radialInput,controlPresentation} from "./ui/touch-preferences.js";
 import {createGamepadReader} from "./ui/gamepad-input.js";
@@ -58,7 +59,7 @@ import {CELLAR,inCellar,ATTIC,inAttic} from "./world/cellar-layout.js";
 import { createCaveState, CAVE_GATE_CONTROLS, canOpenCaveGate } from "./campaign/cave-state.js";
 import { createBunkerState } from "./campaign/bunker-state.js";
 import { createEvidenceArchive } from "./campaign/evidence-system.js";
-import { getCampaignChapter, getCampaignGuidance, hasCampaignMilestone } from "./campaign/campaign-story.js";
+import { getCampaignGuidance, hasCampaignMilestone } from "./campaign/campaign-story.js";
 import {
   canAcceptRadioChoiceVote, canSubmitRadioChoice, getRadioChoiceEntityPressure,
   getRadioChoiceOutcome, getRadioChoiceOutcomeId, getRadioChoiceVoteId, isRadioChoiceVoteId,
@@ -173,7 +174,6 @@ const interactionButton = document.querySelector("#interaction-button");
 const objectiveText = document.querySelector("#objective-text");
 const objectiveLocation = document.querySelector("#objective-location");
 const objectiveHint = document.querySelector("#objective-hint");
-const sideObjectiveText = document.querySelector("#side-objective-text");
 const journalOverlay = document.querySelector("#journal-overlay");
 const journalCloseButton = document.querySelector("#journal-close-button");
 const journalEyebrow = journalOverlay.querySelector(".journal-page__eyebrow");
@@ -285,7 +285,6 @@ function renderObjectiveGuidance(snapshot){
     [objectiveText,guidance?.objective??snapshot.main.objective],
     [objectiveLocation,guidance?.location??"Vyšetrovanie"],
     [objectiveHint,guidance?.hint??""],
-    [sideObjectiveText,snapshot.side.objective],
   ];
   for(const [node,value] of fields){const label=t(value);if(node.textContent!==label)node.textContent=label;}
 }
@@ -358,30 +357,29 @@ function tryClaimEvidenceReward() {
     console.warn("Evidence archive reward could not be added after capacity check.");
     return false;
   }
-  statusLabel.textContent = t("VOLITEĽNÝ CIEĽ SPLNENÝ / ARCHIVÁR / ODMENA: NÁHRADNÁ BATÉRIA");
+  statusLabel.textContent = t("NÁHRADNÁ BATÉRIA V BATOHU");
   return true;
 }
 
 function recordArchiveEvidence(evidenceId) {
   if (!evidenceArchive.recordEvidence(evidenceId)) return false;
   if(FIELD_PAIRED_IDS.includes(evidenceId)){
-    refreshFieldStationArt();if(!isRestoringCheckpoint)statusLabel.textContent=t("SPOLOČNÁ KONTROLA / DVE NEZÁVISLÉ OSOBY");
+    refreshFieldStationArt();if(!isRestoringCheckpoint)statusLabel.textContent=t("SPOLOČNÁ STOPA OVERENÁ");
   }else if (FIELD_EVIDENCE_IDS.includes(evidenceId)) {
     refreshFieldStationArt();
-    const progress=fieldDiagnosis(evidenceArchive.getSnapshot().discoveredEvidence);
-    if(!isRestoringCheckpoint)statusLabel.textContent=t("FYZICKÝ SIGNÁL OVERENÝ / "+progress.count+"/"+progress.total);
+    if(!isRestoringCheckpoint)statusLabel.textContent=t("FYZICKÝ SIGNÁL OVERENÝ");
   } else if (INVESTIGATION_IDS.includes(evidenceId)) {
     const progress=investigationProgress(evidenceArchive.getSnapshot().discoveredEvidence);
     refreshInvestigationArt();
     if (!isRestoringCheckpoint) statusLabel.textContent = t(progress.complete
-      ? "PÁTRANIE / ŠTYRI ZÁZNAMY PREPOJENÉ" : "PÁTRANIE / NEZÁVISLÁ STOPA "+progress.count+"/"+progress.total);
+      ? "ZÁZNAMY PREPOJENÉ" : "NEZÁVISLÁ STOPA ULOŽENÁ");
   } else {
     evidenceArchive.addObjectiveProgress("field-archivist", 1);
     const objective = evidenceArchive.getSnapshot().objectives["field-archivist"];
-    if (objective.status === "completed") {
-      if (!isRestoringCheckpoint) tryClaimEvidenceReward();
-    } else if (!isRestoringCheckpoint) {
-      statusLabel.textContent = t("DÔKAZ ZAZNAMENANÝ / ARCHÍV "+objective.progress+"/"+objective.target);
+    if (!isRestoringCheckpoint) {
+      const claimed=objective.status==="completed"&&tryClaimEvidenceReward();
+      if(!claimed)statusLabel.textContent=t(showDeferredArchiveReward(objective)
+        ?"NÁHRADNÁ BATÉRIA / UVOĽNI MIESTO V BATOHU":"DÔKAZ ULOŽENÝ");
     }
   }
   if (evidenceArchiveOpen) renderEvidenceArchive();
@@ -406,7 +404,7 @@ const trainingCoach=createTrainingCoach();
 let gamepadInput=readGamepad([]),gamepadJump=false,gamepadMode=false;
 const freeControlMode=()=>isTouchDevice||gamepadMode;
 
-if (!gameRoot || !statusLabel || !intro || !enterButton || !pauseMenu || !resumeButton || !deathOverlay || !restartButton || !objectiveText || !objectiveLocation || !objectiveHint || !sideObjectiveText || !inventoryOverlay || !inventoryButton || !evidenceArchiveButton || !evidenceArchiveOverlay || !evidenceArchiveCloseButton || !evidenceArchiveProgress || !evidenceArchiveObjective || !evidenceArchiveList || !inventoryCloseButton || !inventorySlotsElement || !inventoryCapacityLabel || !inventorySelectedDescription || !inventoryUseButton || !inventoryDropButton || !inventoryFeedback || !saveCheckpointButton || !checkpointStatus || !pauseCheckpointStatus || !continueButton || !coopOpenButton || !coopOverlay || !coopCloseButton || !coopStartButton || !coopLeaveGameButton || !coopHostButton || !coopJoinPanel || !coopCodeInput || !coopJoinButton || !coopCodePanel || !coopCodeValue || !coopCopyButton || !coopStatus || !coopCancelButton || !revivePrompt || !reviveHint || !reviveButton || !reviveProgress || !reviveProgressFill || !batteryWarning || !batteryTrack || !healthHud || !healthFill || !healthValue || !staminaHud || !staminaFill || !staminaValue || !damageFlash || !healingOverlay || !healingFill || !healingTrack || !healingStatus) {
+if (!gameRoot || !statusLabel || !intro || !enterButton || !pauseMenu || !resumeButton || !deathOverlay || !restartButton || !objectiveText || !objectiveLocation || !objectiveHint || !inventoryOverlay || !inventoryButton || !evidenceArchiveButton || !evidenceArchiveOverlay || !evidenceArchiveCloseButton || !evidenceArchiveProgress || !evidenceArchiveObjective || !evidenceArchiveList || !inventoryCloseButton || !inventorySlotsElement || !inventoryCapacityLabel || !inventorySelectedDescription || !inventoryUseButton || !inventoryDropButton || !inventoryFeedback || !saveCheckpointButton || !checkpointStatus || !pauseCheckpointStatus || !continueButton || !coopOpenButton || !coopOverlay || !coopCloseButton || !coopStartButton || !coopLeaveGameButton || !coopHostButton || !coopJoinPanel || !coopCodeInput || !coopJoinButton || !coopCodePanel || !coopCodeValue || !coopCopyButton || !coopStatus || !coopCancelButton || !revivePrompt || !reviveHint || !reviveButton || !reviveProgress || !reviveProgressFill || !batteryWarning || !batteryTrack || !healthHud || !healthFill || !healthValue || !staminaHud || !staminaFill || !staminaValue || !damageFlash || !healingOverlay || !healingFill || !healingTrack || !healingStatus) {
   throw new Error("THE WOODS: UNKNOWN — chýba povinný HTML element.");
 }
 
@@ -603,6 +601,7 @@ function refreshStoneButton(){
   const aria=t(amount===0?"Žiadne kamene":"Hodiť kameň, zostáva "+(amount??"neznáme"));
   if(stoneButton.textContent!==label)stoneButton.textContent=label;
   if(stoneButton.disabled!==disabled)stoneButton.disabled=disabled;
+  if(stoneButton.hidden!==(amount===0))stoneButton.hidden=amount===0;
   if(stoneButton.getAttribute("aria-label")!==aria)stoneButton.setAttribute("aria-label",aria);
 }
 function playStoneFlight(flight){
@@ -637,7 +636,10 @@ function acceptStoneThrow(slot,requestId){
     refreshStoneButton();return false;
   }
   playStoneFlight(result.flight);
-  if(!guest)localStoneCooldown=performance.now()+STONE_COOLDOWN_MS;
+  if(!guest){
+    localStoneCooldown=performance.now()+STONE_COOLDOWN_MS;
+    if(result.state.remaining[0]===0)statusLabel.textContent=t("POSLEDNÝ KAMEŇ HODENÝ");
+  }
   broadcastStoneState(result.flight,guest?requestId:null,null);
   refreshStoneButton();return true;
 }
@@ -657,7 +659,10 @@ function applyGuestStoneState(payload){
   guestStoneState={revision:payload.state.revision,remaining:[...payload.state.remaining]};
   if(payload.requestId===pendingStoneRequest?.id){
     pendingStoneRequest=null;
-    if(!payload.reason)localStoneCooldown=performance.now()+STONE_COOLDOWN_MS;
+    if(!payload.reason){
+      localStoneCooldown=performance.now()+STONE_COOLDOWN_MS;
+      if(payload.state.remaining[1]===0)statusLabel.textContent=t("POSLEDNÝ KAMEŇ HODENÝ");
+    }
     if(payload.reason==="blocked")statusLabel.textContent=t("KAMEŇ / NEMÁŠ VOĽNÚ DRÁHU");
   }
   if(payload.flight&&payload.state.revision>presentedStoneRevision)playStoneFlight(payload.flight);
@@ -2808,15 +2813,17 @@ const footprintMaterial = new THREE.MeshStandardMaterial({
   roughness: 1,
   transparent: true,
   opacity: 0.88,
-  emissive: 0x17130d,
-  emissiveIntensity: 0.12,
 });
-const footprintGlowMaterial = new THREE.MeshBasicMaterial({
-  color: 0x9b8960,
+// A lighter rim of disturbed soil, lit by the actual scene and torch.
+const footprintRimMaterial = new THREE.MeshStandardMaterial({
+  color: 0x665b43,
+  roughness: 1,
   transparent: true,
-  opacity: 0.2,
+  opacity: 0.82,
   depthWrite: false,
 });
+const footprintSoleGeometry = new THREE.CircleGeometry(0.19, 12);
+const footprintToeGeometry = new THREE.CircleGeometry(0.105, 10);
 const footprintPairs = [
   [3.7, -29.8, 0.18],
   [5.0, -32.5, 0.32],
@@ -2829,17 +2836,14 @@ const footprintPairs = [
 for (const [centerX, centerZ, angle] of footprintPairs) {
   for (const side of [-1, 1]) {
     const footprint = new THREE.Group();
-    footprint.position.set(
-      centerX + Math.cos(angle) * side * 0.2,
-      0.012,
-      centerZ + Math.sin(angle) * side * 0.2,
-    );
+    const x=centerX+Math.cos(angle)*side*.2,z=centerZ+Math.sin(angle)*side*.2;
+    footprint.position.set(x,floorAt(x,z)+.012,z);
     footprint.rotation.y = -angle;
-    const sole = new THREE.Mesh(new THREE.CircleGeometry(0.19, 12), footprintMaterial);
+    const sole = new THREE.Mesh(footprintSoleGeometry, footprintMaterial);
     sole.scale.set(0.72, 1.35, 1);
     sole.rotation.x = -Math.PI / 2;
     footprint.add(sole);
-    const toe = new THREE.Mesh(new THREE.CircleGeometry(0.105, 10), footprintGlowMaterial);
+    const toe = new THREE.Mesh(footprintToeGeometry, footprintRimMaterial);
     toe.position.set(0, 0.004, -0.13);
     toe.scale.set(0.8, 1.25, 1);
     toe.rotation.x = -Math.PI / 2;
@@ -3230,9 +3234,7 @@ const entityAI = createEntityAI({
       const command = coopWorldState.createCommand("entity_state_changed", "forest-entity", state);
       if (command) commitHostWorldCommand(command, "player-1");
     }
-    if (state === "investigating") statusLabel.textContent = t("ENTITA POČULA POHYB / PREVERUJE OKOLIE");
-    if (state === "chasing") statusLabel.textContent = t("ENTITA ŤA VYPÁTRALA / UTEKAJ");
-    if (state === "retreating") statusLabel.textContent = t("ENTITA USTÚPILA / ZATIAĽ SI V BEZPEČÍ");
+    // AI state is diagnostic/network data, not a notification to the player.
   },
 });
 
@@ -3299,7 +3301,7 @@ function updateEntity(delta, elapsed) {
     entityGroup.position.set(remoteEntity.position[0], remoteEntity.position[1], remoteEntity.position[2]);
     entityGroup.rotation.y = remoteEntity.rotation[0];
     entityGroup.visible = remoteEntity.visible;
-    entityAttackCue.visible = remoteEntity.phase === "attacking";
+    entityAttackCue.visible = controlSettings.highContrast && remoteEntity.phase === "attacking";
     audioEngine.entityOccluded=remoteEntity.visible&&!hasLineOfSightXZ(camera.position.x,camera.position.z,entityGroup.position.x,entityGroup.position.z,true);
     if(audioEngine.context)predatorVoice.prepare(audioEngine);
     if(remoteEntity.voiceCue&&Number.isSafeInteger(remoteEntity.voiceCueSeq)&&remoteEntity.voiceCueSeq!==remoteLastVoiceCueSeq){
@@ -3359,7 +3361,7 @@ function updateEntity(delta, elapsed) {
       encounterPacing.release(18);
     entityAI.update(0,{enabled:true});
   }
-  // Spotting the predator is optional narrative feedback, never a gate on
+  // Spotting the predator is an internal remembered fact, never a gate on
   // its movement, hearing, sight, or attacks. It must not turn toward the
   // player, stop moving, or give away the player's location by being seen.
   if(!entitySeen){
@@ -3369,8 +3371,7 @@ function updateEntity(delta, elapsed) {
       const view=camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
       if((view.x*dx+view.z*dz)/distance>.22){
         entitySeen=entityGone=true;
-        statusLabel.textContent=t("POHYB MEDZI STROMAMI / NIE SI SÁM");
-        if(distance<24){audioEngine.entityOccluded=false;audioEngine.playEntityGrowl(Math.max(.12,1-distance/25),distance);}
+        // No artificial stinger or warning: actual creature behavior supplies the sound.
       }
     }
   }else if(!entityGone)entityGone=true; // Legacy first-reveal checkpoint.
@@ -3813,7 +3814,7 @@ function updateEntity(delta, elapsed) {
         facingZ: Math.cos(entityGroup.rotation.y),
       })) {
         audioEngine.playEntityAttackTell(listenerDistance);
-        statusLabel.textContent = t("ENTITA SA NAPRIAHLA / UHNI!");
+        if(targetSlot==="player-1") statusLabel.textContent = t("ENTITA SA NAPRIAHLA / UHNI!");
       }
     }
 
@@ -3829,8 +3830,8 @@ function updateEntity(delta, elapsed) {
       :attackClipTime(attack,predatorAttackTiming,predatorAttackClip);
     updateEntityVisual({ elapsed, phase:"attacking", delta,attackTime,attackClip:predatorAttackClip });
     const attackIsTelegraphed = attack.phase === "windup" || attack.phase === "strike";
-    entityAttackCue.visible = attackIsTelegraphed;
-    entityAttackCueMaterial.opacity = attack.phase === "strike"
+    entityAttackCue.visible = controlSettings.highContrast && attackIsTelegraphed;
+    entityAttackCueMaterial.opacity = controlSettings.reducedFlashes ? .72 : attack.phase === "strike"
       ? 0.98
       : 0.48 + (Math.sin(elapsed * 17) + 1) * 0.16;
     entityAttackCueMaterial.color.setHex(attack.phase === "strike" ? 0xe75d49 : 0xf0a45c);
@@ -3889,7 +3890,7 @@ function updateEntity(delta, elapsed) {
         statusLabel.textContent = t("NEBEZPEČENSTVO / ZDRAVIE VYČERPANÉ");
       } else if (damage.incapacitated) {
         statusLabel.textContent = t("HRÁČ JE VYRADENÝ / SPOLUHRÁČ HO MÔŽE OŽIVIŤ");
-      } else if (damage.applied) {
+      } else if (damage.applied && targetSlot === "player-1") {
         statusLabel.textContent = t(damage.condition === "critical"
           ? "KRITICKÉ ZRANENIE / UTEKAJ"
           : "ZASIAHNUTÝ / USTÚP OD ENTITY");
@@ -3909,16 +3910,10 @@ function updateEntity(delta, elapsed) {
       entityPathRetry=0;entityPathBlocked=false;
       roamWaypoint=null;roamRetry=0;entityAwareness=0;entityBlockedSeconds=retreatBlockedSeconds=0;
       entityReappearDelay=0;entityHiddenForReposition=false;
-      if (attack.hit) {
-        const condition = targetSlot === "player-2"
-          ? (remotePlayerHealth <= 30 ? "critical" : remotePlayerHealth <= 65 ? "injured" : "healthy")
-          : healthSystem.getSnapshot().condition;
-        statusLabel.textContent = t(condition === "critical"
-          ? "KRITICKÉ ZRANENIE / ENTITA USTÚPILA"
-          : "ENTITA USTÚPILA / VYUŽI ČAS NA ÚNIK");
-      } else {
-        statusLabel.textContent = t("ÚTOK MINUL / ENTITA USTUPUJE");
-      }
+      // Preserve current injury/revival feedback, but don't announce a
+      // guaranteed safe retreat. A missed strike ends the local windup cue.
+      if(!attack.hit && statusLabel.textContent===t("ENTITA SA NAPRIAHLA / UHNI!"))
+        statusLabel.textContent="";
       entityAttackSequence.cancel();
     }
   } else {
@@ -4014,10 +4009,8 @@ function updateStorySuspense(delta,elapsed=0) {
   return {...frame,dim};
 }
 
-function updateFootprints(elapsed) {
+function updateFootprints() {
   if (coopSessionSuspended || !footprintsDiscovered || tracksFollowed) return;
-  const pulse = 0.16 + (Math.sin(elapsed * 2.1) + 1) * 0.035;
-  footprintGlowMaterial.opacity = pulse;
   const distance = Math.hypot(camera.position.x - tracksEnd.x, camera.position.z - tracksEnd.y);
   if (distance < 3.1) {
     tracksFollowed = true;
@@ -4082,7 +4075,7 @@ function showJournalPage(kind, { eyebrow, title, paragraphs, signature, status }
 function maybeShowCampaignEnding() {
   const ending=campaignEnding(pendingCampaignEnding,getCampaignUnlockedAreas(),fieldFound());
   if(!ending||journalOpen||inventoryOpen||evidenceArchiveOpen||entityCaught||!pauseMenu.hidden)return false;
-  const opened=showJournalPage("ending",{eyebrow:"KONIEC KAPITOLY / ÚDOLIE SMRČINY",...ending,status:"PRÍPAD HLIADKY / ZÁZNAM UZAVRETÝ"});
+  const opened=showJournalPage("ending",{eyebrow:"ZÁVER PRÍPADU / ÚDOLIE SMRČINY",...ending,status:"PRÍPAD HLIADKY / ZÁZNAM UZAVRETÝ"});
   if(opened)pendingCampaignEnding=null;
   return opened;
 }
@@ -4124,7 +4117,7 @@ function openRadioChoice() {
       "Prijímač zachytil krátky signál. Je slabý, ale opakuje sa v pravidelných intervaloch.",
       "Odpoveď môže prezradiť ďalší hlas. Mlčanie znamená, že hliadku už cez tento kanál neoslovíte. "+
       (file.complete?"Štyri nezávislé záznamy už potvrdili poslednú fyzickú stopu Marty."
-        :"Voliteľné pátranie: "+file.count+"/"+file.total+" nezávislých záznamov. Môžete rozhodnúť teraz alebo najprv dokončiť spis."),
+        :"Nie všetky záznamy sa podarilo spojiť. Môžete rozhodnúť teraz alebo pokračovať v pátraní."),
       field.count?field.detail:null,
     ],
     signature: "— otvorený kanál",
@@ -4942,42 +4935,28 @@ const explorationMap=attachExplorationMap({
 function renderEvidenceArchive() {
   if(document.querySelector("#exploration-map").open)explorationMap.render();
   const snapshot = evidenceArchive.getSnapshot();
-  const discovered = new Set(snapshot.discoveredEvidence);
-  const objective = snapshot.objectives["field-archivist"];
-  const file=investigationProgress(snapshot.discoveredEvidence);
+  const objective=snapshot.objectives["field-archivist"];
   const post=[...postEndingArchive(getCampaignUnlockedAreas(),snapshot.discoveredEvidence),...fieldEvidenceArchive(snapshot.discoveredEvidence)];
-  for(const entry of post)discovered.add(entry.id);
-  const entries=[...EVIDENCE_ARCHIVE_ENTRIES,...post];
+  const entries=visibleArchiveEntries(EVIDENCE_ARCHIVE_ENTRIES,snapshot.discoveredEvidence,post);
   const en=localeStore.language==="en";
-  evidenceArchiveProgress.textContent = (en?"Case evidence · ":"Dôkazy prípadu · ")+discovered.size+"/"+entries.length+(en?" · Investigation ":" · Pátranie ")+file.count+"/"+file.total;
-  evidenceArchiveObjective.textContent = objective.status === "completed"
-    ? objective.rewardClaimed ? (en?"Patrol archive · Spare battery in backpack":"Archív hliadky · náhradná batéria v batohu")
-      : (en?"Patrol archive · Battery waits for inventory space":"Archív hliadky · batéria čaká na miesto v batohu")
-    : (en?`Patrol archive · ${objective.progress}/${objective.target} · spare battery`:`Archív hliadky · ${objective.progress}/${objective.target} · náhradná batéria`);
+  evidenceArchiveProgress.hidden=entries.length===0;
+  evidenceArchiveProgress.textContent=entries.length?(en?"Recovered records · ":"Zachované záznamy · ")+entries.length:"";
+  evidenceArchiveObjective.hidden=!showDeferredArchiveReward(objective);
+  evidenceArchiveObjective.textContent=evidenceArchiveObjective.hidden?"":t("NÁHRADNÁ BATÉRIA / UVOĽNI MIESTO V BATOHU");
   evidenceArchiveList.replaceChildren();
-  for (const entry of entries) {
-    const item = document.createElement("article");
-    item.className = "evidence-archive-entry";
-    item.classList.toggle("is-undiscovered", !discovered.has(entry.id));
-    const heading = document.createElement("strong");
-    const location = document.createElement("span");
-    const summary = document.createElement("p");
-    if (discovered.has(entry.id)) {
-      renderStoryText(heading,entry.title);
-      renderStoryText(location,entry.location);
-      renderStoryText(summary,entry.summary);
-    } else {
-      const optional=OPTIONAL_EVIDENCE_IDS.includes(entry.id);
-      heading.textContent = optional?(en?"INDEPENDENT CLUE / OPTIONAL INVESTIGATION":"NEZÁVISLÁ STOPA / VOLITEĽNÉ PÁTRANIE"):(en?"UNDISCOVERED EVIDENCE":"NEZAZNAMENANÝ DÔKAZ");
-      if(optional)renderStoryText(location,entry.location);else location.textContent=en?"UNKNOWN LOCATION":"LOKALITA NEZNÁMA";
-      summary.textContent = optional?(en?"Search this location. This record is not required for the main story.":"Preskúmaj toto miesto. Záznam nie je podmienkou hlavného príbehu."):(en?"This record has not been found yet.":"Tento záznam sa ešte nepodarilo nájsť.");
-      heading.setAttribute("lang",localeStore.language);summary.setAttribute("lang",localeStore.language);
-    }
-    item.append(location, heading, summary);
-    if(discovered.has(entry.id)){
-      const controls=narrationControls.create(entry.id,{previewOnly:true});
-      if(controls)item.append(controls);
-    }
+  if(!entries.length){
+    const empty=document.createElement("p");empty.className="evidence-archive-empty";empty.textContent=t("Zatiaľ bez záznamov.");
+    evidenceArchiveList.append(empty);
+  }
+  for(const entry of entries){
+    const item=document.createElement("article");
+    item.className="evidence-archive-entry";
+    item.dataset.evidenceId=entry.id;
+    const heading=document.createElement("strong"),location=document.createElement("span"),summary=document.createElement("p");
+    renderStoryText(heading,entry.title);renderStoryText(location,entry.location);renderStoryText(summary,entry.summary);
+    item.append(location,heading,summary);
+    const controls=narrationControls.create(entry.id,{previewOnly:true});
+    if(controls)item.append(controls);
     evidenceArchiveList.append(item);
   }
 }
@@ -4989,7 +4968,9 @@ function openEvidenceArchive() {
   evidenceArchiveOverlay.hidden = false;
   renderEvidenceArchive();
   evidenceArchiveCloseButton.focus();
-  statusLabel.textContent = t("ARCHÍV DÔKAZOV / HRA POZASTAVENÁ");
+  const archiveNotice=coopConnected?"CO-OP / SVET POKRAČUJE, ZOSTAŇ V BEZPEČÍ":"OSOBNÝ ARCHÍV / ZACHOVANÉ DÔKAZY";
+  evidenceArchiveOverlay.querySelector(".journal-page__eyebrow").textContent=t(archiveNotice);
+  statusLabel.textContent=t(coopConnected?archiveNotice:"ARCHÍV DÔKAZOV / HRA POZASTAVENÁ");
 }
 
 function closeEvidenceArchive() {
@@ -5545,7 +5526,7 @@ function applySharedWorldEvent(event) {
   if (event.kind === "area_unlocked" && event.targetId.startsWith("story-")
     && !isRadioChoiceVoteId(event.targetId) && !event.targetId.startsWith("story-radio-outcome-")) {
     refreshCampaignObjective();
-    if (event.actorSlot === localSlot) statusLabel.textContent = t(`KAPITOLA ODOMKNUTÁ / ${getCampaignChapter(coopWorldState?.getSnapshot().unlockedAreas ?? []) ?? "PRÍBEH"}`);
+    // The next objective already communicates the new milestone.
   }
   if (event.kind === "entity_state_changed" && coopController?.getSnapshot().role === "guest") {
     const current = entityAI.getSnapshot();
@@ -5607,34 +5588,13 @@ function applySharedWorldEvent(event) {
   if (coopWorldState && (event.kind === "quest_stage_changed" || event.kind === "quest_progress_changed")) {
     restoreSharedQuestState(coopWorldState.getSnapshot());
   }
-  if (event.kind === "pickup_collected" && event.actorSlot === localSlot) {
-    statusLabel.textContent = t(event.targetId === "field-notebook" ? "ZÁPISNÍK ZÍSKANÝ / STOPA ODOMKNUTÁ"
-      : event.targetId === "cabin-tool" ? "SERVISNÝ NÁSTROJ ZÍSKANÝ"
-      : event.targetId === "cabin-route-map" ? "MAPA PREČÍTANÁ / ZÁPADNÝ MOST"
+  if (event.kind === "pickup_collected" && event.actorSlot === localSlot && !EVIDENCE_IDS.includes(event.targetId)) {
+    statusLabel.textContent = t(event.targetId === "cabin-tool" ? "SERVISNÝ NÁSTROJ ZÍSKANÝ"
       : event.targetId === "cabin-key" ? "KĽÚČ OD SKLADU ZÍSKANÝ"
-      : event.targetId === "cabin-record" ? "ZÁZNAM OBJAVENÝ / SIGNÁLNA VEŽA"
-      : event.targetId === "cave-record" ? "ŤAŽOBNÝ ZÁZNAM OBJAVENÝ"
       : event.targetId === "cave-crystal" ? "MINERÁLNY VZORKA ZÍSKANÁ"
       : event.targetId === "bunker-keycard" ? "PRÍSTUPOVÁ KARTA ZÍSKANÁ"
-      : event.targetId === "bunker-record" ? "ZÁZNAM BUNKRA OBJAVENÝ"
-      : event.targetId === "lab-report" ? "VÝSKUMNÁ SPRÁVA OBJAVENÁ"
       : event.targetId.startsWith("battery-") ? "BATÉRIA ULOŽENÁ V BATOHU"
       : "LEKÁRNIČKA ULOŽENÁ V BATOHU");
-    if(FIELD_PAIRED_IDS.includes(event.targetId))statusLabel.textContent=t("SPOLOČNÁ KONTROLA / DVE NEZÁVISLÉ OSOBY");
-    else if(FIELD_EVIDENCE_IDS.includes(event.targetId)){
-      const progress=fieldDiagnosis(fieldFound());
-      statusLabel.textContent=t("FYZICKÝ SIGNÁL OVERENÝ / "+progress.count+"/"+progress.total);
-    }else if(INVESTIGATION_IDS.includes(event.targetId)){
-      const file=investigationProgress(evidenceArchive.getSnapshot().discoveredEvidence);
-      statusLabel.textContent=t(file.complete?"PÁTRANIE / ŠTYRI ZÁZNAMY PREPOJENÉ":"PÁTRANIE / NEZÁVISLÁ STOPA "+file.count+"/"+file.total);
-    }else if (EVIDENCE_IDS.includes(event.targetId)) {
-      const objective = evidenceArchive.getSnapshot().objectives["field-archivist"];
-      statusLabel.textContent = t(objective.status === "completed"
-        ? objective.rewardClaimed
-          ? "VOLITEĽNÝ CIEĽ SPLNENÝ / ARCHIVÁR / ODMENA V BATOHU"
-          : "ARCHÍV KOMPLETNÝ / UVOĽNI MIESTO PRE ODMENU"
-        : `DÔKAZ ZAZNAMENANÝ / ARCHÍV ${objective.progress}/${objective.target}`);
-    }
   }
 }
 
@@ -5926,6 +5886,13 @@ function advanceMainQuest(stageId) {
 }
 
 
+// Shared world simulation continues while the local player reads a modal.
+function canReactivateCoopControls(){
+  return freeControlMode()&&sceneStarted&&pauseMenu.hidden&&!touchPlaying
+    &&!journalOpen&&!inventoryOpen&&!evidenceArchiveOpen&&!coopSessionSuspended
+    &&!entityCaught&&deathOverlay.hidden&&(!rendererRecovery||rendererRecovery.canAdvance());
+}
+
 function applyCoopReviveSnapshot(snapshot) {
   if (!snapshot?.players || snapshot.players.length !== 2) return;
   const priorRevive=latestCoopReviveSnapshot;
@@ -5953,7 +5920,7 @@ function applyCoopReviveSnapshot(snapshot) {
     pressedKeys.clear();
     touchPlaying = false;
     mobileControls.classList.remove("is-visible");
-  } else if (local?.status === "active" && freeControlMode() && sceneStarted && pauseMenu.hidden && !touchPlaying) {
+  } else if (local?.status === "active" && canReactivateCoopControls()) {
     activateFreeControls();
   }
   if (local?.status === "dead") {
@@ -7584,7 +7551,7 @@ renderer.setAnimationLoop(() => {
       releaseAllTouchInputs();
       touchPlaying = false;
       mobileControls.classList.remove("is-visible");
-    } else if (local?.status === "active" && healthSystem.getSnapshot().current > 0 && !touchPlaying && freeControlMode() && sceneStarted && pauseMenu.hidden) {
+    } else if (local?.status === "active" && healthSystem.getSnapshot().current > 0 && canReactivateCoopControls()) {
       activateFreeControls();
     }
   }
@@ -7643,7 +7610,7 @@ renderer.setAnimationLoop(() => {
   for(const p of [...batteryPickups,...firstAidPickups])p.group.visible=!p.collected&&Math.hypot(p.x-camera.position.x,p.z-camera.position.z)<(isTouchDevice?24:32);
   updateCoopSupport();updateCoopRelay();
   updateNearbyInteraction(elapsed,delta);
-  updateFootprints(elapsed);
+  updateFootprints();
   updateStoneFlights(delta);
   updateEntity(delta, elapsed);
   mistField.position.set(camera.position.x, camera.position.y - 0.7, camera.position.z);

@@ -4,7 +4,7 @@ This is the consolidated maintenance specification for the playable chapter, not
 
 ## Player, story and exploration
 
-- Android-first, landscape. Let players learn through physical evidence, distinctive locations and short adult Slovak objectives. The HUD shows location and immediate intention; optional details (H on desktop) reveal a hint and supply goals, not a permanent step-by-step tutorial. On objective change, collapse details. Keep readable touch targets and a clear centre at 640×360 and 844×390, including overlapping critical-health, stamina, flashlight, interaction, revival and healing states. No new permanent button for every feature.
+- Android-first, landscape. Let players learn through physical evidence, distinctive locations and short adult Slovak objectives. The HUD shows location and immediate intention; optional details (H on desktop) reveal a hint and optional control coaching, not a permanent step-by-step tutorial or legacy battery checklist. On objective change, collapse details. Keep readable touch targets and a clear centre at 640×360 and 844×390, including overlapping critical-health, stamina, flashlight, interaction, revival and healing states. No new permanent button for every feature.
 - The opening notebook and field recording belong to the same abandoned patrol camp; preserve their story and network IDs, original horizontal locations and accessible approach. Main radio remains in Podhorie. Exploration and the predator's patrol must not depend on first picking up the opening evidence.
 - Podhorie: caretaker note → wall-mounted tool → physical latch → hinged case → original storage key → storage → route map. Do not reveal the key early or require repeating a solved puzzle on an older checkpoint. The map explains the western bridge/cave route without inventing barriers to exploration.
 - LUMEN: physical service module M-07, visible socket, emergency circuit and final report. Quiet archive (dim/quiet) or full illumination (brighter/noisier) both progress the story; noise is a real sensory stimulus, not guaranteed attack. Prevent premature/remote/duplicate operation. Preserve solo route, optional two-player relay, saved intermediate state and completed older checkpoints. See [interiors](INTERACTIVE-INTERIORS.md) and [investigation](INVESTIGATION.md) for subsequent additions and ending rules.
@@ -85,7 +85,7 @@ Original design, not copied commercial content: [Creative Assembly: Building Fea
 - One set of graphics, sound and control preferences is shared between title and pause menus; credits link to asset licenses. Ambient sound is opt-in before entering (browser autoplay restrictions). Solo return to menu asks about unsaved progress.
 - Browser regression: `python tools/check-main-menu.py THREE CHROMIUM [SCREENSHOT_DIR]`. The regular visual probes explicitly render the gameplay camera rather than the title camera.
 
-## Horror Update 19.0 — aktuálny kandidát
+## Horror Update 19.0 — herný základ
 
 - Zachované schválené menu, bezpečný checkpoint a fyzická kampaň. Nové izolované recovery moduly zabezpečujú vedomý návrat po strate WebGL. Bootstrap zachytí nedostupný modul/CDN a ponúkne opakovanie bez mazania checkpointu.
 - Nový hráč vyberá Príbeh/Survival/Hardcore; legacy v1 checkpoint je Survival seed 0. Hostiteľ v8 určuje nemenný profile, guest ho použije po synchronizácii. Seed ovplyvňuje optional ambience, patrol direction a polohy dvojice existujúcich pivničných zásob a rozloženie A/B pák na troch nepovinných terénnych prístrojoch bez zmeny ID či povinných predmetov.
@@ -94,3 +94,7 @@ Original design, not copied commercial content: [Creative Assembly: Building Fea
 - 17-bone original researcher GLB, 9 pose clips a lokálny model rúk/baterky; animácie nie sú kolízne ani sieťová autorita. V aktívnej hre pripočítaj 1 viewmodel draw call a 1 516 tris, pri viditeľnom spoluhráčovi 10 draw calls a 8 068 tris. Standard dry 35 pohľadov bez aktívneho viewmodelu/remote/viditeľného predátora zostáva samostatná kontrolná báza.
 - CO-OP v8 má explicitné hlásenie odlišnej verzie; na host/guest musí byť rovnaký build. Lokálny relay nie je potvrdený verejný TURN. Kandidát bez pevného poverenia vyžaduje konfiguráciu bezpečného relay a test na skutočných sieťach pred verejným multiplayerom.
 - Hlavný vývojový stav a presné výsledky sú v [RELEASE-19-STATUS](RELEASE-19-STATUS.md). Kapitola 2 sa nezačína. Android APK/AAB a Google Play práce zámerne odložené do dokončenia prvej hry.
+
+## Horror Update 19.1 — zjednodušenie
+
+- Aktuálny [audit a zoznam odstránených prvkov](HORROR-RESTRAINT-AUDIT.md). Bez nových mechaník, kapitoly 2 a Android balenia. Ukladanie, CO-OP v8 a fyzické interakcie zostávajú kompatibilné.

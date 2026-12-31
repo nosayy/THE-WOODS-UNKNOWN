@@ -178,7 +178,10 @@ with sync_playwright() as pw:
     page.wait_for_function("document.querySelectorAll('#exploration-target option').length===3")
     assert 'Camp 04' in page.locator('#exploration-target').inner_text()
     assert 'Field notebook' in page.locator('#evidence-archive-list').inner_text()
-    assert 'NEZAZNAMENANÝ' not in page.locator('#evidence-archive-list').inner_text()
+    assert page.locator('.evidence-archive-entry').count()==1
+    assert page.locator('.evidence-archive-entry').get_attribute('data-evidence-id')=='field-notebook'
+    assert page.locator('#evidence-archive-progress').inner_text()=='Recovered records · 1'
+    assert page.locator('#evidence-archive-objective').is_hidden()
     print('English preview: live menu reload/reset, campaign goal, contextual interaction, authored core notebook, next objective and archive/map passed.',flush=True)
     english.close()
     # Synthetic standard device at the browser API, using production input,

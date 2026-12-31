@@ -214,5 +214,26 @@ window.checkCombat = () => {
     }
   }
   rows.push({scenario:"close door during windup",windup:doorWindup,closed:closedBeforeContact,hp:healthSystem.getSnapshot().current});
+  // Real combat warning in ordinary vs accessibility presentation.
+  const preference=(id,value)=>{
+    const el=document.getElementById(id);el.checked=value;
+    el.dispatchEvent(new Event("change",{bubbles:true}));
+  };
+  const measureCue=(contrast,reduced)=>{
+    preference("accessibility-high-contrast",contrast);
+    preference("accessibility-reduced-flashes",reduced);
+    place(0,11,0,9.7);
+    for(let i=0;i<80;i++){
+      const r=step();
+      if(r.phase==="windup")return {visible:entityAttackCue.visible,opacity:entityAttackCueMaterial.opacity,clip:r.clip};
+    }
+    throw Error("No physical attack warning in accessibility cue test");
+  };
+  const normal=measureCue(false,false),accessible=measureCue(true,true);
+  preference("accessibility-high-contrast",false);
+  preference("accessibility-reduced-flashes",false);
+  if(normal.visible||!accessible.visible||Math.abs(accessible.opacity-.72)>.001||normal.clip!==accessible.clip)
+    throw Error("Unnatural or inaccessible warning presentation "+JSON.stringify({normal,accessible}));
+  rows.push({scenario:"restraint and accessible cue",normal,accessible});
   return rows;
 };

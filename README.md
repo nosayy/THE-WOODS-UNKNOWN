@@ -12,7 +12,7 @@ Android-first psychologický first-person survival horor z Údolia Smrčiny, hra
 
 ## Stav implementácie
 
-**Horror Update 19.0 (kandidát prvej hry)** zachováva schválené filmové 3D menu 18.3, pridáva reálnu obnovu WebGL, nastaviteľné ovládanie, SK/EN rozhranie a príbeh, tri obtiažnosti a seedované varianty. Stav nasadenia a skutočné testy: [release 19 handoff](docs/RELEASE-19-STATUS.md). Nadväzuje na [update 18 a jeho integračné overenie](docs/2027-HORROR-UPGRADE.md). Predátor fyzicky hliadkuje od začiatku aj pri preskočení úvodného zápisníka a stôp; úvodné dôkazy sa automaticky nedopĺňajú.
+**Horror Update 19.1 (testovacia verzia prvej hry)** zachováva schválené filmové 3D menu 18.3, pridáva reálnu obnovu WebGL, nastaviteľné ovládanie, SK/EN rozhranie a príbeh, tri obtiažnosti a seedované varianty. Zjednodušenie HUD a predátora, odstránenie spoilerov a oprava CO-OP modálov: [audit 19.1](docs/HORROR-RESTRAINT-AUDIT.md). Stav základných testov: [release 19 handoff](docs/RELEASE-19-STATUS.md). Nadväzuje na [update 18 a jeho integračné overenie](docs/2027-HORROR-UPGRADE.md). Predátor fyzicky hliadkuje od začiatku aj pri preskočení úvodného zápisníka a stôp; úvodné dôkazy sa automaticky nedopĺňajú.
 
 - **Svet:** 18 vizuálne prepracovaných lokalít, funkčné interiéry, zadný únik z dielne, skrýše, pivnica a povala, fyzické dvere a hádanky.
 - **Survival:** zdravie, výdrž, baterka a náhradné zásoby, osobný inventár, liečenie, skrčenie, kamene a odlákanie predátora.

@@ -47,6 +47,7 @@ test('partial field evidence gives different interpretations; three records are 
  assert.equal(fieldDiagnosis([]).count,0); assert.notEqual(first.detail,second.detail);
  assert.notEqual(fieldDiagnosis(FIELD_EVIDENCE_IDS.slice(0,2)).detail,fieldDiagnosis(FIELD_EVIDENCE_IDS.slice(1,3)).detail);
  assert.equal(fieldEvidenceArchive([]).length,0);assert.equal(fieldEvidenceArchive(FIELD_EVIDENCE_IDS).length,1);
+ assert.doesNotMatch(fieldEvidenceArchive([FIELD_EVIDENCE_IDS[0]])[0].summary,/\d+\/\d+/);
 });
 test('legacy archive snapshots restore unchanged and optional world pickup ids remain idempotent',()=>{
  const objectives={'field-archivist':{target:6,rewardId:'flashlight-battery'}};

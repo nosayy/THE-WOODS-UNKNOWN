@@ -55,10 +55,10 @@
       <div id="objective-hud" class="objective-hud">
         <div class="objective-hud__header">
           <span id="objective-location">Tábor 04</span>
-          <button id="objective-details-toggle" type="button" aria-expanded="false" aria-controls="side-objective-panel" title="Podrobnosti cieľa (H)">Detaily <span aria-hidden="true">⌄</span></button>
+          <button id="objective-details-toggle" type="button" aria-expanded="false" aria-controls="objective-details-panel" title="Podrobnosti cieľa (H)">Detaily <span aria-hidden="true">⌄</span></button>
         </div>
         <strong id="objective-text" aria-live="polite">Preskúmať opustený tábor</strong>
-        <div id="side-objective-panel" class="side-objective-panel">
+        <div id="objective-details-panel" class="objective-details-panel">
           <div class="objective-hint-row">
             <span class="objective-hint-label">Stopa</span>
             <p id="objective-hint">Poľný zápisník na osvetlenom stole môže objasniť, čo sa tu stalo.</p>
@@ -66,10 +66,6 @@
           <div id="training-note" class="training-note" hidden>
             <p id="training-tip"></p>
             <button type="button" id="training-dismiss" aria-label="Vypnúť pomoc s ovládaním">SKRYŤ POMOC</button>
-          </div>
-          <div class="objective-side-row">
-            <span class="side-objective-label">Voliteľné</span>
-            <strong id="side-objective-text" aria-live="polite">Batérie · 0/3</strong>
           </div>
         </div>
       </div>
@@ -134,8 +130,8 @@
         <article class="journal-page evidence-archive-page">
           <p class="journal-page__eyebrow">OSOBNÝ ARCHÍV / ZACHOVANÉ DÔKAZY</p>
           <h2 id="evidence-archive-title">ARCHÍV</h2>
-          <p id="evidence-archive-progress" class="evidence-archive-progress" aria-live="polite">Dôkazy prípadu · 0/8</p>
-          <p id="evidence-archive-objective" class="evidence-archive-objective">Archív hliadky · 0/8</p>
+          <p id="evidence-archive-progress" class="evidence-archive-progress" aria-live="polite" hidden></p>
+          <p id="evidence-archive-objective" class="evidence-archive-objective" aria-live="polite" hidden></p>
           <details id="exploration-map" class="exploration-map">
             <summary>POĽNÁ MAPA / ZNÁME MIESTA</summary>
             <p class="exploration-map__count">Navštívené: 0 · Známe stopy: 0</p>
@@ -173,7 +169,7 @@
         </div>
         <div class="intro__location" aria-hidden="true"><span>04 / ZÁZNAM HLIADKY</span><strong>ÚDOLIE SMRČINY</strong><span>POSLEDNÝ SIGNÁL · NEZNÁMY</span></div>
         <button id="menu-audio-button" class="menu-audio-button" type="button" aria-pressed="false">◉ ZAPNÚŤ ATMOSFÉRU</button>
-        <p class="intro__note">VÝVOJOVÁ VERZIA / HORROR UPDATE 19.0</p>
+        <p class="intro__note">VÝVOJOVÁ VERZIA / HORROR UPDATE 19.1</p>
       </section>
 
       <section id="main-menu-dialog" class="main-menu-dialog" role="dialog" aria-modal="true" aria-labelledby="main-menu-dialog-title" hidden>
@@ -293,7 +289,7 @@
                 <label for="accessibility-text-scale">VEĽKOSŤ TEXTU <output id="accessibility-text-scale-value">100 %</output></label>
                 <input id="accessibility-text-scale" type="range" min="1" max="1.25" step=".05" value="1"/>
                 <label for="accessibility-reduced-flashes" class="control-settings__toggle"><input id="accessibility-reduced-flashes" type="checkbox"/> ZMIERNIŤ BLIKANIE BATERKY A ZÁSAHOV</label>
-                <label for="accessibility-high-contrast" class="control-settings__toggle"><input id="accessibility-high-contrast" type="checkbox"/> VYSOKÝ KONTRAST HUD</label>
+                <label for="accessibility-high-contrast" class="control-settings__toggle"><input id="accessibility-high-contrast" type="checkbox"/> VYSOKÝ KONTRAST HUD A VAROVANÍ</label>
                 <label for="gamepad-deadzone">MŔTVA ZÓNA GAMEPADU <output id="gamepad-deadzone-value">16 %</output></label>
                 <input id="gamepad-deadzone" type="range" min=".08" max=".32" step=".01" value=".16"/>
                 <label for="training-tips" class="control-settings__toggle"><input id="training-tips" type="checkbox" checked/> POMOC S OVLÁDANÍM PRI TÁBORE</label>
@@ -305,7 +301,7 @@
             <button type="button" class="settings-button control-reset" id="reset-control-preferences">OBNOVIŤ PREDVOLENÉ OVLÁDANIE</button>
           </div>
           <p id="checkpoint-status-pause" class="checkpoint-status checkpoint-status--pause" role="status" aria-live="polite"></p>
-          <p class="pause-menu__hint">I — batoh · H — detaily cieľa · ESC — pauza</p>
+          <p class="pause-menu__hint">WASD — pohyb · myš — pohľad · Shift — beh · Space — skok · C — skrčenie · E — interakcia · F — baterka · G — kameň · I — batoh (v pauze) · H — detaily cieľa · Esc — pauza</p>
         </div>
       </section>
 
@@ -332,23 +328,9 @@
           <button id="flashlight-button" class="mobile-action mobile-action--flashlight is-pressed" type="button" aria-label="Vypnúť baterku" aria-pressed="true">SVETLO</button>
         </div>
         <button id="pause-button" class="mobile-action mobile-action--pause" type="button" aria-label="Pauza">Ⅱ</button>
-        <div class="mobile-look-hint">ŤAHOM ROZHLIADAJ</div>
       </div>
       <div class="crosshair" aria-hidden="true"></div>
-      <div class="control-hint" aria-hidden="true">
-        <span>WASD <b>POHYB</b></span>
-        <span>MYŠ <b>ROZHLIADANIE</b></span>
-        <span>SHIFT <b>BEH</b></span>
-        <span>SPACE <b>SKOK</b></span>
-        <span>C <b>SKRČENIE</b></span>
-        <span>G <b>HODIŤ KAMEŇ</b></span>
-        <span>ESC <b>PAUZA</b></span>
-      </div>
 
-      <div class="hud" aria-hidden="true">
-        <span class="hud__chapter">PROLÓG / LESNÁ HRANICA</span>
-        <span class="hud__players">REŽIM <b>SOLO PROTOTYP</b></span>
-      </div>
 
       <section id="error-message" class="error-message runtime-recovery" role="alertdialog" aria-modal="true" aria-labelledby="recovery-title" aria-describedby="recovery-detail" hidden>
         <div class="runtime-recovery__card">

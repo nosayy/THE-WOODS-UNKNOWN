@@ -49,3 +49,17 @@ test("legacy saved copy is regenerated from the current objective state and orig
   assert.match(manager.getSnapshot().side.objective,/1\/3/);
   assert.notEqual(manager.getSnapshot().side.objective,old.side.objective);
 });
+
+test("spotting a predator does not replace the player's current destination",()=>{
+  const q=createQuestManager();
+  q.setStage("main","follow_tracks");
+  q.setStage("main","tracks_end");
+  const initial=getOpeningGuidance("tracks_end");
+  for(const id of ["entity_encounter","stalking"]){
+    assert.ok(q.setStage("main",id));
+    const g=getOpeningGuidance(id);
+    assert.deepEqual({location:g.location,objective:g.objective,hint:g.hint},{location:initial.location,objective:initial.objective,hint:initial.hint});
+  }
+  assert.equal(q.getSnapshot().main.stageId,"stalking");
+  assert.ok(q.restore(q.getSnapshot()));
+});

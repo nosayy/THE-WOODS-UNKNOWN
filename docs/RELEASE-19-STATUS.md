@@ -73,3 +73,7 @@ Kód herného kandidáta je spojený a otestovaný, bez kapitoly 2 a bez Android
 **Finálny kód:** 481/481 Node, syntax všetkých 237 JS súborov + HTML parity + diff check bez chýb; zmena neobsahuje android/ ani .apk/.aab. 
 **Integračné Chromium:** 4 úplné ending cesty (s/bez optional dossier, quiet/bright), 1 175 m / 36 interakcií a 1 149 m / 32 interakcií; komplexný v8 relay s oba revive, gate/puzzle, evidence, drop/reconnect, shared seed, discord ending. 3 úkryty proti aktívnemu predátorovi, 9 fault lab buttons, 35 dry views, 2 peer avatar real touch controls a animácie, native WebGL recovery, SK/EN + gamepad, field seed4 solo+host/guest reconnect, caption/mute/3 viewporty, audio. Všetky uvedené skutočné browser scenáre na integračných kandidátoch prešli; posledné zmeny boli cielene otestované a finálny celý Node suite čerstvo prešiel.
 **Čo sa nedá tvrdiť:** fyzický FPS, dlhodobé teplo/RAM, subjektívny fear/balance a skutočný internetový TURN/NAT test nie sú vykonané. Žiadna Google Play publikácia ani balenie.
+
+## Nasadenie a následný audit
+
+Dávid schválil priame nasadenie 19.0 na GitHub Pages o 15:47 SEČ; `c09f351` sa úspešne nasadil, obe CI kontroly prešli. Následne požiadal o celkovú kontrolu s prioritou odstránenia starých prekážajúcich prvkov namiesto pridávania obsahu. Aktuálne rozhodnutia sú v [audite 19.1](HORROR-RESTRAINT-AUDIT.md). Historické výsledky vyššie patria 19.0. Fyzický večerný playtest a internetové spojenie ostávajú otvorené; Google Play balenie sa stále nezačína.

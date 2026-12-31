@@ -409,7 +409,7 @@ window.checkCampaign = async (includeInvestigation=false) => {
   if(includeInvestigation){
     if(!INVESTIGATION_IDS.every(id=>evidence.includes(id)))throw Error("Missing investigation sources");
     renderEvidenceArchive();
-    if(!evidenceArchiveList.textContent.includes("Overený záchranný protokol")||!evidenceArchiveProgress.textContent.includes("4/4"))throw Error("Missing post-ending archive");
+    if(!evidenceArchiveList.textContent.includes("Overený záchranný protokol")||evidenceArchiveList.querySelectorAll('.evidence-archive-entry[data-evidence-id^="investigation-"]').length!==4||evidenceArchiveProgress.textContent.includes("/"))throw Error("Missing post-ending archive");
   }
   if (!CORE_EVIDENCE_IDS.every(id=>evidence.includes(id))) throw Error("Missing archive evidence "+CORE_EVIDENCE_IDS.filter(id=>!evidence.includes(id)));
   if (!caveState.getSnapshot().crystalFound) throw Error("Mineral not collected");

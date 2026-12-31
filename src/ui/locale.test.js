@@ -73,3 +73,9 @@ test('all witness records, ambient notes, interior prompts and radio codes have 
     assert.equal(translateStory('sk',text),text);
   }
 });
+
+test('final decision gives a narrative clue rather than a collection quota',()=>{
+  const text='Odpoveď môže prezradiť ďalší hlas. Mlčanie znamená, že hliadku už cez tento kanál neoslovíte. Nie všetky záznamy sa podarilo spojiť. Môžete rozhodnúť teraz alebo pokračovať v pátraní.';
+  assert.match(translateStory('en',text),/Not all the records could be connected/);
+  assert.equal(translateStory('en','ZÁVER PRÍPADU / ÚDOLIE SMRČINY'),'CASE CONCLUSION / SMRČINY VALLEY');
+});

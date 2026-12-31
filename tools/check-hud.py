@@ -11,6 +11,19 @@ screens=Path(sys.argv[3]).resolve() if len(sys.argv)>3 else None
 if screens: screens.mkdir(parents=True,exist_ok=True)
 helper="""
 window.hudFixture=(kind)=>{
+  if(kind==="reward-deferred"){
+    inventory.restore({slots:Array.from({length:8},()=>({itemId:"first-aid-kit",quantity:2}))});
+    for(const id of CORE_EVIDENCE_IDS.slice(0,6))recordArchiveEvidence(id);
+    return evidenceArchive.getSnapshot().objectives["field-archivist"];
+  }
+  if(kind==="reward-claimed"){
+    inventory.removeFromSlot(0,2);return {objective:evidenceArchive.getSnapshot().objectives["field-archivist"],battery:inventory.getCount("flashlight-battery")};
+  }
+  if(kind==="stones-empty"||kind==="stones-restored"){
+    if(!stoneAuthority.restore({revision:kind==="stones-empty"?3:0,remaining:[kind==="stones-empty"?0:3,3]}))throw Error("Invalid stone fixture");refreshStoneButton();
+    return {hidden:stoneButton.hidden,disabled:stoneButton.disabled};
+  }
+
   if(kind==="notebook"){
     const x=2.35,z=-25.35;
     camera.position.set(x,floorAt(x,z)+PLAYER_EYE_HEIGHT,z);
@@ -67,6 +80,16 @@ with sync_playwright() as pw:
         page.locator("#enter-button").tap()
         page.wait_for_function("document.fullscreenElement?.id === 'game' && document.body.classList.contains('is-touch-playing')")
         page.evaluate("window.hudFixture('normal')")
+        assert page.locator('.hud,.control-hint,.mobile-look-hint,#side-objective-text').count()==0
+        # The archive has no empty placeholder cards or progress denominators.
+        page.locator("#pause-button").tap()
+        page.locator("#evidence-archive-button").tap()
+        assert page.locator(".evidence-archive-entry").count()==0
+        assert page.locator(".evidence-archive-empty").inner_text()=="Zatiaľ bez záznamov."
+        assert page.locator("#evidence-archive-progress").is_hidden()
+        assert page.locator("#evidence-archive-objective").is_hidden()
+        page.locator("#evidence-archive-close").tap()
+        page.locator("#resume-button").tap()
         assert page.locator("#objective-text").inner_text()=="Preskúmať opustený tábor"
         assert not page.locator("#objective-hint").is_visible()
         page.locator("#objective-details-toggle").tap()
@@ -81,12 +104,18 @@ with sync_playwright() as pw:
         assert page.locator("#journal-overlay").is_visible()
         page.locator("#journal-close-button").tap()
         assert not page.locator("#journal-overlay").is_visible()
+        page.locator("#pause-button").tap();page.locator("#evidence-archive-button").tap()
+        assert page.locator(".evidence-archive-entry").count()==1
+        assert page.locator(".evidence-archive-entry").get_attribute("data-evidence-id")=="field-notebook"
+        assert page.locator("#evidence-archive-progress").inner_text()=="Zachované záznamy · 1"
+        assert page.locator("#evidence-archive-objective").is_hidden()
+        page.locator("#evidence-archive-close").tap();page.locator("#resume-button").tap()
         assert page.locator("#objective-text").inner_text()=="Zistiť, kam vedú stopy"
         assert not page.locator("#objective-hint").is_visible()
         page.evaluate("window.hudFixture('stress')")
         page.wait_for_function("document.querySelector('#scene-status').classList.contains('is-urgent')")
         page.locator("#objective-details-toggle").tap()
-        assert page.locator("#side-objective-text").is_visible()
+        assert page.locator("#side-objective-text").count()==0
         assert page.locator("#objective-hint").is_visible()
         assert "záznamník" in page.locator("#objective-hint").inner_text().lower()
         # Check actual DOM rectangles and pointer targets, not screenshot OCR.
@@ -116,11 +145,33 @@ with sync_playwright() as pw:
         assert not result["issues"] and not result["pairs"],result
         if screens: page.screenshot(path=str(screens/f"{w}x{h}-stress.png"))
         page.locator("#objective-details-toggle").tap()
-        assert not page.locator("#side-objective-text").is_visible()
+        assert not page.locator("#objective-hint").is_visible()
         page.locator("#pause-button").tap()
         assert page.locator("#pause-menu").is_visible()
         page.locator("#resume-button").tap()
         assert not page.locator("#pause-menu").is_visible()
+        # A spent resource leaves its fixed grid cell empty; neighboring controls do not move.
+        controls=['#joystick','#flashlight-button','#jump-button','#crouch-button','#sprint-button']
+        before=[page.locator(id).bounding_box() for id in controls]
+        state=page.evaluate("window.hudFixture('stones-empty')")
+        assert state['hidden'] and state['disabled'] and page.locator('#stone-button').is_hidden(),state
+        assert before==[page.locator(id).bounding_box() for id in controls]
+        state=page.evaluate("window.hudFixture('stones-restored')")
+        assert not state['hidden'] and not state['disabled'] and page.locator('#stone-button').is_visible(),state
+        assert before==[page.locator(id).bounding_box() for id in controls]
+        # Six recorded core clues still earn exactly one battery. Full inventory
+        # defers it and only then displays the short archive reward message.
+        reward=page.evaluate("window.hudFixture('reward-deferred')")
+        assert reward['status']=='completed' and not reward['rewardClaimed'],reward
+        page.locator("#pause-button").tap();page.locator("#evidence-archive-button").tap()
+        assert page.locator(".evidence-archive-entry").count()==6
+        assert page.locator("#evidence-archive-objective").inner_text()=="NÁHRADNÁ BATÉRIA / UVOĽNI MIESTO V BATOHU"
+        page.locator("#evidence-archive-close").tap()
+        claimed=page.evaluate("window.hudFixture('reward-claimed')")
+        assert claimed['objective']['rewardClaimed'] and claimed['battery']==1,claimed
+        page.locator("#evidence-archive-button").tap()
+        assert page.locator("#evidence-archive-objective").is_hidden()
+        page.locator("#evidence-archive-close").tap()
         assert not errors,errors
         page.close()
     desktop=browser.new_page(has_touch=False,viewport={"width":1024,"height":640})

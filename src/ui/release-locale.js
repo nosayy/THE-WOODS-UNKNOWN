@@ -312,8 +312,6 @@ export const RELEASE_EN=Object.freeze({
  "Priebeh oživovania":"Revive progress",
  "KAŽDÝ HRÁČ ROZHODUJE SAMOSTATNE. SPOLOČNÝ VÝSLEDOK SA UKÁŽE AŽ PO OBOCH VOĽBÁCH.":"EACH PLAYER DECIDES INDEPENDENTLY. THE SHARED RESULT APPEARS AFTER BOTH CHOICES.",
  "Zavrieť inventár":"Close backpack",
- "Dôkazy prípadu · 0/8":"Case evidence · 0/8",
- "Archív hliadky · 0/8":"Patrol archive · 0/8",
  "Navštívené: 0 · Známe stopy: 0":"Visited: 0 · Known clues: 0",
  "Nákres známych miest, sever hore, bez pozície predátora":"Sketch of known places, north up, without predator position",
  "Zoznam dôkazov":"Evidence list",

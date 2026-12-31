@@ -1,6 +1,5 @@
 /* Title screen uses a separate presentation camera, not a second renderer. */
-body.menu-active .scene-status,
-body.menu-active .hud { opacity:0; pointer-events:none; }
+body.menu-active .scene-status { opacity:0; pointer-events:none; }
 .intro {
   position:absolute; inset:0; z-index:2;
   display:flex; flex-direction:row;align-items:center; justify-content:flex-start;

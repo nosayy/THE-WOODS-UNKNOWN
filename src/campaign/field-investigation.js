@@ -68,7 +68,7 @@ export function fieldDiagnosis(discovered=[]){
  return {count:found.length,total:FIELD_STATIONS.length,detail};
 }
 export function fieldEvidenceArchive(discovered=[]){
- const d=fieldDiagnosis(discovered);return d.count?[{id:'field-analysis',title:'Terénne overenie signálu',location:'DOPLNKOVÝ SPIS / FYZICKÉ STOPY',summary:d.detail+' Overené stanice: '+d.count+'/'+d.total+'.'}]:[];
+ const d=fieldDiagnosis(discovered);return d.count?[{id:'field-analysis',title:'Terénne overenie signálu',location:'DOPLNKOVÝ SPIS / FYZICKÉ STOPY',summary:d.detail}]:[];
 }
 
 // A second person can corroborate two instruments: one aims a working lamp

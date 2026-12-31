@@ -75,7 +75,8 @@ with sync_playwright() as pw:
         page.locator("#journal-close-button").tap()
         page.locator("#pause-button").tap()
         page.locator("#evidence-archive-button").tap()
-        assert "4/4" in page.locator("#evidence-archive-progress").inner_text()
+        assert page.locator('.evidence-archive-entry[data-evidence-id^="investigation-"]').count()==4
+        assert "/" not in page.locator("#evidence-archive-progress").inner_text()
         assert "Overený záchranný protokol" in page.locator("#evidence-archive-list").inner_text()
         assert not errors,errors
         print("Android-style touch debug: 4 clue interactions, genuine choice and both post-ending archive records.",flush=True)

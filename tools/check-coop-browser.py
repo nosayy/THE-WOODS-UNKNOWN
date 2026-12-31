@@ -155,6 +155,28 @@ try:
             raise AssertionError((host.evaluate("netState()"),guest.evaluate("netState()"),host.evaluate("netSupportFacts()"),guest.evaluate("netSupportFacts()"),errors))
         def hs(): return host.evaluate("netState()")
         def gs(): return guest.evaluate("netState()")
+        if "--modal-isolation-only" in sys.argv:
+            for p in (host,guest):
+                for open_id,overlay_id,close_id in (
+                    ("evidence-archive-button","evidence-archive-overlay","evidence-archive-close"),
+                    ("inventory-button","inventory-overlay","inventory-close-button"),
+                ):
+                    p.locator("#pause-button").tap()
+                    p.locator("#"+open_id).tap()
+                    assert p.locator("#"+overlay_id).is_visible()
+                    if overlay_id=="evidence-archive-overlay":
+                        assert "SVET POKRAČUJE" in p.locator("#evidence-archive-overlay .journal-page__eyebrow").inner_text()
+                    step(12)
+                    assert not p.evaluate("netState().playing"), "CO-OP frame re-enabled gameplay behind "+overlay_id
+                    assert not p.locator("#mobile-controls").evaluate("(el)=>el.classList.contains('is-visible')")
+                    p.locator("#"+close_id).tap()
+                    assert p.locator("#pause-menu").is_visible()
+                    p.locator("#resume-button").tap()
+                    step(3)
+                    assert p.evaluate("netState().playing")
+            assert not errors,errors
+            print("Two CO-OP peers: archive/inventory isolate mobile controls until explicit resume.",flush=True)
+            browser.close();sys.exit(0)
         # Snapshots can expire between browser round trips. Capture once per
         # predicate so checking a recently expired snapshot cannot throw.
         if "--profile-only" in sys.argv:

@@ -33,6 +33,10 @@ if (status) {
     if (value === previous) return;
     previous = value;
     clearTimeout(timer);
+    if(!value.trim()){
+      status.classList.remove("is-current","is-urgent");
+      return;
+    }
     // Important warnings remain visible longer than ordinary updates.
     const urgent = /NEBEZPEČENSTVO|ÚTOK|UHNI|UTEKAJ|VYRADEN|ZASIAHNUT|VYPÁTRALA|OBA HRÁČI|OBAJA HRÁČI|DANGER|ATTACK|DODGE|\bRUN\b|DOWNED|\bHIT\b|FOUND YOU|BOTH PLAYERS/i.test(value);
     status.classList.toggle("is-urgent", urgent);
