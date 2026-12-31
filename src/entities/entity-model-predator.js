@@ -2,6 +2,7 @@ import { Box3, Vector3, Group, AnimationMixer, LoopOnce, LoopRepeat } from 'thre
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { loadRiggedAsset, createRiggedModelController } from './rigged-model.js';
 import { validateRiggedAssetClips } from './rigged-asset-contract.js';
+import { predatorGaitSpeed } from './entity-gait.js';
 
 // Shared between the production entry and the isolated review entry; save databases remain separate.
 export const ENTITY_MODEL_URL = new URL('../../assets/entities/forest-predator-v4.glb', import.meta.url).href;
@@ -38,14 +39,13 @@ export async function loadForestEntityModel() {
   if(skins!==1)throw new Error('Predator requires one skinned mesh');
   const mixer=new AnimationMixer(root);
   const base=createRiggedModelController({root,mixer,clips:animations,repeatMode:LoopRepeat,onceMode:LoopOnce});
-  // The authored stride length was measured at the old 2.65m normalization.
-  // Correct playback cadence for the smaller doorway-fit visual, not AI speed.
-  const strideCorrection=(2.65/1.9)/fit.scale;
-  const rateFor=(name,rate)=>['Walk','Run','Crawl','Retreat'].includes(name)?rate*strideCorrection:rate;
+  // The bridge uses the velocity of genuine low-paw stance samples at the
+  // current fitted scale, not a single approximate stride correction.
   const controller=Object.freeze({
     get activeName(){return base.activeName;},get clipNames(){return base.clipNames;},predatorTimedAttack:true,
-    play(name,options={}){return base.play(name,{...options,timeScale:rateFor(name,options.timeScale??1)});},
-    setPlaybackRate(rate){return base.setPlaybackRate(rateFor(base.activeName,rate));},
+    gaitSpeed(name){return predatorGaitSpeed(name,fit.scale);},
+    play(name,options={}){return base.play(name,options);},
+    setPlaybackRate(rate){return base.setPlaybackRate(rate);},
     seek(time){return base.seek(time);},update(delta){return base.update(delta);},stop(){return base.stop();},dispose(){return base.dispose();}
   });
   return {holder,root,mixer,controller,clips:animations,fit};

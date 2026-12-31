@@ -30,3 +30,14 @@ test("search expires with perception memory and rejects invalid input", () => {
     assert.ok(getEntitySearchTarget({ ...memory, memoryAge: 2, source }));
   }
 });
+
+test('during a sweep the direction stays fixed as the predator moves around remembered evidence',()=>{
+ const base={...memory,originX:0,originZ:0,memoryAge:2};
+ assert.deepEqual(getEntitySearchTarget(base),getEntitySearchTarget({...base,entityX:9,entityZ:-1}));
+});
+test('a blocked sweep point is replaced by a connected playable point or abandoned',()=>{
+ const p={...memory,originX:0,originZ:0,memoryAge:2};
+ const point=getEntitySearchTarget({...p,canApproach:(x,z)=>Math.abs(z)<.1});
+ assert.ok(point);assert.ok(Math.abs(point.z)<.1);
+ assert.equal(getEntitySearchTarget({...p,canApproach:()=>false}),null);
+});

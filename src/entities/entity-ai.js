@@ -156,3 +156,10 @@ export function createEntityAI({ onTransition = () => {} } = {}) {
     restore,
   });
 }
+
+// The save format has no authoritative windup/contact or locked target.
+// Recover an interrupted attack into the regular quiet window instead of
+// inventing a new attack from a stale state. Other valid states are unchanged.
+export function safeEntityCheckpointState(snapshot){
+  return snapshot?.state==='attacking'?{state:'retreating',stateTime:0,lostTargetTime:0}:snapshot;
+}

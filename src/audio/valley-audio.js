@@ -7,27 +7,19 @@ export function relativePan(dx, dz, forwardX, forwardZ) {
 }
 
 export function createValleyAudio(ctx, master, noise, {threatBus=master,ambienceBus=master}={}) {
-  const wet = ctx.createGain(),
-    send = ctx.createGain();
-  wet.gain.value = 0.0001;
-  wet.connect(master);
-  // Three reflections arrive from different directions, with the highest
-  // frequencies absorbed first by the tunnel walls.
-  for (const [seconds, pan, hz, gain] of [
-    [0.084, -0.58, 2700, 0.34],
-    [0.163, 0.7, 1550, 0.23],
-    [0.296, -0.2, 820, 0.14],
-  ]) {
-    const delay = ctx.createDelay(0.4),
-      filter = ctx.createBiquadFilter(),
-      level = ctx.createGain(),
-      ear = ctx.createStereoPanner();
-    delay.delayTime.value = seconds;
-    filter.frequency.value = hz;
-    level.gain.value = gain;
-    ear.pan.value = pan;
-    send.connect(delay).connect(filter).connect(level).connect(ear).connect(wet);
+  // Reflections use the same category as the dry sound. A shared world send
+  // used to leak ambience into the effects bus when ambience was muted.
+  function reflection(destination){
+    const wet=ctx.createGain(),send=ctx.createGain();wet.gain.value=.0001;wet.connect(destination);
+    for(const [seconds,pan,hz,gain] of [[.084,-.58,2700,.34],[.163,.7,1550,.23],[.296,-.2,820,.14]]){
+      const delay=ctx.createDelay(.4),filter=ctx.createBiquadFilter(),level=ctx.createGain(),ear=ctx.createStereoPanner();
+      delay.delayTime.value=seconds;filter.frequency.value=hz;level.gain.value=gain;ear.pan.value=pan;
+      send.connect(delay).connect(filter).connect(level).connect(ear).connect(wet);
+    }
+    return {wet,send};
   }
+  const worldReflection=reflection(master),ambientReflection=ambienceBus===master?worldReflection:reflection(ambienceBus);
+  const reflections=[...new Set([worldReflection,ambientReflection])];
   let zone = "",
     next = 0,
     pulse = 0;
@@ -36,10 +28,10 @@ export function createValleyAudio(ctx, master, noise, {threatBus=master,ambience
     ear.pan.value = pan;
     if(occluded){const low=ctx.createBiquadFilter();low.type="lowpass";low.frequency.value=1450;node.connect(low).connect(ear).connect(destination);}
     else node.connect(ear).connect(destination);
-    ear.connect(send);
+    ear.connect((destination===ambienceBus?ambientReflection:worldReflection).send);
   }
-  function effect(kind, pan = 0, volume = 1, occluded=false) {
-    const destination=kind.startsWith("entity-")?threatBus:["drip","cable","breath","pulse","wood-creak"].includes(kind)?ambienceBus:master;
+  function effect(kind, pan = 0, volume = 1, occluded=false, destinationOverride=null) {
+    const destination=destinationOverride??(kind.startsWith("entity-")?threatBus:["drip","cable","breath","pulse","wood-creak"].includes(kind)?ambienceBus:master);
     const now = ctx.currentTime;
     const jitter = 0.92 + Math.random() * 0.16;
     function layer(start, duration, attack, peak, from, to, q = 0) {
@@ -193,11 +185,9 @@ export function createValleyAudio(ctx, master, noise, {threatBus=master,ambience
     if (area !== zone) {
       zone = area;
       next = now + 1.6 + Math.random() * 2;
-      wet.gain.setTargetAtTime(
+      for(const {wet} of reflections)wet.gain.setTargetAtTime(
         area === "cave" ? 0.95 : area === "facility" ? 0.57 : area === "cabin" ? 0.18 : 0.0001,
-        now,
-        0.18,
-      );
+        now,.18);
     }
     if (threat > 0.41 && now >= pulse) {
       effect("pulse", 0, threat);
@@ -209,11 +199,11 @@ export function createValleyAudio(ctx, master, noise, {threatBus=master,ambience
     if (area === "cave") {
       effect("drip", side);
       next = now + 2.6 + Math.random() * 5;
-    } else if (area === "facility") effect(powered ? "relay" : "gate", side, 0.29);
-    else if (area === "cabin" && threat<.2) effect("timber", side, 0.23);
+    } else if (area === "facility") effect(powered ? "relay" : "gate", side, 0.29,false,ambienceBus);
+    else if (area === "cabin" && threat<.2) effect("timber", side, 0.23,false,ambienceBus);
     else if (area === "tower") effect("cable", side);
     else if (threat > 0.28) effect("breath", pan, threat);
-    else if (area === "darkwood") effect("timber", side, 0.64);
+    else if (area === "darkwood") effect("timber", side, 0.64,false,ambienceBus);
   }
   return { route, effect, update };
 }

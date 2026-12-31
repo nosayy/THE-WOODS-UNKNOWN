@@ -1,4 +1,5 @@
 import {investigationEndingDetail} from "./campaign-investigation.js";
+import {fieldDiagnosis} from "./field-investigation.js";
 // Final chapter resolves the missing-patrol thread without over-explaining
 // what LUMEN is. This is narrative presentation only; existing vote IDs and
 // world milestones remain the authority for outcome/save/network decisions.
@@ -17,9 +18,21 @@ const ENDINGS=Object.freeze({
   "LUMEN nereaguje iba na slová. Záznam o dvoch operátoroch už nie je teória. Hliadka zostáva nezvestná a kanál sa zmenil."
  ],signature:"— prenos rozdelený / neznáma odozva"})
 });
-export function campaignEnding(outcome,areas=[]){
+export function campaignEnding(outcome,areas=[],discovered=[]){
  const base=ENDINGS[outcome]??null;
  if(!base)return null;
  const detail=investigationEndingDetail(outcome,areas);
- return detail?{...base,paragraphs:[...base.paragraphs,detail]}:base;
+ const field=fieldDiagnosis(discovered).detail;
+ const combined=[detail,field].filter(Boolean).join(' ');
+ return combined?{...base,paragraphs:[...base.paragraphs,combined]}:base;
 }
+
+// The completed decision is visible at two familiar locations, not just at a
+// text overlay. The mast's state is derived from existing vote IDs on restore;
+// it cannot change the campaign result or create a different next chapter.
+const SIGNAL_AFTERMATH=Object.freeze({
+ answer:Object.freeze({beacon:0xffbb60,intensity:3.1,screen:0x593a1b,emissive:0xbb7928,emission:.9,title:'KANÁL STÁLE OTVORENÝ',summary:'Prijímač po odpovedi stále zobrazuje aktívnu frekvenciu. Známy hlas sa stal súčasťou signálu, no totožnosť hliadky nepotvrdil.'}),
+ silence:Object.freeze({beacon:0x32363c,intensity:0,screen:0x273342,emissive:0x334454,emission:.10,title:'KANÁL UZAVRETÝ',summary:'Maják stíchol spolu s prijímačom. Fyzické dôkazy zostali zachované; posledný prenos už neodpovedá.'}),
+ discord:Object.freeze({beacon:0xd08ca2,intensity:2.5,screen:0x493345,emissive:0x9c5e85,emission:.72,title:'DVE ODPOVEDE / JEDEN ZDROJ',summary:'Prijímač zachoval rozdielnu odpoveď operátorov. Signál má dve hlasové stopy, ale nevie preukázať prítomnosť druhej osoby.'}),
+});
+export const campaignSignalAftermath=outcome=>SIGNAL_AFTERMATH[outcome]??null;

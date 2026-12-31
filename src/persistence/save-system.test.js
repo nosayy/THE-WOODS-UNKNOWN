@@ -6,20 +6,54 @@ import { createSaveSystem as review, SAVE_SCHEMA_VERSION as reviewVersion } from
 // A minimal IndexedDB test fixture models asynchronous request and transaction
 // completion. The upgrade/browser suite separately exercises native IndexedDB.
 function fakeIndexedDB() {
-  const stores = new Map(), opens=[];
-  return {stores, opens, open(name,version) {
-    opens.push([name,version]);const request={};
-    queueMicrotask(()=>{
-      const existing=stores.has(name);const records=stores.get(name)??new Map();stores.set(name,records);
-      request.result={objectStoreNames:{contains:key=>existing&&key==='saveRecords'},
-        createObjectStore:(key,options)=>{assert.equal(key,'saveRecords');assert.deepEqual(options,{keyPath:'key'});},close(){},
-        transaction(key,mode){assert.equal(key,'saveRecords');const tx={abort(){tx.onabort?.()}};
-          tx.objectStore=()=>({getAll(){const req={};queueMicrotask(()=>{req.result=structuredClone([...records.values()]);req.onsuccess?.();tx.oncomplete?.()});return req;},
-            put(record){assert.equal(mode,'readwrite');records.set(record.key,structuredClone(record));}});return tx;}};
-      if(!existing)request.onupgradeneeded?.();request.onsuccess?.();
-    });return request;
-  }};
+  const stores = new Map(), opens=[],handles=[];
+  let failWrite=false,blocked=false,finishBlocked;
+  return {stores,opens,handles,
+    failNextWrite(){failWrite=true;},
+    blockNextOpen(){blocked=true;},
+    releaseBlocked(){finishBlocked?.();},
+    open(name,version) {
+      opens.push([name,version]);const request={};
+      const succeed=()=>{
+        const existing=stores.has(name);const records=stores.get(name)??new Map();stores.set(name,records);
+        let closed=false;
+        const db={get closed(){return closed;},objectStoreNames:{contains:key=>existing&&key==='saveRecords'},
+          createObjectStore:(key,options)=>{assert.equal(key,'saveRecords');assert.deepEqual(options,{keyPath:'key'});},
+          close(){closed=true;},
+          transaction(key,mode){
+            assert.equal(key,'saveRecords');
+            if(closed)throw new DOMException('Connection closed','InvalidStateError');
+            let aborted=false;
+            const staged=new Map(records);
+            const tx={abort(){if(!aborted){aborted=true;tx.onabort?.();}}};
+            tx.objectStore=()=>({
+              getAll(){
+                const req={};queueMicrotask(()=>{
+                  req.result=structuredClone([...records.values()]);
+                  req.onsuccess?.();
+                  // A failed native request aborts the whole write transaction,
+                  // including earlier backup/current puts.
+                  if(mode==='readwrite'&&failWrite){
+                    failWrite=false;tx.error=new DOMException('Disk full','QuotaExceededError');tx.abort();
+                  }
+                  if(!aborted){
+                    if(mode==='readwrite'){records.clear();for(const [k,v] of staged)records.set(k,v);}
+                    tx.oncomplete?.();
+                  }
+                });return req;
+              },
+              put(record){assert.equal(mode,'readwrite');staged.set(record.key,structuredClone(record));}
+            });return tx;
+          }};
+        request.result=db;handles.push(db);
+        if(!existing)request.onupgradeneeded?.();request.onsuccess?.();
+      };
+      if(blocked){blocked=false;finishBlocked=succeed;queueMicrotask(()=>request.onblocked?.());}
+      else queueMicrotask(succeed);
+      return request;
+    }};
 }
+
 const world={worldId:'forest-prototype',story:{notebookCollected:true}};
 const player={playerId:'local-player',health:{current:75,max:100}};
 const legacy=(kind,key,data,checksum)=>({key,kind,schemaVersion:1,generationId:'old-123',updatedAt:123,checksum,data});
@@ -73,4 +107,87 @@ test('gameplay validation can recover backup without mutating either saved pair'
     const preserved=await live.load({validate:candidate=>candidate.world.valid===true});
     assert.ok(preserved);assert.equal(preserved.recovered,true);assert.deepEqual(preserved.world,{valid:true});
   } finally {delete globalThis.indexedDB;}
+});
+
+
+test('checkpoint captures the requested world and player before yielding to asynchronous storage',async()=>{
+  const db=fakeIndexedDB();globalThis.indexedDB=db;
+  try {
+    const live=production(),world={phase:'before'},player={health:75};
+    const saving=live.save({world,player});
+    world.phase='after';player.health=10;
+    await saving;
+    const checkpoint=await live.load();
+    assert.deepEqual(checkpoint.world,{phase:'before'});
+    assert.deepEqual(checkpoint.player,{health:75});
+  }finally{delete globalThis.indexedDB;}
+});
+
+test('unexpected connection close or version change recovers on the next operation',async()=>{
+ const db=fakeIndexedDB();globalThis.indexedDB=db;
+ try{
+  const live=production();
+  await live.save({world:{valid:true},player:{health:75}});
+  const original=db.handles[0];
+  original.onversionchange();
+  assert.ok(original.closed);
+  assert.equal((await live.load()).world.valid,true);
+  const reopened=db.handles.at(-1);
+  assert.notEqual(reopened,original);
+  // A stale connection can fail synchronously before its close event.
+  reopened.close();
+  await live.save({world:{valid:true,next:true},player:{health:50}});
+  assert.equal((await live.load()).player.health,50);
+  assert.equal(db.opens.length,3);
+ }finally{delete globalThis.indexedDB;}
+});
+
+test('late success after a blocked open is closed without poisoning a later retry',async()=>{
+  const db=fakeIndexedDB();globalThis.indexedDB=db;
+  try{
+    db.blockNextOpen();
+    const live=production();
+    await assert.rejects(live.load(),/blokuje iná otvorená karta/);
+    await live.save({world:{valid:true},player:{health:50}});
+    db.releaseBlocked();
+    assert.equal(db.handles.length,2);
+    assert.equal(db.handles[0].closed,false);
+    assert.equal(db.handles[1].closed,true);
+    assert.equal((await live.load()).player.health,50);
+  }finally{delete globalThis.indexedDB;}
+});
+
+test('a structurally corrupt cyclic current record cannot prevent recovery from backup',async()=>{
+  const db=fakeIndexedDB();globalThis.indexedDB=db;
+  try{
+    const live=production();
+    await live.save({world:{valid:true,phase:'old'},player:{health:50}});
+    await live.save({world:{valid:true,phase:'new'},player:{health:40}});
+    const records=db.stores.get('the-woods-unknown-saves');
+    const invalid=records.get('player:current');
+    invalid.data.self=invalid.data;
+    const recovered=await live.load();
+    assert.equal(recovered.recovered,true);assert.equal(recovered.world.phase,'old');
+    await live.save({world:{valid:true,phase:'repair'},player:{health:30}});
+    records.get('player:current').checksum='broken';
+    assert.equal((await live.load()).world.phase,'old');
+  }finally{delete globalThis.indexedDB;}
+});
+
+test('aborted IndexedDB write retains both previous generations and a retry succeeds',async()=>{
+ const db=fakeIndexedDB();globalThis.indexedDB=db;
+ try{
+  const live=production();
+  await live.save({world:{phase:1},player:{health:60}});
+  await live.save({world:{phase:2},player:{health:50}});
+  const records=db.stores.get('the-woods-unknown-saves');
+  const before=structuredClone(records);
+  db.failNextWrite();
+  await assert.rejects(live.save({world:{phase:3},player:{health:40}}),/Disk full/);
+  assert.deepEqual(records,before);
+  assert.equal((await live.load()).world.phase,2);
+  await live.save({world:{phase:3},player:{health:40}});
+  assert.equal((await live.load()).world.phase,3);
+  assert.equal(records.get('world:backup').data.phase,2);
+ }finally{delete globalThis.indexedDB;}
 });

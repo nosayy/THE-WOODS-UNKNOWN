@@ -66,3 +66,46 @@ test('production loader selects predator with legacy fallback and original save 
  assert.match(original,/the-woods-unknown-saves/);
  assert.doesNotMatch(original,/predator-v4-test-saves/);
 });
+
+test('gait calibration tracks measured planted-paw speed in the actual 30fps GLB clips',async()=>{
+ const {predatorGaitSpeed}=await import('./entity-gait.js');
+ const parent=new Map(json.nodes.flatMap((node,i)=>(node.children??[]).map(child=>[child,i])));
+ const paws=json.skins[0].joints.filter(i=>json.nodes[i].name.includes('Paw.'));
+ assert.equal(paws.length,4);
+ const identity=[1,0,0,0,0,1,0,0,0,0,1,0];
+ const multiply=(a,b)=>Array.from({length:12},(_,k)=>{
+   const row=Math.floor(k/4),col=k%4,s=row*4;
+   return a[s]*b[col]+a[s+1]*b[4+col]+a[s+2]*b[8+col]+(col===3?a[s+3]:0);
+ });
+ function matrix({translation:[tx,ty,tz],rotation:[x,y,z,w],scale:[sx,sy,sz]}){
+  return [(1-2*(y*y+z*z))*sx,2*(x*y-z*w)*sy,2*(x*z+y*w)*sz,tx,
+    2*(x*y+z*w)*sx,(1-2*(x*x+z*z))*sy,2*(y*z-x*w)*sz,ty,
+    2*(x*z-y*w)*sx,2*(y*z+x*w)*sy,(1-2*(x*x+y*y))*sz,tz];
+ }
+ for(const a of json.animations.filter(a=>['Walk','Run','Crawl','Retreat'].includes(a.name))){
+  const count=required[a.name],channels=new Map();
+  for(const c of a.channels){const s=a.samplers[c.sampler],values=accessorData(s.output);channels.set(c.target.node+':'+c.target.path,values);assert.ok(values.length===2||values.length===count+1);}
+  const poses=[];
+  for(let frame=0;frame<=count;frame++){
+   const cache=new Map();function world(i){if(cache.has(i))return cache.get(i);const node=json.nodes[i],values={};
+    for(const [path,fallback] of [['translation',[0,0,0]],['rotation',[0,0,0,1]],['scale',[1,1,1]]]){
+     const data=channels.get(i+':'+path);let value=data?.length===count+1?data[frame]:data?.length===2?data[0].map((v,k)=>v+(data[1][k]-v)*frame/count):node[path]??fallback;
+     if(path==='rotation'){const norm=Math.hypot(...value);value=value.map(v=>v/norm);}
+     values[path]=value;
+    }
+    const result=multiply(parent.has(i)?world(parent.get(i)):identity,matrix(values));cache.set(i,result);return result;
+   }
+   poses.push(paws.map(i=>{const m=world(i);return [m[3],m[7],m[11]]}));
+  }
+  const speeds=[];
+  for(let paw=0;paw<paws.length;paw++){
+   const low=Math.min(...poses.map(p=>p[paw][1]))+.075;
+   for(let f=0;f<count;f++){
+    const before=poses[f][paw],after=poses[f+1][paw],dz=(after[2]-before[2])*30;
+    if(before[1]<low&&after[1]<low&&(a.name==='Retreat'?dz>0:dz<0))speeds.push(Math.abs(dz));
+   }
+  }
+  speeds.sort((a,b)=>a-b);const observed=speeds[Math.floor(speeds.length/2)];
+  assert.ok(speeds.length>=10&&Math.abs(predatorGaitSpeed(a.name,1)-observed)<.04,a.name+': '+observed);
+ }
+});

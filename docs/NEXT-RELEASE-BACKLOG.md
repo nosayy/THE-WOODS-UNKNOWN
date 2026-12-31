@@ -2,7 +2,7 @@
 
 **Dátum:** 31.12.2026 • **Auditovaný základ:** [main / e3c512f](https://github.com/nosayy/THE-WOODS-UNKNOWN/commit/e3c512fcbb2a85940bb0d4b84bd3b13a1383d2bd)
 
-Tento dokument je pracovný zoznam pre nasledujúceho vývojára/AI, nie tvrdenie o dokončených funkciách. Pri ďalšom „pokračuj“ najprv skontroluj aktuálny main a stav tohto zoznamu; začni najvyššou otvorenou úlohou, ktorej závislosti sú splnené. Aktualizuj ho po každom overenom bloku (stav, commit, testy, zostávajúci problém). Návrhy na zmenu mechaník sú prioritami na budúcu realizáciu, nie schválením nových platených služieb ani úplnej zmeny príbehu.
+Tento dokument je pracovný zoznam pre nasledujúceho vývojára/AI, nie tvrdenie o dokončených funkciách. **Rozhodnutie Dávida 31.12.2026:** dokončiť výlučne prvú hru; kapitolu 2 nezačínať (má byť prípadne samostatná hra). Google Play/Android packaging, APK/AAB, store prípravu a publikáciu odložiť až po dokončení hry. [Aktuálny stav implementácie 19](RELEASE-19-STATUS.md). Pri ďalšom „pokračuj“ najprv skontroluj aktuálny main a stav tohto zoznamu; začni najvyššou otvorenou úlohou, ktorej závislosti sú splnené. Aktualizuj ho po každom overenom bloku (stav, commit, testy, zostávajúci problém). Návrhy na zmenu mechaník sú prioritami na budúcu realizáciu, nie schválením nových platených služieb ani úplnej zmeny príbehu.
 
 ## Verdikt a východisko
 
@@ -81,8 +81,8 @@ Doplňujúca metodika: [Frictional: 9 lekcií o horore](https://frictionalgames.
 
 ## P3 — ďalšia kapitola (2)
 
-- TW-031 PROPOSAL: návrh kapitoly 2 až keď P0 je VERIFIED a kapitola 1 má zrozumiteľný, kvalitný záver, potvrdený reálny herný čas a pozitívne testy. Nové prostredie s vlastnou identitou, nové rozhodnutia/hádanky, žiadne umelé natiahnutie pôvodnej mapy.
-- TW-032 PROPOSAL: pripraviť podmienky verejnej Android distribúcie, kompatibilitu, kapacitu a prípadné náklady CO-OP vrátane samostatnej diskusie o hlasovom chate (súhlas a súkromie) a ďalšom obsahu. Nevytvárať platený účet ani publikáciu bez schválenia.
+- TW-031 CANCELLED: kapitolu 2 v tejto hre nezačínať; podľa Dávida prípadná druhá hra až po vydaní prvej.
+- TW-032 DEFERRED: Android/Google Play balenie až po dokončení hry. Nevytvárať, nebuildovať, neintegrovať balíčky ani robiť store prípravu pred týmto míľnikom. Zachovať funkčný webový build a bezpečné CO-OP.
 
 ## Odporúčaná postupnosť blokov
 
@@ -90,7 +90,7 @@ Doplňujúca metodika: [Frictional: 9 lekcií o horore](https://frictionalgames.
 2. **Horror experience:** TW-009/010/011/012, prioritne podľa reprodukovaných problémov pri hre. Prvé merateľné vylepšenie strachu, nie len počtu animácií.
 3. **Investigation & map:** TW-014–018 + TW-013/024. Rozšíriť kvalitu existujúcej kapitoly pred rozšírením sveta.
 4. **CO-OP & mobile polish:** TW-019–023.
-5. **Replay a release:** TW-025–030. TW-031/032 až po schválení rozsahu a splnení brán.
+5. **Replay a release:** TW-025–030. TW-031 zrušená, TW-032 odložená podľa výslovného rozhodnutia Dávida.
 
 **Najbližší konkrétny blok:** TW-001 + TW-002 + TW-008. Hráč, ktorý sa správa neočakávane, nesmie zlomiť príbeh ani predátora. Zaznamenať v dokumente presnú reprodukciu, opravu, debug tlačidlo, test a commit. Ak je potvrdený problém s internetovým CO-OP, TW-003/004 majú prednosť.
 

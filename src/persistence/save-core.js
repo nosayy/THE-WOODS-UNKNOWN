@@ -32,7 +32,11 @@ function isValidRecord(record, kind, key) {
     || typeof record.generationId !== "string"
     || !Number.isFinite(record.updatedAt)
     || !record.data || typeof record.data !== "object") return false;
-  return record.checksum === checksumFor(record.kind, record.schemaVersion, record.generationId, record.updatedAt, record.data);
+  // IndexedDB can hold values that cannot be JSON-serialized (including
+  // cyclic or BigInt data from a damaged/manual record). Reject that pair
+  // without preventing recovery from the independent backup.
+  try { return record.checksum === checksumFor(record.kind, record.schemaVersion, record.generationId, record.updatedAt, record.data); }
+  catch { return false; }
 }
 
 function isValidPair(records, suffix) {
@@ -44,10 +48,15 @@ function isValidPair(records, suffix) {
     && world.updatedAt === player.updatedAt;
 }
 
-function openDatabase(databaseName) {
+function openDatabase(databaseName, onClosed) {
   if (!globalThis.indexedDB) return Promise.reject(new Error("Toto zariadenie nepodporuje IndexedDB."));
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(databaseName, DATABASE_VERSION);
+    let settled = false;
+    function fail(error){
+      if(settled)return;
+      settled=true;reject(error);
+    }
     request.onupgradeneeded = () => {
       const database = request.result;
       if (!database.objectStoreNames.contains(STORE_NAME)) {
@@ -55,17 +64,22 @@ function openDatabase(databaseName) {
       }
     };
     request.onsuccess = () => {
-      request.result.onversionchange = () => request.result.close();
-      resolve(request.result);
+      const db=request.result;
+      // A blocked request cannot be cancelled. It may still succeed after a
+      // newer connection has been opened; close that stale handle immediately.
+      if(settled){db.close();return;}
+      settled=true;
+      db.onversionchange = () => { db.close();onClosed(); };
+      db.onclose = onClosed;
+      resolve(db);
     };
-    request.onerror = () => reject(request.error ?? new Error("Databázu sa nepodarilo otvoriť."));
-    request.onblocked = () => reject(new Error("Databázu blokuje iná otvorená karta hry."));
+    request.onerror = () => fail(request.error ?? new Error("Databázu sa nepodarilo otvoriť."));
+    request.onblocked = () => fail(new Error("Databázu blokuje iná otvorená karta hry."));
   });
 }
 
-function readAllRecords(database) {
+function readAllRecords(transaction) {
   return new Promise((resolve, reject) => {
-    const transaction = database.transaction(STORE_NAME, "readonly");
     const request = transaction.objectStore(STORE_NAME).getAll();
     let records = [];
     request.onsuccess = () => { records = request.result ?? []; };
@@ -83,36 +97,57 @@ export function createSaveRepository(databaseName) {
   let rejectedCurrent = null;
 
   function database() {
-    if (!databasePromise) databasePromise = openDatabase(databaseName).catch((error) => {
-      databasePromise = null;
-      throw error;
-    });
+    if (!databasePromise) {
+      let pending;
+      const invalidate=()=>{if(databasePromise===pending)databasePromise=null;};
+      pending=openDatabase(databaseName,invalidate).catch(error=>{invalidate();throw error;});
+      databasePromise=pending;
+    }
     return databasePromise;
+  }
+
+  async function beginTransaction(mode){
+    const pending=database();
+    const db=await pending;
+    try{return db.transaction(STORE_NAME,mode);}
+    catch(error){
+      // A connection can close before the onclose/onversionchange callback.
+      // Retry only before any transaction began; never repeat a submitted write.
+      if(error?.name!=="InvalidStateError")throw error;
+      if(databasePromise===pending)databasePromise=null;
+      try{db.close();}catch{}
+      return (await database()).transaction(STORE_NAME,mode);
+    }
   }
 
   async function save({ world, player }) {
     if (!world || !player) throw new TypeError("Checkpoint potrebuje stav sveta aj hráča.");
-    const db = await database();
+    // Capture one immutable logical generation before opening/awaiting storage.
     const updatedAt = Date.now();
     const generationId = `${updatedAt}-${Math.random().toString(36).slice(2, 10)}`;
     const worldRecord = makeRecord("world", "world:current", generationId, updatedAt, world);
     const playerRecord = makeRecord("player", "player:current", generationId, updatedAt, player);
+    const transaction=await beginTransaction("readwrite");
 
     return new Promise((resolve, reject) => {
-      const transaction = db.transaction(STORE_NAME, "readwrite");
       const store = transaction.objectStore(STORE_NAME);
       const request = store.getAll();
       request.onsuccess = () => {
         const records = Object.fromEntries((request.result ?? []).map((record) => [record.key, record]));
-        const currentWorld = records["world:current"];
-        const knownInvalid = rejectedCurrent !== null && currentWorld?.generationId === rejectedCurrent.generationId
-          && currentWorld?.updatedAt === rejectedCurrent.updatedAt;
-        if (isValidPair(records, "current") && !knownInvalid) {
-          store.put({ ...records["world:current"], key: "world:backup" });
-          store.put({ ...records["player:current"], key: "player:backup" });
+        try{
+          const currentWorld = records["world:current"];
+          const knownInvalid = rejectedCurrent !== null && currentWorld?.generationId === rejectedCurrent.generationId
+            && currentWorld?.updatedAt === rejectedCurrent.updatedAt;
+          if (isValidPair(records, "current") && !knownInvalid) {
+            store.put({ ...records["world:current"], key: "world:backup" });
+            store.put({ ...records["player:current"], key: "player:backup" });
+          }
+          store.put(worldRecord);
+          store.put(playerRecord);
+        }catch(error){
+          try{transaction.abort();}catch{}
+          reject(error);
         }
-        store.put(worldRecord);
-        store.put(playerRecord);
       };
       request.onerror = () => {
         try { transaction.abort(); } catch {}
@@ -125,8 +160,7 @@ export function createSaveRepository(databaseName) {
   }
 
   async function load({ validate = null } = {}) {
-    const db = await database();
-    const records = await readAllRecords(db);
+    const records = await readAllRecords(await beginTransaction("readonly"));
     for (const suffix of ["current", "backup"]) {
       if (!isValidPair(records, suffix)) continue;
       const world = records[`world:${suffix}`];

@@ -38,6 +38,8 @@ export function createEntityPerception(options = {}) {
   let updateClock = 0;
   let memoryAge = Infinity;
   let lastKnownPosition = null;
+  let memoryOrigin = null;
+  let observedPlayerId = null;
   let lastKnownSource = null;
   let canSeePlayer = false;
   let heardNoise = false;
@@ -60,11 +62,13 @@ export function createEntityPerception(options = {}) {
     return true;
   }
 
-  function remember(x, z, source, duration) {
-    if (![x, z, duration].every(Number.isFinite)) return;
-    const currentMemoryDuration = lastKnownSource === "sight" ? config.sightMemory : lastKnownSource==="impact"?IMPACT_MEMORY:config.soundMemory;
-    if (lastKnownPosition && memoryAge < currentMemoryDuration && source !== "sight" && lastKnownSource === "sight") return;
+  function remember(x, z, source, entity) {
+    if (![x, z, entity.x, entity.z].every(Number.isFinite)) return;
+    // Briefly trust a confirmed sighting over an ambiguous sound; after the
+    // initial last-known check, real new sounds may redirect the search.
+    if (lastKnownPosition && memoryAge < Math.min(1.4,config.sightMemory) && source !== "sight" && lastKnownSource === "sight") return;
     lastKnownPosition = { x, z };
+    memoryOrigin = { x: entity.x, z: entity.z };
     lastKnownSource = source;
     memoryAge = 0;
   }
@@ -89,11 +93,18 @@ export function createEntityPerception(options = {}) {
     if (!entity || !player
       || ![entity.x, entity.z, entity.facingX, entity.facingZ, player.x, player.z].every(Number.isFinite)
       || typeof lineOfSight !== "function") {
+      canSeePlayer = false;
       return getSnapshot();
     }
 
-    if (updateClock < config.updateInterval) return getSnapshot();
-    updateClock %= config.updateInterval;
+    const changedTarget=observedPlayerId!==(player.id??null);
+    observedPlayerId=player.id??null;
+    const fullSample=changedTarget||updateClock>=config.updateInterval;
+    // Re-check confirmed sight whenever the player moves behind cover or the host
+    // switches targets. Otherwise a cached true result leaks unsensed coordinates.
+    // New acquisition and expensive hearing queries remain throttled.
+    if(!fullSample&&!canSeePlayer)return getSnapshot();
+    if(fullSample)updateClock %= config.updateInterval;
 
     const dx = player.x - entity.x;
     const dz = player.z - entity.z;
@@ -109,7 +120,8 @@ export function createEntityPerception(options = {}) {
     canSeePlayer = distance <= sightRange && visibleThroughWorld
       && (inSightCone || flashlightDetected || distance<=(player.crouching?1.6:2.8));
 
-    if (canSeePlayer) remember(player.x, player.z, "sight", config.sightMemory);
+    if (canSeePlayer) remember(player.x, player.z, "sight", entity);
+    if(!fullSample)return getSnapshot();
 
     for (let index = noises.length - 1; index >= 0; index -= 1) {
       if (elapsed - noises[index].time > config.soundLifetime) noises.splice(index, 1);
@@ -136,7 +148,7 @@ export function createEntityPerception(options = {}) {
       heardNoise = true;
       heardNoiseLoudness = bestNoise.loudness;
       heardNoiseKind = bestNoise.kind;
-      remember(bestNoise.x, bestNoise.z, bestNoise.kind, config.soundMemory);
+      remember(bestNoise.x, bestNoise.z, bestNoise.kind, entity);
     }
 
     const memoryDuration = lastKnownSource === "sight"
@@ -144,6 +156,7 @@ export function createEntityPerception(options = {}) {
       : lastKnownSource==="impact"?IMPACT_MEMORY:Math.min(config.soundMemory, config.forgetAfter);
     if (memoryAge > memoryDuration) {
       lastKnownPosition = null;
+      memoryOrigin = null;
       lastKnownSource = null;
       memoryAge = Infinity;
     }
@@ -158,6 +171,7 @@ export function createEntityPerception(options = {}) {
       heardNoiseKind,
       flashlightDetected,
       lastKnownPosition: lastKnownPosition ? Object.freeze({ ...lastKnownPosition }) : null,
+      memoryOrigin: memoryOrigin ? Object.freeze({...memoryOrigin}) : null,
       lastKnownSource,
       memoryAge: Number.isFinite(memoryAge) ? memoryAge : null,
       queuedNoises: noises.length,
@@ -169,6 +183,8 @@ export function createEntityPerception(options = {}) {
     updateClock = 0;
     memoryAge = Infinity;
     lastKnownPosition = null;
+    memoryOrigin = null;
+    observedPlayerId = null;
     lastKnownSource = null;
     canSeePlayer = false;
     heardNoise = false;

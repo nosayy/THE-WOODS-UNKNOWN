@@ -25,3 +25,20 @@ test('uneven simulation deltas preserve authored attack timeline and one-time im
  assert.ok(finish>=2.13&&finish<2.23,finish);
  assert.equal(damage,35);
 });
+
+test('missing target at contact misses even if it becomes valid during active window',()=>{
+ const attack=createEntityAttack();attack.start({entityX:0,entityZ:0,targetX:1,targetZ:0});
+ let damage=0;
+ for(let i=0;i<9;i++)damage+=attack.update(.1,{entityX:0,entityZ:0,playerX:NaN,playerZ:0}).damage;
+ for(let i=0;i<20;i++)damage+=attack.update(.1,{entityX:0,entityZ:0,playerX:1,playerZ:0}).damage;
+ assert.equal(damage,0);assert.equal(attack.getSnapshot().phase,'idle');
+});
+
+test('strike cannot hit a target on an elevated ledge, while close same-floor dodge remains fair',()=>{
+ for(const [height,expected] of [[0,35],[.8,35],[2.5,0],[-2.5,0]]){
+  const attack=createEntityAttack();attack.start({entityX:0,entityZ:0,targetX:1,targetZ:0});
+  let damage=0;
+  for(let i=0;i<30;i++)damage+=attack.update(.1,{entityX:0,entityZ:0,playerX:1,playerZ:0,entityFootY:0,playerFootY:height}).damage;
+  assert.equal(damage,expected,`foot height ${height}`);
+ }
+});

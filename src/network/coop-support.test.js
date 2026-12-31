@@ -77,3 +77,30 @@ test("guest request to an older host expires before any escrow is taken",()=>{
  assert.equal(guest.request(medkit),true);time=9000;guest.tick();
  assert.equal(guest.locked(),false);assert.equal(inventory.getCount(medkit),1);
 });
+
+test("lost acknowledgement after recipient applied transfer cannot duplicate stock on reconnect",()=>{
+ const p=pair();p.hi.addItem(battery,2);
+ assert.equal(p.host.request(battery),true);
+ p.step(); // prepare guest
+ p.step(); // host commits
+ p.step(); // guest receives committed result and enqueues ACK
+ assert.equal(p.hi.getCount(battery),1);assert.equal(p.gi.getCount(battery),1);
+ assert.equal(p.host.locked(),true);assert.equal(p.guest.locked(),false);
+ p.disconnect();p.reconnect();
+ for(let i=0;i<3;i++){p.disconnect();p.reconnect();}
+ assert.equal(p.host.locked(),false);assert.equal(p.guest.locked(),false);
+ assert.equal(p.hi.getCount(battery),1);assert.equal(p.gi.getCount(battery),1);
+});
+
+test("guest donor gets escrow back if disconnected prepare expires before host commit",()=>{
+ const p=pair();p.gi.addItem(medkit,2);
+ assert.equal(p.guest.request(medkit),true);
+ p.step();p.step(); // escrow now removed, READY not delivered yet
+ assert.equal(p.gi.getCount(medkit),1);assert.equal(p.guest.locked(),true);
+ p.disconnect();
+ p.advance(9000); // host definitively rejects the unconfirmed transfer
+ assert.equal(p.host.locked(),false);assert.equal(p.hi.getCount(medkit),0);
+ p.reconnect(); // guest retransmits its READY; receives retained rejection
+ assert.equal(p.gi.getCount(medkit),2);assert.equal(p.hi.getCount(medkit),0);
+ assert.equal(p.guest.locked(),false);
+});

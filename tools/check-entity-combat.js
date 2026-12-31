@@ -197,5 +197,22 @@ window.checkCombat = () => {
     }
   }
   rows.push({scenario:"witnessed passage",witnessed,crossedAt,nearBeforeCross,entryHP});
+  // Closing a solid door on either body creates an impossible collision
+  // state. Normal interaction must deny it, not clip/teleport an occupant.
+  cabinState.setDoor("entry",true);setCabinDoorVisual("entry",true);
+  const doorX=(cabinEntryDoorCollider.minX+cabinEntryDoorCollider.maxX)/2,doorZ=(cabinEntryDoorCollider.minZ+cabinEntryDoorCollider.maxZ)/2;
+  place(village.x,village.z+1.25,doorX,doorZ,"chasing");
+  const refuseOccupied=!setCabinDoorOpen("entry",false);
+  rows.push({scenario:"occupied closing door",refused:refuseOccupied,entityBlocked:isBlocked(doorX,doorZ)});
+  cabinState.setDoor("entry",true);setCabinDoorVisual("entry",true);
+  place(village.x,village.z+1.25,village.x,village.z+2.98,"chasing");
+  let doorWindup=false,closedBeforeContact=false;
+  for(let i=0;i<80;i++){
+    const r=step();
+    if(!doorWindup&&r.phase==="windup"){
+      doorWindup=true;closedBeforeContact=setCabinDoorOpen("entry",false);
+    }
+  }
+  rows.push({scenario:"close door during windup",windup:doorWindup,closed:closedBeforeContact,hp:healthSystem.getSnapshot().current});
   return rows;
 };

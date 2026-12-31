@@ -39,3 +39,35 @@ test("turning follows the shortest angle and is bounded each frame",async()=>{
   assert.ok(Math.abs(Math.atan2(Math.sin(yaw+3.1),Math.cos(yaw+3.1)))<.001);
   assert.ok(turnTowardYaw(0,Math.PI,.05)<=.26);
 });
+
+test('enclosed puzzle areas release the hunt sooner and preserve extra time after a real attack',async()=>{
+ const {encounterLocationProfile}=await import('./entity-encounter.js');
+ const forest=encounterLocationProfile({}),cabin=encounterLocationProfile({cabin:true}),facility=encounterLocationProfile({inFacility:true});
+ assert.ok(cabin.maxPressure<forest.maxPressure&&facility.releaseSeconds>forest.releaseSeconds);
+ const d=createEncounterPacing();
+ for(let i=0;i<Math.round(cabin.maxPressure*10);i++)d.update(.1,{active:true,engaged:true,profile:cabin});
+ assert.ok(d.snapshot().releasing);assert.equal(d.snapshot().remaining,cabin.releaseSeconds);
+ const copy=createEncounterPacing();assert.ok(copy.restore(d.snapshot()));
+ assert.equal(copy.snapshot().remaining,cabin.releaseSeconds);
+});
+test('three seeded ten-minute pressure traces preserve quiet windows, actual provocation and bounded warnings',async()=>{
+ const {encounterLocationProfile}=await import('./entity-encounter.js');
+ const {createPredatorBehavior}=await import('./predator-behavior.js');
+ for(const seed of [31,405,2601]){
+  let random=seed,now=0,lastCue={},releaseCount=0,provocationCount=0;
+  const prng=()=>((random=Math.imul(random,1664525)+1013904223>>>0)/4294967296);
+  const p=createEncounterPacing(),b=createPredatorBehavior();
+  for(let i=0;i<6000;i++){
+   now+=.1;
+   const profile=encounterLocationProfile(i<2000?{}:i<4000?{cabin:true}:{inFacility:true});
+   const prev=p.snapshot(),closeProvocation=prev.releasing&&prev.protectedFor<=.001&&prng()<.002;
+   const next=p.update(.1,{active:true,engaged:prng()<.85,provoked:closeProvocation,profile});
+   if(!prev.releasing&&next.releasing){releaseCount++;b.reset({preserveCueCooldowns:true});assert.equal(next.remaining,profile.releaseSeconds);}
+   if(closeProvocation&&prev.releasing&&!next.releasing)provocationCount++;
+   if(prev.protectedFor>.10001)assert.ok(next.releasing);
+   const cue=b.update(.1,{active:true,state:next.releasing?'retreating':'investigating',position:{x:0,z:0},memory:{x:.5,z:0},distance:7,occluded:true,flashlight:prng()<.25,withdraw:next.releasing}).cue;
+   if(cue){const minimum=cue==='light-warning'?13:cue==='mimic'?46:8;if(lastCue[cue]!==undefined)assert.ok(now-lastCue[cue]>=minimum-.11,`${seed} ${cue} ${now-lastCue[cue]}`);lastCue[cue]=now;}
+  }
+  assert.ok(releaseCount>=8,seed);assert.ok(provocationCount>0,seed);
+ }
+});

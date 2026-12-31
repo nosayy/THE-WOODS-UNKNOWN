@@ -49,7 +49,7 @@ try:
             f=(folder/rel).resolve()
             if not f.is_relative_to(folder) or not f.is_file(): return route.abort()
             if f==repo/"src/main.js":
-                source=f.read_text().replace("iceServers = await fetchTurnIceServers();","iceServers = [];").replace("peerOptions: { config: { iceServers } },",f"peerOptions: {{host:'127.0.0.1',port:{port},path:'/signal/test',secure:false,config:{{iceServers}} }},").replace("renderer.setAnimationLoop(","window.renderOnce=(")
+                source=f.read_text().replace("peerOptions: { config: { iceServers } },",f"peerOptions: {{host:'127.0.0.1',port:{port},path:'/signal/test',secure:false,config:{{iceServers:[]}} }},").replace("renderer.setAnimationLoop(","window.renderOnce=(")
                 source+="\n"+(repo/"tools/check-coop-browser.js").read_text()
                 return route.fulfill(content_type="application/javascript",body=source)
             return route.fulfill(path=f,headers={"Access-Control-Allow-Origin":"*"})
@@ -62,6 +62,57 @@ try:
             p.wait_for_function("typeof window.netState==='function'")
             p.evaluate("window.renderOnce();window.netFastFrames()")
             return p
+        if "--lobby-config-only" in sys.argv:
+            # Exercise real title-screen buttons and the production config
+            # loader. The only injected fault is the optional ICE endpoint;
+            # signaling remains the same local harness as the other checks.
+            p=newpage()
+            p.evaluate("""() => {
+                const meta=document.createElement('meta');
+                meta.name='woods-turn-endpoint';
+                meta.content='https://ice-fixture.invalid/credentials';
+                document.head.append(meta);
+                const fetchOriginal=window.fetch;
+                window.iceFixture={mode:'hang',calls:0,aborted:0};
+                window.fetch=(url,options)=>{
+                    if(String(url)!==meta.content)return fetchOriginal(url,options);
+                    const f=window.iceFixture;f.calls++;
+                    options.signal?.addEventListener('abort',()=>f.aborted++,{once:true});
+                    if(f.mode==='hang')return new Promise(()=>{});
+                    if(f.mode==='expired')return Promise.resolve(new Response(null,{status:403}));
+                    return Promise.resolve(new Response(JSON.stringify([
+                        {urls:'stun:fixture.invalid'},
+                        {urls:'turn:fixture.invalid:3478',username:'fixture-user',credential:'fixture-value'}
+                    ]),{status:200,headers:{'Content-Type':'application/json'}}));
+                };
+            }""")
+            p.locator("#coop-open-button").click()
+            p.locator("#coop-host-button").click()
+            p.wait_for_function("iceFixture.calls===1")
+            p.locator("#coop-close-button").click()
+            p.wait_for_function("iceFixture.aborted===1 && document.querySelector('#coop-overlay').hidden")
+            p.wait_for_function("!document.querySelector('#coop-host-button').disabled")
+            # No stale host is created even when we reopen the menu.
+            p.locator("#coop-open-button").click()
+            assert p.evaluate("iceFixture.calls===1 && !netState().role")
+            p.evaluate("iceFixture.mode='expired'")
+            p.locator("#coop-host-button").click()
+            p.wait_for_function("!document.querySelector('#coop-code-panel').hidden")
+            assert "TURN RELAY NEDOSTUPNÝ" in p.locator("#coop-status").inner_text()
+            assert p.evaluate("iceFixture.calls===2")
+            p.locator("#coop-cancel-button").click()
+            p.wait_for_function("!document.querySelector('#coop-host-button').disabled")
+            p.evaluate("iceFixture.mode='ready'")
+            p.locator("#coop-host-button").click()
+            p.wait_for_function("!document.querySelector('#coop-code-panel').hidden")
+            assert "TURN RELAY NEDOSTUPNÝ" not in p.locator("#coop-status").inner_text()
+            assert p.evaluate("iceFixture.calls===3")
+            p.locator("#coop-cancel-button").click()
+            p.wait_for_function("!document.querySelector('#coop-host-button').disabled")
+            assert not errors,errors
+            print("Lobby UI: hung request cancels, expired relay falls back, next new lobby restores configured relay",flush=True)
+            browser.close()
+            sys.exit(0)
         host,guest=newpage(),newpage()
         for p in (host,guest):
             p.locator("#coop-open-button").click()
@@ -124,6 +175,40 @@ try:
         for state in (hs(),gs()):
             assert state["world"]["mainQuestStage"]=="find_notebook" and "field-notebook" not in state["world"]["collectedPickups"],state
         print("CO-OP predator patrols on both phones without intro evidence",flush=True)
+        if "--door-order-only" in sys.argv:
+            # Two actual independent peers, no artificial grants of evidence.
+            # Locations are fixtures for the authority test, not a path benchmark.
+            host.evaluate("netPlace('cabin-out')");host.evaluate("netUse('cabin-entry-door')")
+            until(lambda:not hs()["doorBlocked"] and not gs()["doorBlocked"])
+            host.evaluate("netPlace('cabin-jamb')");guest.evaluate("netPlace('cabin-out')")
+            until(lambda:remote_matches(gs,hs) and remote_matches(hs,gs))
+            assert guest.evaluate("netRequestCabinClose()")
+            until(lambda:not gs()["pending"])
+            assert not hs()["doorBlocked"] and not gs()["doorBlocked"],(hs(),gs())
+            # Once the occupant leaves the jamb the ordinary guest action can
+            # close/open it and both observers receive the same collision state.
+            host.evaluate("netPlace('cabin-record')")
+            until(lambda:remote_matches(gs,hs))
+            guest.evaluate("netUse('cabin-entry-door')")
+            until(lambda:hs()["doorBlocked"] and gs()["doorBlocked"])
+            guest.evaluate("netUse('cabin-entry-door')")
+            until(lambda:not hs()["doorBlocked"] and not gs()["doorBlocked"])
+            guest.evaluate("netPlace('cabin-record')")
+            until(lambda:remote_matches(hs,gs))
+            guest.evaluate("netUse('cabin-record')")
+            until(lambda:"cabin-record" in hs()["world"]["collectedPickups"] and hs()["world"]==gs()["world"])
+            for st in (hs(),gs()):
+                assert st["world"]["mainQuestStage"]=="find_notebook" and "field-notebook" not in st["world"]["collectedPickups"],st
+            # Only actual host notebook interaction can now move the opening quest.
+            host.evaluate("netPlace('field-notebook')")
+            until(lambda:remote_matches(gs,hs))
+            host.evaluate("netUse('field-notebook')")
+            until(lambda:hs()["world"]["mainQuestStage"]=="follow_tracks" and hs()["world"]==gs()["world"])
+            assert 'field-notebook' in hs()["world"]["collectedPickups"] and 'cabin-record' in hs()["world"]["collectedPickups"]
+            print("Two real relay peers: occupied door close rejected, accepted when free, guest cabin note before host notebook, shared world and quest agree",flush=True)
+            assert not errors,errors
+            browser.close()
+            sys.exit(0)
         if "--opening-only" in sys.argv:
             assert not errors,errors
             browser.close()

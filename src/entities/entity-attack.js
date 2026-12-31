@@ -8,6 +8,12 @@ const DEFAULTS = Object.freeze({
   damage: 35,
 });
 
+// Ground-based predator cannot strike between disconnected vertical levels.
+export function attackHeightReachable(entityFootY,playerFootY){
+  return (entityFootY===undefined&&playerFootY===undefined) ||
+    [entityFootY,playerFootY].every(Number.isFinite)&&Math.abs(entityFootY-playerFootY)<=1.25;
+}
+
 export function createEntityAttack(options = {}) {
   const config = { ...DEFAULTS, ...options };
   if (!Object.values(config).every(Number.isFinite)
@@ -60,6 +66,8 @@ export function createEntityAttack(options = {}) {
     entityZ,
     playerX,
     playerZ,
+    entityFootY,
+    playerFootY,
     lineOfSight = () => true,
   } = {}) {
     if(phase==="idle")return getSnapshot({strikeStarted:false,resolved:false,damage:0});
@@ -76,22 +84,26 @@ export function createEntityAttack(options = {}) {
     }
 
     if (phase === "strike") {
-      if (!contactResolved
-        && [entityX, entityZ, playerX, playerZ].every(Number.isFinite)
-        && typeof lineOfSight === "function") {
-        const dx = playerX - entityX;
-        const dz = playerZ - entityZ;
-        const distance = Math.hypot(dx, dz);
-        const facingDot = distance > 0.001
-          ? (facingX * dx + facingZ * dz) / distance
-          : 1;
-        const inArc = facingDot >= Math.cos(config.hitHalfAngle);
-        if (distance <= config.hitRange && inArc
-          && Boolean(lineOfSight(entityX, entityZ, playerX, playerZ))) {
-          hit = true;
-          damage = config.damage;
-        }
+      if (!contactResolved) {
+        // Contact happens once at the authored frame. A missing target or
+        // blocked pose is a miss, never a delayed hit after the player returns.
         contactResolved = true;
+        if ([entityX, entityZ, playerX, playerZ].every(Number.isFinite)
+          && typeof lineOfSight === "function") {
+          const dx = playerX - entityX;
+          const dz = playerZ - entityZ;
+          const distance = Math.hypot(dx, dz);
+          const facingDot = distance > 0.001
+            ? (facingX * dx + facingZ * dz) / distance
+            : 1;
+          const inArc = facingDot >= Math.cos(config.hitHalfAngle);
+          if (distance <= config.hitRange && inArc
+            && attackHeightReachable(entityFootY,playerFootY)
+            && Boolean(lineOfSight(entityX, entityZ, playerX, playerZ))) {
+            hit = true;
+            damage = config.damage;
+          }
+        }
       }
 
       if (phaseTime + 1e-9 >= config.activeSeconds) {

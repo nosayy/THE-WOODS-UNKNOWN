@@ -35,7 +35,7 @@ try:
             f=(folder/rel).resolve()
             if not f.is_relative_to(folder) or not f.is_file(): return route.abort()
             if f==repo/"src/main.js":
-                source=f.read_text().replace("iceServers = await fetchTurnIceServers();","iceServers = [];").replace("peerOptions: { config: { iceServers } },",f"peerOptions: {{host:'127.0.0.1',port:{port},path:'/signal/test',secure:false,config:{{iceServers}} }},").replace("renderer.setAnimationLoop(","window.renderOnce=(")
+                source=f.read_text().replace("peerOptions: { config: { iceServers } },",f"peerOptions: {{host:'127.0.0.1',port:{port},path:'/signal/test',secure:false,config:{{iceServers:[]}} }},").replace("renderer.setAnimationLoop(","window.renderOnce=(")
                 source+="\n"+(repo/"tools/check-coop-browser.js").read_text()+"\n"+(repo/"tools/check-investigation-coop.js").read_text()
                 return route.fulfill(content_type="application/javascript",body=source)
             return route.fulfill(path=f,headers={"Access-Control-Allow-Origin":"*"})

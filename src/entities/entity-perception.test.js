@@ -50,3 +50,36 @@ test('isolated shelter sound is not remembered by the predator through a disconn
  const next=perception.update(.1,{entity,player,lineOfSight:()=>false,hearingSourceAllowed:(x,z)=>x>=-87});
  assert.equal(next.heardNoise,true);assert.equal(next.lastKnownSource,'door');
 });
+
+test('lost LOS cannot leak live player coordinates between perception ticks',()=>{
+ const p=createEntityPerception({updateInterval:.16});
+ const entity={x:0,z:0,facingX:0,facingZ:1};
+ const seen={id:'player-1',x:0,z:5};
+ p.update(.1,{entity,player:seen});
+ assert.ok(p.update(.06,{entity,player:seen}).canSeePlayer);
+ const hidden={id:'player-1',x:2,z:5};
+ const snapshot=p.update(.01,{entity,player:hidden,visualLineOfSight:()=>false});
+ assert.equal(snapshot.canSeePlayer,false);
+ assert.deepEqual(snapshot.lastKnownPosition,{x:0,z:5});
+});
+test('switching to an occluded co-op player invalidates cached sight of another player immediately',()=>{
+ const p=createEntityPerception({updateInterval:.16});
+ const entity={x:0,z:0,facingX:0,facingZ:1};
+ const host={id:'player-1',x:0,z:4};
+ p.update(.1,{entity,player:host});p.update(.06,{entity,player:host});
+ const r=p.update(.01,{entity,player:{id:'player-2',x:2,z:4},visualLineOfSight:()=>false});
+ assert.equal(r.canSeePlayer,false);
+ assert.deepEqual(r.lastKnownPosition,{x:0,z:4});
+});
+test('fresh steps after losing sight are real new evidence, not ignored forever',()=>{
+ const p=createEntityPerception({updateInterval:.01});
+ const entity={x:0,z:0,facingX:0,facingZ:1};
+ p.update(.1,{entity,player:{x:0,z:5}});
+ const hidden={entity,player:{x:5,z:5},visualLineOfSight:()=>false};
+ for(let i=0;i<20;i++)p.update(.1,hidden);
+ p.emitNoise({x:4,z:5,loudness:.95,kind:'sprint'});
+ const r=p.update(.1,hidden);
+ assert.equal(r.canSeePlayer,false);assert.equal(r.lastKnownSource,'sprint');
+ assert.deepEqual(r.lastKnownPosition,{x:4,z:5});
+ assert.deepEqual(r.memoryOrigin,{x:0,z:0});
+});

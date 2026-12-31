@@ -36,3 +36,7 @@ test("rejects invalid inputs without producing a waypoint", () => {
   assert.equal(getEntityCoverWaypoint({ entityX: NaN }), null);
   assert.equal(getEntityCoverWaypoint({ entityX: 0, entityZ: 0, memoryX: 1, memoryZ: 1, radius: 99 }), null);
 });
+
+test('never picks an occluded point that cannot be reached',()=>{
+ assert.equal(getEntityCoverWaypoint({entityX:0,entityZ:0,memoryX:8,memoryZ:8,lineOfSight:()=>false,canApproach:()=>false}),null);
+});

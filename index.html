@@ -11,6 +11,7 @@
     <title>THE WOODS: UNKNOWN</title>
     <link rel="stylesheet" href="./src/ui/style.css" />
     <link rel="stylesheet" href="./src/ui/main-menu.css" />
+    <link rel="stylesheet" href="./src/ui/runtime-recovery.css" />
     <script type="importmap">
       {
         "imports": {
@@ -19,8 +20,7 @@
         }
       }
     </script>
-    <script type="module" src="./src/main.js"></script>
-    <script type="module" src="./src/ui/hud-layout.js"></script>
+    <script type="module" src="./src/boot.js"></script>
   </head>
   <body class="menu-active">
     <main id="game" aria-label="Herná scéna THE WOODS: UNKNOWN">
@@ -59,6 +59,10 @@
           <div class="objective-hint-row">
             <span class="objective-hint-label">Stopa</span>
             <p id="objective-hint">Poľný zápisník na osvetlenom stole môže objasniť, čo sa tu stalo.</p>
+          </div>
+          <div id="training-note" class="training-note" hidden>
+            <p id="training-tip"></p>
+            <button type="button" id="training-dismiss" aria-label="Vypnúť pomoc s ovládaním">SKRYŤ POMOC</button>
           </div>
           <div class="objective-side-row">
             <span class="side-objective-label">Voliteľné</span>
@@ -129,6 +133,14 @@
           <h2 id="evidence-archive-title">ARCHÍV</h2>
           <p id="evidence-archive-progress" class="evidence-archive-progress" aria-live="polite">Dôkazy prípadu · 0/8</p>
           <p id="evidence-archive-objective" class="evidence-archive-objective">Archív hliadky · 0/8</p>
+          <details id="exploration-map" class="exploration-map">
+            <summary>POĽNÁ MAPA / ZNÁME MIESTA</summary>
+            <p class="exploration-map__count">Navštívené: 0 · Známe stopy: 0</p>
+            <svg role="img" aria-label="Nákres známych miest, sever hore, bez pozície predátora"></svg>
+            <label for="exploration-target">Vzdialenosť a smer ku známemu miestu</label>
+            <select id="exploration-target"><option value="">Vyber známe miesto</option></select>
+            <output class="exploration-map__hint" for="exploration-target" aria-live="polite"></output>
+          </details>
           <div id="evidence-archive-list" class="evidence-archive-list" aria-label="Zoznam dôkazov"></div>
           <button id="evidence-archive-close" class="enter-button" type="button">SPÄŤ DO PAUZY</button>
         </article>
@@ -247,6 +259,43 @@
             <label for="joystick-deadzone">MŔTVA ZÓNA JOYSTICKU <output id="joystick-deadzone-value">8 %</output></label>
             <input id="joystick-deadzone" type="range" min="0" max="0.25" step="0.01" value="0.08" />
             <label class="control-settings__toggle" for="invert-look"><input id="invert-look" type="checkbox" /> INVERTOVAŤ VERTIKÁLNU KAMERU</label>
+            <details class="control-options">
+              <summary>DOTYKOVÉ OVLÁDANIE A ROZLOŽENIE</summary>
+              <div class="control-options__grid">
+                <label for="touch-left-handed" class="control-settings__toggle"><input id="touch-left-handed" type="checkbox"/> JOYSTICK VPRAVO (ĽAVÁK)</label>
+                <label for="touch-scale">VEĽKOSŤ <output id="touch-scale-value">100 %</output></label>
+                <input id="touch-scale" type="range" min="0.8" max="1.2" step="0.05" value="1"/>
+                <label for="touch-opacity">VIDITEĽNOSŤ <output id="touch-opacity-value">100 %</output></label>
+                <input id="touch-opacity" type="range" min="0.55" max="1" step="0.05" value="1"/>
+                <label for="touch-inset">OD BOČNÝCH OKRAJOV <output id="touch-inset-value">0 px</output></label>
+                <input id="touch-inset" type="range" min="0" max="16" step="2" value="0"/>
+                <label for="touch-lift">VYŠŠIE OD SPODU <output id="touch-lift-value">0 px</output></label>
+                <input id="touch-lift" type="range" min="0" max="20" step="2" value="0"/>
+                <label for="touch-sprint-mode">BEH</label>
+                <select id="touch-sprint-mode"><option value="hold">Držať</option><option value="toggle">Ťuknúť / prepnúť</option></select>
+                <label for="touch-crouch-mode">SKRČENIE</label>
+                <select id="touch-crouch-mode"><option value="toggle">Ťuknúť / prepnúť</option><option value="hold">Držať</option></select>
+                <div id="touch-preview" class="touch-preview" aria-label="Náhľad rozloženia dotykového ovládania">
+                  <i class="touch-preview__crosshair" aria-hidden="true">+</i>
+                  <span class="touch-preview__joystick">Pohyb</span>
+                  <span class="touch-preview__actions">Akcie</span>
+                </div>
+              </div>
+            </details>
+            <details class="control-options">
+              <summary>PRÍSTUPNOSŤ A GAMEPAD</summary>
+              <div class="control-options__grid">
+                <label for="accessibility-text-scale">VEĽKOSŤ TEXTU <output id="accessibility-text-scale-value">100 %</output></label>
+                <input id="accessibility-text-scale" type="range" min="1" max="1.25" step=".05" value="1"/>
+                <label for="accessibility-reduced-flashes" class="control-settings__toggle"><input id="accessibility-reduced-flashes" type="checkbox"/> ZMIERNIŤ BLIKANIE BATERKY A ZÁSAHOV</label>
+                <label for="accessibility-high-contrast" class="control-settings__toggle"><input id="accessibility-high-contrast" type="checkbox"/> VYSOKÝ KONTRAST HUD</label>
+                <label for="gamepad-deadzone">MŔTVA ZÓNA GAMEPADU <output id="gamepad-deadzone-value">16 %</output></label>
+                <input id="gamepad-deadzone" type="range" min=".08" max=".32" step=".01" value=".16"/>
+                <label for="training-tips" class="control-settings__toggle"><input id="training-tips" type="checkbox" checked/> POMOC S OVLÁDANÍM PRI TÁBORE</label>
+                <p class="control-options__hint">Gamepad: ľavá páčka pohyb, pravá pohľad, A skok, X interakcia, B skrčenie, Y baterka, LB kameň, RB beh, Start pauza. Menu: smerové tlačidlá + A/B.</p>
+              </div>
+            </details>
+            <button type="button" class="settings-button control-reset" id="reset-control-preferences">OBNOVIŤ PREDVOLENÉ OVLÁDANIE</button>
           </div>
           <p id="checkpoint-status-pause" class="checkpoint-status checkpoint-status--pause" role="status" aria-live="polite"></p>
           <p class="pause-menu__hint">I — batoh · H — detaily cieľa · ESC — pauza</p>
@@ -294,10 +343,16 @@
         <span class="hud__players">REŽIM <b>SOLO PROTOTYP</b></span>
       </div>
 
-      <div id="error-message" class="error-message" role="alert" hidden>
-        Tvoj prehliadač nedokázal spustiť 3D grafiku. Skús aktualizovať
-        prehliadač alebo zapnúť hardvérovú akceleráciu.
-      </div>
+      <section id="error-message" class="error-message runtime-recovery" role="alertdialog" aria-modal="true" aria-labelledby="recovery-title" aria-describedby="recovery-detail" hidden>
+        <div class="runtime-recovery__card">
+          <h2 id="recovery-title">LES SA NEPODARILO NAČÍTAŤ</h2>
+          <p id="recovery-detail">Tvoj prehliadač nedokázal spustiť hru.</p>
+          <div class="runtime-recovery__actions">
+            <button type="button" class="enter-button" id="recovery-acknowledge" hidden>VRÁTIŤ SA DO HRY</button>
+            <button type="button" class="settings-button" id="recovery-retry">NAČÍTAŤ ZNOVA</button>
+          </div>
+        </div>
+      </section>
     </main>
   </body>
 </html>

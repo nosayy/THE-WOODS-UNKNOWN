@@ -51,3 +51,10 @@ test("navigation cannot skip thin barriers or blocked endpoints",async()=>{
   assert.equal(nav.hasClearPath(0,0,2,0),false);
   assert.equal(nav.hasClearPath(0,0,.5,0),false);
 });
+
+test('checkpoint has no valid pending attack target/phase, so restore cannot revive a phantom swing',async()=>{
+ const {safeEntityCheckpointState}=await import('./entity-ai.js');
+ assert.deepEqual(safeEntityCheckpointState({state:'attacking',stateTime:2,lostTargetTime:0}),{state:'retreating',stateTime:0,lostTargetTime:0});
+ const snapshot={state:'investigating',stateTime:2,lostTargetTime:1};
+ assert.deepEqual(safeEntityCheckpointState(snapshot),snapshot);
+});

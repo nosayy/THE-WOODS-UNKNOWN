@@ -68,3 +68,11 @@ export function moveEntityTowardTarget({
     moved: true,
   };
 }
+
+// The host resolves collision against both living bodies, not merely the
+// current combat target. An old overlapping save may move outward.
+export function blocksPlayerBodyStep({x,z,nextX,nextZ,players=[],radius=.8}){
+  return players.some(p=>p&&[p.x,p.z].every(Number.isFinite)
+    &&Math.hypot(nextX-p.x,nextZ-p.z)<radius
+    &&Math.hypot(nextX-p.x,nextZ-p.z)<=Math.hypot(x-p.x,z-p.z));
+}

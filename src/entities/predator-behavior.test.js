@@ -89,3 +89,12 @@ test('connected host continues authoritative predator while downed or reading, s
  assert.equal(predatorSimulationActive({...base,coopConnected:true,sessionSuspended:true}),false);
  assert.equal(predatorSimulationActive({...base,localPlaying:true,menuOpen:false}),true);
 });
+
+test('attack recovery cannot reset the warning cue cooldown and spam the same sound',()=>{
+ const b=createPredatorBehavior(),live={active:true,state:'investigating',distance:8,position:{x:0,z:0},visible:false,flashlight:true};
+ assert.equal(b.update(.05,live).cue,'light-warning');
+ b.reset({preserveCueCooldowns:true});
+ assert.equal(b.update(.05,live).cue,null);
+ b.update(.05,{...live,flashlight:false});
+ assert.equal(b.update(.05,live).cue,null);
+});

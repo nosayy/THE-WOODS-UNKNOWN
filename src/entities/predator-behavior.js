@@ -80,7 +80,7 @@ export function predatorStoryProfile(milestones=[]){
 
 export function createPredatorBehavior(){
  let lightCooldown=0,lightHeld=false,voiceCooldown=0,searchTime=0,searchConsumed=false,remembered=null,lastState='dormant',flinchTime=0,warningTime=0,roarTime=0,startleCooldown=0;
- function reset(){lightCooldown=0;lightHeld=false;voiceCooldown=0;searchTime=0;searchConsumed=false;remembered=null;lastState='dormant';flinchTime=0;warningTime=0;roarTime=0;startleCooldown=0;}
+ function reset({preserveCueCooldowns=false}={}){if(!preserveCueCooldowns){lightCooldown=0;lightHeld=false;voiceCooldown=0;startleCooldown=0;}searchTime=0;searchConsumed=false;remembered=null;lastState='dormant';flinchTime=0;warningTime=0;roarTime=0;}
  function update(delta,{active=false,state='roaming',position,memory,visible=false,flashlight=false,distance:targetDistance=Infinity,occluded=false,withdraw=false,startled=false,profile=STORY_PROFILES.facility}={}){
   const dt=active&&Number.isFinite(delta)?Math.min(.1,Math.max(0,delta)):0;
   if(!active)return {pause:null,cue:null,warning:false};
@@ -128,7 +128,7 @@ export function predatorVisualPhase({state,speed=0,waiting=null,backpedal=false,
  if(speed>=2.1)return 'chasing';
  if(speed>=.12){
    if(backpedal&&state==='retreating')return 'retreating';
-   if(careful&&state==='investigating'&&speed<1.6)return 'crawling';
+   if(careful&&state==='investigating'&&speed<=.9)return 'crawling';
    return 'stalking';
  }
  if(waiting==='stagger')return 'staggering';

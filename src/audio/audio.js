@@ -1,8 +1,9 @@
+import {createNarrationPlayer,NARRATION} from "./narration.js";
 import {createInteriorAcoustics} from "./interior-acoustics.js";
 import {FoleyBank} from "./foley-bank.js";
-import {SAMPLE_CUES,FALLBACK_CUES,spatialCue,ambienceDuck,stressLevel} from "./sound-cues.js";
+import {SAMPLE_CUES,FALLBACK_CUES,spatialCue,stressLevel} from "./sound-cues.js";
 import { createValleyAudio, relativePan } from "./valley-audio.js";
-import {DEFAULT_VOLUME,mixVolume,entityAudibility,entityVoiceInterval} from "./audio-mix.js";
+import {DEFAULT_VOLUME,mixVolume,entityAudibility,entityVoiceInterval,createCategoryMixer,normalizeMixLevels} from "./audio-mix.js";
 // Block 5 — lightweight procedural forest ambience (no external audio assets).
 export class ForestAudio {
   constructor() {
@@ -10,12 +11,17 @@ export class ForestAudio {
     this.master = null;
     this.mix = null;
     this.volume = DEFAULT_VOLUME;
+    this.mixLevels=normalizeMixLevels();
+    this.categoryMixer=null;
     this.effectNoiseBuffer=null;
     this.entityVoiceClock=0;
     this.windGain = null;
     this.noiseBuffer = null;
     this.muted = false;
     this.active = false;
+    this.wantsGameplay=false;this.previewNarration=false;this.narrationRequest=0;this.suspendPending=null;
+    this.narrationState=null;this.onNarrationState=null;
+    this.narration=createNarrationPlayer({onEnd:()=>this.stopNarration()});
     this.branchTimer = null;
     this.windSource = null;
     this.windFilter = null;
@@ -35,8 +41,12 @@ export class ForestAudio {
 
   async start() {
     try {
+      this.wantsGameplay=true;
+      if(this.previewNarration)this.stopNarration();
       if (!this.context) this.createGraph();
-      if (this.context.state !== "running") await this.context.resume();
+      this.categoryMixer?.setPreview(false);
+      if (this.context.state !== "running"||this.suspendPending) await this.context.resume();
+      if(!this.wantsGameplay){if(!this.previewNarration)await this.suspendIfIdle();return false;}
       this.active = true;
       if (!this.muted) this.scheduleBranch();
       const pending=this.pendingLocalCue;this.pendingLocalCue=null;if(pending)this.playCue(pending);
@@ -85,12 +95,11 @@ export class ForestAudio {
     ceiling.curve=curve;
     this.master=ctx.createGain();this.master.gain.value=this.muted?0:this.volume;
     this.mix.connect(highpass).connect(presence).connect(compressor).connect(ceiling).connect(this.master).connect(ctx.destination);
-    this.worldBus=ctx.createGain();this.threatBus=ctx.createGain();this.ambienceBus=ctx.createGain();
-    this.worldBus.gain.value=.88;this.threatBus.gain.value=1;this.ambienceBus.gain.value=.86;
-    for(const bus of [this.worldBus,this.threatBus,this.ambienceBus])bus.connect(this.mix);
+    this.categoryMixer=createCategoryMixer(ctx,this.mix,this.mixLevels);
+    ({worldBus:this.worldBus,threatBus:this.threatBus,ambienceBus:this.ambienceBus,voiceBus:this.voiceBus,effectsBus:this.effectsBus}=this.categoryMixer);
     this.foley=createValleyAudio(ctx,this.worldBus,this.effectNoiseBuffer,{threatBus:this.threatBus,ambienceBus:this.ambienceBus});
     this.bank=new FoleyBank(ctx);
-    this.interiorAcoustics=createInteriorAcoustics(ctx,this.worldBus,this.mix,this.ambienceBus,this.effectNoiseBuffer);
+    this.interiorAcoustics=createInteriorAcoustics(ctx,this.worldBus,this.effectsBus,this.ambienceBus,this.effectNoiseBuffer);
 
     this.windSource = this.context.createBufferSource();
     this.windSource.buffer = this.noiseBuffer;
@@ -163,15 +172,16 @@ export class ForestAudio {
 
   queueCue(kind){if(this.muted)return false;if(this.canPlay())return this.playCue(kind);if(!this.pendingLocalCue||!kind.startsWith("bag-"))this.pendingLocalCue=kind;return true;}
   canPlay(){return this.active&&!this.muted&&this.context?.state==='running';}
-  playCue(kind,{gain=1,pan=0,cutoff=10000}={}){
+  playCue(kind,{gain=1,pan=0,cutoff=10000,category="effects"}={}){
     const recipe=SAMPLE_CUES[kind];if(!recipe||!this.canPlay()||gain<=0)return false;
     const [sample,level]=recipe;this.soundStats.cues++;this.soundStats.kinds[kind]=(this.soundStats.kinds[kind]??0)+1;
-    const played=this.bank?.play(sample,this.worldBus,{gain:level*gain,pan,cutoff,rate:.94+Math.random()*.12});
+    const destination=category==="ambience"?this.ambienceBus:this.worldBus;
+    const played=this.bank?.play(sample,destination,{gain:level*gain,pan,cutoff,rate:.94+Math.random()*.12});
     if(!played&&this.bank?.lastDrop)return false;
-    if(!played)this.foley.effect(FALLBACK_CUES[kind],pan,level*gain,cutoff<9000);
+    if(!played)this.foley.effect(FALLBACK_CUES[kind],pan,level*gain,cutoff<9000,destination);
     // Electrical/large mechanical elements retain their procedural contact or
     // resonance layer, so a recorded switch is not just a generic click.
-    if(played&&['power','terminal','radio-tune','stone-gate','metal-gate'].includes(kind))this.foley.effect(FALLBACK_CUES[kind],pan,.30*gain,cutoff<9000);
+    if(played&&['power','terminal','radio-tune','stone-gate','metal-gate'].includes(kind))this.foley.effect(FALLBACK_CUES[kind],pan,.30*gain,cutoff<9000,destination);
     return true;
   }
   playSpatialCue(kind,dx,dz,fx,fz,occluded=false,maxDistance=24){return this.playCue(kind,spatialCue(dx,dz,fx,fz,occluded,maxDistance));}
@@ -227,7 +237,7 @@ export class ForestAudio {
     }
     if(timber&&strength>.36&&now>=this.roofCreakAt){
       // A rare real timber groan follows storm gusts, and never masks a hunt.
-      if(this.entityThreat<.40)this.playCue('wood-creak',{gain:.59,pan:Math.random()>.5?.54:-.54});
+      if(this.entityThreat<.40)this.playCue('wood-creak',{gain:.59,pan:Math.random()>.5?.54:-.54,category:'ambience'});
       this.roofCreakAt=now+19+Math.random()*12;
     }
   }
@@ -388,7 +398,7 @@ export class ForestAudio {
     envelope.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
     source.connect(filter);
     filter.connect(envelope);
-    envelope.connect(this.mix);
+    envelope.connect(this.worldBus);
     source.start(now, Math.random() * 2.4, 0.36);
     source.stop(now + 0.37);
   }
@@ -402,8 +412,8 @@ export class ForestAudio {
       this.windGain.gain.setTargetAtTime(target*(this.recordedWind?.40:1),now,.18);
       this.recordedWindGain?.gain.setTargetAtTime(this.recordedWind&&this.environment==='forest'&&!['cabin'].includes(this.zone)?target*.68:0,now,.35);
     }
-    const duck=ambienceDuck(this.entityThreat)*.86;
-    if(this.duckTarget===null||Math.abs(this.duckTarget-duck)>.004){this.duckTarget=duck;this.ambienceBus?.gain.setTargetAtTime(duck,now,.18);}
+    const duck=Math.max(this.entityThreat,this.voiceDuckUntil > now ? .85 : 0);
+    if(this.duckTarget===null||Math.abs(this.duckTarget-duck)>.004||(duck===0&&this.duckTarget!==0)){this.duckTarget=duck;this.categoryMixer?.setThreat(duck);}
 
   }
 
@@ -477,6 +487,7 @@ export class ForestAudio {
     if(!this.context||this.context.state!=="running"||this.muted)return;
     const audibility=Math.max(0,1-Math.max(0,distance)/18)**.65;if(audibility<=0)return;
     this.soundStats.threat++;
+    this.voiceDuckUntil=this.context.currentTime+1.25;this.updateAmbientMix();
     const played=this.bank?.play('roar',this.threatBus,{gain:audibility*(this.entityOccluded?.66:1),pan:this.entityPan,rate:.94+Math.random()*.10,cutoff:this.entityOccluded?2300:10000,priority:4});
     this.foley.effect("entity-warning",this.entityPan,audibility*(played?.42:1),this.entityOccluded);
   }
@@ -503,7 +514,7 @@ export class ForestAudio {
     envelope.gain.exponentialRampToValueAtTime(0.0001, now + 2.25);
     source.connect(filter);
     filter.connect(envelope);
-    envelope.connect(this.mix);
+    envelope.connect(this.worldBus);
     source.start(now, 0.35, 2.3);
     source.stop(now + 2.3);
 
@@ -522,7 +533,7 @@ export class ForestAudio {
     carrierGain.gain.linearRampToValueAtTime(0.009, now + 1.38);
     carrierGain.gain.linearRampToValueAtTime(0.0001, now + 1.62);
     carrier.connect(carrierGain);
-    carrierGain.connect(this.mix);
+    carrierGain.connect(this.worldBus);
     carrier.start(now);
     carrier.stop(now + 1.7);
     return true;
@@ -540,7 +551,7 @@ export class ForestAudio {
     envelope.gain.exponentialRampToValueAtTime(landing ? 0.19 : 0.085, now + 0.012);
     envelope.gain.exponentialRampToValueAtTime(0.0001, now + (landing ? 0.18 : 0.13));
     oscillator.connect(envelope);
-    envelope.connect(this.mix);
+    envelope.connect(this.worldBus);
     oscillator.start(now);
     oscillator.stop(now + (landing ? 0.19 : 0.14));
   }
@@ -582,6 +593,11 @@ export class ForestAudio {
     this.caveDroneGain.gain.setTargetAtTime(this.facilityPowered ? this.facilityHum : 0.022, now, 0.7);
   }
 
+  setMixLevels(value){
+    this.mixLevels=normalizeMixLevels({...this.mixLevels,...value});
+    this.categoryMixer?.setLevels(this.mixLevels);
+    return {...this.mixLevels};
+  }
   setVolume(value){
     this.volume=mixVolume(value);
     this.updateMasterVolume();
@@ -591,10 +607,11 @@ export class ForestAudio {
     if(!this.master||!this.context)return;
     const now=this.context.currentTime;
     this.master.gain.cancelScheduledValues(now);
-    this.master.gain.setTargetAtTime(this.muted?0:this.volume,now,.08);
+    if(this.muted||this.volume===0)this.master.gain.setValueAtTime(0,now);
+    else this.master.gain.setTargetAtTime(this.volume,now,.08);
   }
   setMuted(muted) {
-    this.muted = Boolean(muted);if(this.muted)this.pendingLocalCue=null;
+    this.muted = Boolean(muted);if(this.muted){this.pendingLocalCue=null;this.stopNarration();}
     this.updateMasterVolume();
     if (this.branchTimer !== null) {
       window.clearTimeout(this.branchTimer);
@@ -603,15 +620,48 @@ export class ForestAudio {
     if (!this.muted && this.active) this.scheduleBranch();
   }
 
+  // Archive playback is an explicit user gesture. It reuses the voice bus
+  // without activating the simulation or allowing ambient/effect audio out.
+  setNarrationState(state){this.narrationState=state;this.onNarrationState?.(state);}
+  async playNarration(id,{previewOnly=false}={}){
+    if(!Object.hasOwn(NARRATION,id)||this.muted||this.volume===0||this.mixLevels.voice===0)return false;
+    const preview=previewOnly&&!this.wantsGameplay;
+    if(!preview&&!this.canPlay())return false;
+    const ticket=++this.narrationRequest;
+    this.narration.stop();this.previewNarration=preview;
+    this.setNarrationState({id,playing:false,loading:true});
+    try{
+      if(preview){
+        if(!this.context)this.createGraph();
+        this.categoryMixer?.setPreview(true);
+        if(this.context.state!=="running"||this.suspendPending)await this.context.resume();
+        if(ticket!==this.narrationRequest){if(!this.previewNarration&&!this.wantsGameplay)await this.suspendIfIdle();return false;}
+      }
+      if(ticket!==this.narrationRequest)return false;
+      const ok=await this.narration.play(id,this.context,this.voiceBus);
+      if(ticket!==this.narrationRequest)return false;
+      if(ok){this.setNarrationState({id,playing:true,loading:false});return true;}
+    }catch(error){console.info("Nahrávku sa nepodarilo prehrať.",error);}
+    if(ticket===this.narrationRequest)this.stopNarration();return false;
+  }
+  stopNarration(suspendPreview=true){
+    this.narrationRequest++;this.narration.stop();
+    const previous=this.previewNarration;this.previewNarration=false;
+    this.setNarrationState(null);
+    if(previous&&suspendPreview&&!this.wantsGameplay)void this.suspendIfIdle();
+  }
+  async suspendIfIdle(){
+    if(this.wantsGameplay||this.previewNarration||!this.context||this.context.state!=="running")return;
+    try{const task=this.context.suspend();this.suspendPending=task;await task;if(this.suspendPending===task)this.suspendPending=null;}
+    catch{this.suspendPending=null;}
+  }
   async setPaused(paused) {
-    if (!this.context) return;
     if (paused) {
-      this.active = false;
+      this.wantsGameplay=false;this.active=false;
+      this.stopNarration(false);this.categoryMixer?.setPreview(true);
       if (this.branchTimer !== null) window.clearTimeout(this.branchTimer);
       this.branchTimer = null;
-      if (this.context.state === "running") await this.context.suspend();
-    } else {
-      await this.start();
-    }
+      await this.suspendIfIdle();
+    } else await this.start();
   }
 }

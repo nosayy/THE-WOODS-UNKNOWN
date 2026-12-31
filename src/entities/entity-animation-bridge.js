@@ -51,9 +51,10 @@ export function createEntityAnimationBridge({
     // stalk must not play a full-speed running cycle.
     const baseSpeed={stalking:1.15,chasing:3.2,crawling:.9,retreating:1.35}[phase];
     const locomotion=Number.isFinite(speed)&&Number.isFinite(baseSpeed);
-    const rate=locomotion?Math.max(.35,Math.min(1.65,speed/baseSpeed)):phase==="attacking"?2.8/2.13:1;
     const clipName = phase==="attacking"&&attackClip==="Pounce"&&rigController?.clipNames?.includes("Pounce")
       ? "Pounce" : resolvePhaseClip(rigController?.clipNames, phase);
+    const measuredSpeed=rigController?.gaitSpeed?.(clipName);
+    const rate=locomotion?Math.max(.08,Math.min(measuredSpeed>0?6:2.1,speed/(measuredSpeed>0?measuredSpeed:baseSpeed))):phase==="attacking"?2.8/2.13:1;
 
     if (clipName) {
       if (!usingRig || activePhase !== phase || activeClipName !== clipName

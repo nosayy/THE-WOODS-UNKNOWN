@@ -1,0 +1,23 @@
+const messages=Object.freeze({
+  startup:{title:'LES SA NEPODARILO NAČÍTAŤ',detail:'Skontroluj internetové pripojenie a dostupnosť 3D grafiky. Uložený checkpoint zostáva nedotknutý; môžeš načítať hru znova.'},
+  unsupported:{title:'3D GRAFIKA NIE JE DOSTUPNÁ',detail:'Aktualizuj prehliadač alebo Android System WebView a skontroluj hardvérovú akceleráciu. Uložená hra sa nemaže.'},
+  lost:{title:'3D GRAFIKA BOLA PRERUŠENÁ',detail:'Hra aj vstupy sú pozastavené. Čakáme na obnovu grafiky. Ak sa neobnoví, načítaj posledný uložený checkpoint.'},
+  restored:{title:'GRAFIKA JE ZNOVU DOSTUPNÁ',detail:'Herný stav zostal v pamäti. Zvoľ návrat do menu alebo pauzy; hra sa sama nespustí.'}
+});
+export function showRecoveryPanel(kind,{onAcknowledge,root=document, reload=()=>location.reload()}={}){
+  const panel=root.querySelector('#error-message');
+  if(!panel||!messages[kind])return;
+  const {title,detail}=messages[kind];
+  panel.querySelector('#recovery-title').textContent=title;
+  panel.querySelector('#recovery-detail').textContent=detail;
+  const retry=panel.querySelector('#recovery-retry'),ack=panel.querySelector('#recovery-acknowledge');
+  retry.onclick=reload;
+  ack.hidden=kind!=='restored';
+  ack.onclick=onAcknowledge??null;
+  panel.hidden=false;
+  (ack.hidden?retry:ack).focus();
+}
+export function hideRecoveryPanel(root=document){
+  const panel=root.querySelector('#error-message');
+  if(panel)panel.hidden=true;
+}

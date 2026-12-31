@@ -112,3 +112,20 @@ test('pounce is a one-shot authored alternative with the authoritative contact s
  b.update({phase:'attacking',attackClip:'Pounce',attackTime:1,delta:.05});
  assert.equal(activeName,'Pounce');assert.equal(options.loop,false);assert.deepEqual(seeks,[1]);
 });
+
+test('measured model gait cadence follows actual world speed rather than clipping at an arbitrary rate',()=>{
+ let activeName,rates=[];const rig={clipNames:['Run','Crawl','Retreat'],get activeName(){return activeName},
+  gaitSpeed(name){return ({Run:1.85,Crawl:.22,Retreat:.40})[name];},play(name){activeName=name;return true},update(){},setPlaybackRate(rate){rates.push(rate);}};
+ const b=createEntityAnimationBridge({entity:{},controller:rig,fallback(){}});
+ b.update({phase:'chasing',speed:5.5,delta:.05});
+ b.update({phase:'crawling',speed:.6,delta:.05});
+ b.update({phase:'retreating',speed:.9,delta:.05});
+ assert.ok(Math.abs(rates[0]*1.85-5.5)<.001);assert.ok(Math.abs(rates[1]*.22-.6)<.001);assert.ok(Math.abs(rates[2]*.4-.9)<.001);
+});
+test('fitted quadruped terrain orientation follows the local slope but preserves bounded contact pose',async()=>{
+ const {predatorGroundPose}=await import('./entity-gait.js');
+ const pose=predatorGroundPose({x:0,z:0,yaw:0,floorAt:(x,z)=>.4*z+.2*x});
+ assert.ok(pose.pitch<0&&pose.roll>0&&Math.abs(pose.pitch)<=.23&&Math.abs(pose.roll)<=.23);
+ assert.deepEqual(predatorGroundPose({x:0,z:0,yaw:0,floorAt:()=>10}),{pitch:0,roll:0});
+ assert.deepEqual(predatorGroundPose({x:0,z:0,yaw:0,floorAt:()=>NaN}),{pitch:0,roll:0});
+});

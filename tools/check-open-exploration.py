@@ -8,6 +8,7 @@ with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=chrome,args=["--no-sandbox","--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader","--autoplay-policy=no-user-gesture-required"])
     page=browser.new_page(has_touch=True,viewport={"width":640,"height":360})
     page.on("pageerror",lambda e: errors.append(str(e)))
+    page.on("console",lambda m: print(m.text,flush=True) if m.text.startswith("NONLINEAR ") else None)
     def serve(r):
         u=urlparse(r.request.url)
         if u.hostname=="cdn.jsdelivr.net" and "three@0.182.0/" in u.path:folder,rel=three,u.path.split("0.182.0/")[1]
@@ -16,13 +17,18 @@ with sync_playwright() as pw:
         f=(folder/rel).resolve()
         if not f.is_relative_to(folder) or not f.is_file():return r.abort()
         if f==repo/"src/main.js":
-            return r.fulfill(content_type="application/javascript",body=f.read_text().replace("renderer.setAnimationLoop(","window.renderOnce=(")+"\n"+(repo/"tools/check-open-exploration-browser.js").read_text())
+            return r.fulfill(content_type="application/javascript",body=f.read_text().replace("renderer.setAnimationLoop(","window.renderOnce=(")+"\n"+(repo/"tools/check-open-exploration-browser.js").read_text()+"\n"+(repo/"tools/check-nonlinear-routes-browser.js").read_text())
         return r.fulfill(path=f,headers={"Access-Control-Allow-Origin":"*"})
     page.route("**/*",serve)
     page.goto("http://localhost/",wait_until="domcontentloaded",timeout=120000)
     page.wait_for_function("typeof window.openExploration==='function'",timeout=120000)
     page.locator("#enter-button").tap()
     page.wait_for_function("document.body.classList.contains('is-touch-playing')")
-    print(page.evaluate("openExploration()"),flush=True)
+    if "--routes" in sys.argv:
+        only=sys.argv[sys.argv.index("--only")+1] if "--only" in sys.argv else None
+        rows=page.evaluate("name=>checkNonlinearRoutes(name)",only)
+        assert len(rows)==(1 if only else 12) and all(row["pass"] for row in rows),rows
+        print(f"ALL {len(rows)} physical routes passed",flush=True)
+    else: print(page.evaluate("openExploration()"),flush=True)
     assert not errors,errors
     browser.close()

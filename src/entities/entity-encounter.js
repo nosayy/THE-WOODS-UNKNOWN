@@ -1,3 +1,15 @@
+// Enclosed areas leave fewer escape lanes and contain story interactions.
+// This changes pressure/quiet time only, never hit range or damage.
+const ZONE_PACING=Object.freeze({
+  forest:Object.freeze({maxPressure:16,releaseSeconds:30}),
+  cabin:Object.freeze({maxPressure:12,releaseSeconds:36}),
+  cave:Object.freeze({maxPressure:14,releaseSeconds:34}),
+  facility:Object.freeze({maxPressure:13,releaseSeconds:36}),
+});
+export function encounterLocationProfile({cabin=false,inCave=false,inFacility=false}={}){
+  return inFacility?ZONE_PACING.facility:inCave?ZONE_PACING.cave:cabin?ZONE_PACING.cabin:ZONE_PACING.forest;
+}
+
 // Macro pacing is independent of the entity's perception and movement.
 // It never moves the entity or supplies an attack target.
 export function createEncounterPacing({maxPressure=16,releaseSeconds=30}={}){
@@ -5,7 +17,7 @@ export function createEncounterPacing({maxPressure=16,releaseSeconds=30}={}){
   let remaining=0,pressure=0,protectedFor=0;
   function snapshot(){return {remaining,pressure,protectedFor,releasing:remaining>1e-8};}
   function release(seconds=releaseSeconds){remaining=Math.max(remaining,seconds);protectedFor=Math.min(remaining,2.5);pressure=0;return snapshot();}
-  function update(delta,{active=false,engaged=false,attackBusy=false,provoked=false}={}){
+  function update(delta,{active=false,engaged=false,attackBusy=false,provoked=false,profile=null}={}){
     const dt=Number.isFinite(delta)?Math.min(.1,Math.max(0,delta)):0;
     if(!active)return snapshot();
     if(remaining>1e-8){
@@ -13,8 +25,10 @@ export function createEncounterPacing({maxPressure=16,releaseSeconds=30}={}){
       if(remaining<1e-8 || (provoked&&protectedFor<1e-8&&!attackBusy)){remaining=0;protectedFor=0;}
       return snapshot();
     }
-    pressure=Math.min(maxPressure,Math.max(0,pressure+(engaged?dt:-dt*.5)));
-    if(pressure>=maxPressure-1e-8&&!attackBusy)return release();
+    const limit=Number.isFinite(profile?.maxPressure)&&profile.maxPressure>0?Math.min(profile.maxPressure,maxPressure):maxPressure;
+    const quiet=Number.isFinite(profile?.releaseSeconds)&&profile.releaseSeconds>0?Math.min(profile.releaseSeconds,120):releaseSeconds;
+    pressure=Math.min(limit,Math.max(0,pressure+(engaged?dt:-dt*.5)));
+    if(pressure>=limit-1e-8&&!attackBusy)return release(quiet);
     return snapshot();
   }
   function validate(s){return s===undefined||Boolean(s&&Number.isFinite(s.remaining)&&s.remaining>=0&&s.remaining<=120&&Number.isFinite(s.pressure)&&s.pressure>=0&&s.pressure<=maxPressure&&(s.protectedFor===undefined||Number.isFinite(s.protectedFor)&&s.protectedFor>=0&&s.protectedFor<=Math.min(s.remaining,2.5)+1e-8));}

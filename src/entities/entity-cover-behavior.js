@@ -7,13 +7,14 @@ export function getEntityCoverWaypoint({
   memoryZ,
   isBlocked = () => false,
   lineOfSight = () => true,
+  canApproach = () => true,
   radius = 5.2,
   samples = 16,
 } = {}) {
   if (![entityX, entityZ, memoryX, memoryZ, radius].every(Number.isFinite)
     || radius < 2 || radius > 12
     || !Number.isInteger(samples) || samples < 8 || samples > 64
-    || typeof isBlocked !== "function" || typeof lineOfSight !== "function") {
+    || typeof isBlocked !== "function" || typeof lineOfSight !== "function" || typeof canApproach !== "function") {
     return null;
   }
 
@@ -27,7 +28,7 @@ export function getEntityCoverWaypoint({
     const angle = baseAngle + (index / samples) * Math.PI * 2;
     const x = memoryX + Math.cos(angle) * radius;
     const z = memoryZ + Math.sin(angle) * radius;
-    if (isBlocked(x, z) || lineOfSight(memoryX, memoryZ, x, z)) continue;
+    if (isBlocked(x, z) || lineOfSight(memoryX, memoryZ, x, z) || !canApproach(x,z)) continue;
 
     const entityDistance = Math.hypot(x - entityX, z - entityZ);
     const score = entityDistance + Math.abs(radius - 5.2) * 0.15;

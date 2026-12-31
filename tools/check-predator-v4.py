@@ -112,6 +112,8 @@ with sync_playwright() as pw:
  p=by['open momentum pounce'];assert p['windup']['clip']=='Pounce' and p['hit']['clip']=='Pounce' and abs(p['hit']['frame']-30)<.01 and p['hp']==65 and p['maxStep']<.4,p
  w=by['closed window investigation'];assert w['windowPoint'] and w['hp']==100,w
  assert by['witnessed passage']['witnessed'] and by['witnessed passage']['crossedAt'] is not None,combat
+ assert by['occupied closing door']['refused'] and not by['occupied closing door']['entityBlocked'],combat
+ assert by['close door during windup']['windup'] and by['close door during windup']['closed'] and by['close door during windup']['hp']==100,combat
  checks.append({'combat':combat})
  assert game.evaluate('testSaveWrite()')['world']['testVariant']=='predator'
  game.close()

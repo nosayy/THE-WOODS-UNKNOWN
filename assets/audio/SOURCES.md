@@ -53,3 +53,17 @@ Times are seconds into the public preview; loops have 0.8 s end-to-start crossfa
 The project’s other effects are the existing original procedural Web Audio sound design with new original layers, not samples taken from any commercial horror game. No songs or music were downloaded.
 
 - entity-mimic.ogg — original synthetic voice effect created locally with FFmpeg's libflite voice (“help me”), then lowered, filtered, warped and reverberated. No recordings or voice clones used.
+
+## Local Slovak evidence voices
+
+`narration-field.ogg` (18.06 s), `narration-watchman.ogg` (8.39 s),
+`narration-lumen.ogg` (11.28 s): original synthetic readings of the game's
+own field recording, watchman's entry and LUMEN transmission. No third-party
+recordings, copyrighted music, cloned real person, remote voice API or
+commercial-game assets. Created with the Slovak voice of [eSpeak NG 1.52.0](https://github.com/espeak-ng/espeak-ng)
+(software GPL-3.0-or-later; only generated recordings are shipped), followed by
+FFmpeg band-pass, compression and Opus encoding. Reproducible command:
+`node tools/build-narration.mjs` with eSpeak NG + FFmpeg installed. Exact
+original text, variants and speaking settings in `src/audio/narration.js`.
+The recordings are deliberately band-limited to resemble archival radio audio.
+The game supplies exact transcripts and keeps the original story documents.

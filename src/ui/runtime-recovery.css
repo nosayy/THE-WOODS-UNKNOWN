@@ -1,0 +1,14 @@
+#error-message.runtime-recovery:not([hidden]){
+  position:fixed;inset:0;z-index:10000;display:grid;place-items:center;
+  padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+  box-sizing:border-box;border:0;background:rgba(5,9,10,.96);color:#e4e6d9;
+  pointer-events:auto;text-align:left;
+}
+.runtime-recovery__card{
+  width:min(440px,100%);max-height:100%;overflow:auto;box-sizing:border-box;
+  padding:clamp(16px,4vw,36px);border:1px solid #867563;background:#111917;
+}
+.runtime-recovery__card h2{font-size:clamp(16px,3vw,24px);margin:0 0 12px;color:#edebd9;}
+.runtime-recovery__card p{font-size:clamp(12px,2.1vw,15px);line-height:1.55;margin:0 0 20px;}
+.runtime-recovery__actions{display:flex;flex-wrap:wrap;gap:8px;}
+.runtime-recovery__actions button{min-height:44px;flex:1 1 155px;padding:8px 12px;}
