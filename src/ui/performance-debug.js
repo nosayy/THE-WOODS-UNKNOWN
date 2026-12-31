@@ -66,7 +66,7 @@ export function mountPerformanceDebug({root,pausePanel,getReport,clipboard=globa
       +displayMetric(counters.drawCalls)+" DC · "
       +(Number.isFinite(counters.triangles)?Math.round(counters.triangles/1000)+"k tris":"– tris")
       +" · "+displayMetric(report.pixelRatio)+"× · "+(report.graphics?.runtimeRevision??"starší kód")
-      +(stageDiagnostics?" · W/R "+displayMetric(report.stages?.worldP95Ms)+"/"+displayMetric(report.stages?.submitP95Ms)+" ms · G "+displayMetric(report.gpu?.p95Ms)+" · AA"+displayMetric(report.msaaSamples)+(report.edgeAA?" + EDGE":""):"");
+      +(stageDiagnostics?" · W/R "+displayMetric(report.stages?.worldP95Ms)+"/"+displayMetric(report.stages?.submitP95Ms)+" ms · G "+displayMetric(report.gpu?.p95Ms)+" · AA"+displayMetric(report.msaaSamples)+(report.edgeAA?" + EDGE":report.graphics?.sharp?" + SHARP":""):"");
     if(overlay.textContent!==compact)overlay.textContent=compact;
   }
   return Object.freeze({setActive,update});

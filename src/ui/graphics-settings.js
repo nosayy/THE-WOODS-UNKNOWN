@@ -1,4 +1,4 @@
-export const GRAPHICS_RUNTIME_REVISION="22.5";
+export const GRAPHICS_RUNTIME_REVISION="22.6";
 const LEVELS=Object.freeze({low:.85,balanced:1.2,high:1.6});
 const ART=Object.freeze({
  low:Object.freeze({weatherDetail:0,vegetationDetail:0,localLights:4,textureAnisotropy:1,contactShadows:false}),
@@ -18,20 +18,22 @@ export function textureFilterBudget(profile,deviceMax){
 }
 // Mobile presets remain visual targets, but a sustained severe GPU overload
 // triggers emergency resolution protection. Desktop/manual art choices stay intact.
-export function createAdaptiveResolution(profile,mobile=true){
- const multipliers=[1,.85,.72,.6];
+export function createAdaptiveResolution(profile,mobile=true,{sharp=false}={}){
+ const sharpHigh=()=>mobile&&sharp&&quality==="high";
+ const multipliers=()=>sharpHigh()?[1,.90,.78,.72,.60]:[1,.85,.72,.6];
  const initialLevel=q=>mobile&&q==="high"?2:0;
  let base=profile.pixelRatio,quality=profile.quality,level=initialLevel(quality),slow=0,fast=0;
- // A 48-frame rolling tail detects repeated stutters even if the average
+ // A 48-frame rolling tail (96 in sharp High) detects repeated stutters even if the average
  // rate is close to 60 FPS. A single hitch cannot trigger a resize.
- const tail=new Uint8Array(48);let tailCount=0,tailIndex=0,tailSlow=0;
+ const tail=new Uint8Array(96);let tailCount=0,tailIndex=0,tailSlow=0;
  const recordTail=ms=>{
-   if(tailCount===tail.length)tailSlow-=tail[tailIndex];else tailCount++;
-   const bit=ms>20.5?1:0;tail[tailIndex]=bit;tailSlow+=bit;tailIndex=(tailIndex+1)%tail.length;
-   return tailCount===tail.length&&tailSlow>=3;
+   const capacity=sharpHigh()?96:48;
+   if(tailCount===capacity)tailSlow-=tail[tailIndex];else tailCount++;
+   const bit=ms>(sharpHigh()?22.5:20.5)?1:0;tail[tailIndex]=bit;tailSlow+=bit;tailIndex=(tailIndex+1)%capacity;
+   return tailCount===capacity&&tailSlow>=(sharpHigh()?8:3);
  };
  const resetEvidence=()=>{slow=fast=0;tailCount=tailIndex=tailSlow=0;};
- const current=()=>Math.round(Math.max(Math.min(base,.6),base*multipliers[level])*100)/100;
+ const current=()=>Math.round(Math.max(Math.min(base,.6),base*multipliers()[level])*100)/100;
  function setProfile(next){
   if(next.quality!==quality||next.pixelRatio!==base){
     quality=next.quality;base=next.pixelRatio;level=initialLevel(quality);resetEvidence();
@@ -49,13 +51,15 @@ export function createAdaptiveResolution(profile,mobile=true){
   }else if(ms>29){slow+=ms;fast=0;}
   else if(ms<14){fast+=ms;slow=Math.max(0,slow-ms*2);}
   else{slow=Math.max(0,slow-ms*.5);fast=0;}
-  if((slow>=(automatic?2200:750)||tailOverBudget)&&level<multipliers.length-1){level++;resetEvidence();}
+  if((slow>=(automatic?2200:750)||tailOverBudget)&&level<multipliers().length-1){level++;resetEvidence();}
   else if(fast>=(automatic?5500:8000)&&level>0){level--;resetEvidence();}
   return current();
  }
  return {current,setProfile,sample,level:()=>level};
 }
-export function mobileRenderBudget(profile,level,mobile){
+export function mobileRenderBudget(profile,level,mobile,{sharp=false}={}){
+ // Keep the tested AA0 scenic budget stable; spend headroom on image clarity.
+ if(mobile&&sharp&&profile.quality==="high")level=Math.max(3,level);
  const emergency=mobile&&level>=2;
  return {
   vegetationDetail:Math.max(0,profile.vegetationDetail-(emergency?1:0)),
@@ -63,11 +67,11 @@ export function mobileRenderBudget(profile,level,mobile){
   reflectionDetail:emergency?Math.min(1,profile.weatherDetail):profile.weatherDetail
  };
 }
-export function attachGraphicsSettings(renderer,mobile){
+export function attachGraphicsSettings(renderer,mobile,{sharp=false}={}){
  const quality=document.querySelector('#graphics-quality'),brightness=document.querySelector('#graphics-brightness'),output=document.querySelector('#graphics-brightness-value');
  let saved={};try{saved=JSON.parse(localStorage.getItem('woods-graphics-v1')??'{}')??{};}catch{}
  let settings=graphicsProfile(saved,window.devicePixelRatio,mobile);
- const adaptive=createAdaptiveResolution(settings,mobile);
+ const adaptive=createAdaptiveResolution(settings,mobile,{sharp});
  let frameTimestamp=null;
  const apply=(persist=false)=>{
   settings=graphicsProfile(settings,window.devicePixelRatio,mobile);
@@ -87,5 +91,5 @@ export function attachGraphicsSettings(renderer,mobile){
   const ratio=adaptive.sample(elapsed,active);
   if(ratio!==renderer.getPixelRatio())renderer.setPixelRatio(ratio);
  }
- return {apply,frame,get:()=>({...settings,...mobileRenderBudget(settings,adaptive.level(),mobile),targetPixelRatio:settings.pixelRatio,pixelRatio:adaptive.current(),adaptiveLevel:adaptive.level(),runtimeRevision:GRAPHICS_RUNTIME_REVISION})};
+ return {apply,frame,get:()=>({...settings,...mobileRenderBudget(settings,adaptive.level(),mobile,{sharp}),sharp:mobile&&sharp&&settings.quality==="high",targetPixelRatio:settings.pixelRatio,pixelRatio:adaptive.current(),adaptiveLevel:adaptive.level(),runtimeRevision:GRAPHICS_RUNTIME_REVISION})};
 }

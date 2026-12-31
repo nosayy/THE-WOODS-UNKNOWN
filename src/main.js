@@ -501,7 +501,8 @@ const atmosphereProfile = getAtmosphereProfile(isTouchDevice ? "mobile" : "deskt
 let renderer;
 const startupQuery=new URLSearchParams(location.search);
 const requestedEdgeAA=startupQuery.get("debug")==="perf"&&startupQuery.get("aa")==="edge";
-const requestedSingleSample=requestedEdgeAA||startupQuery.get("debug")==="perf"&&startupQuery.get("aa")==="off";
+const requestedSharp=startupQuery.get("debug")==="perf"&&startupQuery.get("aa")==="sharp";
+const requestedSingleSample=requestedSharp||requestedEdgeAA||startupQuery.get("debug")==="perf"&&startupQuery.get("aa")==="off";
 
 try {
   renderer = new THREE.WebGLRenderer({
@@ -522,7 +523,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.42;
 const edgeAA=requestedEdgeAA?createEdgeAA(renderer):null;
-const graphicsSettings=attachGraphicsSettings(renderer,isTouchDevice);
+const graphicsSettings=attachGraphicsSettings(renderer,isTouchDevice,{sharp:requestedSharp});
 const softSpotlight=installSoftSpotlight(THREE.ShaderChunk);
 const heightFog=installHeightFog(THREE.ShaderChunk);
 installFilmGrain(THREE.ShaderChunk);

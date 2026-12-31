@@ -120,3 +120,26 @@ test('mobile overload reduces weather samples only at the deepest rescue level, 
  assert.equal(mobileRenderBudget(high,3,false).weatherDetail,2);
  assert.equal(high.weatherDetail,2);
 });
+
+test('sharp high starts at 1.25x and keeps 1.15x above the old emergency floor',async()=>{
+ const {createAdaptiveResolution}=await import('./graphics-settings.js');
+ const governor=createAdaptiveResolution(graphicsProfile({quality:'high'},3,true),true,{sharp:true});
+ assert.equal(governor.current(),1.25);
+ for(let i=0;i<96;i++)governor.sample(i%8===0?26:14,true);
+ assert.equal(governor.current(),1.15);
+ for(let i=0;i<96;i++)governor.sample(i%8===0?26:14,true);
+ assert.equal(governor.current(),.96);
+});
+test('sharp mode tolerates occasional 20ms frames and recovers with sustained headroom',async()=>{
+ const {createAdaptiveResolution}=await import('./graphics-settings.js');
+ const governor=createAdaptiveResolution(graphicsProfile({quality:'high'},3,true),true,{sharp:true});
+ for(let i=0;i<300;i++)governor.sample(i%9===0?20:11,true);
+ assert.equal(governor.current(),1.25);
+ for(let i=0;i<1700;i++)governor.sample(10,true);
+ assert.equal(governor.current(),1.6);
+});
+test('sharp preserves the measured vegetation, rain and reflection budget while increasing pixel count',async()=>{
+ const {mobileRenderBudget}=await import('./graphics-settings.js');
+ const profile=graphicsProfile({quality:'high'},3,true);
+ for(let level=0;level<5;level++)assert.deepEqual(mobileRenderBudget(profile,level,true,{sharp:true}),{vegetationDetail:1,weatherDetail:1,reflectionDetail:1});
+});

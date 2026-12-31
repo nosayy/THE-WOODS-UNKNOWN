@@ -1,5 +1,5 @@
 """Opt-in real-render mobile title/game/pause performance regression.
-Usage: python tools/check-performance-profiler.py THREE CHROMIUM [CYCLES=5] [--gpu] [--edge]
+Usage: python tools/check-performance-profiler.py THREE CHROMIUM [CYCLES=5] [--gpu] [--edge] [--sharp]
 Uses SwiftShader software WebGL. Numbers are diagnostic, NOT physical POCO FPS.
 """
 from pathlib import Path
@@ -14,6 +14,7 @@ chrome = sys.argv[2]
 cycles = int(sys.argv[3]) if len(sys.argv)>3 and sys.argv[3].isdigit() else 5
 gpu_diagnostics="--gpu" in sys.argv
 edge_aa="--edge" in sys.argv
+sharp="--sharp" in sys.argv
 errors=[]
 
 with sync_playwright() as pw:
@@ -21,7 +22,7 @@ with sync_playwright() as pw:
         "--no-sandbox","--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader",
         "--autoplay-policy=no-user-gesture-required"
     ])
-    context=browser.new_context(has_touch=True,is_mobile=True,viewport={"width":640,"height":360},device_scale_factor=1)
+    context=browser.new_context(has_touch=True,is_mobile=True,viewport={"width":640,"height":360},device_scale_factor=3 if sharp else 1)
     # Force only the clipboard permission fallback (the game, WebGL,
     # animation loop and performance clocks are all real browser behavior).
     context.add_init_script("""Object.defineProperty(navigator,'clipboard',{
@@ -41,11 +42,12 @@ with sync_playwright() as pw:
             return route.abort()
         return route.fulfill(path=f,headers={"Access-Control-Allow-Origin":"*","Cache-Control":"no-store"})
 
+    if sharp: context.add_init_script("localStorage.setItem('woods-graphics-v1', JSON.stringify({quality:'high',brightness:1}))")
     page=context.new_page()
     page.set_default_timeout(120000)
     page.route("**/*",serve)
     page.on("pageerror",lambda e: errors.append(str(e)))
-    page.goto("http://localhost/?debug=perf"+("&stages=1" if gpu_diagnostics else "")+("&aa=edge" if edge_aa else ""),wait_until="domcontentloaded")
+    page.goto("http://localhost/?debug=perf"+("&stages=1" if gpu_diagnostics else "")+("&aa=sharp" if sharp else "&aa=edge" if edge_aa else ""),wait_until="domcontentloaded")
     rows=[]
 
     def idle_title():
@@ -77,6 +79,8 @@ with sync_playwright() as pw:
             assert result["gpu"]["p95Ms"] is None or result["gpu"]["p95Ms"]>=0
             assert result["msaaSamples"]>=0
             assert result["stages"]["worldP95Ms"] is not None and result["stages"]["submitP95Ms"] is not None
+        if sharp:
+            assert result["msaaSamples"]==0 and result["edgeAA"] is None and result["graphics"]["sharp"] is True,result
         if edge_aa:
             assert result["msaaSamples"]==0 and result["edgeAA"]["frames"]>0 and result["edgeAA"]["width"]>0,result
         return result
