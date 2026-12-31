@@ -63,6 +63,7 @@ python tools/check-save-recovery.py CHROMIUM
 
 ## Dokumentácia
 
+- [Prioritný backlog po verzii 18.3 (32 úloh, akceptačné testy a referenčné hry)](docs/NEXT-RELEASE-BACKLOG.md)
 - [Architektúra](ARCHITECTURE.md) a [asset pipeline](ASSET_PIPELINE.md)
 - [Aktuálne mechaniky, testovací kontrakt a zostávajúce úlohy](docs/CURRENT-GAMEPLAY.md)
 - [Horror upgrade a overenie](docs/2027-HORROR-UPGRADE.md)
