@@ -48,7 +48,9 @@ test('predator test maps only its own loader and separate save database',()=>{
   const normalPage=readFileSync(new URL('../../index.html',import.meta.url),'utf8');
   assert.equal(JSON.parse(testPage.match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]).imports["./src/entities/entity-model.js"],"./src/entities/entity-model-predator.js");
   assert.equal(JSON.parse(testPage.match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]).imports["./src/persistence/save-system.js"],"./src/persistence/save-system-predator-test.js");
-  assert.doesNotMatch(normalPage,/entity-model-predator/);
+  const prodImports=JSON.parse(normalPage.match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]).imports;
+  assert.match(prodImports["./src/entities/entity-model.js"],/^\.\/src\/entities\/entity-model\.js\?rev=[a-f0-9]+$/);
+  assert.doesNotMatch(normalPage,/save-system-predator-test/);
   const original=readFileSync(new URL('../persistence/save-system.js',import.meta.url),'utf8');
   const variant=readFileSync(new URL('../persistence/save-system-predator-test.js',import.meta.url),'utf8');
   assert.equal(variant,original.replace('the-woods-unknown-saves','the-woods-unknown-predator-v4-test-saves'));

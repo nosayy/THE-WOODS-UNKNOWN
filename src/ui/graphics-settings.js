@@ -1,3 +1,4 @@
+export const GRAPHICS_RUNTIME_REVISION="22.2";
 const LEVELS=Object.freeze({low:.85,balanced:1.2,high:1.6});
 const ART=Object.freeze({
  low:Object.freeze({weatherDetail:0,vegetationDetail:0,localLights:4,textureAnisotropy:1,contactShadows:false}),
@@ -19,12 +20,13 @@ export function textureFilterBudget(profile,deviceMax){
 // triggers emergency resolution protection. Desktop/manual art choices stay intact.
 export function createAdaptiveResolution(profile,mobile=true){
  const multipliers=[1,.85,.72,.6];
- let base=profile.pixelRatio,quality=profile.quality,level=0,slow=0,fast=0;
+ const initialLevel=q=>mobile&&q==="high"?2:0;
+ let base=profile.pixelRatio,quality=profile.quality,level=initialLevel(quality),slow=0,fast=0;
  const resetEvidence=()=>{slow=fast=0;};
  const current=()=>Math.round(Math.max(Math.min(base,.6),base*multipliers[level])*100)/100;
  function setProfile(next){
   if(next.quality!==quality||next.pixelRatio!==base){
-    quality=next.quality;base=next.pixelRatio;level=0;resetEvidence();
+    quality=next.quality;base=next.pixelRatio;level=initialLevel(quality);resetEvidence();
   }
   return current();
  }
@@ -33,7 +35,11 @@ export function createAdaptiveResolution(profile,mobile=true){
   // Manual/debug frames and invalid clocks must not affect display quality.
   if(ms<4)return current();
   const automatic=quality==='auto';
-  if(ms>(automatic?24:29)){slow+=ms;fast=0;}else if(ms<(automatic?17.5:14)){fast+=ms;slow=0;}else resetEvidence();
+  if(automatic){
+   if(ms>24){slow+=ms;fast=0;}else if(ms<17.5){fast+=ms;slow=0;}else resetEvidence();
+  }else if(ms>29){slow+=ms;fast=0;}
+  else if(ms<14){fast+=ms;slow=Math.max(0,slow-ms*2);}
+  else{slow=Math.max(0,slow-ms*.5);fast=0;}
   if(slow>=(automatic?2200:750)&&level<multipliers.length-1){level++;resetEvidence();}
   else if(fast>=(automatic?5500:8000)&&level>0){level--;resetEvidence();}
   return current();
@@ -72,5 +78,5 @@ export function attachGraphicsSettings(renderer,mobile){
   const ratio=adaptive.sample(elapsed,active);
   if(ratio!==renderer.getPixelRatio())renderer.setPixelRatio(ratio);
  }
- return {apply,frame,get:()=>({...settings,...mobileRenderBudget(settings,adaptive.level(),mobile),targetPixelRatio:settings.pixelRatio,pixelRatio:adaptive.current(),adaptiveLevel:adaptive.level()})};
+ return {apply,frame,get:()=>({...settings,...mobileRenderBudget(settings,adaptive.level(),mobile),targetPixelRatio:settings.pixelRatio,pixelRatio:adaptive.current(),adaptiveLevel:adaptive.level(),runtimeRevision:GRAPHICS_RUNTIME_REVISION})};
 }

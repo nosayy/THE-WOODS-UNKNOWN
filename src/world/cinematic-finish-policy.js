@@ -16,7 +16,7 @@ export function patchFilmGrain(source){
  // Tiny stationary grain in dark midtones only; no temporal strobe/noise.
  float woodsLuma=dot(gl_FragColor.rgb,vec3(.2126,.7152,.0722));
  float woodsDarkGrain=.006*smoothstep(.018,.075,woodsLuma)*(1.0-smoothstep(.11,.25,woodsLuma));
- float woodsGrain=fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5453)-.5;
+ float woodsGrain=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))-.5;
  gl_FragColor.rgb=max(vec3(0.0),gl_FragColor.rgb+woodsGrain*woodsDarkGrain);
  `);
 }

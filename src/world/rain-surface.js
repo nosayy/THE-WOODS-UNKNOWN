@@ -198,7 +198,8 @@ export function createRainSurface(reflection=null){
     const target=wetSurfaceResponse(category,1);
     attachShared(shader,uniforms,true);
     shader.fragmentShader=shader.fragmentShader.replace("#include <color_fragment>",`#include <color_fragment>
-      float naturalWet=rainWet*rainExposed(vRainWorldXZ)*(0.35+0.65*smoothstep(.15,.95,abs(vRainUp)))*(${mask});
+      float naturalWet=0.0;
+      if(rainWet>.001 && (${mask})>.5) naturalWet=rainWet*rainExposed(vRainWorldXZ)*(0.35+0.65*smoothstep(.15,.95,abs(vRainUp)));
       diffuseColor.rgb*=mix(1.0,${target.darken.toFixed(3)},naturalWet);
     `).replace("#include <roughnessmap_fragment>",`#include <roughnessmap_fragment>
       roughnessFactor=mix(roughnessFactor,${target.roughness.toFixed(3)},naturalWet);`);

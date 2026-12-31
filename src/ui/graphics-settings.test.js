@@ -44,7 +44,7 @@ test('adaptive resolution stays above configured safety floor and changing prese
  for(let i=0;i<1000;i++)governor.sample(40,true);
  assert.equal(governor.current(),.84);
  governor.setProfile({quality:'high',pixelRatio:1.6});
- assert.equal(governor.current(),1.6);
+ assert.equal(governor.current(),1.15);
  governor.setProfile({quality:'auto',pixelRatio:1.4});
  assert.equal(governor.current(),1.4);
 });
@@ -82,4 +82,18 @@ test('emergency mobile budget preserves chosen art and backs off only expensive 
  assert.deepEqual(mobileRenderBudget(high,0,true),{vegetationDetail:2,weatherDetail:2,reflectionDetail:2});
  assert.deepEqual(mobileRenderBudget(high,2,true),{vegetationDetail:1,weatherDetail:2,reflectionDetail:1});
  assert.deepEqual(mobileRenderBudget(high,3,false),{vegetationDetail:2,weatherDetail:2,reflectionDetail:2});
+});
+
+test('high mobile begins at a safe 1.15x and retains its requested 1.6x ceiling',async()=>{
+ const {createAdaptiveResolution}=await import('./graphics-settings.js');
+ const governor=createAdaptiveResolution(graphicsProfile({quality:'high'},3,true),true);
+ assert.equal(governor.current(),1.15);
+ for(let i=0;i<1600;i++)governor.sample(10,true);
+ assert.equal(governor.current(),1.6);
+});
+test('alternating fast and slow frames do not indefinitely reset mobile overload evidence',async()=>{
+ const {createAdaptiveResolution}=await import('./graphics-settings.js');
+ const governor=createAdaptiveResolution({quality:'high',pixelRatio:1.6},true);
+ for(let i=0;i<160;i++)governor.sample(i%3===0?18:55,true);
+ assert.ok(governor.current()<=.96);
 });

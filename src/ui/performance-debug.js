@@ -64,7 +64,7 @@ export function mountPerformanceDebug({root,pausePanel,getReport,clipboard=globa
     const compact=displayMetric(report.fps)+" FPS · p95 "+displayMetric(report.p95FrameMs)+" ms · "
       +displayMetric(counters.drawCalls)+" DC · "
       +(Number.isFinite(counters.triangles)?Math.round(counters.triangles/1000)+"k tris":"– tris")
-      +" · "+displayMetric(report.pixelRatio)+"×";
+      +" · "+displayMetric(report.pixelRatio)+"× · "+(report.graphics?.runtimeRevision??"starší kód");
     if(overlay.textContent!==compact)overlay.textContent=compact;
   }
   return Object.freeze({setActive,update});
