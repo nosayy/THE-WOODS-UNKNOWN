@@ -147,6 +147,26 @@ export function caveMouth(scene, part, obstacles, x, z, id) {
       part("beam",x+side*1.78,2.85,z+.69,.21,.23,.04,0x45413c);
     }
   }
+  // Architectural ruin at shadow cave, rough timber portal at the mine.
+  // The added frame sits outside the existing traversable tunnel and overhead.
+  if(id==="shadow-cave"){
+    for(let j=0;j<=14;j++){
+      const a=j*Math.PI/14,u=3.12*Math.cos(a),y=.37+4.16*Math.sin(a);
+      part("arch-stone",x+u,y,z+.58,.70,.79,.63,j%3?0x787d70:0x92968a,0,a-Math.PI/2);
+      if(j%3===0)part("arch-moss",x+u,y+.18,z+.88,.45,.16,.13,0x485d3b);
+    }
+    for(const side of [-1,1])for(let i=0;i<4;i++)part("arch-root",x+side*(2.92+i*.09),.55+i*.80,z+.90,.17,.88,.17,0x524431,0,side*.20);
+  }else if(mine){
+    for(const side of [-1,1]){
+      part("arch-beam",x+side*2.04,1.51,z+.62,.36,3.02,.50,0x65503a,0,side*.04);
+      part("arch-stone",x+side*2.05,.16,z+.58,.54,.31,.52,0x676e63);
+      part("arch-metal",x+side*2.02,2.72,z+.88,.33,.31,.06,0x554b42);
+      part("arch-beam",x+side*1.57,2.77,z+.80,1.05,.19,.23,0x5e4934,0,side*.69);
+    }
+    part("arch-beam",x,3.18,z+.64,4.59,.36,.53,0x58432f);
+    part("arch-metal",x,3.17,z+.94,2.54,.20,.075,0x595449);
+    for(let i=0;i<5;i++)part("arch-metal",x-1.12+i*.56,3.17,z+1.00,.08,.08,.06,0x756c57);
+  }
   part("cave-stone", x, 1.7, z - 12, 5.6, 5.8, 1.74, rock, 0.2);
   obstacles.add(x, z - 12, 9.5, 2.4);
   // These two marked locations are sealed survey sites, not invisible doors.

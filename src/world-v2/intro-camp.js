@@ -1,6 +1,7 @@
 import * as T from "three";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
 import {cabinBoardTexture} from "./cabin-art.js";
+import {architectureSurface} from "./architecture-materials.js";
 import {stoneMassGeometry} from "./cave-art.js";
 import {INTRO_CAMP,campPosts} from "./intro-camp-layout.js";
 
@@ -65,8 +66,8 @@ function surface(gridX,gridZ,point){
 export function createIntroCamp(floorAt){
   const root=new T.Group(),details=new T.Group();root.name="intro-camp";details.name="intro-camp-details";root.add(details);
   const {shelter:s,tent:t,hearth:h,cargo:c}=INTRO_CAMP;
-  const cloth=new T.MeshStandardMaterial({map:canvasCloth(),vertexColors:true,side:T.DoubleSide,roughness:.98});
-  const wood=new T.MeshStandardMaterial({map:cabinBoardTexture(),vertexColors:true,roughness:1});
+  const cloth=new T.MeshStandardMaterial({...architectureSurface("canvas"),map:canvasCloth(),vertexColors:true,side:T.DoubleSide,roughness:1});
+  const wood=new T.MeshStandardMaterial({...architectureSurface("timber"),map:cabinBoardTexture(),vertexColors:true,roughness:1});
   const solid=new T.MeshStandardMaterial({vertexColors:true,roughness:.9});
   const metal=new T.MeshStandardMaterial({vertexColors:true,roughness:.79,metalness:.27});
   const batches=new Map(),tmp=new T.Color();

@@ -8,26 +8,37 @@ export function hutRole(id,index=0){
 
 export function dressHut(part,block,x,z,role){
   const wood=0x59493b, dark=0x352e26, steel=0x49514d, cloth=0x68705b, canvas=0x8c816a;
-  const p=(u,y,v,w,h,d,c=wood,t='plank',yaw=0,tilt=0)=>part(t,x+u,y,z+v,w,h,d,c,yaw,tilt);
+  const p=(u,y,v,w,h,d,c=wood,t='arch-wood',yaw=0,tilt=0)=>part(t,x+u,y,z+v,w,h,d,c,yaw,tilt);
   const solid=(u,v,w,d)=>block(x+u,z+v,w,d);
-  // All interior walls physically coincide with the outer shell collision.
-  // Exposed studs, boarded-over windows, dirt along the skirting.
+  // The actual wall plane stays fixed. Individual inner boards, a recessed
+  // window cavity and exposed posts match its exterior skin and collider.
+  const lining=(role==='quarters')?'arch-plaster':'arch-wood';
+  const liningTint=role==='fishers'||role==='boat-repair'?0x99978a:role==='quarters'?0xb8a991:0x9b866a;
+  function wallStrip(u,v,w,h,y,rot=0,t=lining,c=liningTint){p(u,y,v,w,h,.076,c,t,rot);}
   for(const s of [-1,1]){
-    p(s*3.23,1.44,0,5.92,2.88,.07,0xd1c4ac,'wall-wood',Math.PI/2);
-    p(s*2.50,1.44,2.84,1.96,2.88,.07,0xc0ad96,'wall-wood');
-    if(s>0)p(0,1.44,-2.84,6.64,2.88,.07,0xd1c4ac,'wall-wood');
-    for(const v of [-2.7,-.9,.9,2.7])p(s*3.14,1.44,v,.105,2.84,.13,dark);
-    p(s*3.13,.14,0,.14,.24,5.8,dark);
-    p(s*2.5,1.63,2.765,1.13,.78,.08,0x282f2e);
-    for(const d of [-1,1]){
-      p(s*2.5+d*.57,1.63,2.70,.09,.91,.11,dark);
-      p(s*2.5,1.63+d*.41,2.70,1.28,.09,.12,dark);
+    for(let i=0;i<8;i++){
+      const y=(i+.5)*2.88/8;
+      wallStrip(s*3.23,0,5.92,2.88/8+.008,y,Math.PI/2);
+      if(s>0)wallStrip(0,-2.84,6.64,2.88/8+.008,y);
     }
-    p(s*2.5,1.68,2.65,1.25,.18,.07,0x71624b,'plank',0,s*.14);
-    p(s*1.52,1.17,2.84,.13,2.34,.18,dark);
+    const center=s*2.44,lo=s>0?1.50:-3.40,hi=s>0?3.40:-1.50;
+    const a=center-.55,b=center+.55,yl=1.65-.39,yh=1.65+.39;
+    for(const [u0,u1,y0,y1] of [[lo,a,0,2.88],[b,hi,0,2.88],[a,b,0,yl],[a,b,yh,2.88]]){
+      const count=Math.max(1,Math.ceil((y1-y0)/.36));
+      for(let i=0;i<count;i++)wallStrip((u0+u1)/2,2.84,u1-u0,(y1-y0)/count+.007,y0+(i+.5)*(y1-y0)/count);
+    }
+    for(const v of [-2.7,-.9,.9,2.7])p(s*3.15,1.44,v,.105,2.84,.13,dark,'arch-beam');
+    p(s*3.13,.14,0,.14,.24,5.8,dark,'arch-beam');
+    p(center,1.65,2.94,1.13,.78,.08,0x293832,'arch-metal');
+    for(const d of [-1,1]){
+      p(center+d*.57,1.65,2.78,.09,.91,.11,dark,'arch-beam');
+      p(center,1.65+d*.41,2.78,1.28,.09,.12,dark,'arch-beam');
+    }
+    p(center,1.66,2.72,1.25,.18,.07,0x71624b,'arch-wood',0,s*.14);
+    p(s*1.52,1.17,2.84,.13,2.34,.18,dark,'arch-beam');
   }
-  p(0,2.36,2.82,3.15,.18,.22,dark);
-  p(0,.055,2.92,3.02,.08,.23,wood);
+  p(0,2.36,2.82,3.15,.18,.22,dark,'arch-beam');
+  p(0,.026,2.92,3.02,.04,.23,wood);
   // Real plank shelf instead of the same anonymous solid cube in each shelter.
   solid(-2,-1.80,2,.92);
   p(-2,.77,-1.8,2.05,.10,.9,dark);

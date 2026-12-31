@@ -4,6 +4,7 @@ import { bridgePoint, bridgeYaw, bankBlend, FISHER_PIER, onFishingPier, pierPath
 import { distantIndices } from "./ground-detail.js";
 import { dressHut, hutRole } from "./hut-interiors.js";
 import { buildHouse, dressFacility, dressTower, grainTexture } from "./architecture.js";
+import {architectureShapes,architecturePartMaterial} from "./architecture-materials.js";
 import { caveMouth } from "./cavern.js";
 import {caveStoneMaterial,stoneMassGeometry,dripstoneGeometry} from "./cave-art.js";
 import * as T from "three";
@@ -61,6 +62,7 @@ export function buildValley(scene, texture, mobile = false) {
   const undergrowth = new T.MeshStandardMaterial({ side: T.DoubleSide });
   const caveStone=caveStoneMaterial({roughness:.93});
   const shapes = {
+    ...architectureShapes(mobile),
     "cave-stone":stoneMassGeometry(),
     "cave-drip":dripstoneGeometry(),
     sprig,
@@ -77,18 +79,19 @@ export function buildValley(scene, texture, mobile = false) {
   const batches = new Map(),
     dummy = new T.Object3D(),
     color = new T.Color();
+  let buildingBatch=null,buildingLocation=null,interiorBatch=false;
   function part(type, x, y, z, w, h, d, tint, yaw = 0, tilt = 0) {
     if (!shapes[type]) throw Error("Unknown valley geometry: " + type);
-    const key = [Math.floor(x / 96), Math.floor(z / 96), type].join("/");
-    if (!batches.has(key)) batches.set(key, { type, items: [] });
+    const key = buildingBatch ? [buildingBatch,type].join("/") : [Math.floor(x / 96), Math.floor(z / 96), type].join("/");
+    if (!batches.has(key)) batches.set(key, { type, items: [],building:buildingLocation,inside:interiorBatch });
     dummy.position.set(x, y, z);
     dummy.rotation.set(0, yaw, tilt, "YXZ");
     dummy.scale.set(w, h, d);
     dummy.updateMatrix();
     batches.get(key).items.push([dummy.matrix.clone(), tint]);
   }
-  function wall(x, y, z, w, h, d, tint = wood) {
-    part("beam", x, y, z, w, h, d, tint);
+  function wall(x, y, z, w, h, d, tint = wood,type="beam") {
+    part(type, x, y, z, w, h, d, tint);
     obstacles.add(x, z, w, d);
   }
   const chunks = [];
@@ -296,8 +299,12 @@ export function buildValley(scene, texture, mobile = false) {
       obstacles.add(x+side*3.4,z,.25,6);
       obstacles.add(x+side*2.5,z+3,2,.25);
     }
-    buildHouse(part,x,z,id);
-    dressHut(part,obstacles.add,x,z,hutRole(id,index));
+    const role=hutRole(id,index);
+    buildingBatch=id+"-"+index;buildingLocation={x,z};
+    buildHouse(part,x,z,id,role);
+    buildingBatch+="-inside";interiorBatch=true;
+    dressHut(part,obstacles.add,x,z,role);
+    buildingBatch=null;buildingLocation=null;interiorBatch=false;
   }
   for (const { x, z, kind, id } of sites) {
     sign(x - 3.5, z + 6.4, labels[id]);
@@ -306,27 +313,22 @@ export function buildValley(scene, texture, mobile = false) {
       dressTower(part, x, z);
       obstacles.add(x + 6, z - 4, 0.65, 0.65);
       for (const dir of [-1, 1]) {
-        wall(x + dir * 5.2, 1.1, z + 9, 6.35, 2.2, 0.19, iron);
+        wall(x + dir * 5.2, 1.1, z + 9, 6.35, 2.2, 0.19, iron,"arch-metal");
         for (let i = 0; i < 8; i++)
-          part("beam", x + dir * (2.2 + i * 0.85), 1.25, z + 9, 0.12, 2.7, 0.3, wood);
+          part("arch-beam", x + dir * (2.2 + i * 0.85), 1.25, z + 9, 0.12, 2.7, 0.3, wood);
         part("lamp", x + dir * 2.1, 2.75, z + 9, 0.2, 0.26, 0.23, 0xee6937);
       }
-      for (const a of [-2, 2]) for (const b of [-2, 2]) wall(x + a, 6, z + b, 0.4, 12, 0.4);
-      for (let j = 0; j < 3; j++)
-        for (const side of [-1, 1]) {
-          part("beam", x, 2 + j * 4, z + side * 2, 5.6, 0.19, 0.21, wood, 0, side * 0.78);
-          part("beam", x + side * 2, 2 + j * 4, z, 5.6, 0.19, 0.21, wood, Math.PI / 2, -side * 0.78);
-        }
+      for (const a of [-2, 2]) for (const b of [-2, 2]) wall(x + a, 6, z + b, 0.4, 12, 0.4,wood,"arch-beam");
       // Fence the base, leaving the raised floor accessible only by ladder.
       obstacles.add(x, z, 5.6, 5.6);
-      part("beam", x, 12, z, 6, 0.45, 6, wood);
+      part("arch-beam", x, 12, z, 6, 0.45, 6, wood);
       for (let i = 0; i < 20; i++)
-        part("beam", x, 12.224, z - 2.85 + i * 0.3, 6, 0.018, 0.284, i % 3 ? wood : 0x705038);
+        part("arch-beam", x, 12.224, z - 2.85 + i * 0.3, 6, 0.018, 0.284, i % 3 ? wood : 0x705038);
       for (let edge = 0; edge < 4; edge++) {
         const yaw = (edge * Math.PI) / 2;
         function rail(u, y, w, h, tint, depth = 0.11) {
           part(
-            "beam",
+            "arch-beam",
             x + Math.sin(yaw) * 2.87 + Math.cos(yaw) * u,
             y,
             z + Math.cos(yaw) * 2.87 - Math.sin(yaw) * u,
@@ -349,41 +351,33 @@ export function buildValley(scene, texture, mobile = false) {
         }
         rail(2.76, 13.83, 0.21, 3.3, wood, 0.21);
       }
-      for (const side of [-1, 1]) part("beam", x + side * 0.49, 6.69, z + 3.06, 0.105, 13.38, 0.13, iron);
+      for (const side of [-1, 1]) part("arch-beam", x + side * 0.49, 6.69, z + 3.06, 0.105, 13.38, 0.13, iron);
       for (let i = 0; i < 39; i++)
-        part("beam", x, 0.24 + i * 0.316, z + 3.06, 1.04, 0.075, 0.13, i % 6 === 0 ? 0xc19453 : wood);
-      part("beam", x, 15.46, z, 6.5, 0.23, 6.5, wood);
-      part("pine", x, 16.56, z, 4.7, 2, 4.7, slate);
-      part("lamp", x, 17.64, z, 0.32, 0.5, 0.32, 0xfa3016);
-      part("lamp", x, 15.2, z, 0.36, 0.33, 0.36, 0xf2bd67);
+        part("arch-beam", x, 0.24 + i * 0.316, z + 3.06, 1.04, 0.075, 0.13, i % 6 === 0 ? 0xc19453 : wood);
     } else if (kind === "cave") {
       caveMouth(scene, part, obstacles, x, z, id);
     } else if (kind === "facility") {
       dressFacility(part, x, z);
-      wall(x, 2.5, z - 5, 18, 5, 0.45, iron);
+      wall(x, 2.5, z - 5, 18, 5, 0.45, 0x879286,"arch-concrete");
       for (const side of [-1, 1]) {
-        wall(x + side * 9, 2.5, z, 0.45, 5, 10, iron);
-        wall(x + side * 5.2, 2.5, z + 5, 7.6, 5, 0.45, iron);
-        for (let j = 0; j < 4; j++)
-          part("lamp", x + side * (2.5 + j * 1.7), 3.4, z + 5.25, 1.35, 0.8, 0.05, 0x72cfe2);
-        part("beam", x + side * 6, 7, z - 2, 1.6, 7, 1.6, iron);
+        wall(x + side * 9, 2.5, z, 0.45, 5, 10, 0x879286,"arch-concrete");
+        wall(x + side * 5.2, 2.5, z + 5, 7.6, 5, 0.45, 0x879286,"arch-concrete");
+        part("arch-stack", x + side * 6, 7, z - 2, 1.6, 7, 1.6, 0x656c61);
         part("lamp", x + side * 6, 10.6, z - 2, 0.38, 0.32, 0.38, 0xff2e11);
       }
       for (const side of [-1, 1]) {
-        for (let j = 0; j < 20; j++)
-          part("beam", x + side * (1.55 + j * 0.38), 1.44, z + 5.25, 0.04, 2.86, 0.06, slate);
-        part("beam", x + side * 1.5, 2, z + 5.3, 0.24, 4, 0.26, slate);
+        part("arch-metal", x + side * 1.5, 2, z + 5.3, 0.24, 4, 0.26, slate);
         for (let j = 0; j < 8; j++)
-          part("beam", x + side * 1.5, 0.4 + j * 0.44, z + 5.45, 0.26, 0.13, 0.06, 0xc99039, 0, side * 0.4);
-        wall(x + side * 5, 1, z - 2, 3, 2, 1.2, slate);
+          part("arch-metal", x + side * 1.5, 0.4 + j * 0.44, z + 5.45, 0.26, 0.13, 0.06, 0xc99039, 0, side * 0.4);
+        wall(x + side * 5, 1, z - 2, 3, 2, 1.2, slate,"arch-metal");
         for (let j = 0; j < 3; j++)
           part("lamp", x + side * 5, 1.65 - j * 0.31, z - 1.38, 1.8, 0.05, 0.05, 0x4ab6bc);
       }
-      part("beam", x, 5, z, 19, 0.4, 11, slate);
+      part("arch-concrete", x, 5, z, 19, 0.4, 11, 0x65736a);
       part("lamp", x, 4.6, z + 5.3, 3, 0.16, 0.2, 0xec4529);
     } else {
       if (id !== "valley-outpost") cabin(x, z, id);
-      else buildHouse(part, x, z, "story");
+      else {buildingBatch="story-cabin";buildingLocation={x,z};buildHouse(part,x,z,"story");buildingBatch=null;buildingLocation=null;}
       if (id === "valley-outpost") {
         for (const side of [-1, 1]) {
           wall(x + side * 5, 0.65, z + 1, 0.18, 1.3, 7);
@@ -461,10 +455,10 @@ export function buildValley(scene, texture, mobile = false) {
     }else if(i%11===0){part("trunk",x,y+.12,z,.23,1.6,.24,0x665c4b,yaw,1.52);}
     else if(patch>-.5){const height=.52+rand()*.57;part("reed",x,y-.02,z,.80,height,.80,i%3?0x76734b:0x59644b,yaw);}
   }
-  for (const { type, items } of batches.values()) {
+  for (const { type, items,building,inside } of batches.values()) {
     const mesh = new T.InstancedMesh(
       shapes[type],
-      (type === "sprig" || type === "reed") ? undergrowth : type === "plank" ? boards : type==="wall-wood"?wallWood : type === "lamp" ? light : type.startsWith("cave-") ? caveStone : solid,
+      architecturePartMaterial(type)??((type === "sprig" || type === "reed") ? undergrowth : type === "plank" ? boards : type==="wall-wood"?wallWood : type === "lamp" ? light : type.startsWith("cave-") ? caveStone : solid),
       items.length,
     );
     items.forEach(([matrix, tint], i) => {
@@ -472,6 +466,7 @@ export function buildValley(scene, texture, mobile = false) {
       mesh.setColorAt(i, color.set(tint));
     });
     mesh.computeBoundingSphere();
+    if(building){mesh.userData.architectureBuilding=building;mesh.userData.architectureInside=inside;mesh.userData.architectureDetail=type==="arch-roof"||type==="arch-roof-metal";}
     scene.add(mesh);
     chunks.push(mesh);
   }
@@ -493,6 +488,21 @@ export function buildValley(scene, texture, mobile = false) {
         const center = sphere?.center ?? mesh.position;
         mesh.visible =
           z < 400 && (center.x - x) ** 2 + (center.z - z) ** 2 < (range + (sphere?.radius ?? 80)) ** 2;
+        const building=mesh.userData.architectureBuilding;
+        if(mobile&&building&&mesh.visible){
+          const d=Math.hypot(x-building.x,z-building.z);
+          // Detailed wall shell and pitched roof never change silhouette.
+          // Hidden room props and sub-pixel shingle relief are culled at distance.
+          if(mesh.userData.architectureInside){
+            const dx=Math.abs(x-building.x),dz=z-building.z;
+            // Only the front aperture admits an exterior sightline into a hut.
+            // Generous margin reveals furniture before the portal can expose it.
+            const within=dx<=3.9&&Math.abs(dz)<=3.6;
+            const approaches=dz>=2.6&&dx<=Math.max(4.0,2.4+(dz-2.8)*1.65);
+            if(!within&&(!approaches||d>19))mesh.visible=false;
+          }
+          if(mesh.userData.architectureDetail&&d>29)mesh.visible=false;
+        }
       }
     },
   };

@@ -10,7 +10,11 @@ test('all solid furnishing footprints leave central lane and supply crate unobst
   const boxes=[],parts=[];
   dressHut((...a)=>parts.push(a),(...a)=>boxes.push(a),0,0,role);
   assert.ok(parts.length>=70);
-  assert.equal(parts.filter(p=>p[0]==="wall-wood").length,5);
+  const strips=parts.filter(p=>["arch-wood","arch-plaster"].includes(p[0])&&Math.abs(p[1])===3.23&&p[2]>0);
+  assert.ok(strips.length>=16,"each side wall consists of real boards");
+  // No wall or decorative trim may intrude into the open entry lane at walking height.
+  const entrance=parts.filter(([,x,y,z,w,h,d])=>Math.abs(z-2.84)<.14&&y-h/2>.07&&y+h/2<2.1);
+  assert.ok(entrance.every(([,x,y,z,w])=>Math.abs(x)-w/2>1.35),role);
   for(const [x,z,w,d] of boxes){
    assert.ok(Math.abs(x)-w/2-.38>.4);
    assert.ok(Math.abs(x-.95)>w/2+.5 || Math.abs(z-1.15)>d/2+.5);

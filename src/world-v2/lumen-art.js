@@ -1,15 +1,11 @@
 import * as T from "three";
 import { facilityTexels,facilityLighting } from "./lumen-art-data.js";
+import {facilityRelief} from "./architecture-materials.js";
 const tiles=new Map();
 export function facilityMaterial(kind,color=0xffffff,options={}){
-  if(!tiles.has(kind)){
-    const tex=new T.DataTexture(facilityTexels(kind),256,256);
-    tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;
-    tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;tex.generateMipmaps=true;
-    tex.anisotropy=4;tex.needsUpdate=true;tiles.set(kind,tex);
-  }
-  return new T.MeshStandardMaterial({map:tiles.get(kind),color,
-    roughness:kind==="steel"?.66:.95,metalness:kind==="steel"?.33:.035,...options});
+  if(!tiles.has(kind))tiles.set(kind,facilityRelief(facilityTexels(kind),kind,256));
+  return new T.MeshStandardMaterial({...tiles.get(kind),color,
+    roughness:1,metalness:kind==="steel"?.33:.035,...options});
 }
 // Real-world tiling on box surfaces, not one stretched image per corridor.
 export function facilityBox(w,h,d,meter=1.6){

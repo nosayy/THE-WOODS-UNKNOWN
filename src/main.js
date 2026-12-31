@@ -6,6 +6,8 @@ import {interactionCue,sharedCue} from "./sound-cues.js";
 import { createStoneAuthority, validStoneSnapshot, stonePositionAt, STONE_COOLDOWN_MS, STONE_IMPACT_LOUDNESS } from "./distraction.js";
 import { stanceProfile, stepStanceHeight, lowCoverBlocksSight } from "./stealth.js";
 import { cabinBoardTexture } from "./world-v2/cabin-art.js";
+import {architectureMaterial} from "./world-v2/architecture-materials.js";
+import {decorateStoryCabin,decorateBunkerArchitecture} from "./world-v2/architecture-interiors.js";
 import {INTRO_STATIONS,introStationCollider,createIntroStation,notebookPageTexture} from "./world-v2/intro-station.js";
 import {createIntroCamp} from "./world-v2/intro-camp.js";
 import {INTRO_CAMP,campColliders,campRecoveryCandidates} from "./world-v2/intro-camp-layout.js";
@@ -689,22 +691,26 @@ scene.add(markerLight);
 
 // A small abandoned cabin gives the player a distant point of interest.
 const cabin = new THREE.Group();
-const wallMaterial = new THREE.MeshStandardMaterial({
-  color: 0xc3b7a3, map: cabinBoardTexture(),
-  roughness: 1,
-});
-const doorMaterial = new THREE.MeshStandardMaterial({
-  color: 0x827665, map: cabinBoardTexture({door:true}),
-  roughness: 1,
-});
+function storyWood(kind,tint,repeat){
+  const material=architectureMaterial(kind,tint,{normalScale:new THREE.Vector2(.32,.32)});
+  for(const key of ["map","normalMap","roughnessMap"]){
+    material[key]=material[key].clone();
+    material[key].repeat.set(...repeat);
+    material[key].needsUpdate=true;
+  }
+  return material;
+}
+const wallMaterial = storyWood("boards",0x8c806e,[2.5,2.4]);
+const doorMaterial = storyWood("boards",0x6a5947,[1.3,1.4]);
+for(const key of ["map","normalMap","roughnessMap"]){doorMaterial[key].center.set(.5,.5);doorMaterial[key].rotation=Math.PI/2;}
 const windowMaterial = new THREE.MeshStandardMaterial({
   color: 0x343b3c,
   emissive: 0x111519,
   emissiveIntensity: 0.22,
 });
 
-const cabinFloorMaterial = new THREE.MeshStandardMaterial({ color: 0xaca394, map:cabinBoardTexture({floor:true}), roughness: 0.96 });
-const cabinInteriorMaterial = new THREE.MeshStandardMaterial({ color: 0xb9ac99, map:cabinBoardTexture(), roughness: 0.98 });
+const cabinFloorMaterial = storyWood("floor",0x948573,[2,3]);
+const cabinInteriorMaterial = storyWood("boards",0x9b8b73,[1.5,2.5]);
 const cabinFloor = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.18, 4.8), cabinFloorMaterial);
 cabinFloor.position.y = -0.09;
 cabinFloor.receiveShadow = true;
@@ -814,68 +820,8 @@ for (const x of [-1.65, 1.65]) {
   cabin.add(window);
 }
 
-// Weathered exterior details give the cabin a layered, lived-in silhouette.
-const cabinTimberMaterial = new THREE.MeshStandardMaterial({ color: 0x29251d, roughness: 1 });
-const cabinStoneMaterial = new THREE.MeshStandardMaterial({ color: 0x454941, roughness: 1, flatShading: true });
-const cabinTrimMaterial = new THREE.MeshStandardMaterial({ color: 0x554331, roughness: 1 });
-
-// Exposed corner posts and a heavy front lintel frame the entrance.
-for (const x of [-2.42, 2.42]) {
-  const post = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3.25, 0.2), cabinTimberMaterial);
-  post.position.set(x, 1.62, 2.52);
-  post.castShadow = true;
-  cabin.add(post);
-}
-const cabinLintel = new THREE.Mesh(new THREE.BoxGeometry(5.05, 0.2, 0.22), cabinTimberMaterial);
-cabinLintel.position.set(0, 3.08, 2.48);
-cabinLintel.castShadow = true;
-cabin.add(cabinLintel);
-
-// A rough stone skirt anchors the timber shell into the forest floor.
-const cabinFoundationGeometry = new THREE.DodecahedronGeometry(0.5, 0);
-const cabinFoundation = new THREE.InstancedMesh(cabinFoundationGeometry, cabinStoneMaterial, 12);
-const cabinFoundationDummy = new THREE.Object3D();
-const foundationPositions = [
-  [-2.35, 0.18, -2.05], [-1.25, 0.16, -2.42], [0.05, 0.18, -2.42],
-  [1.35, 0.16, -2.4], [2.35, 0.18, -1.8], [2.42, 0.16, -0.5],
-  [2.4, 0.18, 1.0], [1.55, 0.16, 2.32], [-1.55, 0.16, 2.32],
-  [-2.4, 0.18, 1.1], [-2.4, 0.16, -0.45], [-2.35, 0.16, 2.4],
-];
-foundationPositions.forEach(([x, y, z], index) => {
-  cabinFoundationDummy.position.set(x, y, z);
-  cabinFoundationDummy.scale.set(0.75 + (index % 3) * 0.12, 0.55 + (index % 2) * 0.12, 0.72);
-  cabinFoundationDummy.rotation.set(index * 0.13, index * 0.41, index * 0.09);
-  cabinFoundationDummy.updateMatrix();
-  cabinFoundation.setMatrixAt(index, cabinFoundationDummy.matrix);
-});
-cabinFoundation.instanceMatrix.needsUpdate = true;
-cabinFoundation.castShadow = true;
-cabinFoundation.receiveShadow = true;
-cabin.add(cabinFoundation);
-
-// A small offset chimney adds a recognizable landmark above the roofline.
-const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.72, 1.55, 0.78), cabinStoneMaterial);
-chimney.position.set(-1.72, 4.05, -1.45);
-chimney.rotation.z = -0.06;
-chimney.castShadow = true;
-cabin.add(chimney);
-const chimneyCap = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.16, 0.94), cabinTimberMaterial);
-chimneyCap.position.set(-1.72, 4.86, -1.45);
-chimneyCap.castShadow = true;
-cabin.add(chimneyCap);
-
-// Broken boards and a low step make the entrance read as an old shelter.
-for (const [x, y, z, width, rotation] of [
-  [-1.55, 0.05, 2.78, 1.35, -0.04],
-  [0.0, 0.05, 2.84, 1.55, 0.025],
-  [1.45, 0.05, 2.76, 1.25, -0.03],
-]) {
-  const board = new THREE.Mesh(new THREE.BoxGeometry(width, 0.12, 0.42), cabinTrimMaterial);
-  board.position.set(x, y, z);
-  board.rotation.y = rotation;
-  board.castShadow = true;
-  cabin.add(board);
-}
+// Modular wall-bound joinery, floorboards, recessed windows and layered chimney.
+decorateStoryCabin(cabin);
 
 cabin.position.set(village.x,0,village.z);
 scene.add(cabin);
@@ -1299,6 +1245,7 @@ for (const x of [-49, -54.5, -59.0, -68.0, -73.0]) {
 subterraneanDetails(cave,bunker);
 const setFacilityLighting=decorateFacility(bunker,bunkerLabDoorPivot,bunkerPowerConsole,lumenTerminal);
 setFacilityLighting(false);
+decorateBunkerArchitecture(bunker);
 const lumenCircuitArt=buildLumenCircuitArt(bunker);
 lumenCircuitArt.update(circuitFrom(bunkerState.getSnapshot()),0,true);
 scene.add(bunker);

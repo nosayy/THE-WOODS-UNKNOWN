@@ -453,7 +453,7 @@ window.checkRoofs = async () => {
   for (const kind of ["story", "valley-outpost", "fishers-camp", "hut187"]) {
     const planes = [];
     buildHouse((type,x,y,z,width,height,depth,color,yaw,tilt) => {
-      if (type === "plank" && width > 3 && depth > 5 && tilt) {
+      if ((type === "arch-roof-base" || type === "arch-roof-base-metal") && width > 3 && depth > 5 && tilt) {
         const rise = -Math.sign(x) * Math.sin(tilt) * width / 2;
         if (rise <= 0 || Math.abs(Math.abs(x) - Math.cos(tilt)*width/2) > .05)
           throw Error("Inverted or detached roof on " + kind);
