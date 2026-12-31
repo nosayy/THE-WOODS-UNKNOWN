@@ -1,3 +1,4 @@
+import {loadBloodDistance} from "./blood-distance.js";
 import {inCellar,inAttic} from "./cellar-layout.js";
 import { FISHER_PIER,onFishingPier } from "./water-layout.js";
 import { DECK_Y, onDeck } from "./lookout.js";
@@ -46,8 +47,22 @@ export function inTimberBuilding(x, z) {
     : Math.abs(x - p.x) < 3.4 && Math.abs(z - p.z) < 3);
 }
 
+let bloodDistance=null;
+const bloodRequested=typeof globalThis.location!=="undefined"&&new URLSearchParams(globalThis.location.search).get("blood")==="1";
+const bloodStatus={requested:bloodRequested,backend:"js",error:null};
+if(bloodRequested){
+  try{
+    bloodDistance=await loadBloodDistance(new URL("../../experiments/blood-terrain/terrain.wasm?v=0.0.29",import.meta.url));
+    bloodStatus.backend="blood-wasm";
+  }catch(error){bloodStatus.error=String(error);}
+  globalThis.woodsBloodTerrain=()=>({...bloodStatus,calls:bloodDistance?.calls??0});
+}
 const clamp = (t) => Math.max(0, Math.min(1, t));
 function distance(lines, x, z) {
+  if(bloodDistance){
+    try{const value=bloodDistance.distance(lines,x,z);if(value!==null)return value;}
+    catch(error){bloodStatus.backend="js";bloodStatus.error=String(error);bloodDistance=null;}
+  }
   let best = Infinity;
   for (const { a, dx, dz, length2 } of lines) {
     const u = x - a.x,
