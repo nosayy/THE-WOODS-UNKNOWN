@@ -115,3 +115,5 @@ Original design, not copied commercial content: [Creative Assembly: Building Fea
 ## Horror Update 19.1 — zjednodušenie
 
 - Aktuálny [audit a zoznam odstránených prvkov](HORROR-RESTRAINT-AUDIT.md). Bez nových mechaník, kapitoly 2 a Android balenia. Ukladanie, CO-OP v8 a fyzické interakcie zostávajú kompatibilné.
+
+- **Aktuálny vykonateľný zoznam priorít:** [AAA audit 19.1 vrátane reálnych záberov a úloh AAA-01 až AAA-15](world-design/AAA-QUALITY-AUDIT-19-1.md). Audit je plán kvality, nie už implementované funkcie; nemeniť kapitolu ani balenie.
