@@ -179,7 +179,7 @@ export function createWaterReflection({terrain,shore,trees,village}){
   // camera centre. No downloaded sky, no extra environment baking.
   const sourceSky=sourceScene.children.find(child=>child.name==="woods-night-sky"&&child.visible);
   if(sourceSky){
-   if(!skyProxy){skyProxy=new T.Mesh(sourceSky.geometry,sourceSky.material);skyProxy.renderOrder=-10000;skyProxy.frustumCulled=false;probe.add(skyProxy);}
+   if(!skyProxy){skyProxy=new T.Mesh(sourceSky.geometry,sourceSky.material);skyProxy.renderOrder=sourceSky.renderOrder;skyProxy.onBeforeRender=sourceSky.onBeforeRender;skyProxy.frustumCulled=false;probe.add(skyProxy);}
    skyProxy.position.copy(mirror.position);skyProxy.visible=true;
   }else if(skyProxy)skyProxy.visible=false;
   const density=sourceScene.fog?.density??.032;

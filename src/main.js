@@ -129,6 +129,7 @@ import {createMenuScene} from "./ui/menu-scene.js";
 import {bindRendererRecovery} from "./core/runtime-recovery.js";
 import {showRecoveryPanel,hideRecoveryPanel} from "./ui/recovery-panel.js";
 import {createPerformanceProfiler,captureRenderCounters,renderBackendEvidence,buildLabel} from "./core/performance-profiler.js";
+import {createGpuFrameTimer} from "./core/gpu-frame-timer.js";
 import {prepareScannedArchitecture,scannedArchitectureStats} from "./world/scanned-architecture.js";
 import {mountPerformanceDebug} from "./ui/performance-debug.js";
 
@@ -497,10 +498,12 @@ consumableSystem = createConsumableSystem({
 
 const atmosphereProfile = getAtmosphereProfile(isTouchDevice ? "mobile" : "desktop");
 let renderer;
+const startupQuery=new URLSearchParams(location.search);
+const requestedSingleSample=startupQuery.get("debug")==="perf"&&startupQuery.get("aa")==="off";
 
 try {
   renderer = new THREE.WebGLRenderer({
-    antialias: true,
+    antialias: !requestedSingleSample,
     alpha: false,
     powerPreference: "high-performance",
   });
@@ -830,7 +833,8 @@ const materials = {
 };
 
 // Shared original terrain/bridge shading is composed inside the valley.
-const valley = buildValley(scene,isTouchDevice);
+const initialGL=renderer.getContext();
+const valley = buildValley(scene,isTouchDevice,initialGL.getContextAttributes()?.antialias!==false&&initialGL.getParameter(initialGL.SAMPLES)>1);
 const returnRelayMounts=chooseRelayMounts(valley.treeMounts);
 const returnRelays=createReturnSignalArt(returnRelayMounts);scene.add(returnRelays.root);
 const atmosphericRooms=acousticRooms(sites,villageOffsets);
@@ -7043,14 +7047,21 @@ window.addEventListener("resize", onResize);
 // Block 22 — opt-in local performance diagnostics. Enable with ?debug=perf.
 const performanceDebug = new URLSearchParams(window.location.search).get("debug") === "perf";
 const performanceProfiler=performanceDebug?createPerformanceProfiler():null;
+const gpuDiagnostics=performanceDebug&&new URLSearchParams(location.search).get("stages")==="1";
+let performanceGpu=gpuDiagnostics?createGpuFrameTimer(renderer.getContext()):null;
 const performanceBackend=performanceDebug?renderBackendEvidence(renderer.getContext()):null;
+const renderSampleCount=performanceDebug?renderer.getContext().getParameter(renderer.getContext().SAMPLES):null;
 const performanceBuild=buildLabel(intro?.querySelector(".intro__note")?.textContent);
 let performancePixelRatio=null,performanceViewport=null,performanceCinematic=null;
 let performanceLastUiAt=-Infinity,performanceLastHeapAt=-Infinity;
 function performanceReport(){
+  performanceGpu?.poll();
   return {
+    gpu:performanceGpu?.snapshot()??null,
+    waterReflection:valley.waterReflectionState(),rainSurface:valley.rainVisualState(),
     build:performanceBuild,
     rendererBackend:performanceBackend,
+    msaaSamples:Number.isFinite(renderSampleCount)?renderSampleCount:null,
     // This profile measures a browser only. A mobile viewport/touch profile
     // does not establish a real Android hardware run.
     deviceEvidence:navigator.webdriver===true?"browser-automation":"browser-physical-device-unverified",
@@ -7625,12 +7636,14 @@ document.querySelector("#graphics-quality").addEventListener("change",()=>menuCi
 let suspendedRenderElapsed=0;
 rendererRecovery=bindRendererRecovery(renderer.domElement,{isContextLost:()=>renderer.getContext().isContextLost(),onChange:state=>{
   if(state==="lost"){
+    performanceGpu?.reset();
     suspendedRenderElapsed=clock.elapsedTime;
     menuSoundRequested=false;syncMenuAudio();
     pauseForAppInterruption();releaseAllTouchInputs();pressedKeys.clear();
     void audioEngine.setPaused(true);
     showRecoveryPanel("lost");
   }else if(state==="restored"){
+    if(gpuDiagnostics)performanceGpu=createGpuFrameTimer(renderer.getContext());
     cinematicLighting.resetEnvironment();
     showRecoveryPanel("restored",{onAcknowledge:()=>rendererRecovery.acknowledge()});
   }else{
@@ -7859,7 +7872,12 @@ renderer.setAnimationLoop(() => {
     {detail:weatherDetail,reducedMotion:rainReducedMotion});
   valley.setRainVisual({intensity:localAtmosphere.rain,elapsed,cameraX:camera.position.x,cameraZ:camera.position.z,rooms:atmosphericRooms,detail:weatherDetail,reducedMotion:rainReducedMotion});
   nightSky.update({position:camera.position,elapsed,rain:localAtmosphere.rain,detail:weatherDetail,reducedMotion:rainReducedMotion,visible:!belowGround,fogColor:scene.fog.color,moon,stars});
+  let stageReflectionMs=0,stageSubmitStarted=0;
+  if(measuringGameplay)performanceGpu?.begin();
+  try{
+  const stageReflectionStarted=performanceDebug?performance.now():0;
   valley.updateWaterReflection(renderer,scene,camera,elapsed,graphicsSettings.get().reflectionDetail);
+  stageReflectionMs=performanceDebug?performance.now()-stageReflectionStarted:0;
   if(sceneStarted)audioEngine.updateInteriorAcoustics(localAtmosphere.room,localAtmosphere.rain);
   firstPersonKit.update(delta,{active:measuringGameplay&&!activeHiding,flashlight:flashlightOn,speed:Math.hypot(localSnapshotVelocity.x,localSnapshotVelocity.z),crouching,reducedMotion:kitReducedMotion.matches,aspect:camera.aspect,usingItem:consumableSystem.isActive()});
   // Cosmetic condensation: the existing room, velocity and replicated
@@ -7877,16 +7895,17 @@ renderer.setAnimationLoop(() => {
   });
   beamMotes.update(camera,{torch:flashlightOn,practicals:practicalLights,elapsed,reducedMotion:rainReducedMotion,pixelRatio:renderer.getPixelRatio()});
   scenicFx.update(camera,{elapsed,reducedMotion:kitReducedMotion.matches,reducedFlashes:controlSettings.reducedFlashes,pixelRatio:renderer.getPixelRatio()});
-  const stageSubmitStarted=performanceDebug?performance.now():0;
-  try{if(!rendererRecovery.render(()=>cinematicVignette.render(renderer,camera))){pausePerformance();return;}}
-  finally{beamMotes.hide();scenicFx.hide();}
+  stageSubmitStarted=performanceDebug?performance.now():0;
+  if(!rendererRecovery.render(()=>cinematicVignette.render(renderer,camera))){pausePerformance();return;}
+  }
+  finally{if(measuringGameplay)performanceGpu?.end();beamMotes.hide();scenicFx.hide();}
 
   if(performanceDebug){
     if(measuringGameplay&&gameplayFrameActive()){
       const completedAt=performance.now();
       const sampleHeap=completedAt-performanceLastHeapAt>=1000;
       if(sampleHeap)performanceLastHeapAt=completedAt;
-      if(performanceProfiler.endFrame(completedAt,captureRenderCounters(renderer,performance,{sampleHeap}),{worldMs:stageWorldMs,submitMs:completedAt-stageSubmitStarted})){
+      if(performanceProfiler.endFrame(completedAt,captureRenderCounters(renderer,performance,{sampleHeap}),{worldMs:stageWorldMs,submitMs:completedAt-stageSubmitStarted,reflectionMs:stageReflectionMs})){
         performancePixelRatio=Number(renderer.getPixelRatio().toFixed(2));
         performanceViewport=window.innerWidth+"x"+window.innerHeight;
         if(completedAt-performanceLastUiAt>=1000){

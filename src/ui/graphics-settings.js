@@ -1,4 +1,4 @@
-export const GRAPHICS_RUNTIME_REVISION="22.3";
+export const GRAPHICS_RUNTIME_REVISION="22.4";
 const LEVELS=Object.freeze({low:.85,balanced:1.2,high:1.6});
 const ART=Object.freeze({
  low:Object.freeze({weatherDetail:0,vegetationDetail:0,localLights:4,textureAnisotropy:1,contactShadows:false}),
@@ -22,7 +22,15 @@ export function createAdaptiveResolution(profile,mobile=true){
  const multipliers=[1,.85,.72,.6];
  const initialLevel=q=>mobile&&q==="high"?2:0;
  let base=profile.pixelRatio,quality=profile.quality,level=initialLevel(quality),slow=0,fast=0;
- const resetEvidence=()=>{slow=fast=0;};
+ // A 48-frame rolling tail detects repeated stutters even if the average
+ // rate is close to 60 FPS. A single hitch cannot trigger a resize.
+ const tail=new Uint8Array(48);let tailCount=0,tailIndex=0,tailSlow=0;
+ const recordTail=ms=>{
+   if(tailCount===tail.length)tailSlow-=tail[tailIndex];else tailCount++;
+   const bit=ms>20.5?1:0;tail[tailIndex]=bit;tailSlow+=bit;tailIndex=(tailIndex+1)%tail.length;
+   return tailCount===tail.length&&tailSlow>=3;
+ };
+ const resetEvidence=()=>{slow=fast=0;tailCount=tailIndex=tailSlow=0;};
  const current=()=>Math.round(Math.max(Math.min(base,.6),base*multipliers[level])*100)/100;
  function setProfile(next){
   if(next.quality!==quality||next.pixelRatio!==base){
@@ -35,12 +43,13 @@ export function createAdaptiveResolution(profile,mobile=true){
   // Manual/debug frames and invalid clocks must not affect display quality.
   if(ms<4)return current();
   const automatic=quality==='auto';
+  const tailOverBudget=!automatic&&recordTail(ms);
   if(automatic){
    if(ms>24){slow+=ms;fast=0;}else if(ms<17.5){fast+=ms;slow=0;}else resetEvidence();
   }else if(ms>29){slow+=ms;fast=0;}
   else if(ms<14){fast+=ms;slow=Math.max(0,slow-ms*2);}
   else{slow=Math.max(0,slow-ms*.5);fast=0;}
-  if(slow>=(automatic?2200:750)&&level<multipliers.length-1){level++;resetEvidence();}
+  if((slow>=(automatic?2200:750)||tailOverBudget)&&level<multipliers.length-1){level++;resetEvidence();}
   else if(fast>=(automatic?5500:8000)&&level>0){level--;resetEvidence();}
   return current();
  }
@@ -50,7 +59,7 @@ export function mobileRenderBudget(profile,level,mobile){
  const emergency=mobile&&level>=2;
  return {
   vegetationDetail:Math.max(0,profile.vegetationDetail-(emergency?1:0)),
-  weatherDetail:profile.weatherDetail,
+  weatherDetail:mobile&&level>=3?Math.min(profile.weatherDetail,1):profile.weatherDetail,
   reflectionDetail:emergency?Math.min(1,profile.weatherDetail):profile.weatherDetail
  };
 }

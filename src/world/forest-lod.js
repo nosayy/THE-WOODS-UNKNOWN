@@ -164,7 +164,7 @@ function treeGeometry(level, dead, variant) {
   return geometry;
 }
 
-export function createForest(scene, trees, mobile, wind=createForestWind(),rainVisual=null) {
+export function createForest(scene, trees, mobile, wind=createForestWind(),rainVisual=null,alphaToCoverage=true) {
   const baseMaterial = new T.MeshStandardMaterial({
     vertexColors: true,
     map: forestAtlas(),
@@ -236,7 +236,7 @@ export function createForest(scene, trees, mobile, wind=createForestWind(),rainV
       sourceLoading=true;
       sourcePreparation=loadSourceForest().then(({atlas,geometries})=>{
         const material=new T.MeshStandardMaterial({vertexColors:true,map:atlas,alphaTest:.37,
-          alphaToCoverage:true,side:T.DoubleSide,roughness:.96});
+          alphaToCoverage,side:T.DoubleSide,roughness:.96});
         sourceMaterials=createLodMaterials(material,true);
         sourceDeadMaterials=createLodMaterials(material,true,false);
         // Keep close canopy shadow positions in sync with visual branches.

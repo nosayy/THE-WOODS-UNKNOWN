@@ -97,3 +97,26 @@ test('alternating fast and slow frames do not indefinitely reset mobile overload
  for(let i=0;i<160;i++)governor.sample(i%3===0?18:55,true);
  assert.ok(governor.current()<=.96);
 });
+
+test('manual mobile high responds to a persistent slow-frame tail even when average FPS is near 60',async()=>{
+ const {createAdaptiveResolution}=await import('./graphics-settings.js');
+ const governor=createAdaptiveResolution(graphicsProfile({quality:'high'},3,true),true);
+ assert.equal(governor.current(),1.15);
+ for(let i=0;i<60;i++)governor.sample(i%6===0?27:16.5,true);
+ assert.equal(governor.current(),.96);
+});
+test('isolated hitch and steady 60 FPS do not lower manual mobile high',async()=>{
+ const {createAdaptiveResolution}=await import('./graphics-settings.js');
+ const governor=createAdaptiveResolution(graphicsProfile({quality:'high'},3,true),true);
+ for(let i=0;i<100;i++)governor.sample(i===4?75:16.67,true);
+ assert.equal(governor.current(),1.15);
+});
+
+test('mobile overload reduces weather samples only at the deepest rescue level, not wetness or the art profile',async()=>{
+ const {mobileRenderBudget}=await import('./graphics-settings.js');
+ const high=graphicsProfile({quality:'high'},3,true);
+ assert.equal(mobileRenderBudget(high,2,true).weatherDetail,2);
+ assert.equal(mobileRenderBudget(high,3,true).weatherDetail,1);
+ assert.equal(mobileRenderBudget(high,3,false).weatherDetail,2);
+ assert.equal(high.weatherDetail,2);
+});

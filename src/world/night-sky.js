@@ -2,16 +2,18 @@ import * as T from 'three';
 import {nightSkyWeather,skyNoise} from './night-sky-data.js';
 // Fixed angular gradient and a small original tileable cloud map. No
 // volumetric rendering, post pass, external sky photo or shadow-map changes.
+// Draw the far-depth sky after opaque geometry so early depth testing skips
+// cloud/gradient fragment work behind terrain, buildings and foliage.
 export function createNightSky(scene){
  const width=256,height=128,data=new Uint8Array(width*height);
  for(let y=0;y<height;y++)for(let x=0;x<width;x++)data[y*width+x]=Math.round(255*skyNoise(x/width,y/height));
  const clouds=new T.DataTexture(data,width,height,T.RedFormat);
  clouds.magFilter=clouds.minFilter=T.LinearFilter;clouds.wrapS=clouds.wrapT=T.RepeatWrapping;clouds.needsUpdate=true;
- const uniforms={cloudMap:{value:clouds},horizon:{value:new T.Color(0x1b262c)},zenith:{value:new T.Color(0x060d1b)},
+ const uniforms={woodsSkyFarDepth:{value:1},cloudMap:{value:clouds},horizon:{value:new T.Color(0x1b262c)},zenith:{value:new T.Color(0x060d1b)},
   moonDirection:{value:new T.Vector3(-.5,.7,-.4).normalize()},rain:{value:0},
   cloudColor:{value:new T.Color(0x283c50)},cloudOpacity:{value:.14},offset:{value:0},detail:{value:1}};
  const material=new T.ShaderMaterial({uniforms,side:T.BackSide,depthWrite:false,depthTest:true,toneMapped:false,
-  vertexShader:`varying vec3 skyDirection;void main(){skyDirection=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+  vertexShader:`uniform float woodsSkyFarDepth;varying vec3 skyDirection;void main(){skyDirection=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);if(woodsSkyFarDepth>.5)gl_Position.z=gl_Position.w;}`,
   fragmentShader:`uniform sampler2D cloudMap;uniform vec3 horizon,zenith,cloudColor;uniform float cloudOpacity,offset,detail,rain;uniform vec3 moonDirection;varying vec3 skyDirection;
   void main(){
     vec3 dir=normalize(skyDirection);
@@ -32,7 +34,10 @@ export function createNightSky(scene){
     #include <colorspace_fragment>
   }`});
  const sky=new T.Mesh(new T.SphereGeometry(148,18,12),material);
- sky.name='woods-night-sky';sky.renderOrder=-10000;sky.frustumCulled=false;scene.add(sky);
+ sky.name='woods-night-sky';sky.renderOrder=10000;sky.frustumCulled=false;
+ // Preserve the shorter title-camera clipping contract.
+ sky.onBeforeRender=(_renderer,_scene,camera)=>{uniforms.woodsSkyFarDepth.value=camera.far>=148?1:0;};
+ scene.add(sky);
  const moonBase=new T.Color(0xcbd6d0);
  return {update({position,elapsed=0,rain=0,detail=1,reducedMotion=false,visible=true,fogColor,moon,stars}={}){
   sky.visible=visible;

@@ -1,5 +1,5 @@
 """Opt-in real-render mobile title/game/pause performance regression.
-Usage: python tools/check-performance-profiler.py THREE CHROMIUM [CYCLES=5]
+Usage: python tools/check-performance-profiler.py THREE CHROMIUM [CYCLES=5] [--gpu]
 Uses SwiftShader software WebGL. Numbers are diagnostic, NOT physical POCO FPS.
 """
 from pathlib import Path
@@ -11,7 +11,8 @@ from playwright.sync_api import sync_playwright
 root = Path.cwd()
 three = Path(sys.argv[1]).resolve()
 chrome = sys.argv[2]
-cycles = int(sys.argv[3]) if len(sys.argv)>3 else 5
+cycles = int(sys.argv[3]) if len(sys.argv)>3 and sys.argv[3].isdigit() else 5
+gpu_diagnostics="--gpu" in sys.argv
 errors=[]
 
 with sync_playwright() as pw:
@@ -43,7 +44,7 @@ with sync_playwright() as pw:
     page.set_default_timeout(120000)
     page.route("**/*",serve)
     page.on("pageerror",lambda e: errors.append(str(e)))
-    page.goto("http://localhost/?debug=perf",wait_until="domcontentloaded")
+    page.goto("http://localhost/?debug=perf"+("&stages=1" if gpu_diagnostics else ""),wait_until="domcontentloaded")
     rows=[]
 
     def idle_title():
@@ -70,6 +71,11 @@ with sync_playwright() as pw:
         assert result["touchProfile"] is True
         assert result["build"].startswith("HORROR-"),result
         assert "userAgent" not in result and "location" not in result
+        if gpu_diagnostics:
+            assert result["gpu"] is not None and 0<=result["gpu"]["samples"]<=120
+            assert result["gpu"]["p95Ms"] is None or result["gpu"]["p95Ms"]>=0
+            assert result["msaaSamples"]>=0
+            assert result["stages"]["worldP95Ms"] is not None and result["stages"]["submitP95Ms"] is not None
         return result
 
     for cycle in range(cycles):

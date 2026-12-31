@@ -98,7 +98,7 @@ export function createUnderstory(scene,env){
   preparation=Promise.all([loader.loadAsync(new URL('../../assets/models/understory/understory.webp',import.meta.url).href),loadSourceForestAtlas()]).then(maps=>{
    for(const map of maps){map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;}
    const mats=[maps[0],maps[1],maps[1]].map((map,index)=>{
-    const mat=new T.MeshStandardMaterial({map,alphaTest:.37,alphaToCoverage:true,side:T.DoubleSide,roughness:.88});
+    const mat=new T.MeshStandardMaterial({map,alphaTest:.37,alphaToCoverage:env.alphaToCoverage!==false,side:T.DoubleSide,roughness:.88});
     // Render-only leaves may brush through the player. Fade close surfaces
     // before alpha test instead of putting a bright leaf card across the lens.
     mat.customProgramCacheKey=()=> 'woods-ecology-near-cover-v1'+(index===2?'-static':'-wind');

@@ -37,7 +37,7 @@ import {
   blocked,
 } from "./valley.js";
 
-export function buildValley(scene, mobile = false) {
+export function buildValley(scene, mobile = false,alphaToCoverage=true) {
   const trees = [];
   const surfacePortals=[];
   const coarse = new T.Uint16BufferAttribute(distantIndices(), 1);
@@ -484,7 +484,7 @@ export function buildValley(scene, mobile = false) {
     }
   }
   const forestWind=createForestWind();
-  const updateForest = createForest(scene, trees, mobile,forestWind,rainVisual);
+  const updateForest = createForest(scene, trees, mobile,forestWind,rainVisual,alphaToCoverage);
   // Every item is rooted to the physical shoreline. This replaces the legacy
   // random scattered decoration without touching collision or the tree RNG.
   const shoreScene=createShoreScene(scene,{terrain,shoreDistance,trailDistance,siteDistance,pierPathDistance,onFishingPier,bridges},wallWood,rockStone);
@@ -516,7 +516,7 @@ export function buildValley(scene, mobile = false) {
     vertexHeight:(x,z)=>{const h=terrain(x,z);return h+scenicRelief(x,z,h,siteDistance(x,z),trailDistance(x,z),pierPathDistance(x,z),shoreDistance(x,z));}
   });
   const updateUnderstory=createUnderstory(scene,{
-    trail:trailDistance,height:terrain,mounts:trees,wind:forestWind,mobile,
+    trail:trailDistance,height:terrain,mounts:trees,wind:forestWind,mobile,alphaToCoverage,
     allowed:(x,z,kind)=>{
       if(x<-540||x>540||z<-328||z>328||blocked(x,z)||siteDistance(x,z)<(kind==='litter'?9:13)||shoreDistance(x,z)<.7||pierPathDistance(x,z)<2.9||onFishingPier(x,z))return false;
       if(bridges.some(b=>Math.hypot(b.x-x,b.z-z)<15))return false;
