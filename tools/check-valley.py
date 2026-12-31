@@ -178,6 +178,9 @@ with sync_playwright() as pw:
         page.get_by_role("button",name="Tábor 04: príchod",exact=True).tap(timeout=5000)
         after=page.evaluate("window.debugCaveArt()")
         assert abs(after["x"]-.8)<.01 and abs(after["z"]+16.8)<.01 and not after["blocked"] and all(after[k]==before[k] for k in ["cave","bunker","areas"]),after
+        page.get_by_role("button",name="Tábor 04: zásoby",exact=True).tap(timeout=5000)
+        supplies=page.evaluate("window.debugCaveArt()")
+        assert abs(supplies["x"]-10.5)<.01 and abs(supplies["z"]+30.8)<.01 and not supplies["blocked"] and all(supplies[k]==before[k] for k in ["cave","bunker","areas"]),supplies
         for label in ["Vstup: Jaskyňa tieňov","Vstup: Banská jaskyňa","Podzemie: minerálna žila"]:
             page.get_by_role("button",name=label,exact=True).tap(timeout=5000)
             after=page.evaluate("window.debugCaveArt()")

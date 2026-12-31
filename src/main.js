@@ -45,6 +45,8 @@ import { getAtmosphereProfile, seedMistPositions, updateMistPositions } from "./
 import { clearSight } from "./sight.js";
 import { buildValley } from "./world-v2/valley-scene.js";
 import { inTimberBuilding, blocked, floorAt, UNDERGROUND_Z, sites, trailDistance, onBridge } from "./world-v2/valley.js";
+import { supplyLayout, supplyHeight, restoreSupplySlot, supplyCollider, supplyApproaches, SUPPLY_SCALE } from "./world-v2/supply-placement.js";
+import { createSupplyCrate } from "./world-v2/supply-art.js";
 import { createGridNavigator } from "./entity-navigation.js";
 import { getEntitySearchTarget } from "./entity-search.js";
 import { getEntityStimulusResponse } from "./entity-response.js";
@@ -3464,30 +3466,53 @@ radioChoiceAnswerButton.addEventListener("click", () => submitRadioChoice("answe
 radioChoiceSilenceButton.addEventListener("click", () => submitRadioChoice("silence"));
 
 const batteryPickups = [];
+const fixedSupplies=supplyLayout(sites);
+const supplyColliders=[];
+const supplyCrates=[];
+function prepareSupply(group,kind,x,z,placement){
+  group.scale.setScalar(SUPPLY_SCALE[kind]);
+  group.position.set(x,supplyHeight(kind,x,z,floorAt,placement),z);
+  group.rotation.y=kind==='battery'?.18:-.08;
+  group.userData.baseY=group.position.y;
+  group.userData.placement=placement??null;
+  if(placement?.support==='chest')group.userData.supportCollider=supplyCoverCollider;
+  if(placement?.support==='crate'){
+    const crate=createSupplyCrate(placement,floorAt(x,z));scene.add(crate);supplyCrates.push(crate);
+    const c=supplyCollider(placement,PLAYER_RADIUS);colliders.push(c);supplyColliders.push(c);
+    lowCoverBoxes.push({minX:x-placement.width/2,maxX:x+placement.width/2,minZ:z-placement.depth/2,maxZ:z+placement.depth/2,top:floorAt(x,z)+placement.top});
+    group.userData.supportCollider=c;
+  }
+}
+function supplyReachable(group,fromX,fromZ){
+  const {x,z}=group.position;
+  if(Math.hypot(x-fromX,z-fromZ)>2.65)return false;
+  if(onDeck(tower,x,z)!==onDeck(tower,fromX,fromZ))return false;
+  return clearSight(colliders,PLAYER_RADIUS,fromX,fromZ,x,z,c=>c!==group.userData.supportCollider);
+}
 
 function pickupAccessible(group) {
   const {x,z} = group.position;
   if (onDeck(tower,x,z) !== onDeck(tower,camera.position.x,camera.position.z)) return false;
   if (Math.abs(x-village.x)<2.48 && z<village.z-.12 && z>village.z-2.28) {
-    return Math.abs(camera.position.x-village.x)<2.48 && camera.position.z<village.z-.12
-      && camera.position.z>village.z-2.28;
+    if(!(Math.abs(camera.position.x-village.x)<2.48 && camera.position.z<village.z-.12
+      && camera.position.z>village.z-2.28))return false;
   }
-  return true;
+  return supplyReachable(group,camera.position.x,camera.position.z);
 }
 
-function createBatteryPickup(x, z, index, { countsForQuest = true } = {}) {
+function createBatteryPickup(x, z, index, { countsForQuest = true, placement = null } = {}) {
   const pickup = new THREE.Group();
-  pickup.position.set(x, floorAt(x,z) + 0.62, z);
+  prepareSupply(pickup,"battery",x,z,placement);
   const casing = new THREE.Mesh(
     new THREE.CylinderGeometry(0.19, 0.19, 0.62, 10),
     new THREE.MeshStandardMaterial({
-      color: 0x879b72, roughness: 0.42, metalness: 0.48,
-      emissive: 0x263b1d, emissiveIntensity: 0.7,
+      color: 0x374b26, roughness: 0.60, metalness: 0.30,
+      emissive: 0x263b1d, emissiveIntensity: 0.17,
     }),
   );
   casing.rotation.z = Math.PI / 2;
   pickup.add(casing);
-  const capMaterial = new THREE.MeshStandardMaterial({ color: 0xc3c9b0, metalness: 0.72, roughness: 0.28 });
+  const capMaterial = new THREE.MeshStandardMaterial({ color: 0x6a6552, metalness: 0.53, roughness: 0.58 });
   const capGeometry = new THREE.CylinderGeometry(0.11, 0.11, 0.09, 10);
   const leftCap = new THREE.Mesh(capGeometry, capMaterial);
   leftCap.rotation.z = Math.PI / 2;
@@ -3497,16 +3522,11 @@ function createBatteryPickup(x, z, index, { countsForQuest = true } = {}) {
   rightCap.position.x = 0.34;
   pickup.add(rightCap);
   const stripe = new THREE.Mesh(
-    new THREE.BoxGeometry(0.12, 0.42, 0.23),
-    new THREE.MeshBasicMaterial({ color: 0xe2d99a }),
+    new THREE.BoxGeometry(0.12, 0.38, 0.23),
+    new THREE.MeshStandardMaterial({ color: 0x856339, roughness:.74 }),
   );
-  stripe.position.y = 0.01;
+  stripe.position.y = 0;
   pickup.add(stripe);
-  const glow = new THREE.PointLight(0xb9d68b, 1.8, 5, 2);
-  glow.position.y = 0.25;
-  if (index < 3) pickup.add(glow);
-  pickup.userData.baseY = pickup.position.y;
-  pickup.userData.phase = index * 1.7;
   scene.add(pickup);
   const pickupState = { group: pickup, x, z, collected: false, countsForQuest };
   batteryPickups.push(pickupState);
@@ -3539,18 +3559,18 @@ function createBatteryPickup(x, z, index, { countsForQuest = true } = {}) {
   });
 }
 
-[[-8, 5], [9, -15], [-10, -29]].forEach(([x, z], index) => createBatteryPickup(x, z, index));
+fixedSupplies.batteries.forEach((p,index)=>createBatteryPickup(p.x,p.z,index,{countsForQuest:p.countsForQuest,placement:p}));
 
 const firstAidPickups = [];
 
-function createFirstAidPickup(x, z, index) {
+function createFirstAidPickup(x, z, index, placement=null) {
   const pickup = new THREE.Group();
-  pickup.position.set(x, floorAt(x,z) + 0.42, z);
+  prepareSupply(pickup,"medkit",x,z,placement);
   const casingMaterial = new THREE.MeshStandardMaterial({
-    color: 0xe4e3d8, roughness: 0.72, emissive: 0x332c28, emissiveIntensity: 0.18,
+    color: 0x71352c, roughness: 0.88, emissive: 0x240d09, emissiveIntensity: 0.09,
   });
   const redMaterial = new THREE.MeshStandardMaterial({
-    color: 0x9f302a, roughness: 0.58, emissive: 0x45100d, emissiveIntensity: 0.28,
+    color: 0xb7b49b, roughness: 0.93, emissive: 0x2d2c24, emissiveIntensity: 0.08,
   });
   const casing = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.38, 0.56), casingMaterial);
   pickup.add(casing);
@@ -3560,11 +3580,11 @@ function createFirstAidPickup(x, z, index) {
   const crossHorizontal = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.025, 0.14), redMaterial);
   crossHorizontal.position.y = 0.207;
   pickup.add(crossHorizontal);
-  const glow = new THREE.PointLight(0xb94a40, 1.15, 3.8, 2);
-  glow.position.y = 0.45;
-  if (index < 3) pickup.add(glow);
-  pickup.userData.baseY = pickup.position.y;
-  pickup.userData.phase = index * 2.1 + 0.6;
+  // Clipped grey carry handle, lid seam and latch make this a hard medical case.
+  const trim=new THREE.MeshStandardMaterial({color:0x393d34,roughness:.85});
+  const seam=new THREE.Mesh(new THREE.BoxGeometry(.725,.027,.565),trim);seam.position.y=.075;pickup.add(seam);
+  const handle=new THREE.Mesh(new THREE.TorusGeometry(.105,.024,5,10,Math.PI),trim);
+  handle.position.set(0,.01,.294);handle.rotation.z=Math.PI;pickup.add(handle);
   scene.add(pickup);
   const pickupState = { group: pickup, x, z, collected: false };
   firstAidPickups.push(pickupState);
@@ -3596,12 +3616,7 @@ function createFirstAidPickup(x, z, index) {
   });
 }
 
-[[-5, -38], [15, -28], [village.x-.35,village.z-1.15]].forEach(([x, z], index) => createFirstAidPickup(x, z, index));
-createBatteryPickup(village.x+1.45, village.z-1.2, 3, { countsForQuest: false });
-for (const {x,z,kind,id} of sites) {
-  if (kind === "cave" || kind === "facility") createFirstAidPickup(x, z+1, firstAidPickups.length);
-  else createBatteryPickup(x, z+(id==="valley-outpost"?4:id==="watchtower"?-4:1), batteryPickups.length, { countsForQuest:false });
-}
+fixedSupplies.medkits.forEach((p,index)=>createFirstAidPickup(p.x,p.z,index,p));
 
 const fixedBatteries=batteryPickups.length;
 function createWorldSaveSnapshot() {
@@ -3891,11 +3906,12 @@ function applyCheckpoint(snapshot) {
     ? [...snapshot.world.pickups.slice(0,4), ...createWorldSaveSnapshot().pickups.slice(4,fixedBatteries), ...snapshot.world.pickups.slice(4)]
     : snapshot.world.pickups;
   for (let index = 0; index < batteries.length; index += 1) {
-    const savedPickup = {...batteries[index]};
-    if(index<fixedBatteries && savedPickup.x===tower.x && savedPickup.z===tower.z+1) savedPickup.z=tower.z-4;
-    if(snapshot.world.layoutVersion!==2 && (index===3 || index===4 && !oldForest)) {
-      savedPickup.x=batteryPickups[index].x;
-      savedPickup.z=batteryPickups[index].z;
+    const savedPickup = {...restoreSupplySlot(batteries[index],fixedSupplies.batteries[index])};
+    // Legacy players could drop a battery where a new crate now stands.
+    if(index>=fixedBatteries&&!savedPickup.collected){
+      const c=supplyColliders.find(c=>savedPickup.x>c.minX&&savedPickup.x<c.maxX&&savedPickup.z>c.minZ&&savedPickup.z<c.maxZ);
+      if(c){const spot=supplyApproaches(c,savedPickup.x,savedPickup.z).sort((a,b)=>Math.hypot(a[0]-savedPickup.x,a[1]-savedPickup.z)-Math.hypot(b[0]-savedPickup.x,b[1]-savedPickup.z)).find(([x,z])=>!isBlocked(x,z));
+        if(spot)[savedPickup.x,savedPickup.z]=spot;}
     }
     let pickup = batteryPickups[index];
     if (!pickup) {
@@ -3906,7 +3922,7 @@ function applyCheckpoint(snapshot) {
     pickup.z = savedPickup.z;
     pickup.countsForQuest = savedPickup.countsForQuest;
     pickup.collected = savedPickup.collected;
-    pickup.group.userData.baseY = floorAt(savedPickup.x,savedPickup.z) + 0.62;
+    pickup.group.userData.baseY = supplyHeight("battery",savedPickup.x,savedPickup.z,floorAt,fixedSupplies.batteries[index]);
     pickup.group.position.set(savedPickup.x, pickup.group.userData.baseY, savedPickup.z);
     pickup.group.visible = !savedPickup.collected;
     if (savedPickup.collected) scene.remove(pickup.group);
@@ -3914,11 +3930,7 @@ function applyCheckpoint(snapshot) {
   }
 
   for (let index = 0; index < (snapshot.world.medkits ?? []).length; index += 1) {
-    const savedPickup = {...snapshot.world.medkits[index]};
-    if(snapshot.world.layoutVersion!==2 && index===2) {
-      savedPickup.x=firstAidPickups[index].x;
-      savedPickup.z=firstAidPickups[index].z;
-    }
+    const savedPickup = restoreSupplySlot(snapshot.world.medkits[index],fixedSupplies.medkits[index]);
     let pickup = firstAidPickups[index];
     if (!pickup) {
       createFirstAidPickup(savedPickup.x, savedPickup.z, index);
@@ -3927,7 +3939,7 @@ function applyCheckpoint(snapshot) {
     pickup.x = savedPickup.x;
     pickup.z = savedPickup.z;
     pickup.collected = savedPickup.collected;
-    pickup.group.userData.baseY = floorAt(savedPickup.x,savedPickup.z) + 0.42;
+    pickup.group.userData.baseY = supplyHeight("medkit",savedPickup.x,savedPickup.z,floorAt,fixedSupplies.medkits[index]);
     pickup.group.position.set(savedPickup.x, pickup.group.userData.baseY, savedPickup.z);
     pickup.group.visible = !savedPickup.collected;
     if (savedPickup.collected) scene.remove(pickup.group);
@@ -3982,6 +3994,12 @@ function applyCheckpoint(snapshot) {
       if(spot)pos.set(spot[0],floorAt(...spot)+(pos===camera.position?PLAYER_EYE_HEIGHT:0),spot[1]);
     }
   }
+  for(const pos of [camera.position,entityGroup.position])for(const c of supplyColliders){
+    if(pos.x>c.minX&&pos.x<c.maxX&&pos.z>c.minZ&&pos.z<c.maxZ){
+      const spot=supplyApproaches(c,pos.x,pos.z).sort((a,b)=>Math.hypot(a[0]-pos.x,a[1]-pos.z)-Math.hypot(b[0]-pos.x,b[1]-pos.z)).find(([x,z])=>!isBlocked(x,z));
+      if(spot)pos.set(spot[0],floorAt(...spot)+(pos===camera.position?PLAYER_EYE_HEIGHT:0),spot[1]);
+    }
+  }
   camera.quaternion.fromArray(snapshot.player.transform.quaternion);
   flashlightCharge = snapshot.player.flashlight.charge;
   setFlashlightEnabled(snapshot.player.flashlight.enabled);
@@ -4023,22 +4041,6 @@ async function saveCheckpoint() {
     pauseCheckpointStatus.textContent = error?.message || "CHECKPOINT SA NEPODARILO ULOŽIŤ.";
   } finally {
     saveCheckpointButton.disabled = false;
-  }
-}
-
-function updateBatteryPickups(elapsed) {
-  for (const pickup of batteryPickups) {
-    if (pickup.collected) continue;
-    pickup.group.rotation.y = Math.sin(elapsed * 0.7 + pickup.group.userData.phase) * 0.16;
-    pickup.group.position.y = pickup.group.userData.baseY + Math.sin(elapsed * 1.8 + pickup.group.userData.phase) * 0.09;
-  }
-}
-
-function updateFirstAidPickups(elapsed) {
-  for (const pickup of firstAidPickups) {
-    if (pickup.collected) continue;
-    pickup.group.rotation.y = Math.sin(elapsed * 0.62 + pickup.group.userData.phase) * 0.12;
-    pickup.group.position.y = pickup.group.userData.baseY + Math.sin(elapsed * 1.5 + pickup.group.userData.phase) * 0.055;
   }
 }
 
@@ -5700,6 +5702,7 @@ if (entityDebug) {
   const shadowSite=sites.find(p=>p.id==="shadow-cave"),mineSite=sites.find(p=>p.id==="mine-cavern");
   for(const [name,x,z,lookX,lookZ] of [
     ["Tábor 04: príchod",.8,-16.8,3.45,-28.9],
+    ["Tábor 04: zásoby",10.5,-30.8,10.5,-32.8],
     ["Vstup: Jaskyňa tieňov",shadowSite.x,shadowSite.z+8,shadowSite.x,shadowSite.z],
     ["Vstup: Banská jaskyňa",mineSite.x,mineSite.z+8,mineSite.x,mineSite.z],
     ["Podzemie: minerálna žila",-21,UNDERGROUND_Z-34.2,-26,UNDERGROUND_Z-34.2],
@@ -5717,7 +5720,7 @@ if (entityDebug) {
       }
       releaseAllTouchInputs();pressedKeys.clear();setCrouching(false);stanceEyeHeight=PLAYER_EYE_HEIGHT;
       camera.position.set(x,floorAt(x,z)+PLAYER_EYE_HEIGHT,z);
-      camera.lookAt(lookX,camera.position.y-(z>400?.65:0),lookZ);
+      camera.lookAt(lookX,camera.position.y-(name.includes("zásoby")?1.0:z>400?.65:0),lookZ);
       verticalVelocity=0;isGrounded=true;hasPreviousSnapshotPosition=false;
       stalkFinished=true;stalkStarted=stalkSpawned=false;entityGroup.visible=false;
       entityAttackSequence.cancel();entityAttackCue.visible=false;
@@ -5881,10 +5884,12 @@ renderer.setAnimationLoop(() => {
     coopPuzzleSystem.update(Date.now());
   }
   updateFlashlightBattery(delta, elapsed);
-  updateBatteryPickups(elapsed);
-  updateFirstAidPickups(elapsed);
   consumableSystem.update(delta);
   updateCabinPuzzleVisual(delta);
+  // Small props become indistinguishable in dense fog. Keep distant world
+  // caches from consuming draw calls, without changing collision or pickup IDs.
+  for(const crate of supplyCrates)crate.visible=Math.hypot(crate.position.x-camera.position.x,crate.position.z-camera.position.z)<(isTouchDevice?34:44);
+  for(const p of [...batteryPickups,...firstAidPickups])p.group.visible=!p.collected&&Math.hypot(p.x-camera.position.x,p.z-camera.position.z)<(isTouchDevice?24:32);
   updateNearbyInteraction(elapsed);
   updateFootprints(elapsed);
   updateStoneFlights(delta);

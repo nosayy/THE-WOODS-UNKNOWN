@@ -7,6 +7,8 @@ window.measureValley = (capture = false) => {
     ["camp-wide", -.5, -24.2, 8, -5.3, .15],
     ["camp-tent", 5.3, -27.1, 3, -.55, -.22],
     ["camp-hearth", 5.6, -29.8, 2.6, -1.45, -.85],
+    ["camp-supplies",10.5,-30.8,0,-2,-1],
+    ["medical-supplies",15,-26.2,0,-1.8,-.9],
     ["intro-fork", 1.4, -19.5, 1, -8, 0],
     ["intro-notebook", 2.35, -24.4, 0, -2.1, -.33],
     ["intro-recorder", 4.65, -28.9, 0, -2.5, -.33],

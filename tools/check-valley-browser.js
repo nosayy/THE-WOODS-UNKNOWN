@@ -60,8 +60,41 @@ window.checkValley = () => {
     const {x,y,z}=object.getWorldPosition(new THREE.Vector3()), height=y-floorAt(x,z);
     if(height<minHeight || height>maxHeight) throw Error("Story object elevated/buried "+[x,y,z,height]);
   }
+  const allSupplies=[...batteryPickups,...firstAidPickups];
+  function approaches(pickup){
+    const {x,z}=pickup.group.position;
+    return [1.05,1.35,1.75,2.1].flatMap(r=>Array.from({length:16},(_,i)=>[x+Math.cos(i*Math.PI/8)*r,z+Math.sin(i*Math.PI/8)*r]))
+      .filter(([a,b])=>!isBlocked(a,b)&&supplyReachable(pickup.group,a,b));
+  }
+  for(const pickup of allSupplies){
+    const p=pickup.group.userData.placement;
+    if(!p||Math.abs(pickup.group.position.y-supplyHeight(p.kind,p.x,p.z,floorAt,p))>.00001)throw Error('Supply not supported '+JSON.stringify(p));
+    if(!approaches(pickup).length)throw Error('Supply not reachable '+JSON.stringify(p));
+  }
   const save = { world: createWorldSaveSnapshot(), player: createPlayerSaveSnapshot() };
   if (!applyCheckpoint(save)) throw Error("Restore failed");
+  const legacy=structuredClone(save);legacy.world.pickups[0].x+=5;legacy.world.pickups[0].collected=true;
+  legacy.world.medkits[0].z+=8;
+  legacy.world.pickups.push({x:-2,z:5,collected:false,countsForQuest:false});
+  if(!applyCheckpoint(legacy)||!batteryPickups[0].collected||batteryPickups[0].x!==fixedSupplies.batteries[0].x||firstAidPickups[0].z!==fixedSupplies.medkits[0].z)throw Error('Supply checkpoint migration failed');
+  const drop=batteryPickups.at(-1);
+  if(drop.x!==-2||drop.z!==5||Math.abs(drop.group.position.y-supplyHeight('battery',-2,5,floorAt,null))>1e-6)throw Error('Dropped battery migration failed');
+  legacy.world.pickups.at(-1).x=fixedSupplies.batteries[0].x;legacy.world.pickups.at(-1).z=fixedSupplies.batteries[0].z;
+  if(!applyCheckpoint(legacy)||isBlocked(drop.x,drop.z)||Math.hypot(drop.x-fixedSupplies.batteries[0].x,drop.z-fixedSupplies.batteries[0].z)>1.7)throw Error('Legacy drop inside crate not recovered');
+  if(!applyCheckpoint(save))throw Error('Original supplies restore failed');
+  drop.collected=true;scene.remove(drop.group);
+  for(const [pickup,id,itemId] of [[batteryPickups[0],'battery-0','flashlight-battery'],[firstAidPickups[0],'first-aid-0','first-aid-kit']]){
+    const count=()=>inventory.getSnapshot().slots.filter(s=>s?.itemId===itemId).reduce((n,s)=>n+s.quantity,0);
+    const before=count(),priorProgress=questManager.getSnapshot().side.progress;
+    const spot=approaches(pickup).find(([x,z])=>{
+      camera.position.set(x,floorAt(x,z)+PLAYER_EYE_HEIGHT,z);
+      return interactionSystem.update(camera.position,true)?.id===id;
+    });
+    if(!spot||!interactionSystem.interact()||!pickup.collected||count()!==before+1||interactionSystem.interact())throw Error('Supply collection failed '+id);
+    if(questManager.getSnapshot().side.progress!==priorProgress+(id==='battery-0'?1:0))throw Error('Supply quest progress wrong '+id);
+    if(!applyCheckpoint(save)||pickup.collected||count()!==before)throw Error('Supply collection checkpoint failed '+id);
+  }
+  interactionSystem.update(camera.position,false);
   // A pre-station checkpoint could contain the player at the old ground prop.
   for(const s of INTRO_STATIONS){
     const legacy={world:structuredClone(save.world),player:structuredClone(save.player)};
@@ -98,7 +131,7 @@ window.checkValley = () => {
     draws: renderer.info.render.calls,
     tracks: hasLineOfSightXZ(tracksEnd.x, tracksEnd.y, entityGroup.position.x, entityGroup.position.z),
     blockedItems: [...batteryPickups, ...firstAidPickups]
-      .filter((o) => isBlocked(o.x, o.z))
+      .filter((o) => !approaches(o).length)
       .map((o) => [o.x, o.z]),
     valid: validateCheckpoint(save),
     restore: applyCheckpoint(save),
