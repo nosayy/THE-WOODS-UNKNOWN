@@ -1849,3 +1849,6 @@ body:not(.is-playing) #objective-details-toggle { visibility: hidden; pointer-ev
       radial-gradient(ellipse at center, transparent 40%, rgba(0, 0, 0, .34) 100%);
   }
 }
+
+.control-settings select{min-height:44px;width:100%;padding:5px 9px;color:#dce6d3;background:#152218;border:1px solid #53634f;border-radius:4px;font:inherit;font-size:12px;touch-action:manipulation;}
+.control-settings select:focus-visible{outline:2px solid #d5e4c9;outline-offset:3px;}

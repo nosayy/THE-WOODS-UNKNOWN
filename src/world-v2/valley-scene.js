@@ -2,6 +2,7 @@ import { createForest } from "./forest-lod.js";
 import { createWaterArt, reedGeometry } from "./water-art.js";
 import { bridgePoint, bridgeYaw, bankBlend, FISHER_PIER, onFishingPier, pierPathDistance } from "./water-layout.js";
 import { distantIndices } from "./ground-detail.js";
+import { dressHut, hutRole } from "./hut-interiors.js";
 import { buildHouse, dressFacility, dressTower, grainTexture } from "./architecture.js";
 import { caveMouth } from "./cavern.js";
 import {caveStoneMaterial,stoneMassGeometry,dripstoneGeometry} from "./cave-art.js";
@@ -36,6 +37,10 @@ export function buildValley(scene, texture, mobile = false) {
   const solid = new T.MeshStandardMaterial({ roughness: 0.93 });
   const light = new T.MeshBasicMaterial();
   const boards = new T.MeshStandardMaterial({ map: grainTexture(), roughness: 0.91 });
+  const wallWoodMap=new T.TextureLoader().load(new URL("../../assets/textures/dark-wooden-planks.webp",import.meta.url).href);
+  wallWoodMap.colorSpace=T.SRGBColorSpace;
+  const wallWood=new T.MeshStandardMaterial({map:wallWoodMap,bumpMap:wallWoodMap,bumpScale:.025,roughness:.96});
+
   // Fern geometry: narrow curved fronds and opposing leaflets, not five spiky triangles.
   const sprig = new T.BufferGeometry();
   const leaves = [];
@@ -60,6 +65,8 @@ export function buildValley(scene, texture, mobile = false) {
     "cave-drip":dripstoneGeometry(),
     sprig,
     reed:reedGeometry(),
+    "prop-cylinder": new T.CylinderGeometry(.5,.5,1,10),
+    "wall-wood":new T.BoxGeometry(),
     plank: new T.BoxGeometry(),
     beam: new T.BoxGeometry(),
     stone: new T.DodecahedronGeometry(1),
@@ -208,8 +215,8 @@ export function buildValley(scene, texture, mobile = false) {
     hut201: "JAZERO TICHA",
     hut1200: "TEMNÝ HVOZD",
     hut187: "KAMENNÉ PUSTINY",
-    cave437: "SEVERNÉ VRCHY",
-    cave895: "ŠACHTA   /   02",
+    cave437: "SEVERNÉ VRCHY / ZÁVAL",
+    cave895: "ŠACHTA 02 / ZÁVAL",
   };
   // Printed field maps with a local position marker, readable without a HUD.
   const atlas = new T.TextureLoader().load(
@@ -281,14 +288,16 @@ export function buildValley(scene, texture, mobile = false) {
     part("beam", x, floorAt(x, z) + 0.56, z, 0.14, 1.3, 0.14, wood);
     part("lamp", x, floorAt(x, z) + 1.08, z, 0.155, 0.095, 0.155, 0xc58244);
   }
-  function cabin(x, z, id) {
-    wall(x, 1.4, z - 3, 7, 3, 0.25);
+  function cabin(x, z, id,index=0) {
+    // Match exterior and interior timber faces; collision-only walls no longer
+    // cover the wood grain with a plain box visible from inside.
+    obstacles.add(x,z-3,7,.25);
     for (const side of [-1, 1]) {
-      wall(x + side * 3.4, 1.4, z, 0.25, 3, 6);
-      wall(x + side * 2.5, 1.4, z + 3, 2, 3, 0.25);
+      obstacles.add(x+side*3.4,z,.25,6);
+      obstacles.add(x+side*2.5,z+3,2,.25);
     }
-    buildHouse(part, x, z, id);
-    wall(x - 2, 0.4, z - 1.6, 2, 0.8, 0.9);
+    buildHouse(part,x,z,id);
+    dressHut(part,obstacles.add,x,z,hutRole(id,index));
   }
   for (const { x, z, kind, id } of sites) {
     sign(x - 3.5, z + 6.4, labels[id]);
@@ -383,7 +392,7 @@ export function buildValley(scene, texture, mobile = false) {
         for (let j = 0; j < 7; j++)
           part("beam", x, 0.027, z + 3 + j * 0.52, 2.3, 0.055, 0.48, wood, 0.04 * Math.sin(j));
       }
-      if (id === "valley-outpost") for (const [a, b] of villageOffsets) cabin(x + a, z + b, id);
+      if (id === "valley-outpost") villageOffsets.forEach(([a,b],i)=>cabin(x+a,z+b,id,i));
       if (id === "fishers-camp") {
         const p=FISHER_PIER,mid=(p.minX+p.maxX)/2,length=p.maxX-p.minX;
         // Landing and walkway now reach the actual lake, not an arbitrary
@@ -455,7 +464,7 @@ export function buildValley(scene, texture, mobile = false) {
   for (const { type, items } of batches.values()) {
     const mesh = new T.InstancedMesh(
       shapes[type],
-      (type === "sprig" || type === "reed") ? undergrowth : type === "plank" ? boards : type === "lamp" ? light : type.startsWith("cave-") ? caveStone : solid,
+      (type === "sprig" || type === "reed") ? undergrowth : type === "plank" ? boards : type==="wall-wood"?wallWood : type === "lamp" ? light : type.startsWith("cave-") ? caveStone : solid,
       items.length,
     );
     items.forEach(([matrix, tint], i) => {

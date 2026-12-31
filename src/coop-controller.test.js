@@ -288,3 +288,22 @@ test("controller applies configured ICE servers to every PeerJS peer", async () 
   assert.deepEqual(FakePeer.instances[0].options.config.iceServers, iceServers);
   await controller.cancel();
 });
+
+test('unopened WebRTC channel timeout transitions even when close never emits an event',async()=>{
+ const events=[],timers=new Map();let seq=0;
+ const controller=createCoopController({Peer:FakePeer,onStatus:s=>events.push(s),
+  setTimeoutFn:(fn,delay)=>{const id=++seq;timers.set(id,{fn,delay});return id;},
+  clearTimeoutFn:id=>timers.delete(id),setIntervalFn:()=>1,clearIntervalFn:()=>{}});
+ const host=await controller.host(),invite=parseInvitation(host.code);
+ const p=FakePeer.instances.at(-1),connection=new FakeConnection('peer-guest-timeout',NETWORK_CONTROL_CHANNEL,
+  {version:1,sessionId:invite.sessionId,token:invite.token});
+ connection.close=()=>{connection.closed=true;}; // reproduces unopened PeerJS behavior
+ p.emit('connection',connection);
+ const deadline=[...timers.values()].find(t=>t.delay===20000);
+ assert.ok(deadline);
+ deadline.fn();
+ assert.equal(controller.getSnapshot().session.state,'disconnected');
+ assert.ok(events.some(e=>e.state==='reconnecting'&&e.reason==='connection_timeout'));
+ assert.ok(connection.closed);
+ await controller.cancel();
+});

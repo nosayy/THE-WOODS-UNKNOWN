@@ -35,6 +35,9 @@ export function createEntitySnapshotBuffer({ interpolationDelayMs = 100, maxSnap
       const a = snapshots[i], b = snapshots[i + 1];
       if (target < a.receivedAt || target > b.receivedAt) continue;
       const t = Math.max(0, Math.min(1, (target - a.receivedAt) / Math.max(1, b.receivedAt - a.receivedAt)));
+      if((a.position[2]>400)!==(b.position[2]>400)){
+        const frame=t<1?a:b;return {...frame,position:[...frame.position],rotation:[...frame.rotation]};
+      }
       return {
         tick: Math.round(a.tick + (b.tick - a.tick) * t),
         position: a.position.map((v, axis) => v + (b.position[axis] - v) * t),

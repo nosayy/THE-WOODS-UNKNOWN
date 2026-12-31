@@ -1,3 +1,5 @@
+import { attachGraphicsSettings } from "./graphics-settings.js";
+import { CAMPAIGN_INTRO, campaignEnding } from "./campaign-ending.js";
 import {interactionCue,sharedCue} from "./sound-cues.js";
 import { createStoneAuthority, validStoneSnapshot, stonePositionAt, STONE_COOLDOWN_MS, STONE_IMPACT_LOUDNESS } from "./distraction.js";
 import { stanceProfile, stepStanceHeight, lowCoverBlocksSight } from "./stealth.js";
@@ -12,7 +14,8 @@ import {facilityMaterial,facilityBox,facilityPaper,facilityScreen,decorateFacili
 import {facilityLighting,torchNearFactor} from "./world-v2/lumen-art-data.js";
 import {caveStoneMaterial,stoneMassGeometry,dripstoneGeometry,addMineralDeposit,miningLogTexture} from "./world-v2/cave-art.js";
 import {onDeck, registerLadder} from "./world-v2/lookout.js";
-import { registerPassages } from "./world-v2/passages.js";
+import { createPassageLinks, registerPassages } from "./world-v2/passages.js";
+import { witnessedPassage,advancePassage } from "./entity-passage.js";
 import * as THREE from "three";
 import { PointerLockControls } from "three/addons/controls/PointerLockControls.js";
 import { ForestAudio } from "./audio.js";
@@ -67,6 +70,7 @@ import { createCoopPuzzleSystem, COOP_PUZZLE_CONFIG } from "./coop-puzzle-system
 const gameRoot = document.querySelector("#game");
 const statusLabel = document.querySelector("#scene-status");
 const intro = document.querySelector("#intro");
+intro?.querySelector(".intro__description")?.replaceChildren(CAMPAIGN_INTRO);
 const enterButton = document.querySelector("#enter-button");
 const pauseMenu = document.querySelector("#pause-menu");
 const deathOverlay = document.querySelector("#death-overlay");
@@ -194,6 +198,7 @@ const cabinState = createCabinState();
 const caveState = createCaveState();
 const bunkerState = createBunkerState();
 let journalKind = "field-notebook";
+let pendingCampaignEnding=null;
 let campaignGuidanceOverride = null;
 const audioEngine = new ForestAudio();
 const masterVolumeInput=document.querySelector("#master-volume");
@@ -383,6 +388,7 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.42;
+const graphicsSettings=attachGraphicsSettings(renderer,isTouchDevice);
 renderer.shadowMap.enabled = atmosphereProfile.shadows;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 gameRoot.prepend(renderer.domElement);
@@ -2587,6 +2593,7 @@ let entityPathTargetX = Number.NaN;
 let entityPathTargetZ = Number.NaN;
 let entityPathRetry = 0;
 let entityPathBlocked = false;
+let entityPassageTrail=null;
 const entityPerception = createEntityPerception({
   updateInterval: GAME_CONFIG.ENTITY_PERCEPTION_INTERVAL,
   sightRange: GAME_CONFIG.ENTITY_SIGHT_RANGE,
@@ -2628,6 +2635,13 @@ const entityAI = createEntityAI({
   },
 });
 
+function observePlayerPassage(from,to,slot){
+  if(!stalkStarted||!entityGroup.visible||entityCaught||coopController?.getSnapshot().role==="guest")return;
+  const trail=witnessedPassage({links:createPassageLinks({sites,cave:caveState,bunker:bunkerState}),from,to,
+    entity:entityGroup.position,visible:hasEntityVisualSight(entityGroup.position.x,entityGroup.position.z,from.x,from.z,slot==="player-1"?crouching:false),
+    memory:entityPerception.getSnapshot(),state:entityAI.getSnapshot().state,slot});
+  if(trail)entityPassageTrail=trail;
+}
 function updateEntity(delta, elapsed) {
   if (coopSessionSuspended) return;
   if (coopConnected && coopController?.getSnapshot().role === "guest") {
@@ -2808,6 +2822,7 @@ function updateEntity(delta, elapsed) {
       entityAI.update(0,{enabled:true,attackResolved:true});
       entityAI.update(0,{enabled:true,retreatComplete:true});
     }
+    updateEntityVisual({elapsed,phase:"watching",delta,speed:0});
     audioEngine.updateEntityStalking(22,false,delta);
     return;
   }
@@ -2815,6 +2830,21 @@ function updateEntity(delta, elapsed) {
   const targetSlot = selectedTarget?.slot ?? "player-1";
   const targetX = selectedTarget?.position[0] ?? camera.position.x;
   const targetZ = selectedTarget?.position[1] ?? camera.position.z;
+  const targetPosition={x:targetX,z:targetZ};
+  const portal=entityPassageTrail?.link;
+  const portalResult=advancePassage(entityPassageTrail,{
+    dt:delta,entity:entityGroup.position,target:targetPosition,slot:targetSlot,isBlocked,
+    occupied:Boolean(portal&&([camera.position,...(remotePlayer?[{x:remotePlayer.position[0],z:remotePlayer.position[2]}]:[])].some(p=>Math.hypot(p.x-portal.to.x,p.z-portal.to.z)<1.9))),
+  });
+  entityPassageTrail=portalResult.trail;
+  if(portalResult.cross&&portal){
+    entityGroup.position.set(portal.to.x,floorAt(portal.to.x,portal.to.z),portal.to.z);
+    entityPath=[];entityPathIndex=0;entityPathTargetX=NaN;entityPathTargetZ=NaN;
+    entityPerception.reset();entityAttackSequence.cancel();entityAttackCue.visible=false;
+    roamWaypoint=null;roamRetry=0;encounterPacing.release(4);
+    entityAI.update(0,{enabled:true,withdraw:true});updateEntityVisual({elapsed,phase:"watching",delta,speed:0});
+    return;
+  }
   const targetViewDirection = targetSlot === "player-2" && remotePlayer
     ? new THREE.Vector3(-Math.sin(remotePlayer.rotation[0]), 0, -Math.cos(remotePlayer.rotation[0])).normalize()
     : camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
@@ -2955,8 +2985,10 @@ function updateEntity(delta, elapsed) {
   }
   const inStrikeRange = perception.canSeePlayer && !hasCover
     && chaseDistance <= GAME_CONFIG.ENTITY_ATTACK_RANGE;
+  const followingPassage=Boolean(entityPassageTrail);
+  if(followingPassage){navigationTargetX=entityPassageTrail.link.from.x;navigationTargetZ=entityPassageTrail.link.from.z;}
   const navDistance=Math.hypot(navigationTargetX-entityGroup.position.x,navigationTargetZ-entityGroup.position.z);
-  const shouldMove=roaming?Boolean(roamWaypoint):!inStrikeRange&&!nearbyMemory&&navDistance>.18&&hasPerceptionTarget;
+  const shouldMove=followingPassage?navDistance>.22:roaming?Boolean(roamWaypoint):!inStrikeRange&&!nearbyMemory&&navDistance>.18&&hasPerceptionTarget;
   if (aiState !== "attacking" && shouldMove) {
     entityPathRetry = Math.max(0, entityPathRetry - delta);
     const targetMoved = !Number.isFinite(entityPathTargetX)
@@ -2990,7 +3022,8 @@ function updateEntity(delta, elapsed) {
       if (Math.hypot(
         movementTarget.x - entityGroup.position.x,
         movementTarget.z - entityGroup.position.z,
-      ) < 0.85) {
+      ) < 0.20 || (Math.hypot(movementTarget.x-entityGroup.position.x,movementTarget.z-entityGroup.position.z)<0.85
+        && entityPathIndex+1<entityPath.length && entityNavigator.hasClearPath(entityGroup.position.x,entityGroup.position.z,entityPath[entityPathIndex+1].x,entityPath[entityPathIndex+1].z))) {
         entityPathIndex += 1;
         movementTarget = entityPath[entityPathIndex] ?? { x: navigationTargetX, z: navigationTargetZ };
       }
@@ -3004,7 +3037,7 @@ function updateEntity(delta, elapsed) {
       targetX: movementTarget.x,
       targetZ: movementTarget.z,
       delta,
-      speed: roaming?(flee?(chaseDistance<6?4.1:2.6):1.15):approachSpeed,
+      speed: followingPassage?3.2:roaming?(flee?(chaseDistance<6?4.1:2.6):1.15):approachSpeed,
       isBlocked: (x,z) => isBlocked(x,z) || (Math.hypot(x-targetX,z-targetZ)<.8&&Math.hypot(x-targetX,z-targetZ)<=chaseDistance),
       moveSide: entityMoveSide,
       sideClock: entitySideClock,
@@ -3273,10 +3306,15 @@ function showJournalPage(kind, { eyebrow, title, paragraphs, signature, status }
   if (journalOpen) return false;
   journalKind = kind;
   radioChoiceActions.hidden = kind !== "radio-choice";
+  radioChoiceActions.querySelector(".radio-choice-hint").hidden=!coopConnected;
   radioChoiceFeedback.textContent = "";
   radioChoiceAnswerButton.disabled = false;
   radioChoiceSilenceButton.disabled = false;
-  if (journalParagraphs[2]) journalParagraphs[2].hidden = kind === "radio-choice";
+  if (journalParagraphs[2]) {
+    journalParagraphs[2].hidden = !paragraphs[2];
+    journalParagraphs[2].textContent = paragraphs[2]??"";
+  }
+  journalCloseButton.textContent=kind==="ending"?"POKRAČOVAŤ V PRIESKUME":"ZAVRIEŤ";
   journalEyebrow.textContent = eyebrow;
   journalTitle.textContent = title;
   journalParagraphs[0].textContent = paragraphs[0];
@@ -3290,6 +3328,13 @@ function showJournalPage(kind, { eyebrow, title, paragraphs, signature, status }
   journalCloseButton.focus();
   statusLabel.textContent = status;
   return true;
+}
+function maybeShowCampaignEnding() {
+  const ending=campaignEnding(pendingCampaignEnding);
+  if(!ending||journalOpen||inventoryOpen||evidenceArchiveOpen||entityCaught||!pauseMenu.hidden)return false;
+  const opened=showJournalPage("ending",{eyebrow:"KONIEC KAPITOLY / ÚDOLIE SMRČINY",...ending,status:"PRÍPAD HLIADKY / ZÁZNAM UZAVRETÝ"});
+  if(opened)pendingCampaignEnding=null;
+  return opened;
 }
 function openJournal() {
   if (notebookCollected) return false;
@@ -3322,11 +3367,11 @@ function openRadioChoice() {
   if (!hasCampaignMilestone(areas, "story-cabin-response")
     || !canSubmitRadioChoice(areas, localSlot)) return false;
   const opened = showJournalPage("radio-choice", {
-    eyebrow: "RÁDIO / SPOLOČNÉ ROZHODNUTIE",
+    eyebrow: coopConnected?"RÁDIO / SPOLOČNÉ ROZHODNUTIE":"RÁDIO / POSLEDNÝ PRENOS",
     title: "ODPOVEĎ ALEBO TICHO",
     paragraphs: [
       "Prijímač zachytil krátky signál. Je slabý, ale opakuje sa v pravidelných intervaloch.",
-      "Môžete odpovedať, alebo nechať vysielačku mlčať. V kooperácii sa výsledok uzavrie až po rozhodnutí oboch hráčov.",
+      "Odpoveď môže prezradiť ďalší hlas. Mlčanie znamená, že hliadku už cez tento kanál neoslovíte. Rozhodnutie je na vás.",
     ],
     signature: "— otvorený kanál",
     status: "ČAKÁ SA NA ROZHODNUTIE",
@@ -3347,7 +3392,7 @@ function submitRadioChoice(choice) {
       return false;
     }
     closeJournal();
-    statusLabel.textContent = "VOĽBA ZAZNAMENANÁ / ČAKÁ SA NA DRUHÉHO HRÁČA";
+    if(!maybeShowCampaignEnding()&&journalKind!=="ending")statusLabel.textContent = "VOĽBA ZAZNAMENANÁ / ČAKÁ SA NA DRUHÉHO HRÁČA";
     return true;
   }
   const current = persistedCoopWorldSnapshot ?? {
@@ -3366,8 +3411,8 @@ function submitRadioChoice(choice) {
   audioEngine.playCue(outcome==="silence"?"switch":"radio-tune");
   refreshCampaignObjective();
   closeJournal();
-  statusLabel.textContent = outcome === "answer" ? "ODPOVEĎ VYSIELANÁ"
-    : outcome === "silence" ? "VYSIELAČKA ZOSTALA TICHÁ" : "SIGNÁL SA ROZDELIL";
+  pendingCampaignEnding=outcome;
+  maybeShowCampaignEnding();
   return true;
 }
 
@@ -3394,7 +3439,7 @@ function closeJournal() {
   if (!journalOpen) return;
   journalOpen = false;
   journalOverlay.hidden = true;
-  if (journalKind === "radio-choice") return;
+  if (journalKind === "radio-choice" || journalKind === "ending") return;
   if(!["field-recording-01","lumen-transmission"].includes(journalKind))audioEngine.playCue("paper",{gain:.38});
   if(journalKind==="cabin-route-map"){performCabinPuzzleAction("cabin-route-map");return;}
   if (journalKind === "field-recording-01") {
@@ -3766,6 +3811,7 @@ function validateCheckpoint(snapshot) {
 }
 
 function applyCheckpoint(snapshot) {
+  pendingCampaignEnding=null;entityPassageTrail=null;
   if (!validateCheckpoint(snapshot)) return false;
   isRestoringCheckpoint = true;
   const previousInventory = inventory.getSnapshot();
@@ -3949,6 +3995,11 @@ function applyCheckpoint(snapshot) {
     else scene.add(pickup.group);
   }
 
+  for(let index=batteries.length;index<batteryPickups.length;index++){
+    const pickup=batteryPickups[index],fixed=fixedSupplies.batteries[index];
+    pickup.collected=!fixed;pickup.group.visible=Boolean(fixed);
+    if(fixed)scene.add(pickup.group);else scene.remove(pickup.group);
+  }
   for (let index = 0; index < (snapshot.world.medkits ?? []).length; index += 1) {
     const savedPickup = restoreSupplySlot(snapshot.world.medkits[index],fixedSupplies.medkits[index]);
     let pickup = firstAidPickups[index];
@@ -3966,6 +4017,11 @@ function applyCheckpoint(snapshot) {
     else scene.add(pickup.group);
   }
 
+  for(let index=(snapshot.world.medkits??[]).length;index<firstAidPickups.length;index++){
+    const pickup=firstAidPickups[index],fixed=fixedSupplies.medkits[index];
+    pickup.collected=!fixed;pickup.group.visible=Boolean(fixed);
+    if(fixed)scene.add(pickup.group);else scene.remove(pickup.group);
+  }
   camera.position.fromArray(snapshot.player.transform.position);
   setCrouching(false);stanceEyeHeight=PLAYER_EYE_HEIGHT;
   if (onDeck(tower,camera.position.x,camera.position.z) && camera.position.y<10)
@@ -4020,6 +4076,17 @@ function applyCheckpoint(snapshot) {
       if(spot)pos.set(spot[0],floorAt(...spot)+(pos===camera.position?PLAYER_EYE_HEIGHT:0),spot[1]);
     }
   }
+  // New furniture may overlap a position from an earlier version. Recover
+  // locally inside the same timber room, never through a locked story door.
+  for(const pos of [camera.position,entityGroup.position]){
+    if(!inTimberBuilding(pos.x,pos.z)||!isBlocked(pos.x,pos.z))continue;
+    let spot=null;
+    for(let r=.25;r<=2.75&&!spot;r+=.25)for(let i=0;i<24;i++){
+      const x=pos.x+Math.cos(i*Math.PI/12)*r,z=pos.z+Math.sin(i*Math.PI/12)*r;
+      if(inTimberBuilding(x,z)&&!isBlocked(x,z)&&((pos.z>400)===(z>400))){spot=[x,z];break;}
+    }
+    if(spot)pos.set(spot[0],floorAt(...spot)+(pos===camera.position?PLAYER_EYE_HEIGHT:0),spot[1]);
+  }
   camera.quaternion.fromArray(snapshot.player.transform.quaternion);
   flashlightCharge = snapshot.player.flashlight.charge;
   setFlashlightEnabled(snapshot.player.flashlight.enabled);
@@ -4036,32 +4103,44 @@ function applyCheckpoint(snapshot) {
   return true;
 }
 
-async function saveCheckpoint() {
-  if (coopSessionSuspended || new URLSearchParams(window.location.search).get("debug") === "entity") return;
-  if (!sceneStarted || pauseMenu.hidden || inventoryOpen || entityCaught) return;
+let checkpointWriting=false,autosaveClock=0,lastAutosaveKey=null;
+function checkpointKey(){
+  return JSON.stringify([questManager.getSnapshot().main.stageId,[...getCampaignUnlockedAreas()].sort(),[...evidenceArchive.getSnapshot().discoveredEvidence].sort()]);
+}
+function canSaveSafely(){
+  return !(stalkStarted&&!stalkFinished&&entityGroup.visible&&Math.hypot(camera.position.x-entityGroup.position.x,camera.position.z-entityGroup.position.z)<
+    (["chasing","attacking"].includes(entityAI.getSnapshot().state)?24:10));
+}
+async function saveCheckpoint({automatic=false}={}) {
+  if(coopSessionSuspended||new URLSearchParams(location.search).get("debug")==="entity"||checkpointWriting)return false;
+  if(!sceneStarted||(!automatic&&pauseMenu.hidden)||inventoryOpen||journalOpen||entityCaught)return false;
+  if(automatic&&(coopConnected||!isGrounded||isBlocked(camera.position.x,camera.position.z)||!pauseMenu.hidden))return false;
   if(isStoneGuest()&&(!guestStoneState||pendingStoneRequest)){
-    pauseCheckpointStatus.textContent="ČAKÁM NA POTVRDENIE STAVU KAMEŇOV OD HOSTITEĽA.";return;
+    pauseCheckpointStatus.textContent="ČAKÁM NA POTVRDENIE STAVU KAMEŇOV OD HOSTITEĽA.";return false;
   }
-  if (stalkStarted && !stalkFinished && ["chasing","attacking"].includes(entityAI.getSnapshot().state)
-    && Math.hypot(camera.position.x-entityGroup.position.x,camera.position.z-entityGroup.position.z)<24) {
-    pauseCheckpointStatus.textContent = "POČAS PRENASLEDOVANIA SA CHECKPOINT NEDÁ ULOŽIŤ.";
-    return;
+  if(!canSaveSafely()){
+    if(!automatic)pauseCheckpointStatus.textContent="V BLÍZKOSTI ENTITY SA CHECKPOINT NEDÁ ULOŽIŤ.";
+    return false;
   }
-  saveCheckpointButton.disabled = true;
-  pauseCheckpointStatus.textContent = "UKLADÁM CHECKPOINT…";
-  try {
-    const result = await saveSystem.save({
-      world: createWorldSaveSnapshot(),
-      player: createPlayerSaveSnapshot(),
-    });
-    pauseCheckpointStatus.textContent = `CHECKPOINT ULOŽENÝ · ${new Date(result.savedAt).toLocaleTimeString()}`;
-    checkpointStatus.textContent = "CHECKPOINT JE PRIPRAVENÝ NA OBNOVENIE.";
-    continueButton.hidden = false;
-  } catch (error) {
-    pauseCheckpointStatus.textContent = error?.message || "CHECKPOINT SA NEPODARILO ULOŽIŤ.";
-  } finally {
-    saveCheckpointButton.disabled = false;
-  }
+  checkpointWriting=true;saveCheckpointButton.disabled=true;
+  const key=checkpointKey();
+  if(!automatic)pauseCheckpointStatus.textContent="UKLADÁM CHECKPOINT…";
+  try{
+    const result=await saveSystem.save({world:createWorldSaveSnapshot(),player:createPlayerSaveSnapshot()});
+    lastAutosaveKey=key;
+    pauseCheckpointStatus.textContent=`${automatic?"AUTOMATICKÝ ":""}CHECKPOINT ULOŽENÝ · ${new Date(result.savedAt).toLocaleTimeString()}`;
+    checkpointStatus.textContent="CHECKPOINT JE PRIPRAVENÝ NA OBNOVENIE.";
+    continueButton.hidden=false;
+    return true;
+  }catch(error){
+    pauseCheckpointStatus.textContent=error?.message||"CHECKPOINT SA NEPODARILO ULOŽIŤ.";return false;
+  }finally{checkpointWriting=false;saveCheckpointButton.disabled=false;}
+}
+function updateAutosave(delta){
+  if(!sceneStarted||coopConnected||document.hidden||entityCaught||(!touchPlaying&&!controls.isLocked))return;
+  autosaveClock+=delta;if(autosaveClock<2)return;autosaveClock=0;
+  if(evidenceArchive.getSnapshot().discoveredEvidence.length===0||checkpointKey()===lastAutosaveKey)return;
+  void saveCheckpoint({automatic:true});
 }
 
 const EVIDENCE_ARCHIVE_ENTRIES = Object.freeze([
@@ -4442,6 +4521,7 @@ async function startGame({ loadSaved = false } = {}) {
   } else {
     controls.lock();
   }
+  lastAutosaveKey=loadSaved?checkpointKey():null;autosaveClock=0;
   if (loadSaved) statusLabel.textContent = restoredFromBackup ? "ZÁLOHA OBNOVENÁ / V LESE" : "CHECKPOINT OBNOVENÝ / V LESE";
 }
 
@@ -4577,6 +4657,8 @@ function applySharedWorldEvent(event) {
   if (event.kind === "area_unlocked" && event.targetId.startsWith("story-radio-outcome-")) {
     const outcome = event.targetId.slice("story-radio-outcome-".length);
     setCabinRadioChoiceVisual(outcome);
+    pendingCampaignEnding=outcome;
+    maybeShowCampaignEnding();
     statusLabel.textContent = outcome === "answer" ? "ODPOVEĎ VYSIELANÁ"
       : outcome === "silence" ? "VYSIELAČKA ZOSTALA TICHÁ" : "HLASY SA ROZDELILI / SIGNÁL SA ZMENIL";
   }
@@ -4981,7 +5063,13 @@ function handleLocalReviveAction() {
 reviveButton.addEventListener("click", handleLocalReviveAction);
 
 function handleRealtimeMessage(message) {
-  if (message.type === "player_snapshot") remoteSnapshotBuffer.push(message.payload);
+  if (message.type === "player_snapshot") {
+    const previous=remoteSnapshotBuffer.latest();
+    if(remoteSnapshotBuffer.push(message.payload)&&previous&&coopController?.getSnapshot().role==="host"){
+      const a=previous.position,b=message.payload.position;
+      if((a[2]>400)!==(b[2]>400))observePlayerPassage({x:a[0],z:a[2]},{x:b[0],z:b[2]},"player-2");
+    }
+  }
   else if (message.type === "entity_snapshot") remoteEntityBuffer.push(message.payload);
 }
 
@@ -5191,7 +5279,9 @@ function renderCoopStatus(snapshot) {
     coopCancelButton.hidden = false;
     coopActive = true;
   } else if (snapshot.state === "reconnecting") {
-    coopStatus.textContent = "SPOJENIE SA PRERUŠILO · OBNOVUJEM SPOJENIE…";
+    coopStatus.textContent = snapshot.reason==="connection_timeout"
+      ?"PRIAME SPOJENIE SA NEOTVORILO · SKÚŠAM ZNOVA. AK TO NEPOMÔŽE, POUŽITE ROVNAKÚ WI-FI."
+      :"SPOJENIE SA PRERUŠILO · OBNOVUJEM SPOJENIE…";
     coopHostButton.hidden = true;
     coopJoinPanel.hidden = true;
     coopCancelButton.hidden = false;
@@ -5574,7 +5664,7 @@ function onResize() {
   camera.aspect = width / height;
   camera.updateProjectionMatrix();
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
+  graphicsSettings.apply();
   renderer.setSize(width, height);
 }
 
@@ -5859,7 +5949,9 @@ renderer.setAnimationLoop(() => {
   const frameStarted = performanceDebug ? performance.now() : 0;
   const delta = Math.min(clock.getDelta(), 0.05);
   const elapsed = clock.elapsedTime;
+  if(pendingCampaignEnding&&sceneStarted)maybeShowCampaignEnding();
   updateMovement(delta);
+  updateAutosave(delta);
   if (!hasPreviousSnapshotPosition) {
     previousSnapshotPosition.copy(camera.position);
     localSnapshotVelocity.set(0, 0, 0);
@@ -6027,6 +6119,7 @@ if (performanceDebug) {
   console.info("[THE WOODS performance baseline] Debug sampling enabled; open DevTools console.");
 }
 function moveBetweenLevels(x,z,yaw) {
+    if((camera.position.z>400)!==(z>400))observePlayerPassage(camera.position,{x,z},"player-1");
     if (onDeck(tower, camera.position.x, camera.position.z) || onDeck(tower, x, z))
       audioEngine.playEffect("ladder");
     camera.position.set(x,floorAt(x,z)+PLAYER_EYE_HEIGHT,z);

@@ -82,7 +82,7 @@ window.checkValley = () => {
   legacy.world.pickups.at(-1).x=fixedSupplies.batteries[0].x;legacy.world.pickups.at(-1).z=fixedSupplies.batteries[0].z;
   if(!applyCheckpoint(legacy)||isBlocked(drop.x,drop.z)||Math.hypot(drop.x-fixedSupplies.batteries[0].x,drop.z-fixedSupplies.batteries[0].z)>1.7)throw Error('Legacy drop inside crate not recovered');
   if(!applyCheckpoint(save))throw Error('Original supplies restore failed');
-  drop.collected=true;scene.remove(drop.group);
+  if(!drop.collected||drop.group.parent)throw Error('Restoring an earlier checkpoint duplicated a dropped item');
   for(const [pickup,id,itemId] of [[batteryPickups[0],'battery-0','flashlight-battery'],[firstAidPickups[0],'first-aid-0','first-aid-kit']]){
     const count=()=>inventory.getSnapshot().slots.filter(s=>s?.itemId===itemId).reduce((n,s)=>n+s.quantity,0);
     const before=count(),priorProgress=questManager.getSnapshot().side.progress;
@@ -220,6 +220,7 @@ window.checkCampaign = async () => {
     if (target?.id !== id || !interactionSystem.interact())
       throw Error(id + " selected " + target?.id + " " + target?.getPrompt().actionLabel);
     events.push(id);
+    if(journalOpen&&!journalParagraphs[2].hidden)throw Error("Unrelated repeated text on "+id);
     if (journalOpen && id !== "cabin-radio-choice") closeJournal();
   }
   // Actual movement on the new fishing landing and both existing crossings.
@@ -364,6 +365,9 @@ window.checkCampaign = async () => {
     )
       throw Error("Missing " + choice);
     hint("Spojenie ukončené");
+    if(!journalOpen||journalKind!=='ending'||journalTitle.textContent!==campaignEnding(choice).title
+      ||!journalParagraphs[2].hidden)throw Error('Missing distinct ending '+choice);
+    closeJournal();
   }
   const evidence=evidenceArchive.getSnapshot().discoveredEvidence;
   if (!EVIDENCE_IDS.every(id=>evidence.includes(id))) throw Error("Missing archive evidence "+EVIDENCE_IDS.filter(id=>!evidence.includes(id)));
@@ -413,8 +417,11 @@ window.checkSounds = async (preview = false) => {
   for(let i=Math.round(.43*24000);i<Math.round(.72*24000);i++)echoPeak=Math.max(echoPeak,Math.abs(leftEcho[i]),Math.abs(rightEcho[i]));
   if(!(echoPeak>.001&&echoPeak<.18))throw Error("Cave reflection missing: "+echoPeak);
   peaks.echo=echoPeak.toFixed(3);
+  // Set the target before the bank is guaranteed ready and wait for the real
+  // crossfade, not a guessed network/decode duration.
   audioEngine.updateWaterAmbience(waterAmbienceGain(0));
-  await new Promise(resolve=>setTimeout(resolve,650));
+  await audioEngine.recordedAmbienceReady;
+  await new Promise(resolve=>setTimeout(resolve,800));
   const waterLevel=audioEngine.recordedWater?audioEngine.recordedWaterGain.gain.value/1.6:audioEngine.waterGain.gain.value;
   if(waterLevel<.14||waterLevel>.19)throw Error('Water ambience did not fade in');
   audioEngine.updateWaterAmbience(waterAmbienceGain(20));

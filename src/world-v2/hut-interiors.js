@@ -1,0 +1,119 @@
+// Occupation-specific set dressing using the same spatial batches as the world.
+// Solid props are declared once, beside their meshes; the centre escape lane
+// and the established supply crate near the entrance remain free.
+export function hutRole(id,index=0){
+  return ({'fishers-camp':'fishers','hut201':'boat-repair','hut187':'forest-service','hut1200':'ranger'})[id]
+    ?? ['quarters','workshop','provisions'][index%3];
+}
+
+export function dressHut(part,block,x,z,role){
+  const wood=0x59493b, dark=0x352e26, steel=0x49514d, cloth=0x68705b, canvas=0x8c816a;
+  const p=(u,y,v,w,h,d,c=wood,t='plank',yaw=0,tilt=0)=>part(t,x+u,y,z+v,w,h,d,c,yaw,tilt);
+  const solid=(u,v,w,d)=>block(x+u,z+v,w,d);
+  // All interior walls physically coincide with the outer shell collision.
+  // Exposed studs, boarded-over windows, dirt along the skirting.
+  for(const s of [-1,1]){
+    p(s*3.23,1.44,0,5.92,2.88,.07,0xd1c4ac,'wall-wood',Math.PI/2);
+    p(s*2.50,1.44,2.84,1.96,2.88,.07,0xc0ad96,'wall-wood');
+    if(s>0)p(0,1.44,-2.84,6.64,2.88,.07,0xd1c4ac,'wall-wood');
+    for(const v of [-2.7,-.9,.9,2.7])p(s*3.14,1.44,v,.105,2.84,.13,dark);
+    p(s*3.13,.14,0,.14,.24,5.8,dark);
+    p(s*2.5,1.63,2.765,1.13,.78,.08,0x282f2e);
+    for(const d of [-1,1]){
+      p(s*2.5+d*.57,1.63,2.70,.09,.91,.11,dark);
+      p(s*2.5,1.63+d*.41,2.70,1.28,.09,.12,dark);
+    }
+    p(s*2.5,1.68,2.65,1.25,.18,.07,0x71624b,'plank',0,s*.14);
+    p(s*1.52,1.17,2.84,.13,2.34,.18,dark);
+  }
+  p(0,2.36,2.82,3.15,.18,.22,dark);
+  p(0,.055,2.92,3.02,.08,.23,wood);
+  // Real plank shelf instead of the same anonymous solid cube in each shelter.
+  solid(-2,-1.80,2,.92);
+  p(-2,.77,-1.8,2.05,.10,.9,dark);
+  for(const u of [-2.85,-1.15])for(const v of [-2.1,-1.48])p(u,.36,v,.14,.72,.14,wood);
+  p(-2,.24,-1.8,1.98,.08,.8,wood);
+  for(const y of [1.32,1.91,2.30])p(-2,y,-2.57,2.2,.085,.43,dark);
+  for(const u of [-3.02,-.98])p(u,1.46,-2.58,.11,1.93,.14,wood);
+  const crate=(u,y,v,w=.43,h=.33,d=.39,tint=0x806344)=>{
+    p(u,y+h/2,v,w,h,d,tint);
+    for(const s of [-1,1])p(u+s*w*.32,y+h/2,v+d*.51,.05,h+.025,.035,dark);
+    p(u,y+h+.02,v,w+.04,.05,d+.025,dark);
+  };
+  const tin=(u,y,v,r=.15,h=.27,tint=steel)=>{
+    p(u,y+h*.5,v,r*2,h,r*2,tint,'prop-cylinder');
+    p(u,y+h,v,r*2.08,.035,r*2.08,dark,'prop-cylinder');
+  };
+  for(let i=0;i<4;i++){crate(-2.78+i*.49,.82,-1.87,.36,.25,.38,i%2?0x776b54:0x665848);tin(-2.8+i*.49,1.37,-2.57,.14,.24,i%2?0x768079:0x71634b);}
+  for(let i=0;i<3;i++)crate(-2.73+i*.69,1.96,-2.55,.54,.27,.39);
+  // Back-right workstation: distinct silhouettes, never block the centre lane.
+  if(role==='quarters'||role==='ranger'){
+    solid(2.15,-1.68,1.44,2.1);
+    p(2.15,.40,-1.68,1.44,.15,2.1,dark);
+    for(const u of [1.55,2.75])for(const v of [-2.54,-.84])p(u,.22,v,.12,.43,.13,wood);
+    p(2.15,.54,-1.68,1.34,.19,2.02,0x807b68,'beam');
+    p(2.16,.68,-2.26,1.06,.22,.46,0x9c967c,'beam');
+    p(2.15,.68,-1.33,1.32,.12,1.19,cloth,'beam');
+    for(let i=0;i<5;i++)p(1.59+i*.27,.755,-1.33,.038,.019,1.12,0x494e40,'beam');
+    p(2.15,.86,-2.69,1.43,.88,.12,wood);
+    // Folded coat, rucksack and boots at the shelf, not floating decor.
+    p(-2.52,.98,-1.7,.45,.18,.47,cloth,'beam');
+    p(-2.55,1.38,-2.38,.46,.54,.23,canvas,'beam');
+    for(let i=0;i<2;i++)p(-2.75+i*.24,.34,-1.75,.18,.22,.36,0x383630,'beam');
+  }else if(role==='fishers'||role==='boat-repair'){
+    solid(2.08,-1.93,2.1,1.13);
+    p(2.08,.71,-1.93,2.1,.12,1.13,wood);
+    for(const u of [1.2,2.95])for(const v of [-2.35,-1.53])p(u,.35,v,.14,.68,.14,dark);
+    for(const s of [-1,1]){
+      p(2,1.66,-2.66,.08,2.06,.10,wood,'plank',0,s*.72);
+      p(2+s*.65,1.0,-2.65,.23,.54,.08,0x9b805b,'plank',0,s*.72);
+    }
+    tin(2.65,.8,-1.82,.29,.45);
+    p(1.58,.82,-1.9,.76,.08,.51,canvas,'beam',.18);
+    // Draped net/grid on rack, stylized rope loops assembled from short stakes.
+    for(let i=0;i<8;i++){p(1.17+i*.25,1.72,-2.72,.027,1.00,.033,canvas,'beam',0,.23);p(2.01,1.3+i*.12,-2.70,1.82,.023,.032,canvas,'beam',0,.06);}
+    for(let i=0;i<4;i++)p(2.85,.78+i*.058,-2.25,.58,.07,.45,canvas,'prop-cylinder');
+  }else if(role==='provisions'){
+    solid(2.06,-1.75,2.08,1.45);
+    for(let j=0;j<2;j++)for(let i=0;i<2;i++)crate(1.5+i*1.02,j*.65,-1.98,.95,.6,.96,0x6b5b43);
+    tin(2.6,.02,-.95,.36,.8,steel);
+    tin(1.65,.02,-.94,.31,.64,0x645b48);
+    for(let j=0;j<3;j++)p(2.1,.2+j*.25,-2.72,2.22,.10,.13,wood);
+  }else{
+    solid(2.05,-1.85,2.15,1.08);
+    p(2.05,.86,-1.85,2.15,.13,1.08,wood);
+    for(const u of [1.14,2.93])for(const v of [-2.28,-1.44])p(u,.42,v,.15,.83,.15,dark);
+    p(2.06,1.61,-2.68,2.19,1.34,.08,0x4d4334);
+    for(let i=0;i<5;i++){
+      p(1.25+i*.40,1.71,-2.60,.07,.64,.06,0x998365,'beam',0,(i-2)*.12);
+      p(1.25+i*.40,2.0,-2.59,.23,.14,.055,steel,'beam');
+    }
+    tin(2.76,.94,-1.97,.19,.3,steel);
+    p(1.56,1.00,-1.85,.62,.18,.4,0x353933,'beam');
+    p(1.56,1.12,-1.85,.37,.09,.26,steel,'beam');
+  }
+  // Distinct evidence of the work done here, not interchangeable empty shells.
+  if(role==="ranger"){
+    p(-1.65,1.03,-1.8,.57,.28,.37,steel,'beam');
+    for(let i=0;i<6;i++)p(-1.85+i*.065,1.045,-1.60,.021,.12,.02,0x222724,'beam');
+    p(-1.41,1.30,-1.9,.028,.42,.028,dark,'beam',0,-.25);
+  }else if(role==="quarters"){
+    p(2.55,.76,-1.14,.42,.16,.50,0x9c906e,'beam');
+    p(2.55,.855,-1.14,.38,.04,.45,canvas,'beam');
+  }else if(role==="boat-repair"){
+    p(1.42,.84,-1.60,.13,.12,.62,steel,'beam',.36);
+    p(1.42,.85,-1.60,.32,.16,.12,dark,'beam',.36);
+    tin(2.15,.84,-2.16,.22,.31,0x606451);
+  }else if(role==="forest-service"){
+    p(2.35,.965,-1.64,.72,.07,.17,0x8c7855,'plank',.34);
+    p(2.63,1.03,-1.56,.25,.16,.20,steel,'beam',.34);
+  }else if(role==="workshop"){
+    p(2.5,1.07,-1.7,.49,.25,.37,0x474747,'beam');
+    p(2.3,1.22,-1.7,.11,.14,.42,steel,'beam');
+    p(2.7,1.22,-1.7,.11,.14,.42,steel,'beam');
+  }
+  // Opposite the entrance: one lamp fixture, warm but non-emissive shade.
+  p(0,2.55,-1.25,.07,.51,.07,steel,'beam');
+  p(0,2.31,-1.25,.42,.20,.42,0x5d5c50,'prop-cylinder');
+  p(0,2.20,-1.25,.23,.035,.23,0x9c8356,'beam');
+}

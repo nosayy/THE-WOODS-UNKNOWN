@@ -60,5 +60,7 @@ with sync_playwright() as pw:
     assert by_name["release checkpoint"]["restored"],combat
     assert by_name["journal pause"]["positionUnchanged"] and by_name["journal pause"]["pacingUnchanged"],combat
     assert by_name["body clearance"]["bodyDistance"]>=.7 and by_name["body clearance"]["playerZ"]>9.7,combat
+    passage=by_name["witnessed passage"]
+    assert passage["witnessed"] and passage["crossedAt"] is not None and passage["nearBeforeCross"]<.6 and passage["entryHP"]==100,combat
     fallback=page.evaluate('window.checkFallback()'); print('fallback',fallback,flush=True); assert fallback=={'mode':'fallback','rig':False,'procedural':True}
     browser.close()

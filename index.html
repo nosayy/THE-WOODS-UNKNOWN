@@ -127,7 +127,7 @@
           <p class="journal-page__eyebrow">OSOBNÝ ARCHÍV / ZACHOVANÉ DÔKAZY</p>
           <h2 id="evidence-archive-title">ARCHÍV</h2>
           <p id="evidence-archive-progress" class="evidence-archive-progress" aria-live="polite">Dôkazy prípadu · 0/8</p>
-          <p id="evidence-archive-objective" class="evidence-archive-objective">Archív hliadky · 0/6</p>
+          <p id="evidence-archive-objective" class="evidence-archive-objective">Archív hliadky · 0/8</p>
           <div id="evidence-archive-list" class="evidence-archive-list" aria-label="Zoznam dôkazov"></div>
           <button id="evidence-archive-close" class="enter-button" type="button">SPÄŤ DO PAUZY</button>
         </article>
@@ -139,7 +139,7 @@
         <h1 id="game-title">THE WOODS<span>: UNKNOWN</span></h1>
         <p class="intro__tagline">LES SI PAMÄTÁ KAŽDÝ KROK.</p>
         <p class="intro__description">
-          Prvý prieskum lesa. Online kooperácia pre dvoch hráčov je v testovacej fáze.
+          Z Údolia Smrčiny sa nevrátila lesná hliadka. Prišli ste nájsť posádku a zistiť, čo sa stalo.
         </p>
         <button id="enter-button" class="enter-button" type="button">
           NOVÁ HRA
@@ -148,7 +148,7 @@
         <button id="coop-open-button" class="settings-button" type="button">ONLINE CO-OP · 2 HRÁČI</button>
         <p id="checkpoint-status" class="checkpoint-status" role="status" aria-live="polite"></p>
         <p class="intro__note">
-          VÝVOJOVÁ VERZIA / SOUND DESIGN PASS 14 / HRA NA ŠÍRKU
+          VÝVOJOVÁ VERZIA / AUDIT 15 / HRA NA ŠÍRKU
         </p>
       </section>
 
@@ -192,8 +192,12 @@
           <button id="inventory-button" class="settings-button" type="button">OTVORIŤ BATOH</button>
           <button id="evidence-archive-button" class="settings-button" type="button">ARCHÍV DÔKAZOV</button>
           <button id="save-checkpoint-button" class="settings-button" type="button">ULOŽIŤ CHECKPOINT</button>
-          <button id="settings-button" class="settings-button" type="button" aria-controls="control-settings" aria-expanded="false">NASTAVENIA OVLÁDANIA A ZVUKU</button>
+          <button id="settings-button" class="settings-button" type="button" aria-controls="control-settings" aria-expanded="false">NASTAVENIA GRAFIKY, OVLÁDANIA A ZVUKU</button>
           <div id="control-settings" class="control-settings" hidden>
+            <label for="graphics-quality">ROZLÍŠENIE 3D SCÉNY</label>
+            <select id="graphics-quality"><option value="auto">Automaticky podľa zariadenia</option><option value="low">Výkon</option><option value="balanced">Vyvážené</option><option value="high">Vysoké</option></select>
+            <label for="graphics-brightness">JAS SCÉNY <output id="graphics-brightness-value">100 %</output></label>
+            <input id="graphics-brightness" type="range" min="0.8" max="1.25" step="0.05" value="1" />
             <label for="master-volume">HLASITOSŤ ZVUKU <output id="master-volume-value">100 %</output></label>
             <input id="master-volume" type="range" min="0" max="100" step="5" value="100" />
             <label for="look-sensitivity">CITLIVOSŤ KAMERY <output id="look-sensitivity-value">1.0×</output></label>

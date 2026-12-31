@@ -149,6 +149,16 @@ export function caveMouth(scene, part, obstacles, x, z, id) {
   }
   part("cave-stone", x, 1.7, z - 12, 5.6, 5.8, 1.74, rock, 0.2);
   obstacles.add(x, z - 12, 9.5, 2.4);
+  // These two marked locations are sealed survey sites, not invisible doors.
+  // Show rubble within the existing solid end cap; no new collision trap.
+  if(id==="cave437"||id==="cave895"){
+    for(let i=0;i<9;i++){
+      const side=i%2?1:-1,u=side*(.35+(i%4)*.52);
+      part("cave-stone",x+u,.42+(i%3)*.42,z-11.25,1.3,1.1+(i%3)*.36,1.1,0x93988c,i*.71);
+    }
+    part("plank",x,1.60,z-10.95,4.0,.22,.11,0x6a4b30,0,-.08);
+    for(let i=0;i<8;i++)part("beam",x-1.6+i*.46,1.6,z-10.87,.22,.19,.04,0xc0a063,0,-.4);
+  }
   part("lamp", x - 1.6, 2.5, z, 0.18, 0.38, 0.18, mine ? 0xff9a32 : 0x68aca1);
 }
 

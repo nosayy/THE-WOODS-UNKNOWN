@@ -43,8 +43,9 @@ export function createGridNavigator({
     return walkable[index] === 1;
   }
 
-  function nearestWalkable(x, z, radius = 4) {
-    if (isWalkable(x, z)) return { x, z };
+  function nearestWalkable(x, z, worldX, worldZ, radius = 4) {
+    const reachable=(cx,cz)=>isWalkable(cx,cz)&&hasClearPath(worldX,worldZ,origin+(cx+.5)*cellSize,origin+(cz+.5)*cellSize);
+    if (reachable(x, z)) return { x, z };
     for (let ring = 1; ring <= radius; ring += 1) {
       let best = null;
       let bestDistance = Infinity;
@@ -53,7 +54,7 @@ export function createGridNavigator({
           if (Math.max(Math.abs(dx), Math.abs(dz)) !== ring) continue;
           const candidateX = x + dx;
           const candidateZ = z + dz;
-          if (!isWalkable(candidateX, candidateZ)) continue;
+          if (!reachable(candidateX, candidateZ)) continue;
           const distance = dx * dx + dz * dz;
           if (distance < bestDistance) {
             best = { x: candidateX, z: candidateZ };
@@ -89,18 +90,19 @@ export function createGridNavigator({
     if (![startX, startZ, targetX, targetZ].every(Number.isFinite)) return [];
     buildGrid();
 
-    const start = nearestWalkable(toCell(startX), toCell(startZ));
-    const target = nearestWalkable(toCell(targetX), toCell(targetZ));
+    if(hasClearPath(startX,startZ,targetX,targetZ))return [{x:targetX,z:targetZ}];
+    const start = nearestWalkable(toCell(startX), toCell(startZ),startX,startZ);
+    const target = nearestWalkable(toCell(targetX), toCell(targetZ),targetX,targetZ);
     if (!start || !target) return [];
-    if (start.x === target.x && start.z === target.z) return [];
+    if (start.x === target.x && start.z === target.z) return [
+      {x:origin+(start.x+.5)*cellSize,z:origin+(start.z+.5)*cellSize},{x:targetX,z:targetZ}
+    ];
 
     const startIndex = toIndex(start.x, start.z);
     const targetIndex = toIndex(target.x, target.z);
-    const gScore = new Float32Array(total);
-    gScore.fill(Infinity);
-    const parents = new Int32Array(total);
-    parents.fill(-1);
-    const closed = new Uint8Array(total);
+    // Only the visited local cells allocate scores/parents. A finer grid is
+    // essential in cabins but must not allocate world-sized arrays per query.
+    const gScore = new Map(), parents=new Map(), closed=new Set();
     const open = [];
     const positions = new Map();
 
@@ -157,7 +159,7 @@ export function createGridNavigator({
       return first.index;
     }
 
-    gScore[startIndex] = 0;
+    gScore.set(startIndex,0);
     pushOrUpdate(startIndex, heuristic(start.x, start.z, target.x, target.z));
     const directions = [
       [-1, 0, 1], [1, 0, 1], [0, -1, 1], [0, 1, 1],
@@ -169,12 +171,12 @@ export function createGridNavigator({
 
     while (open.length && expanded < maxExpandedNodes) {
       const currentIndex = popMin();
-      if (closed[currentIndex]) continue;
+      if (closed.has(currentIndex)) continue;
       if (currentIndex === targetIndex) {
         found = true;
         break;
       }
-      closed[currentIndex] = 1;
+      closed.add(currentIndex);
       expanded += 1;
       const currentX = currentIndex % columns;
       const currentZ = Math.floor(currentIndex / columns);
@@ -188,11 +190,11 @@ export function createGridNavigator({
         if (dx !== 0 && dz !== 0
           && (!isWalkable(currentX + dx, currentZ) || !isWalkable(currentX, currentZ + dz))) continue;
         const nextIndex = toIndex(nextX, nextZ);
-        if (closed[nextIndex]) continue;
-        const tentative = gScore[currentIndex] + cost;
-        if (tentative >= gScore[nextIndex]) continue;
-        parents[nextIndex] = currentIndex;
-        gScore[nextIndex] = tentative;
+        if (closed.has(nextIndex)) continue;
+        const tentative = gScore.get(currentIndex) + cost;
+        if (tentative >= (gScore.get(nextIndex)??Infinity)) continue;
+        parents.set(nextIndex,currentIndex);
+        gScore.set(nextIndex,tentative);
         pushOrUpdate(nextIndex, tentative + heuristic(nextX, nextZ, target.x, target.z));
       }
     }
@@ -207,10 +209,12 @@ export function createGridNavigator({
         x: origin + (x + 0.5) * cellSize,
         z: origin + (z + 0.5) * cellSize,
       });
-      cursor = parents[cursor];
+      cursor = parents.get(cursor)??-1;
     }
     if (cursor !== startIndex) return [];
+    reversed.push({x:origin+(start.x+.5)*cellSize,z:origin+(start.z+.5)*cellSize});
     reversed.reverse();
+    reversed.push({x:targetX,z:targetZ});
 
     const smoothed = [];
     let anchorX = startX;
@@ -218,6 +222,7 @@ export function createGridNavigator({
     let index = 0;
     while (index < reversed.length) {
       let furthest = index;
+      if(!hasClearPath(anchorX,anchorZ,reversed[index].x,reversed[index].z))return [];
       for (let candidate = index + 1; candidate < reversed.length; candidate += 1) {
         if (!hasClearPath(anchorX, anchorZ, reversed[candidate].x, reversed[candidate].z)) break;
         furthest = candidate;

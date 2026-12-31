@@ -16,6 +16,7 @@ window.netPlace=(location)=>{
   let x,z;
   if(location==="cabin-out"){x=village.x;z=village.z+3.2;}
   else if(location==="cabin-record"){x=village.x+1.1;z=village.z+.75;}
+  else if(location==="radio"){x=village.x+1.1;z=village.z+1.2;}
   else if(location==="cabin-key"||location==="cabin-case"){x=village.x+1.1;z=village.z+1.7;}
   else if(location==="cabin-tool"){x=village.x-1.7;z=village.z+.75;}
   else if(location==="cabin-store"){x=village.x;z=village.z+.65;}
@@ -59,3 +60,20 @@ window.netBreak=()=>{
 };
 window.netAudio=()=>({ready:!!audioEngine.bank?.buffer,plays:audioEngine.bank?.plays??0,...structuredClone(audioEngine.soundStats)});
 window.netMove=enabled=>{if(enabled)pressedKeys.add('KeyW');else pressedKeys.delete('KeyW');};
+
+// The campaign route is tested on foot by check-valley-browser. Stage its
+// already validated milestones through the authoritative host for a two-player
+// vote/epilogue test; no fabricated guest state.
+window.netPrepareEnding=()=>{
+ for(const [kind,id,value] of [
+  ["pickup_collected","cave-record"],["door_state_changed","cave-stone-gate",true],
+  ["pickup_collected","bunker-record"],["pickup_collected","bunker-keycard"],
+  ["door_state_changed","bunker-lab-door",true],["pickup_collected","lab-report"],
+  ["door_state_changed","bunker-power",true],["pickup_collected","lumen-transmission"],
+  ["area_unlocked","story-mast-return"],["area_unlocked","story-cabin-response"]]){
+   if(!commitHostWorldCommand(coopWorldState.createCommand(kind,id,value),"player-1"))throw Error("Stage failed "+id);
+ }
+ return true;
+};
+window.netOpenEndingVote=()=>openRadioChoice();
+window.netEnding=()=>({open:journalOpen,kind:journalKind,title:journalTitle.textContent,outcome:getRadioChoiceOutcome(getCampaignUnlockedAreas())});

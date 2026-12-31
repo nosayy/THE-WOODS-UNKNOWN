@@ -97,6 +97,11 @@ export function createNetworkSession({
     resetChannelState();
     setState("disconnected", reason);
   }
+  function disconnect(reason="connection_lost"){
+    const previous=connection;
+    suspend(reason);
+    try{previous?.close();}catch(error){onError({code:"close_failed",error});}
+  }
   function close(reason = "closed", notifyRemote = true) {
     if (state === "closed") return;
     closeReason = reason;
@@ -198,7 +203,8 @@ export function createNetworkSession({
     source.on("error", (error) => {
       if (source !== connection) return;
       onError({ code: "connection_error", error });
-      if (state !== "closed") setState("degraded", "connection_error");
+      if(state==="connecting"&&!source.open)disconnect("connection_error");
+      else if(state!=="closed")setState("degraded","connection_error");
     });
     if (source.open) {
       openedAt = now();
@@ -210,7 +216,7 @@ export function createNetworkSession({
     return api;
   }
   const api = Object.freeze({
-    attach, send, close,
+    attach, send, close, disconnect,
     getSnapshot: () => Object.freeze({
       state, sessionId, localPeerId, remotePeerId, role, lastReceivedAt, closeReason,
       remotePlayerSlot, localPlayerSlot: role === "host" ? "player-1" : "player-2",

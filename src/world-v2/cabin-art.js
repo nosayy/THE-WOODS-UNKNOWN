@@ -36,5 +36,13 @@ export function cabinBoardTexture({floor=false,door=false}={}){
     g.fillStyle=stain;g.fillRect(x-r,y-r,r*2,r*2);
   }
   const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;
+  const photo=new Image();
+  photo.onload=()=>{
+    g.setTransform(1,0,0,1,0,0);
+    if(vertical){g.translate(512,0);g.rotate(Math.PI/2);}
+    g.globalAlpha=.78;g.drawImage(photo,0,0,512,512);g.globalAlpha=1;
+    g.setTransform(1,0,0,1,0,0);texture.needsUpdate=true;
+  };
+  photo.src=new URL("../../assets/textures/dark-wooden-planks.webp",import.meta.url).href;
   return texture;
 }

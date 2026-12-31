@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {dressHut,hutRole} from './hut-interiors.js';
+test('each of seven shelters has a deliberate identifiable function',()=>{
+ const roles=[...['fishers-camp','hut201','hut187','hut1200'].map(id=>hutRole(id)),...[0,1,2].map(i=>hutRole('valley-outpost',i))];
+ assert.equal(new Set(roles).size,7);
+});
+test('all solid furnishing footprints leave central lane and supply crate unobstructed',()=>{
+ for(const role of ['fishers','boat-repair','forest-service','ranger','quarters','workshop','provisions']){
+  const boxes=[],parts=[];
+  dressHut((...a)=>parts.push(a),(...a)=>boxes.push(a),0,0,role);
+  assert.ok(parts.length>=70);
+  assert.equal(parts.filter(p=>p[0]==="wall-wood").length,5);
+  for(const [x,z,w,d] of boxes){
+   assert.ok(Math.abs(x)-w/2-.38>.4);
+   assert.ok(Math.abs(x-.95)>w/2+.5 || Math.abs(z-1.15)>d/2+.5);
+  }
+  assert.ok(parts.every(([,x,y,z,w,h,d])=>[x,y,z,w,h,d].every(Number.isFinite)&&w>0&&h>0&&d>0));
+ }
+});

@@ -179,6 +179,17 @@ export function createCoopController({
     }
     attemptRealtimeConnection();
   }
+  function watchConnectionOpen(connection){
+    clearConnectionTimer();
+    const currentSession=session,generation=currentSession.getSnapshot().generation;
+    connectionTimer=setTimeoutFn(()=>{
+      const snapshot=currentSession.getSnapshot();
+      if(session!==currentSession||snapshot.generation!==generation||!["connecting","degraded"].includes(snapshot.state))return;
+      // PeerJS does not guarantee a close event for an unopened DataChannel.
+      // Transition explicitly so the lobby can recover instead of waiting forever.
+      currentSession.disconnect("connection_timeout");
+    },CONNECTION_OPEN_TIMEOUT_MS);
+  }
   function attachConnection(connection, { role, sessionId, remotePeerId }) {
     if (!connection || connection.peer !== remotePeerId || connection.label !== NETWORK_CONTROL_CHANNEL) {
       try { connection?.close(); } catch {}
@@ -192,6 +203,7 @@ export function createCoopController({
         return false;
       }
       session.attach(connection);
+      watchConnectionOpen(connection);
       return true;
     }
     session = createNetworkSession({
@@ -230,12 +242,7 @@ export function createCoopController({
       onMessage,
     });
     session.attach(connection);
-    clearConnectionTimer();
-    connectionTimer = setTimeoutFn(() => {
-      if (session?.getSnapshot().state === "connecting") {
-        try { connection.close(); } catch {}
-      }
-    }, CONNECTION_OPEN_TIMEOUT_MS);
+    watchConnectionOpen(connection);
     return true;
   }
   function attemptGuestReconnect() {

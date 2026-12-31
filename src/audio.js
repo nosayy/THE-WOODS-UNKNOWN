@@ -142,9 +142,15 @@ export class ForestAudio {
     this.caveDrone.start();
     this.recordedWindGain=ctx.createGain();this.recordedWindGain.gain.value=0;this.recordedWindGain.connect(this.ambienceBus);
     this.recordedWaterGain=ctx.createGain();this.recordedWaterGain.gain.value=0;this.recordedWaterGain.connect(this.ambienceBus);
-    this.bank.load().then(ok=>{if(!ok)return;
+    this.recordedAmbienceReady=this.bank.load().then(ok=>{if(!ok)return false;
+      // Preserve the most recent water target when the asynchronous bank
+      // replaces the procedural layer, including while the player stands still.
+      const waterTarget=Number.isFinite(this.waterTarget)?this.waterTarget:0;
       this.recordedWind=this.bank.loop('wind-loop',this.recordedWindGain);this.recordedWater=this.bank.loop('water-loop',this.recordedWaterGain);
       this.windTarget=null;this.waterTarget=NaN;
+      this.updateWaterAmbience(waterTarget);
+      this.updateAmbientMix();
+      return true;
     });
     if (this.environment === "cave" || this.environment === "facility") {
       this.windFilter.frequency.value = this.environment === "cave" ? 220 : 310;

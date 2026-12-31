@@ -32,6 +32,9 @@ export function grainTexture() {
   g.putImageData(im, 0, 0);
   const texture = new T.CanvasTexture(c);
   texture.wrapS = texture.wrapT = T.RepeatWrapping;
+  const photo=new Image();
+  photo.onload=()=>{g.drawImage(photo,0,0,c.width,c.height);texture.needsUpdate=true;};
+  photo.src=new URL("../../assets/textures/dark-wood-grain.webp",import.meta.url).href;
   return texture;
 }
 
@@ -115,22 +118,7 @@ export function buildHouse(part, x, z, kind) {
     beam(-2, ridge - 0.55, -1, 0.6, 2.35, 0.67, 0x59534b);
     beam(-2, ridge + 0.65, -1, 0.79, 0.18, 0.82, trim);
     for (let j = 0; j < 6; j++) beam(0, top - 0.17, j - 2.5, 6.6, 0.19, 0.16, trim);
-    // Different interiors for the boat sheds, logging huts and village houses.
-    for (let j = 0; j < 4; j++) beam(-2, 0.97 + j * 0.36, -2.62, 2.15, 0.075, 0.48, trim);
-    for (const s of [-1, 1]) beam(-2 + s, 1.4, -2.65, 0.095, 2.3, 0.16, trim);
-    for (let j = 0; j < 8; j++) {
-      const u = -2.83 + (j % 4) * 0.43;
-      beam(u, 1.11 + Math.floor(j / 4) * 0.36, -2.6, 0.25, 0.23, 0.27, j % 2 ? 0x69543e : 0x384843);
-    }
-    if (fisher) {
-      for (const s of [-1, 1]) {
-        beam(1.7, 1.57, -2.75, 0.087, 3.15, 0.08, 0x997356, 0, s * 0.73);
-        beam(1.7 + s * 0.79, 0.67, -2.75, 0.26, 0.8, 0.085, 0x967353, 0, s * 0.73);
-      }
-    } else
-      for (let j = 0; j < 4; j++) {
-        beam(1.4 + j * 0.38, 1.74, -2.8, 0.34, 1.05, 0.08, j % 2 ? timber : trim, 0, (j - 2) * 0.07);
-      }
+
   }
 }
 

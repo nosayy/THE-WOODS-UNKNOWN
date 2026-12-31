@@ -9,7 +9,7 @@ assert (root / "build/three.module.js").exists()
 errors = []
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=sys.argv[2] if len(sys.argv)>2 and not sys.argv[2].startswith("--") else "/usr/bin/chromium", args=["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader","--no-sandbox","--autoplay-policy=no-user-gesture-required"] if "--sound-design" not in sys.argv else ["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader","--no-sandbox"])
-    page = browser.new_page(has_touch=True, viewport={"width": 640, "height": 360})
+    page = browser.new_page(has_touch=True, viewport={"width": 640, "height": 360},device_scale_factor=2 if "--touch-save" in sys.argv else 1)
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
 
@@ -28,6 +28,12 @@ with sync_playwright() as pw:
             # Step the actual frame callback manually on software WebGL.
             code = path.read_text().replace("renderer.setAnimationLoop(", "window.renderOnce=(")
             test_script=Path("tools/mobile-views.js" if "--mobile" in sys.argv else "tools/check-valley-browser.js").read_text()
+            if "--touch-save" in sys.argv:
+                test_script+="\n"+Path("tools/check-touch-save-browser.js").read_text()
+            if "--navigation" in sys.argv:
+                test_script+="\n"+Path("tools/check-navigation-browser.js").read_text()
+            if "--interiors" in sys.argv:
+                test_script+="\n"+Path("tools/check-interiors-browser.js").read_text()
             if "--forest-lod" in sys.argv:
                 test_script+="\n"+Path("tools/check-forest-lod-browser.js").read_text()
             if "--sound-design" in sys.argv:
@@ -45,6 +51,69 @@ with sync_playwright() as pw:
 
     page.route("**/*",serve)
     page.goto("http://localhost/?debug=entity" if "--sound-design" in sys.argv or "--debug" in sys.argv or "--stealth" in sys.argv or "--distraction" in sys.argv or "--cabin-puzzle" in sys.argv else "http://localhost/")
+    if "--touch-save" in sys.argv:
+        page.locator("#enter-button").tap()
+        page.wait_for_function("document.fullscreenElement?.id === 'game'")
+        cdp=page.context.new_cdp_session(page)
+        j=page.locator("#joystick").bounding_box()
+        x=j["x"]+j["width"]/2;y=j["y"]+j["height"]/2
+        look=page.locator("#mobile-look").bounding_box()
+        a=look["x"]+look["width"]*.64;b=look["y"]+look["height"]*.45
+        before=page.evaluate("auditFacts()")
+        cdp.send("Input.dispatchTouchEvent",{"type":"touchStart","touchPoints":[{"x":x,"y":y,"id":1},{"x":a,"y":b,"id":2}]})
+        cdp.send("Input.dispatchTouchEvent",{"type":"touchMove","touchPoints":[{"x":x,"y":y-j["width"]*.33,"id":1},{"x":a-55,"y":b,"id":2}]})
+        during=page.evaluate("auditWalk(60)")
+        cdp.send("Input.dispatchTouchEvent",{"type":"touchEnd","touchPoints":[]})
+        after=page.evaluate("auditWalk(20)")
+        import math
+        assert math.dist(before["pos"],during["pos"])>2 and abs(before["yaw"]-during["yaw"])>.08,(before,during)
+        assert math.dist(during["pos"],after["pos"])<.05 and after["joystick"]==[0,0],(during,after)
+        page.locator("#crouch-button").tap();assert page.evaluate("auditFacts().crouching")
+        page.locator("#crouch-button").tap()
+        page.locator("#flashlight-button").tap();assert page.evaluate("auditFacts().torch")!=before["torch"]
+        assert page.evaluate("auditCamp()")=="field-notebook"
+        page.locator("#interaction-button").tap()
+        page.locator("#journal-close-button").tap()
+        assert "field-notebook" in page.evaluate("auditFacts().evidence")
+        page.evaluate("auditSavePoll()")
+        page.wait_for_function("auditSaved().then(s=>s?.evidence.includes('field-notebook'))")
+        saved=page.evaluate("auditSaved()")
+        page.locator("#pause-button").tap()
+        page.locator("#settings-button").tap()
+        page.locator("#graphics-quality").select_option("low")
+        page.locator("#graphics-brightness").fill("1.2")
+        facts=page.evaluate("auditGraphics()")
+        assert facts["pixelRatio"]==.85 and facts["rendererRatio"]==.85 and facts["brightness"]==1.2,facts
+        page.reload();page.wait_for_function("!document.querySelector('#continue-button').hidden")
+        page.locator("#continue-button").tap()
+        page.wait_for_function("auditFacts().evidence.includes('field-notebook')")
+        restored=page.evaluate("auditFacts()")
+        assert page.evaluate("auditGraphics()")["rendererRatio"]==.85
+        assert math.dist(saved["pos"],restored["pos"])<.1,(saved,restored)
+        print({"touchMotion":round(math.dist(before["pos"],during["pos"]),2),"yaw":round(during["yaw"]-before["yaw"],3),"released":after["joystick"],"saved":saved,"restored":restored},flush=True)
+        assert not errors,errors
+        browser.close();sys.exit(0)
+    if "--navigation" in sys.argv:
+        rows=page.evaluate("window.checkNavigation()")
+        print(rows,flush=True)
+        assert not errors,errors
+        assert all(r.get("valid") for r in rows if not r.get("blocked")),rows
+        browser.close();sys.exit(0)
+    if "--interiors" in sys.argv:
+        import base64
+        page.locator("#enter-button").tap()
+        page.wait_for_timeout(450)
+        rows=page.evaluate("window.checkInteriors", "--screenshots" in sys.argv)
+        for row in rows:
+            for view in row["views"]:
+                data=view.pop("image")
+                if data:
+                    target=Path(sys.argv[sys.argv.index("--screenshots")+1]);target.mkdir(exist_ok=True,parents=True)
+                    (target/(row["id"]+"-"+view["name"]+".jpg")).write_bytes(base64.b64decode(data.split(",")[1]))
+            print(row,flush=True)
+        assert not errors,errors
+        assert all(r["entered"] and r["exited"] for r in rows),rows
+        browser.close();sys.exit(0)
     if "--sound-design" in sys.argv:
         page.locator("#enter-button").tap()
         page.wait_for_function("document.fullscreenElement?.id === 'game'")

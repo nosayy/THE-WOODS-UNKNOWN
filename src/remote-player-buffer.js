@@ -74,6 +74,9 @@ export function createRemotePlayerBuffer({
       if (targetTime < older.receivedAt || targetTime > newer.receivedAt) continue;
       const span = Math.max(1, newer.receivedAt - older.receivedAt);
       const amount = Math.max(0, Math.min(1, (targetTime - older.receivedAt) / span));
+      if((older.position[2]>400)!==(newer.position[2]>400)){
+        const frame=amount<1?older:newer;return copySnapshot(frame,frame.receivedAt);
+      }
       return {
         tick: Math.round(older.tick + (newer.tick - older.tick) * amount),
         position: older.position.map((value, axis) => value + (newer.position[axis] - value) * amount),

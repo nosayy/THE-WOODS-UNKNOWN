@@ -4,6 +4,7 @@ window.checkCombat = () => {
   const rows=[];
   const place=(px,pz,ex,ez,state="chasing")=>{
     if(typeof encounterPacing!=="undefined"){encounterPacing.reset();roamWaypoint=null;roamRetry=0;}
+    entityPassageTrail=null;
     sceneStarted=touchPlaying=true;
     journalOpen=inventoryOpen=false;
     flashlightOn=false;
@@ -151,5 +152,25 @@ window.checkCombat = () => {
   for(let i=0;i<20;i++){pressedKeys.add("KeyW");updateMovement(.05);pressedKeys.clear();}
   const bodyDistance=Math.hypot(camera.position.x-entityGroup.position.x,camera.position.z-entityGroup.position.z);
   rows.push({scenario:"body clearance",bodyDistance,playerZ:camera.position.z});
+  // A real witnessed transition through the cave entrance must remain a
+  // threat without spawning the creature on top of the player.
+  const link=createPassageLinks({sites,cave:caveState,bunker:bunkerState}).find(l=>l.id==="shadow-cave"&&l.inbound);
+  const from=link.from,to=link.to;
+  const ex=from.x,ez=from.z+2.6;
+  if(isBlocked(ex,ez))throw Error("Portal test approach blocked");
+  place(from.x,from.z,ex,ez,"chasing");
+  moveBetweenLevels(to.x,to.z,Math.PI/2);
+  const witnessed=!!entityPassageTrail;
+  // Move away using ordinary movement after the actual transition.
+  camera.lookAt(to.x-4,camera.position.y,to.z);
+  for(let i=0;i<32;i++){pressedKeys.add("KeyW");updateMovement(.05);pressedKeys.clear();}
+  let crossedAt=null,nearBeforeCross=99,entryHP=100;
+  for(let i=0;i<220;i++){
+    const before=entityGroup.position.clone();const r=step(i%12===0);
+    if(before.z<400&&entityGroup.position.z>400){
+      crossedAt=i*.05;nearBeforeCross=Math.hypot(before.x-from.x,before.z-from.z);entryHP=r.hp;break;
+    }
+  }
+  rows.push({scenario:"witnessed passage",witnessed,crossedAt,nearBeforeCross,entryHP});
   return rows;
 };

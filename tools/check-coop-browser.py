@@ -33,7 +33,7 @@ try:
     else: raise RuntimeError("Local signaling failed: "+str(signaling.poll()))
     errors=[]
     with sync_playwright() as pw:
-        browser=pw.chromium.launch(executable_path=chrome,args=["--no-sandbox","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-background-timer-throttling","--disable-renderer-backgrounding","--disable-backgrounding-occluded-windows"])
+        browser=pw.chromium.launch(executable_path=chrome,args=["--no-sandbox","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-background-timer-throttling","--disable-renderer-backgrounding","--disable-backgrounding-occluded-windows","--disable-features=WebRtcHideLocalIpsWithMdns","--allow-loopback-in-peer-connection"])
         def serve(route):
             url=urlparse(route.request.url)
             if url.port==port and url.path!="/src/main.js": return route.continue_()
@@ -187,6 +187,20 @@ try:
         until(lambda:gs()["hp"]>0 and gs()["revive"]["players"][1]["status"]=="active",timeout=12)
         print("Guest downed and revived",gs()["hp"],flush=True)
         assert hs()["world"]==gs()["world"] and not errors,errors
+        assert host.evaluate("netPrepareEnding()")
+        until(lambda:"story-cabin-response" in gs()["world"]["unlockedAreas"])
+        for p in (host,guest):
+            p.evaluate("netPlace('radio')")
+            assert p.evaluate("netOpenEndingVote()")
+        host.locator("#radio-choice-answer").tap()
+        until(lambda:"story-radio-vote-player-1-answer" in gs()["world"]["unlockedAreas"])
+        guest.locator("#radio-choice-silence").tap()
+        until(lambda:hs()["world"]==gs()["world"] and "story-radio-decision" in gs()["world"]["unlockedAreas"])
+        for p in (host,guest):
+            ending=p.evaluate("netEnding()")
+            assert ending["open"] and ending["kind"]=="ending" and ending["outcome"]=="discord",ending
+            p.locator("#journal-close-button").tap()
+        print("Different players vote separately; shared discord ending displayed on both",flush=True)
         guest.evaluate("netBreak()")
         guest.wait_for_function("!netState().connected && netState().paused",timeout=5000)
         assert not guest.evaluate("netState().playing")

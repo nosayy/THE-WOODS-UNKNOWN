@@ -23,3 +23,10 @@ test("entity buffer rejects invalid and stale ticks and bounds history", () => {
   b.reset();
   assert.equal(b.sample(1030), null);
 });
+test('a passage transition never interpolates across the valley',()=>{
+ const b=createEntitySnapshotBuffer({interpolationDelayMs:0});
+ b.push(make(1,0,0,{position:[-20,0,-80]}),1000);
+ b.push(make(2,0,0,{position:[-16,0,484]}),1100);
+ assert.deepEqual(b.sample(1050).position,[-20,0,-80]);
+ assert.deepEqual(b.sample(1100).position,[-16,0,484]);
+});
