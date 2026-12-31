@@ -284,6 +284,23 @@ try:
                 f=avatar(p);assert f["skins"]>=1 and f["bones"]==17 and set(f["clips"])==expected and not f["fallback"],f
             assert avatar(host)["jacket"]==0x75634d and avatar(guest)["jacket"]==0x536d58,(avatar(host),avatar(guest))
             print("Two real loaded skinned rigs, nine clips each and distinct jackets",flush=True)
+            # Real UI flashlight toggle and replicated local camera angle;
+            # inspect rendered remote light, not only network Boolean.
+            for p in (host,guest):p.evaluate("netPlace('revive')")
+            until(lambda:remote_matches(hs,gs,axes=(2,)) and remote_matches(gs,hs,axes=(2,)))
+            for actor,observer in ((host,guest),(guest,host)):
+                if not avatar(observer)["remote"]["flashlightOn"]:actor.locator("#flashlight-button").tap()
+                actor.evaluate("netTorchCameraPitch(.55)")
+                until(lambda:avatar(observer)["torch"]["intensity"]>0 and avatar(observer)["torch"]["direction"][1]>.40)
+                actor.evaluate("netTorchCameraPitch(-.55)")
+                until(lambda:avatar(observer)["torch"]["intensity"]>0 and avatar(observer)["torch"]["direction"][1]<-.40)
+                actor.locator("#flashlight-button").tap()
+                until(lambda:not avatar(observer)["remote"]["flashlightOn"] and avatar(observer)["torch"]["intensity"]==0)
+                actor.locator("#flashlight-button").tap()
+                actor.evaluate("netTorchCameraPitch(0)")
+                until(lambda:avatar(observer)["torch"]["intensity"]>0 and abs(avatar(observer)["torch"]["direction"][1])<.15)
+            print("Both peers: genuine flashlight toggle, aimed down/up and restored on/off visual light",flush=True)
+
             def move(actor,observer,pose,sprint=False):
                 # Actual Android-style joystick and simultaneous held sprint;
                 # no direct mutation of motion or network presentation state.
@@ -622,8 +639,9 @@ try:
         until(lambda:remote_matches(hs,gs))
         host.evaluate("netUse('coop-lumen-relay-player-1')")
         guest.evaluate("netUse('coop-lumen-relay-player-2')")
-        until(lambda:host.evaluate("netRelayFacts().world") and guest.evaluate("netRelayFacts().world"))
-        assert host.evaluate("netRelayFacts().light") and guest.evaluate("netRelayFacts().light"),(host.evaluate("netRelayFacts()"),guest.evaluate("netRelayFacts()"))
+        # Network world commit can arrive between two sampled browser frames. Wait
+        # for both the actual synchronized result AND the next local render-state update.
+        until(lambda:host.evaluate("netRelayFacts().world && netRelayFacts().light") and guest.evaluate("netRelayFacts().world && netRelayFacts().light"))
         print("Optional LUMEN dual relay: bypass rejected, two separated stations hold and guide lights synchronize",flush=True)
         assert host.evaluate("netPrepareEnding()")
         until(lambda:"story-cabin-response" in gs()["world"]["unlockedAreas"])

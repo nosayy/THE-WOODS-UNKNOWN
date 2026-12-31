@@ -1,5 +1,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { rainVisualDetail } from './rain-surface-data.js';
+import { INTRO_CAMP } from './intro-camp-layout.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { cluePlacement,shouldObserveRoom,roomAt,weatherAt,clawNearWall } from './interior-atmosphere-layout.js';
 
@@ -139,31 +141,52 @@ function addDevice(g,p){
  return {screen,until:-Infinity,radio};
 }
 function createRain(scene,mobile,rooms){
- const count=mobile?96:208,g=new T.BufferGeometry(),positions=new Float32Array(count*6),seeds=[];
+ const capacity=mobile?144:208,g=new T.BufferGeometry(),positions=new Float32Array(capacity*6),colors=new Float32Array(capacity*6),seeds=[];
  g.setAttribute('position',new T.BufferAttribute(positions,3).setUsage(T.DynamicDrawUsage));
+ g.setAttribute('color',new T.BufferAttribute(colors,3).setUsage(T.DynamicDrawUsage));
+ const tent={x:INTRO_CAMP.tent.x,z:INTRO_CAMP.tent.z,halfX:INTRO_CAMP.tent.width/2,halfZ:INTRO_CAMP.tent.depth/2,type:'tent'};
+ const covers=[...rooms,tent];
  let seed=339749;const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
- for(let i=0;i<count;i++)seeds.push([(random()-.5)*23,(random()-.5)*23,random(),.35+random()*.32,7+random()*4]);
- const mat=new T.LineBasicMaterial({color:0xa6c0c3,transparent:true,opacity:.2,depthWrite:false});
- const rain=new T.LineSegments(g,mat);rain.frustumCulled=false;rain.visible=false;scene.add(rain);
- let blockedDrops=0;
- return {rain,blocked:()=>blockedDrops,update(camera,t,intensity){
+ for(let i=0;i<capacity;i++)seeds.push([(random()-.5)*23,(random()-.5)*23,random(),.18+random()*.29,7+random()*4]);
+ const mat=new T.LineBasicMaterial({color:0x91a9ad,vertexColors:true,transparent:true,opacity:.2,depthWrite:false});
+ const rain=new T.LineSegments(g,mat);rain.name='woods-rain-streaks';rain.frustumCulled=false;rain.visible=false;scene.add(rain);
+ let blockedDrops=0,activeDrops=0;
+ return {rain,blocked:()=>blockedDrops,activeDrops:()=>activeDrops,update(camera,t,intensity,{detail=1,reducedMotion=false}={}){
   rain.visible=intensity>.035&&camera.position.z<400;
-  blockedDrops=0;if(!rain.visible)return;
+  blockedDrops=activeDrops=0;if(!rain.visible)return;
   // Rain still remains visible through open entrances when sheltered, but
   // any line entering the footprint beneath a roof is clipped to its cover.
-  const roots=rooms.filter(r=>Math.abs(r.x-camera.position.x)<r.halfX+13&&Math.abs(r.z-camera.position.z)<r.halfZ+13);
+  const profile=rainVisualDetail(detail,reducedMotion);
+  const count=Math.min(capacity,Math.round(profile.dropCount*(mobile?1:1.35)));
+  g.setDrawRange(0,count*2);activeDrops=count;
+  const roots=covers.filter(r=>Math.abs(r.x-camera.position.x)<r.halfX+13&&Math.abs(r.z-camera.position.z)<r.halfZ+13);
   const base=camera.position.y-1.10;
-  mat.opacity=.18+.30*intensity;
+  mat.opacity=(.12+.26*intensity)*(reducedMotion?.73:1);
+  const wrap=v=>(v+11.5)%23<0?(v+11.5)%23+11.5:(v+11.5)%23-11.5;
   for(let i=0;i<count;i++){
-   const [x,z,phase,length,speed]=seeds[i],y=5.1-((t*speed/6+phase)%1)*6,j=i*6;
+   const [sx,sz,phase,len,speed]=seeds[i],drift=reducedMotion?0:t*.18;
+   let x=wrap(sx+drift),z=wrap(sz-drift*.40),y=5.1-((t*speed/6+phase)%1)*6;
+   const length=len*(reducedMotion?.65:1),j=i*6;
    const cover=roots.find(r=>Math.abs(r.x-camera.position.x-x)<r.halfX+.25&&Math.abs(r.z-camera.position.z-z)<r.halfZ+.25);
-   const roof=cover?(cover.type==='shelter'?3.2:cover.type==='facility'?5.5:5.0):0;
-   const hidden=Boolean(cover&&y+base<roof);
+   const roof=cover?(cover.type==='shelter'?3.2:cover.type==='tent'?1.78:cover.type==='facility'?5.5:5.0):0;
+   let hidden=false,remaining=length;
+   if(cover&&y+base<roof){
+    const shift=roof-y-base;
+    blockedDrops++;
+    if(shift>=length)hidden=true;
+    else {remaining=length-shift;x-=.19*shift;z+=.075*shift;y+=shift;}
+   }
    positions[j]=x;positions[j+1]=y;positions[j+2]=z;
-   positions[j+3]=hidden?x:x-.10;positions[j+4]=hidden?y:y+length;positions[j+5]=hidden?z:z+.04;
-   if(hidden)blockedDrops++;
+   positions[j+3]=hidden?x:x-.19*remaining;positions[j+4]=hidden?y:y+remaining;positions[j+5]=hidden?z:z+.075*remaining;
+   // Taper light along each short streak, dim near-camera lines and distant
+   // weather; no white overlay and no extra render pass / particles.
+   const distance=Math.hypot(x,z),near=Math.min(1,distance/2.5),far=Math.max(.22,1-distance/17);
+   const shade=(.48+.38*phase)*near*far;
+   colors[j]=shade;colors[j+1]=shade;colors[j+2]=shade;
+   colors[j+3]=shade*.25;colors[j+4]=shade*.25;colors[j+5]=shade*.25;
   }
-  g.attributes.position.needsUpdate=true;rain.position.set(camera.position.x,camera.position.y-1.10,camera.position.z);
+  g.attributes.position.needsUpdate=g.attributes.color.needsUpdate=true;
+  rain.position.set(camera.position.x,camera.position.y-1.10,camera.position.z);
  }};
 }
 export function createInteriorAtmosphere(scene,rooms,{mobile=true}={}){
@@ -197,7 +220,7 @@ export function createInteriorAtmosphere(scene,rooms,{mobile=true}={}){
   entries.push({room,g,old,fresh,hanging,p,device,mirror,damage:false});
  }
  let current=null,currentRain=0,elapsed=0;
- function update(camera,t,creature=null){
+ function update(camera,t,creature=null,weatherVisual={}){
   elapsed=Number.isFinite(t)?t:elapsed;
   const {x,z}=camera.position;
   current=roomAt(x,z,rooms);currentRain=weatherAt(elapsed);
@@ -224,7 +247,7 @@ export function createInteriorAtmosphere(scene,rooms,{mobile=true}={}){
    }
    if(mirror)mirror.visible=current?.id===room.id&&Math.hypot(x-(room.x-3.1),z-(room.z+.3))<3.0;
   }
-  rain.update(camera,elapsed,currentRain);
+  rain.update(camera,elapsed,currentRain,weatherVisual);
   return {room:current?.profile??'outdoor',rain:currentRain};
  }
  function register(interactions,{read,play,isInside,notice=()=>{}}){
@@ -246,5 +269,5 @@ export function createInteriorAtmosphere(scene,rooms,{mobile=true}={}){
    });
   }
  }
- return {update,register,debug:()=>({room:current?.profile??'outdoor',rain:currentRain,rainVisible:rain.rain.visible,coveredDrops:rain.blocked(),visible:entries.filter(e=>e.g.visible).map(e=>e.room.id),damaged:entries.filter(e=>e.damage).map(e=>e.room.id),devices:entries.filter(e=>e.device&&elapsed<e.device.until).map(e=>e.room.id)})};
+ return {update,register,debug:()=>({room:current?.profile??'outdoor',rain:currentRain,rainVisible:rain.rain.visible,coveredDrops:rain.blocked(),rainDrops:rain.activeDrops(),visible:entries.filter(e=>e.g.visible).map(e=>e.room.id),damaged:entries.filter(e=>e.damage).map(e=>e.room.id),devices:entries.filter(e=>e.device&&elapsed<e.device.until).map(e=>e.room.id)})};
 }

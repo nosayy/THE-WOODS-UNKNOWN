@@ -3,6 +3,7 @@ import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
 import { facilityMaterial, facilityBox } from "./lumen-art.js";
 import { lumenRoomLayout } from "./lumen-circuit.js";
 import {FACILITY_MARKINGS,LUMEN_MODULE_MARK,lumenHardwareVisual} from "./lumen-art-data.js";
+import {addLumenCartridge} from "./hero-props.js";
 
 // Purpose-built three dimensional rooms and service equipment, with the same
 // layout used for collision by the game. Existing mobile materials are shared.
@@ -60,11 +61,7 @@ export function buildLumenCircuitArt(bunker){
  const tray=new T.Group();tray.position.set(-68.7,.96,-31.3);parent.add(tray);
  box(tray,dark,0,.03,0,.66,.07,.39);box(tray,rubber,0,.077,0,.57,.035,.3);
  const module=new T.Group();module.position.set(-68.7,1.12,-31.3);parent.add(module);
- const endMat=new T.MeshStandardMaterial({color:0x3d7478,metalness:.36,roughness:.65});
- function cartridge(root){box(root,steel,0,0,0,.48,.21,.23);box(root,endMat,0,.10,0,.35,.035,.21);
- box(root,endMat,0,0,-.119,.32,.115,.018); // keyed teal face, same loose/installed cartridge
- for(const side of [-1,1])box(root,brass,side*.195,0,0,.075,.22,.245);
- for(let i=0;i<4;i++)box(root,rubber,-.12+i*.08,.13,0,.035,.018,.155);}
+ function cartridge(root){addLumenCartridge(root);}
  cartridge(module);
  sign(LUMEN_MODULE_MARK,"SERVISNÁ KAZETA",-68.7,1.62,-30.26,1.44,.43,Math.PI,true);
  // Socket with visible recessed cradle; installed cartridge remains physical.
@@ -75,6 +72,10 @@ export function buildLumenCircuitArt(bunker){
  for(const side of [-1,1])box(socket,steel,side*.35,-.08,.04,.18,.60,.48);
  box(socket,rubber,0,-.08,.105,.52,.30,.11);
  for(const y of [-.24,.08])box(socket,steel,0,y,.025,.55,.055,.32);
+ // Chamfered guide rails and a protected keyed contact strip match M-07.
+ for(const x of [-.265,.265]){box(socket,brass,x,-.08,-.06,.034,.23,.22);box(socket,dark,x,-.08,-.14,.043,.16,.035);}
+ box(socket,dark,0,-.08,.14,.29,.098,.025);
+ for(let i=0;i<7;i++)box(socket,brass,-.105+i*.035,-.08,.122,.021,.043,.008);
  const mounted=new T.Group();mounted.position.set(0,-.08,-.055);socket.add(mounted);cartridge(mounted);
  const socketLamp=new T.MeshBasicMaterial({color:0xc38d42});box(socket,socketLamp,.28,.26,-.17,.09,.09,.055);
  sign(LUMEN_MODULE_MARK,"SLOT ARCHÍVU",-74.7,1.77,-36.65,1.02,.35,0,true);

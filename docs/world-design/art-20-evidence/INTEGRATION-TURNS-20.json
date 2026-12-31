@@ -1,0 +1,2122 @@
+{
+  "before": {
+    "rows": [
+      {
+        "group": "river",
+        "id": "u-16",
+        "x": -147.77968414043505,
+        "z": -4.960584984745456,
+        "blocked": false,
+        "fogDensity": 0.034,
+        "fogColor": "131a20",
+        "ambient": 0.8320000000000001,
+        "rain": null,
+        "calls": 88,
+        "triangles": 24640,
+        "file": "river-u-16.jpg"
+      },
+      {
+        "group": "river",
+        "id": "u-14",
+        "x": -146.14130100383304,
+        "z": -6.107624956890369,
+        "blocked": false,
+        "fogDensity": 0.034,
+        "fogColor": "131a20",
+        "ambient": 0.8320000000000001,
+        "rain": null,
+        "calls": 88,
+        "triangles": 24696
+      },
+      {
+        "group": "river",
+        "id": "u-12",
+        "x": -144.50291786723105,
+        "z": -7.2546649290352825,
+        "blocked": false,
+        "fogDensity": 0.034,
+        "fogColor": "131a20",
+        "ambient": 0.8320000000000001,
+        "rain": null,
+        "calls": 89,
+        "triangles": 25188,
+        "file": "river-u-12.jpg"
+      },
+      {
+        "group": "river",
+        "id": "u-10",
+        "x": -142.86453473062906,
+        "z": -8.401704901180196,
+        "blocked": false,
+        "fogDensity": 0.034,
+        "fogColor": "131a20",
+        "ambient": 0.8320000000000001,
+        "rain": null,
+        "calls": 87,
+        "triangles": 23934
+      },
+      {
+        "group": "river",
+        "id": "u-8",
+        "x": -141.22615159402704,
+        "z": -9.54874487332511,
+        "blocked": false,
+        "fogDensity": 0.034,
+        "fogColor": "131a20",
+        "ambient": 0.8320000000000001,
+        "rain": null,
+        "calls": 86,
+        "triangles": 23482,
+        "file": "river-u-8.jpg"
+      },
+      {
+        "group": "river",
+        "id": "u-6",
+        "x": -139.58776845742506,
+        "z": -10.695784845470023,
+        "blocked": false,
+        "fogDensity": 0.034,
+        "fogColor": "131a20",
+        "ambient": 0.8320000000000001,
+        "rain": null,
+        "calls": 86,
+        "triangles": 23482
+      },
+      {
+        "group": "river",
+        "id": "u-4",
+        "x": -137.94938532082307,
+        "z": -11.842824817614936,
+        "blocked": false,
+        "fogDensity": 0.034,
+        "fogColor": "131a20",
+        "ambient": 0.8320000000000001,
+        "rain": null,
+        "calls": 87,
+        "triangles": 27428,
+        "file": "river-u-4.jpg"
+      },
+      {
+        "group": "river",
+        "id": "u-2",
+        "x": -136.31100218422105,
+        "z": -12.98986478975985,
+        "blocked": false,
+        "fogDensity": 0.034,
+        "fogColor": "131a20",
+        "ambient": 0.8320000000000001,
+        "rain": null,
+        "calls": 88,
+        "triangles": 27826
+      },
+      {
+        "group": "river",
+        "id": "u0",
+        "x": -134.67261904761907,
+        "z": -14.136904761904763,
+        "blocked": false,
+        "fogDensity": 0.034,
+        "fogColor": "131a20",
+        "ambient": 0.8320000000000001,
+        "rain": null,
+        "calls": 88,
+        "triangles": 33028,
+        "file": "river-u0.jpg"
+      },
+      {
+        "group": "river",
+        "id": "u2",
+        "x": -133.03423591101708,
+        "z": -15.283944734049676,
+        "blocked": false,
+        "fogDensity": 0.034,
+        "fogColor": "131a20",
+        "ambient": 0.8320000000000001,
+        "rain": null,
+        "calls": 92,
+        "triangles": 34402
+      },
+      {
+        "group": "river",
+        "id": "u4",
+        "x": -131.39585277441506,
+        "z": -16.43098470619459,
+        "blocked": false,
+        "fogDensity": 0.034,
+        "fogColor": "131a20",
+        "ambient": 0.8320000000000001,
+        "rain": null,
+        "calls": 94,
+        "triangles": 36174,
+        "file": "river-u4.jpg"
+      },
+      {
+        "group": "river",
+        "id": "u6",
+        "x": -129.75746963781307,
+        "z": -17.578024678339503,
+        "blocked": false,
+        "fogDensity": 0.034,
+        "fogColor": "131a20",
+        "ambient": 0.8320000000000001,
+        "rain": null,
+        "calls": 94,
+        "triangles": 36542
+      },
+      {
+        "group": "river",
+        "id": "u8",
+        "x": -128.1190865012111,
+        "z": -18.725064650484416,
+        "blocked": false,
+        "fogDensity": 0.034,
+        "fogColor": "131a20",
+        "ambient": 0.8320000000000001,
+        "rain": null,
+        "calls": 94,
+        "triangles": 32210,
+        "file": "river-u8.jpg"
+      },
+      {
+        "group": "river",
+        "id": "u10",
+        "x": -126.48070336460908,
+        "z": -19.87210462262933,
+        "blocked": false,
+        "fogDensity": 0.034,
+        "fogColor": "131a20",
+        "ambient": 0.8320000000000001,
+        "rain": null,
+        "calls": 94,
+        "triangles": 32250
+      },
+      {
+        "group": "river",
+        "id": "u12",
+        "x": -124.84232022800708,
+        "z": -21.019144594774243,
+        "blocked": false,
+        "fogDensity": 0.034,
+        "fogColor": "131a20",
+        "ambient": 0.8320000000000001,
+        "rain": null,
+        "calls": 94,
+        "triangles": 32488,
+        "file": "river-u12.jpg"
+      },
+      {
+        "group": "river",
+        "id": "u14",
+        "x": -123.2039370914051,
+        "z": -22.166184566919156,
+        "blocked": false,
+        "fogDensity": 0.034,
+        "fogColor": "131a20",
+        "ambient": 0.8320000000000001,
+        "rain": null,
+        "calls": 94,
+        "triangles": 33220
+      },
+      {
+        "group": "river",
+        "id": "u16",
+        "x": -121.5655539548031,
+        "z": -23.31322453906407,
+        "blocked": false,
+        "fogDensity": 0.034,
+        "fogColor": "131a20",
+        "ambient": 0.8320000000000001,
+        "rain": null,
+        "calls": 96,
+        "triangles": 37634,
+        "file": "river-u16.jpg"
+      },
+      {
+        "group": "cave-approach",
+        "id": "z12",
+        "x": -293.1547619047619,
+        "z": 35.06547619047619,
+        "blocked": false,
+        "fogDensity": 0.034,
+        "fogColor": "131a20",
+        "ambient": 0.8320000000000001,
+        "rain": null,
+        "calls": 45,
+        "triangles": 43178,
+        "file": "cave-approach-z12.jpg"
+      },
+      {
+        "group": "cave-approach",
+        "id": "z10",
+        "x": -293.1547619047619,
+        "z": 33.06547619047619,
+        "blocked": false,
+        "fogDensity": 0.034,
+        "fogColor": "131a20",
+        "ambient": 0.8320000000000001,
+        "rain": null,
+        "calls": 43,
+        "triangles": 42212
+      },
+      {
+        "group": "cave-approach",
+        "id": "z8",
+        "x": -293.1547619047619,
+        "z": 31.06547619047619,
+        "blocked": false,
+        "fogDensity": 0.034,
+        "fogColor": "131a20",
+        "ambient": 0.8320000000000001,
+        "rain": null,
+        "calls": 43,
+        "triangles": 42208,
+        "file": "cave-approach-z8.jpg"
+      },
+      {
+        "group": "cave-approach",
+        "id": "z6",
+        "x": -293.1547619047619,
+        "z": 29.06547619047619,
+        "blocked": false,
+        "fogDensity": 0.034,
+        "fogColor": "131a20",
+        "ambient": 0.8320000000000001,
+        "rain": null,
+        "calls": 43,
+        "triangles": 42324
+      },
+      {
+        "group": "cave-approach",
+        "id": "z4",
+        "x": -293.1547619047619,
+        "z": 27.06547619047619,
+        "blocked": false,
+        "fogDensity": 0.034,
+        "fogColor": "131a20",
+        "ambient": 0.8320000000000001,
+        "rain": null,
+        "calls": 40,
+        "triangles": 42284,
+        "file": "cave-approach-z4.jpg"
+      },
+      {
+        "group": "cave-approach",
+        "id": "z2",
+        "x": -293.1547619047619,
+        "z": 25.06547619047619,
+        "blocked": false,
+        "fogDensity": 0.034,
+        "fogColor": "131a20",
+        "ambient": 0.8320000000000001,
+        "rain": null,
+        "calls": 35,
+        "triangles": 41998
+      },
+      {
+        "group": "cave-approach",
+        "id": "z0",
+        "x": -293.1547619047619,
+        "z": 23.06547619047619,
+        "blocked": false,
+        "fogDensity": 0.034,
+        "fogColor": "131a20",
+        "ambient": 0.8320000000000001,
+        "rain": null,
+        "calls": 34,
+        "triangles": 42056,
+        "file": "cave-approach-z0.jpg"
+      },
+      {
+        "group": "cave-approach",
+        "id": "z-2",
+        "x": -293.1547619047619,
+        "z": 21.06547619047619,
+        "blocked": false,
+        "fogDensity": 0.034,
+        "fogColor": "131a20",
+        "ambient": 0.8320000000000001,
+        "rain": null,
+        "calls": 34,
+        "triangles": 42146
+      },
+      {
+        "group": "cave-approach",
+        "id": "z-4",
+        "x": -293.1547619047619,
+        "z": 19.06547619047619,
+        "blocked": false,
+        "fogDensity": 0.034,
+        "fogColor": "131a20",
+        "ambient": 0.8320000000000001,
+        "rain": null,
+        "calls": 31,
+        "triangles": 41554,
+        "file": "cave-approach-z-4.jpg"
+      },
+      {
+        "group": "cave-approach",
+        "id": "z-6",
+        "x": -293.1547619047619,
+        "z": 17.06547619047619,
+        "blocked": false,
+        "fogDensity": 0.034,
+        "fogColor": "131a20",
+        "ambient": 0.8320000000000001,
+        "rain": null,
+        "calls": 30,
+        "triangles": 41186
+      },
+      {
+        "group": "cave-approach",
+        "id": "z-8",
+        "x": -293.1547619047619,
+        "z": 15.06547619047619,
+        "blocked": false,
+        "fogDensity": 0.034,
+        "fogColor": "131a20",
+        "ambient": 0.8320000000000001,
+        "rain": null,
+        "calls": 30,
+        "triangles": 41236,
+        "file": "cave-approach-z-8.jpg"
+      },
+      {
+        "group": "cave-interior",
+        "id": "entry",
+        "x": -17,
+        "z": 485.8,
+        "blocked": false,
+        "fogDensity": 0.024480000000000002,
+        "fogColor": "131a20",
+        "ambient": 0.28600000000000003,
+        "rain": null,
+        "calls": 139,
+        "triangles": 41986,
+        "file": "cave-interior-entry.jpg"
+      },
+      {
+        "group": "cave-interior",
+        "id": "mine",
+        "x": -32.2,
+        "z": 487.4,
+        "blocked": false,
+        "fogDensity": 0.024480000000000002,
+        "fogColor": "131a20",
+        "ambient": 0.28600000000000003,
+        "rain": null,
+        "calls": 25,
+        "triangles": 32060,
+        "file": "cave-interior-mine.jpg"
+      }
+    ],
+    "turns": [
+      {
+        "tier": "low",
+        "id": "river",
+        "turn": 0,
+        "ms": 0.9000000000232831,
+        "calls": 31,
+        "triangles": 27750
+      },
+      {
+        "tier": "low",
+        "id": "river",
+        "turn": 1,
+        "ms": 0.8000000000465661,
+        "calls": 40,
+        "triangles": 31640
+      },
+      {
+        "tier": "low",
+        "id": "river",
+        "turn": 2,
+        "ms": 1.3000000000465661,
+        "calls": 94,
+        "triangles": 35692
+      },
+      {
+        "tier": "low",
+        "id": "river",
+        "turn": 3,
+        "ms": 2.099999999976717,
+        "calls": 88,
+        "triangles": 33256
+      },
+      {
+        "tier": "low",
+        "id": "river",
+        "turn": 4,
+        "ms": 1.400000000023283,
+        "calls": 35,
+        "triangles": 28282
+      },
+      {
+        "tier": "low",
+        "id": "river",
+        "turn": 5,
+        "ms": 0.9000000000232831,
+        "calls": 25,
+        "triangles": 21562
+      },
+      {
+        "tier": "low",
+        "id": "river",
+        "turn": 6,
+        "ms": 0.8999999999068677,
+        "calls": 33,
+        "triangles": 23706
+      },
+      {
+        "tier": "low",
+        "id": "river",
+        "turn": 7,
+        "ms": 0.9000000000232831,
+        "calls": 34,
+        "triangles": 23884
+      },
+      {
+        "tier": "low",
+        "id": "cabin",
+        "turn": 0,
+        "ms": 4.200000000069849,
+        "calls": 92,
+        "triangles": 48884
+      },
+      {
+        "tier": "low",
+        "id": "cabin",
+        "turn": 1,
+        "ms": 2.5,
+        "calls": 117,
+        "triangles": 45530
+      },
+      {
+        "tier": "low",
+        "id": "cabin",
+        "turn": 2,
+        "ms": 2.599999999976717,
+        "calls": 132,
+        "triangles": 58394
+      },
+      {
+        "tier": "low",
+        "id": "cabin",
+        "turn": 3,
+        "ms": 150.20000000006985,
+        "calls": 107,
+        "triangles": 49824
+      },
+      {
+        "tier": "low",
+        "id": "cabin",
+        "turn": 4,
+        "ms": 5.699999999953434,
+        "calls": 76,
+        "triangles": 49524
+      },
+      {
+        "tier": "low",
+        "id": "cabin",
+        "turn": 5,
+        "ms": 2.900000000023283,
+        "calls": 63,
+        "triangles": 44900
+      },
+      {
+        "tier": "low",
+        "id": "cabin",
+        "turn": 6,
+        "ms": 2,
+        "calls": 57,
+        "triangles": 40334
+      },
+      {
+        "tier": "low",
+        "id": "cabin",
+        "turn": 7,
+        "ms": 1.6999999999534339,
+        "calls": 65,
+        "triangles": 36062
+      },
+      {
+        "tier": "low",
+        "id": "cave",
+        "turn": 0,
+        "ms": 1.6999999999534339,
+        "calls": 16,
+        "triangles": 31270
+      },
+      {
+        "tier": "low",
+        "id": "cave",
+        "turn": 1,
+        "ms": 1.1000000000931323,
+        "calls": 20,
+        "triangles": 28574
+      },
+      {
+        "tier": "low",
+        "id": "cave",
+        "turn": 2,
+        "ms": 1,
+        "calls": 18,
+        "triangles": 27932
+      },
+      {
+        "tier": "low",
+        "id": "cave",
+        "turn": 3,
+        "ms": 1,
+        "calls": 17,
+        "triangles": 28548
+      },
+      {
+        "tier": "low",
+        "id": "cave",
+        "turn": 4,
+        "ms": 6.099999999976717,
+        "calls": 17,
+        "triangles": 32588
+      },
+      {
+        "tier": "low",
+        "id": "cave",
+        "turn": 5,
+        "ms": 10.29999999993015,
+        "calls": 129,
+        "triangles": 38642
+      },
+      {
+        "tier": "low",
+        "id": "cave",
+        "turn": 6,
+        "ms": 3.1000000000931323,
+        "calls": 131,
+        "triangles": 36774
+      },
+      {
+        "tier": "low",
+        "id": "cave",
+        "turn": 7,
+        "ms": 2.5,
+        "calls": 133,
+        "triangles": 38124
+      },
+      {
+        "tier": "low",
+        "id": "camp",
+        "turn": 0,
+        "ms": 3.099999999976717,
+        "calls": 39,
+        "triangles": 40810
+      },
+      {
+        "tier": "low",
+        "id": "camp",
+        "turn": 1,
+        "ms": 1.400000000023283,
+        "calls": 40,
+        "triangles": 40908
+      },
+      {
+        "tier": "low",
+        "id": "camp",
+        "turn": 2,
+        "ms": 1.2999999999301508,
+        "calls": 60,
+        "triangles": 36468
+      },
+      {
+        "tier": "low",
+        "id": "camp",
+        "turn": 3,
+        "ms": 70.40000000002328,
+        "calls": 77,
+        "triangles": 38050
+      },
+      {
+        "tier": "low",
+        "id": "camp",
+        "turn": 4,
+        "ms": 3.800000000046566,
+        "calls": 146,
+        "triangles": 59458
+      },
+      {
+        "tier": "low",
+        "id": "camp",
+        "turn": 5,
+        "ms": 2.099999999976717,
+        "calls": 126,
+        "triangles": 64594
+      },
+      {
+        "tier": "low",
+        "id": "camp",
+        "turn": 6,
+        "ms": 3.299999999930151,
+        "calls": 104,
+        "triangles": 57602
+      },
+      {
+        "tier": "low",
+        "id": "camp",
+        "turn": 7,
+        "ms": 0.7999999999301508,
+        "calls": 38,
+        "triangles": 40808
+      },
+      {
+        "tier": "high",
+        "id": "river",
+        "turn": 0,
+        "ms": 1.099999999976717,
+        "calls": 31,
+        "triangles": 27750
+      },
+      {
+        "tier": "high",
+        "id": "river",
+        "turn": 1,
+        "ms": 0.9000000000232831,
+        "calls": 40,
+        "triangles": 31640
+      },
+      {
+        "tier": "high",
+        "id": "river",
+        "turn": 2,
+        "ms": 5.599999999976717,
+        "calls": 94,
+        "triangles": 35692
+      },
+      {
+        "tier": "high",
+        "id": "river",
+        "turn": 3,
+        "ms": 2,
+        "calls": 88,
+        "triangles": 33256
+      },
+      {
+        "tier": "high",
+        "id": "river",
+        "turn": 4,
+        "ms": 1.400000000023283,
+        "calls": 35,
+        "triangles": 28282
+      },
+      {
+        "tier": "high",
+        "id": "river",
+        "turn": 5,
+        "ms": 0.8000000000465661,
+        "calls": 25,
+        "triangles": 21562
+      },
+      {
+        "tier": "high",
+        "id": "river",
+        "turn": 6,
+        "ms": 0.6999999999534339,
+        "calls": 33,
+        "triangles": 23706
+      },
+      {
+        "tier": "high",
+        "id": "river",
+        "turn": 7,
+        "ms": 0.9000000000232831,
+        "calls": 34,
+        "triangles": 23884
+      },
+      {
+        "tier": "high",
+        "id": "cabin",
+        "turn": 0,
+        "ms": 2.099999999976717,
+        "calls": 92,
+        "triangles": 48884
+      },
+      {
+        "tier": "high",
+        "id": "cabin",
+        "turn": 1,
+        "ms": 1.5,
+        "calls": 117,
+        "triangles": 45530
+      },
+      {
+        "tier": "high",
+        "id": "cabin",
+        "turn": 2,
+        "ms": 1.400000000023283,
+        "calls": 132,
+        "triangles": 58394
+      },
+      {
+        "tier": "high",
+        "id": "cabin",
+        "turn": 3,
+        "ms": 1.3000000000465661,
+        "calls": 107,
+        "triangles": 49824
+      },
+      {
+        "tier": "high",
+        "id": "cabin",
+        "turn": 4,
+        "ms": 1,
+        "calls": 76,
+        "triangles": 49524
+      },
+      {
+        "tier": "high",
+        "id": "cabin",
+        "turn": 5,
+        "ms": 1.1999999999534339,
+        "calls": 63,
+        "triangles": 44900
+      },
+      {
+        "tier": "high",
+        "id": "cabin",
+        "turn": 6,
+        "ms": 0.8000000000465661,
+        "calls": 57,
+        "triangles": 40334
+      },
+      {
+        "tier": "high",
+        "id": "cabin",
+        "turn": 7,
+        "ms": 1.1999999999534339,
+        "calls": 65,
+        "triangles": 36062
+      },
+      {
+        "tier": "high",
+        "id": "cave",
+        "turn": 0,
+        "ms": 0.5999999999767169,
+        "calls": 16,
+        "triangles": 31270
+      },
+      {
+        "tier": "high",
+        "id": "cave",
+        "turn": 1,
+        "ms": 0.6999999999534339,
+        "calls": 20,
+        "triangles": 28574
+      },
+      {
+        "tier": "high",
+        "id": "cave",
+        "turn": 2,
+        "ms": 3.300000000046566,
+        "calls": 18,
+        "triangles": 27932
+      },
+      {
+        "tier": "high",
+        "id": "cave",
+        "turn": 3,
+        "ms": 0.5999999999767169,
+        "calls": 17,
+        "triangles": 28548
+      },
+      {
+        "tier": "high",
+        "id": "cave",
+        "turn": 4,
+        "ms": 0.7000000000698492,
+        "calls": 17,
+        "triangles": 32588
+      },
+      {
+        "tier": "high",
+        "id": "cave",
+        "turn": 5,
+        "ms": 2.3999999999068677,
+        "calls": 129,
+        "triangles": 38642
+      },
+      {
+        "tier": "high",
+        "id": "cave",
+        "turn": 6,
+        "ms": 1.1000000000931323,
+        "calls": 131,
+        "triangles": 36774
+      },
+      {
+        "tier": "high",
+        "id": "cave",
+        "turn": 7,
+        "ms": 4.699999999953434,
+        "calls": 133,
+        "triangles": 38124
+      },
+      {
+        "tier": "high",
+        "id": "camp",
+        "turn": 0,
+        "ms": 6.5,
+        "calls": 39,
+        "triangles": 40810
+      },
+      {
+        "tier": "high",
+        "id": "camp",
+        "turn": 1,
+        "ms": 1.3000000000465661,
+        "calls": 40,
+        "triangles": 40908
+      },
+      {
+        "tier": "high",
+        "id": "camp",
+        "turn": 2,
+        "ms": 1.1999999999534339,
+        "calls": 60,
+        "triangles": 36468
+      },
+      {
+        "tier": "high",
+        "id": "camp",
+        "turn": 3,
+        "ms": 1.400000000023283,
+        "calls": 77,
+        "triangles": 38050
+      },
+      {
+        "tier": "high",
+        "id": "camp",
+        "turn": 4,
+        "ms": 3.300000000046566,
+        "calls": 146,
+        "triangles": 59458
+      },
+      {
+        "tier": "high",
+        "id": "camp",
+        "turn": 5,
+        "ms": 3.699999999953434,
+        "calls": 126,
+        "triangles": 64594
+      },
+      {
+        "tier": "high",
+        "id": "camp",
+        "turn": 6,
+        "ms": 4.100000000093132,
+        "calls": 104,
+        "triangles": 57602
+      },
+      {
+        "tier": "high",
+        "id": "camp",
+        "turn": 7,
+        "ms": 6.099999999976717,
+        "calls": 38,
+        "triangles": 40808
+      }
+    ],
+    "resources": [
+      {
+        "stage": "after-zone-warmup",
+        "renderer": {
+          "geometries": 246,
+          "textures": 64
+        },
+        "programs": 30,
+        "sceneGeometryObjects": 756,
+        "sceneTextures": 122,
+        "attributeBytes": 17021620,
+        "approxDecodedTextureBytes": 143411883,
+        "jsHeap": 72200000,
+        "caveat": "attribute and texture estimates include scene source buffers, not measured GPU VRAM"
+      },
+      {
+        "stage": "low-turns",
+        "renderer": {
+          "geometries": 373,
+          "textures": 88
+        },
+        "programs": 37,
+        "sceneGeometryObjects": 756,
+        "sceneTextures": 122,
+        "attributeBytes": 17135556,
+        "approxDecodedTextureBytes": 143411883,
+        "jsHeap": 72200000,
+        "caveat": "attribute and texture estimates include scene source buffers, not measured GPU VRAM"
+      },
+      {
+        "stage": "high-turns",
+        "renderer": {
+          "geometries": 373,
+          "textures": 88
+        },
+        "programs": 37,
+        "sceneGeometryObjects": 756,
+        "sceneTextures": 122,
+        "attributeBytes": 17135556,
+        "approxDecodedTextureBytes": 143411883,
+        "jsHeap": 72200000,
+        "caveat": "attribute and texture estimates include scene source buffers, not measured GPU VRAM"
+      }
+    ],
+    "errors": []
+  },
+  "after": {
+    "rows": [
+      {
+        "group": "river",
+        "id": "u-16",
+        "x": -147.77968414043505,
+        "z": -4.960584984745456,
+        "blocked": false,
+        "fogDensity": 0.04005269385399874,
+        "fogColor": "1c282e",
+        "ambient": 0.9119999999999999,
+        "rain": {
+          "wet": 1,
+          "pool": 1,
+          "detail": 1,
+          "ringLayers": 1,
+          "coverCount": 4
+        },
+        "calls": 82,
+        "triangles": 24804,
+        "file": "river-u-16.jpg"
+      },
+      {
+        "group": "river",
+        "id": "u-14",
+        "x": -146.14130100383304,
+        "z": -6.107624956890369,
+        "blocked": false,
+        "fogDensity": 0.04053596870675641,
+        "fogColor": "1c292f",
+        "ambient": 0.9119999999999999,
+        "rain": {
+          "wet": 1,
+          "pool": 1,
+          "detail": 1,
+          "ringLayers": 1,
+          "coverCount": 4
+        },
+        "calls": 82,
+        "triangles": 24904
+      },
+      {
+        "group": "river",
+        "id": "u-12",
+        "x": -144.50291786723105,
+        "z": -7.2546649290352825,
+        "blocked": false,
+        "fogDensity": 0.04094802920842181,
+        "fogColor": "1c292f",
+        "ambient": 0.9119999999999999,
+        "rain": {
+          "wet": 1,
+          "pool": 1,
+          "detail": 1,
+          "ringLayers": 1,
+          "coverCount": 4
+        },
+        "calls": 83,
+        "triangles": 25396,
+        "file": "river-u-12.jpg"
+      },
+      {
+        "group": "river",
+        "id": "u-10",
+        "x": -142.86453473062906,
+        "z": -8.401704901180196,
+        "blocked": false,
+        "fogDensity": 0.04126011650803262,
+        "fogColor": "1c292f",
+        "ambient": 0.9119999999999999,
+        "rain": {
+          "wet": 1,
+          "pool": 1,
+          "detail": 1,
+          "ringLayers": 1,
+          "coverCount": 4
+        },
+        "calls": 81,
+        "triangles": 24298
+      },
+      {
+        "group": "river",
+        "id": "u-8",
+        "x": -141.22615159402704,
+        "z": -9.54874487332511,
+        "blocked": false,
+        "fogDensity": 0.04144347175462647,
+        "fogColor": "1c292f",
+        "ambient": 0.9119999999999999,
+        "rain": {
+          "wet": 1,
+          "pool": 1,
+          "detail": 1,
+          "ringLayers": 1,
+          "coverCount": 4
+        },
+        "calls": 79,
+        "triangles": 23016,
+        "file": "river-u-8.jpg"
+      },
+      {
+        "group": "river",
+        "id": "u-6",
+        "x": -139.58776845742506,
+        "z": -10.695784845470023,
+        "blocked": false,
+        "fogDensity": 0.04148,
+        "fogColor": "1c292f",
+        "ambient": 0.9119999999999999,
+        "rain": {
+          "wet": 1,
+          "pool": 1,
+          "detail": 1,
+          "ringLayers": 1,
+          "coverCount": 4
+        },
+        "calls": 79,
+        "triangles": 23016
+      },
+      {
+        "group": "river",
+        "id": "u-4",
+        "x": -137.94938532082307,
+        "z": -11.842824817614936,
+        "blocked": false,
+        "fogDensity": 0.04148,
+        "fogColor": "1c292f",
+        "ambient": 0.9119999999999999,
+        "rain": {
+          "wet": 1,
+          "pool": 1,
+          "detail": 1,
+          "ringLayers": 1,
+          "coverCount": 4
+        },
+        "calls": 80,
+        "triangles": 27114,
+        "file": "river-u-4.jpg"
+      },
+      {
+        "group": "river",
+        "id": "u-2",
+        "x": -136.31100218422105,
+        "z": -12.98986478975985,
+        "blocked": false,
+        "fogDensity": 0.04148,
+        "fogColor": "1c292f",
+        "ambient": 0.9119999999999999,
+        "rain": {
+          "wet": 1,
+          "pool": 1,
+          "detail": 1,
+          "ringLayers": 1,
+          "coverCount": 4
+        },
+        "calls": 81,
+        "triangles": 27460
+      },
+      {
+        "group": "river",
+        "id": "u0",
+        "x": -134.67261904761907,
+        "z": -14.136904761904763,
+        "blocked": false,
+        "fogDensity": 0.04148,
+        "fogColor": "1c292f",
+        "ambient": 0.9119999999999999,
+        "rain": {
+          "wet": 1,
+          "pool": 1,
+          "detail": 1,
+          "ringLayers": 1,
+          "coverCount": 4
+        },
+        "calls": 82,
+        "triangles": 32680,
+        "file": "river-u0.jpg"
+      },
+      {
+        "group": "river",
+        "id": "u2",
+        "x": -133.03423591101708,
+        "z": -15.283944734049676,
+        "blocked": false,
+        "fogDensity": 0.04148,
+        "fogColor": "1c292f",
+        "ambient": 0.9119999999999999,
+        "rain": {
+          "wet": 1,
+          "pool": 1,
+          "detail": 1,
+          "ringLayers": 1,
+          "coverCount": 4
+        },
+        "calls": 85,
+        "triangles": 33786
+      },
+      {
+        "group": "river",
+        "id": "u4",
+        "x": -131.39585277441506,
+        "z": -16.43098470619459,
+        "blocked": false,
+        "fogDensity": 0.04148,
+        "fogColor": "1c292f",
+        "ambient": 0.9119999999999999,
+        "rain": {
+          "wet": 1,
+          "pool": 1,
+          "detail": 1,
+          "ringLayers": 1,
+          "coverCount": 4
+        },
+        "calls": 88,
+        "triangles": 35534,
+        "file": "river-u4.jpg"
+      },
+      {
+        "group": "river",
+        "id": "u6",
+        "x": -129.75746963781307,
+        "z": -17.578024678339503,
+        "blocked": false,
+        "fogDensity": 0.04148,
+        "fogColor": "1c292f",
+        "ambient": 0.9119999999999999,
+        "rain": {
+          "wet": 1,
+          "pool": 1,
+          "detail": 1,
+          "ringLayers": 1,
+          "coverCount": 4
+        },
+        "calls": 89,
+        "triangles": 35978
+      },
+      {
+        "group": "river",
+        "id": "u8",
+        "x": -128.1190865012111,
+        "z": -18.725064650484416,
+        "blocked": false,
+        "fogDensity": 0.04137931894331764,
+        "fogColor": "1c292f",
+        "ambient": 0.9119999999999999,
+        "rain": {
+          "wet": 1,
+          "pool": 1,
+          "detail": 1,
+          "ringLayers": 1,
+          "coverCount": 4
+        },
+        "calls": 89,
+        "triangles": 31770,
+        "file": "river-u8.jpg"
+      },
+      {
+        "group": "river",
+        "id": "u10",
+        "x": -126.48070336460908,
+        "z": -19.87210462262933,
+        "blocked": false,
+        "fogDensity": 0.041099892200722375,
+        "fogColor": "1c292f",
+        "ambient": 0.9119999999999999,
+        "rain": {
+          "wet": 1,
+          "pool": 1,
+          "detail": 1,
+          "ringLayers": 1,
+          "coverCount": 4
+        },
+        "calls": 89,
+        "triangles": 31828
+      },
+      {
+        "group": "river",
+        "id": "u12",
+        "x": -124.84232022800708,
+        "z": -21.019144594774243,
+        "blocked": false,
+        "fogDensity": 0.04068122106632476,
+        "fogColor": "1c292f",
+        "ambient": 0.9119999999999999,
+        "rain": {
+          "wet": 1,
+          "pool": 1,
+          "detail": 1,
+          "ringLayers": 1,
+          "coverCount": 4
+        },
+        "calls": 89,
+        "triangles": 32162,
+        "file": "river-u12.jpg"
+      },
+      {
+        "group": "river",
+        "id": "u14",
+        "x": -123.2039370914051,
+        "z": -22.166184566919156,
+        "blocked": false,
+        "fogDensity": 0.04016281488032926,
+        "fogColor": "1c282e",
+        "ambient": 0.9119999999999999,
+        "rain": {
+          "wet": 1,
+          "pool": 1,
+          "detail": 1,
+          "ringLayers": 1,
+          "coverCount": 4
+        },
+        "calls": 89,
+        "triangles": 32894
+      },
+      {
+        "group": "river",
+        "id": "u16",
+        "x": -121.5655539548031,
+        "z": -23.31322453906407,
+        "blocked": false,
+        "fogDensity": 0.03958418298294036,
+        "fogColor": "1c282e",
+        "ambient": 0.9119999999999999,
+        "rain": {
+          "wet": 1,
+          "pool": 1,
+          "detail": 1,
+          "ringLayers": 1,
+          "coverCount": 4
+        },
+        "calls": 91,
+        "triangles": 37052,
+        "file": "river-u16.jpg"
+      },
+      {
+        "group": "cave-approach",
+        "id": "z12",
+        "x": -293.1547619047619,
+        "z": 35.06547619047619,
+        "blocked": false,
+        "fogDensity": 0.037412592592592595,
+        "fogColor": "1a252a",
+        "ambient": 0.8927888888888889,
+        "rain": {
+          "wet": 1,
+          "pool": 1,
+          "detail": 1,
+          "ringLayers": 1,
+          "coverCount": 4
+        },
+        "calls": 44,
+        "triangles": 40386,
+        "file": "cave-approach-z12.jpg"
+      },
+      {
+        "group": "cave-approach",
+        "id": "z10",
+        "x": -293.1547619047619,
+        "z": 33.06547619047619,
+        "blocked": false,
+        "fogDensity": 0.03762713305898492,
+        "fogColor": "1a242a",
+        "ambient": 0.8810995884773662,
+        "rain": {
+          "wet": 1,
+          "pool": 1,
+          "detail": 1,
+          "ringLayers": 1,
+          "coverCount": 4
+        },
+        "calls": 42,
+        "triangles": 39408
+      },
+      {
+        "group": "cave-approach",
+        "id": "z8",
+        "x": -293.1547619047619,
+        "z": 31.06547619047619,
+        "blocked": false,
+        "fogDensity": 0.03785286694101509,
+        "fogColor": "192428",
+        "ambient": 0.8688004115226338,
+        "rain": {
+          "wet": 1,
+          "pool": 1,
+          "detail": 1,
+          "ringLayers": 1,
+          "coverCount": 4
+        },
+        "calls": 42,
+        "triangles": 39412,
+        "file": "cave-approach-z8.jpg"
+      },
+      {
+        "group": "cave-approach",
+        "id": "z6",
+        "x": -293.1547619047619,
+        "z": 29.06547619047619,
+        "blocked": false,
+        "fogDensity": 0.03806740740740741,
+        "fogColor": "192327",
+        "ambient": 0.857111111111111,
+        "rain": {
+          "wet": 1,
+          "pool": 1,
+          "detail": 1,
+          "ringLayers": 1,
+          "coverCount": 4
+        },
+        "calls": 42,
+        "triangles": 39520
+      },
+      {
+        "group": "cave-approach",
+        "id": "z4",
+        "x": -293.1547619047619,
+        "z": 27.06547619047619,
+        "blocked": false,
+        "fogDensity": 0.038248367626886146,
+        "fogColor": "182327",
+        "ambient": 0.8472514403292181,
+        "rain": {
+          "wet": 1,
+          "pool": 1,
+          "detail": 1,
+          "ringLayers": 1,
+          "coverCount": 4
+        },
+        "calls": 40,
+        "triangles": 39568,
+        "file": "cave-approach-z4.jpg"
+      },
+      {
+        "group": "cave-approach",
+        "id": "z2",
+        "x": -293.1547619047619,
+        "z": 25.06547619047619,
+        "blocked": false,
+        "fogDensity": 0.03837336076817559,
+        "fogColor": "182226",
+        "ambient": 0.8404411522633745,
+        "rain": {
+          "wet": 1,
+          "pool": 1,
+          "detail": 1,
+          "ringLayers": 1,
+          "coverCount": 4
+        },
+        "calls": 38,
+        "triangles": 38898
+      },
+      {
+        "group": "cave-approach",
+        "id": "z0",
+        "x": -293.1547619047619,
+        "z": 23.06547619047619,
+        "blocked": false,
+        "fogDensity": 0.03842000000000001,
+        "fogColor": "182226",
+        "ambient": 0.8379000000000001,
+        "rain": {
+          "wet": 1,
+          "pool": 1,
+          "detail": 1,
+          "ringLayers": 1,
+          "coverCount": 4
+        },
+        "calls": 37,
+        "triangles": 38956,
+        "file": "cave-approach-z0.jpg"
+      },
+      {
+        "group": "cave-approach",
+        "id": "z-2",
+        "x": -293.1547619047619,
+        "z": 21.06547619047619,
+        "blocked": false,
+        "fogDensity": 0.03837336076817559,
+        "fogColor": "182226",
+        "ambient": 0.8404411522633745,
+        "rain": {
+          "wet": 1,
+          "pool": 1,
+          "detail": 1,
+          "ringLayers": 1,
+          "coverCount": 4
+        },
+        "calls": 37,
+        "triangles": 39042
+      },
+      {
+        "group": "cave-approach",
+        "id": "z-4",
+        "x": -293.1547619047619,
+        "z": 19.06547619047619,
+        "blocked": false,
+        "fogDensity": 0.038248367626886146,
+        "fogColor": "182327",
+        "ambient": 0.8472514403292181,
+        "rain": {
+          "wet": 1,
+          "pool": 1,
+          "detail": 1,
+          "ringLayers": 1,
+          "coverCount": 4
+        },
+        "calls": 34,
+        "triangles": 38654,
+        "file": "cave-approach-z-4.jpg"
+      },
+      {
+        "group": "cave-approach",
+        "id": "z-6",
+        "x": -293.1547619047619,
+        "z": 17.06547619047619,
+        "blocked": false,
+        "fogDensity": 0.03806740740740741,
+        "fogColor": "192327",
+        "ambient": 0.857111111111111,
+        "rain": {
+          "wet": 1,
+          "pool": 1,
+          "detail": 1,
+          "ringLayers": 1,
+          "coverCount": 4
+        },
+        "calls": 33,
+        "triangles": 38254
+      },
+      {
+        "group": "cave-approach",
+        "id": "z-8",
+        "x": -293.1547619047619,
+        "z": 15.06547619047619,
+        "blocked": false,
+        "fogDensity": 0.03785286694101509,
+        "fogColor": "192428",
+        "ambient": 0.8688004115226338,
+        "rain": {
+          "wet": 1,
+          "pool": 1,
+          "detail": 1,
+          "ringLayers": 1,
+          "coverCount": 4
+        },
+        "calls": 33,
+        "triangles": 38292,
+        "file": "cave-approach-z-8.jpg"
+      },
+      {
+        "group": "cave-interior",
+        "id": "entry",
+        "x": -17,
+        "z": 485.8,
+        "blocked": false,
+        "fogDensity": 0.024480000000000002,
+        "fogColor": "101915",
+        "ambient": 0.3135,
+        "rain": {
+          "wet": 0,
+          "pool": 0,
+          "detail": 1,
+          "ringLayers": 1,
+          "coverCount": 4
+        },
+        "calls": 46,
+        "triangles": 17706,
+        "file": "cave-interior-entry.jpg"
+      },
+      {
+        "group": "cave-interior",
+        "id": "mine",
+        "x": -32.2,
+        "z": 487.4,
+        "blocked": false,
+        "fogDensity": 0.024480000000000002,
+        "fogColor": "101915",
+        "ambient": 0.3135,
+        "rain": {
+          "wet": 0,
+          "pool": 0,
+          "detail": 1,
+          "ringLayers": 1,
+          "coverCount": 4
+        },
+        "calls": 24,
+        "triangles": 20750,
+        "file": "cave-interior-mine.jpg"
+      }
+    ],
+    "turns": [
+      {
+        "tier": "low",
+        "id": "river",
+        "turn": 0,
+        "ms": 3.300000000046566,
+        "calls": 31,
+        "triangles": 27908
+      },
+      {
+        "tier": "low",
+        "id": "river",
+        "turn": 1,
+        "ms": 2.6000000000931323,
+        "calls": 39,
+        "triangles": 31712
+      },
+      {
+        "tier": "low",
+        "id": "river",
+        "turn": 2,
+        "ms": 2.3999999999068677,
+        "calls": 86,
+        "triangles": 35514
+      },
+      {
+        "tier": "low",
+        "id": "river",
+        "turn": 3,
+        "ms": 1.3000000000465661,
+        "calls": 80,
+        "triangles": 32002
+      },
+      {
+        "tier": "low",
+        "id": "river",
+        "turn": 4,
+        "ms": 2.3999999999068677,
+        "calls": 32,
+        "triangles": 26316
+      },
+      {
+        "tier": "low",
+        "id": "river",
+        "turn": 5,
+        "ms": 1.3000000000465661,
+        "calls": 25,
+        "triangles": 21620
+      },
+      {
+        "tier": "low",
+        "id": "river",
+        "turn": 6,
+        "ms": 1.8000000000465661,
+        "calls": 32,
+        "triangles": 22444
+      },
+      {
+        "tier": "low",
+        "id": "river",
+        "turn": 7,
+        "ms": 1.1999999999534339,
+        "calls": 33,
+        "triangles": 22904
+      },
+      {
+        "tier": "low",
+        "id": "cabin",
+        "turn": 0,
+        "ms": 3.4000000001396984,
+        "calls": 94,
+        "triangles": 50460
+      },
+      {
+        "tier": "low",
+        "id": "cabin",
+        "turn": 1,
+        "ms": 3.6000000000931323,
+        "calls": 110,
+        "triangles": 47336
+      },
+      {
+        "tier": "low",
+        "id": "cabin",
+        "turn": 2,
+        "ms": 3.1000000000931323,
+        "calls": 121,
+        "triangles": 58864
+      },
+      {
+        "tier": "low",
+        "id": "cabin",
+        "turn": 3,
+        "ms": 22.899999999906868,
+        "calls": 101,
+        "triangles": 51060
+      },
+      {
+        "tier": "low",
+        "id": "cabin",
+        "turn": 4,
+        "ms": 7.399999999906868,
+        "calls": 74,
+        "triangles": 47986
+      },
+      {
+        "tier": "low",
+        "id": "cabin",
+        "turn": 5,
+        "ms": 5.100000000093132,
+        "calls": 63,
+        "triangles": 44932
+      },
+      {
+        "tier": "low",
+        "id": "cabin",
+        "turn": 6,
+        "ms": 4.600000000093132,
+        "calls": 59,
+        "triangles": 39370
+      },
+      {
+        "tier": "low",
+        "id": "cabin",
+        "turn": 7,
+        "ms": 4.800000000046566,
+        "calls": 67,
+        "triangles": 36756
+      },
+      {
+        "tier": "low",
+        "id": "cave",
+        "turn": 0,
+        "ms": 6.599999999860302,
+        "calls": 12,
+        "triangles": 12912
+      },
+      {
+        "tier": "low",
+        "id": "cave",
+        "turn": 1,
+        "ms": 2.300000000046566,
+        "calls": 20,
+        "triangles": 14118
+      },
+      {
+        "tier": "low",
+        "id": "cave",
+        "turn": 2,
+        "ms": 2.800000000046566,
+        "calls": 18,
+        "triangles": 13476
+      },
+      {
+        "tier": "low",
+        "id": "cave",
+        "turn": 3,
+        "ms": 1.0999999998603016,
+        "calls": 16,
+        "triangles": 14078
+      },
+      {
+        "tier": "low",
+        "id": "cave",
+        "turn": 4,
+        "ms": 0.8000000000465661,
+        "calls": 11,
+        "triangles": 12910
+      },
+      {
+        "tier": "low",
+        "id": "cave",
+        "turn": 5,
+        "ms": 6.399999999906868,
+        "calls": 38,
+        "triangles": 13470
+      },
+      {
+        "tier": "low",
+        "id": "cave",
+        "turn": 6,
+        "ms": 1.8000000000465661,
+        "calls": 38,
+        "triangles": 12494
+      },
+      {
+        "tier": "low",
+        "id": "cave",
+        "turn": 7,
+        "ms": 3.199999999953434,
+        "calls": 40,
+        "triangles": 13844
+      },
+      {
+        "tier": "low",
+        "id": "camp",
+        "turn": 0,
+        "ms": 8.199999999953434,
+        "calls": 39,
+        "triangles": 38632
+      },
+      {
+        "tier": "low",
+        "id": "camp",
+        "turn": 1,
+        "ms": 3.3999999999068677,
+        "calls": 38,
+        "triangles": 38470
+      },
+      {
+        "tier": "low",
+        "id": "camp",
+        "turn": 2,
+        "ms": 9.100000000093132,
+        "calls": 55,
+        "triangles": 36228
+      },
+      {
+        "tier": "low",
+        "id": "camp",
+        "turn": 3,
+        "ms": 35.60000000009313,
+        "calls": 61,
+        "triangles": 38984
+      },
+      {
+        "tier": "low",
+        "id": "camp",
+        "turn": 4,
+        "ms": 5.300000000046566,
+        "calls": 126,
+        "triangles": 59378
+      },
+      {
+        "tier": "low",
+        "id": "camp",
+        "turn": 5,
+        "ms": 9.900000000139698,
+        "calls": 118,
+        "triangles": 62730
+      },
+      {
+        "tier": "low",
+        "id": "camp",
+        "turn": 6,
+        "ms": 30,
+        "calls": 101,
+        "triangles": 55416
+      },
+      {
+        "tier": "low",
+        "id": "camp",
+        "turn": 7,
+        "ms": 10.5,
+        "calls": 38,
+        "triangles": 38568
+      },
+      {
+        "tier": "high",
+        "id": "river",
+        "turn": 0,
+        "ms": 8.199999999953434,
+        "calls": 32,
+        "triangles": 28324
+      },
+      {
+        "tier": "high",
+        "id": "river",
+        "turn": 1,
+        "ms": 2,
+        "calls": 42,
+        "triangles": 32720
+      },
+      {
+        "tier": "high",
+        "id": "river",
+        "turn": 2,
+        "ms": 2.300000000046566,
+        "calls": 88,
+        "triangles": 36346
+      },
+      {
+        "tier": "high",
+        "id": "river",
+        "turn": 3,
+        "ms": 1.6999999999534339,
+        "calls": 82,
+        "triangles": 32890
+      },
+      {
+        "tier": "high",
+        "id": "river",
+        "turn": 4,
+        "ms": 5.199999999953434,
+        "calls": 32,
+        "triangles": 26668
+      },
+      {
+        "tier": "high",
+        "id": "river",
+        "turn": 5,
+        "ms": 1.8999999999068677,
+        "calls": 26,
+        "triangles": 22180
+      },
+      {
+        "tier": "high",
+        "id": "river",
+        "turn": 6,
+        "ms": 2.300000000046566,
+        "calls": 33,
+        "triangles": 22952
+      },
+      {
+        "tier": "high",
+        "id": "river",
+        "turn": 7,
+        "ms": 1.5,
+        "calls": 34,
+        "triangles": 23376
+      },
+      {
+        "tier": "high",
+        "id": "cabin",
+        "turn": 0,
+        "ms": 4.2000000001862645,
+        "calls": 94,
+        "triangles": 51036
+      },
+      {
+        "tier": "high",
+        "id": "cabin",
+        "turn": 1,
+        "ms": 3.699999999953434,
+        "calls": 111,
+        "triangles": 48192
+      },
+      {
+        "tier": "high",
+        "id": "cabin",
+        "turn": 2,
+        "ms": 6.199999999953434,
+        "calls": 122,
+        "triangles": 59832
+      },
+      {
+        "tier": "high",
+        "id": "cabin",
+        "turn": 3,
+        "ms": 13.599999999860302,
+        "calls": 102,
+        "triangles": 52176
+      },
+      {
+        "tier": "high",
+        "id": "cabin",
+        "turn": 4,
+        "ms": 11.600000000093132,
+        "calls": 76,
+        "triangles": 49062
+      },
+      {
+        "tier": "high",
+        "id": "cabin",
+        "turn": 5,
+        "ms": 5.400000000139698,
+        "calls": 65,
+        "triangles": 45952
+      },
+      {
+        "tier": "high",
+        "id": "cabin",
+        "turn": 6,
+        "ms": 3.300000000046566,
+        "calls": 60,
+        "triangles": 40114
+      },
+      {
+        "tier": "high",
+        "id": "cabin",
+        "turn": 7,
+        "ms": 8.800000000046566,
+        "calls": 67,
+        "triangles": 37388
+      },
+      {
+        "tier": "high",
+        "id": "cave",
+        "turn": 0,
+        "ms": 6.699999999953434,
+        "calls": 12,
+        "triangles": 12912
+      },
+      {
+        "tier": "high",
+        "id": "cave",
+        "turn": 1,
+        "ms": 2.1000000000931323,
+        "calls": 20,
+        "triangles": 14118
+      },
+      {
+        "tier": "high",
+        "id": "cave",
+        "turn": 2,
+        "ms": 1.5,
+        "calls": 18,
+        "triangles": 13476
+      },
+      {
+        "tier": "high",
+        "id": "cave",
+        "turn": 3,
+        "ms": 1.2999999998137355,
+        "calls": 16,
+        "triangles": 14078
+      },
+      {
+        "tier": "high",
+        "id": "cave",
+        "turn": 4,
+        "ms": 1,
+        "calls": 11,
+        "triangles": 12910
+      },
+      {
+        "tier": "high",
+        "id": "cave",
+        "turn": 5,
+        "ms": 1.4000000001396984,
+        "calls": 38,
+        "triangles": 13470
+      },
+      {
+        "tier": "high",
+        "id": "cave",
+        "turn": 6,
+        "ms": 1.3000000000465661,
+        "calls": 38,
+        "triangles": 12494
+      },
+      {
+        "tier": "high",
+        "id": "cave",
+        "turn": 7,
+        "ms": 1.3000000000465661,
+        "calls": 40,
+        "triangles": 13844
+      },
+      {
+        "tier": "high",
+        "id": "camp",
+        "turn": 0,
+        "ms": 1.6999999999534339,
+        "calls": 40,
+        "triangles": 40036
+      },
+      {
+        "tier": "high",
+        "id": "camp",
+        "turn": 1,
+        "ms": 1.8000000000465661,
+        "calls": 38,
+        "triangles": 39790
+      },
+      {
+        "tier": "high",
+        "id": "camp",
+        "turn": 2,
+        "ms": 3,
+        "calls": 55,
+        "triangles": 37508
+      },
+      {
+        "tier": "high",
+        "id": "camp",
+        "turn": 3,
+        "ms": 3.5,
+        "calls": 62,
+        "triangles": 40220
+      },
+      {
+        "tier": "high",
+        "id": "camp",
+        "turn": 4,
+        "ms": 3.6000000000931323,
+        "calls": 126,
+        "triangles": 60482
+      },
+      {
+        "tier": "high",
+        "id": "camp",
+        "turn": 5,
+        "ms": 3.5999999998603016,
+        "calls": 119,
+        "triangles": 63950
+      },
+      {
+        "tier": "high",
+        "id": "camp",
+        "turn": 6,
+        "ms": 2.8999999999068677,
+        "calls": 102,
+        "triangles": 56676
+      },
+      {
+        "tier": "high",
+        "id": "camp",
+        "turn": 7,
+        "ms": 2,
+        "calls": 39,
+        "triangles": 39968
+      }
+    ],
+    "resources": [
+      {
+        "stage": "after-zone-warmup",
+        "renderer": {
+          "geometries": 153,
+          "textures": 59
+        },
+        "programs": 60,
+        "sceneGeometryObjects": 667,
+        "sceneTextures": 151,
+        "attributeBytes": 18145796,
+        "approxDecodedTextureBytes": 181246293,
+        "jsHeap": 109000000,
+        "caveat": "attribute and texture estimates include scene source buffers, not measured GPU VRAM"
+      },
+      {
+        "stage": "low-turns",
+        "renderer": {
+          "geometries": 236,
+          "textures": 82
+        },
+        "programs": 60,
+        "sceneGeometryObjects": 667,
+        "sceneTextures": 151,
+        "attributeBytes": 18265204,
+        "approxDecodedTextureBytes": 181246293,
+        "jsHeap": 109000000,
+        "caveat": "attribute and texture estimates include scene source buffers, not measured GPU VRAM"
+      },
+      {
+        "stage": "high-turns",
+        "renderer": {
+          "geometries": 236,
+          "textures": 82
+        },
+        "programs": 60,
+        "sceneGeometryObjects": 667,
+        "sceneTextures": 151,
+        "attributeBytes": 18265812,
+        "approxDecodedTextureBytes": 181246293,
+        "jsHeap": 109000000,
+        "caveat": "attribute and texture estimates include scene source buffers, not measured GPU VRAM"
+      }
+    ],
+    "errors": []
+  }
+}

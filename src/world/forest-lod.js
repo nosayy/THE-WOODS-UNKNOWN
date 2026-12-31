@@ -1,38 +1,89 @@
 import * as T from "three";
-import { branchLayout, forestVariant, forestLodBands, forestLodLevels, spruceBoughStrokes } from "./forest-art.js";
+import { branchLayout, forestVariant, forestLodBands, forestLodLevels, forestViewCone, forestViewChanged, forestViewContains, spruceBoughStrokes } from "./forest-art.js";
 
 // Original, locally generated bark/needle atlas. Cutout cards use depth writes,
 // not blended transparency. Mipmaps, shared texture and distance LODs bound cost.
+const atlasRect=(variant,y,h)=>[(variant*512+6)/1536,1-(y+h-6)/1024,((variant+1)*512-6)/1536,1-(y+6)/1024];
 function forestAtlas() {
-  const c=document.createElement("canvas"); c.width=1024;c.height=512;
+  const c=document.createElement("canvas"); c.width=1536;c.height=1024;
   const g=c.getContext("2d");
   let seed=19463;
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const line=(x,y,a,b,w,shade)=>{g.beginPath();g.moveTo(x,y);g.lineTo(a,b);g.lineWidth=w;g.strokeStyle=shade;g.stroke();};
-  // The cutout atlas is authored at the previous resolution. Use round
-  // needle caps to avoid square/flat blade ends when the torch is close.
-  g.lineCap="round";
-  for(const s of spruceBoughStrokes())line(s.x,s.y,s.a,s.b,s.width,s.shade);
-  g.lineCap="butt";
-  // Seamless bark strip below the branch region. Vertical cracks and moss.
-  g.fillStyle="#51473e";g.fillRect(0,384,512,128);
-  for(let i=0;i<550;i++){
-    const x=rand()*512,y=384+rand()*128;
-    g.fillStyle=["#302d29","#706459","#453c35","#645c4b","#625f4c"][Math.floor(rand()*5)];
-    g.fillRect(x,y,1+rand()*5,8+rand()*50);
-  }
-  // Distant canopy atlas: two intersecting cutouts per tree rather than
-  // paying for dozens of tiny boughs from the lookout deck.
-  g.fillStyle="#61594a";g.beginPath();g.moveTo(758,505);g.lineTo(773,505);g.lineTo(769,20);g.closePath();g.fill();
-  for(let i=0;i<14;i++){
-    const t=i/13,y=115+t*335,spread=18+t*178;
-    for(const side of [-1,1]){
-      g.save();g.translate(766+(rand()-.5)*8,y);g.scale(side,1);g.rotate(.15+rand()*.14);
-      g.drawImage(c,0,0,512,380,-10,-spread*.25,spread,spread*.54);g.restore();
+  for(let variant=0;variant<3;variant++){
+    const ox=variant*512;
+    g.save();g.translate(ox,0);g.lineCap="round";
+    if(variant===0){
+      for(const s of spruceBoughStrokes())line(s.x,s.y,s.a,s.b,s.width,s.shade);
+    }else{
+      const palette=variant===1?["#293e31","#354b39","#496246","#526d51"]:["#30442b","#426038","#596d3e","#6c7945","#465331"];
+      line(15,192,491,177,6,"#564d3d");
+      for(let j=0;j<20;j++){
+        const t=(j+.7)/21,x=20+t*447,y=192-t*15;
+        for(const side of [-1,1]){
+          const len=(Math.sin(t*Math.PI)*.72+.18)*(85+rand()*65);
+          const ex=x+len*.6,ey=y+len*side;
+          line(x,y,ex,ey,2.7,"#655c42");
+          for(let k=0;k<14;k++){
+            const f=(k+.7)/15,bx=x+(ex-x)*f,by=y+(ey-y)*f;
+            for(const sign of [-1,1]){
+              const angle=side*.95+sign*(.34+rand()),r=(variant===1?10:7)+rand()*17;
+              const px=bx+Math.cos(angle)*r,py=by+Math.sin(angle)*r;
+              const shade=palette[Math.floor(rand()*palette.length)];
+              if(variant===1){
+                for(let n=0;n<3;n++)line(bx,by,px+rand()*11-5,py+rand()*12-6,1.4+rand(),shade);
+              }else{
+                g.fillStyle=shade;g.beginPath();g.ellipse(px,py,6+rand()*8,3+rand()*4,angle,0,Math.PI*2);g.fill();
+                line(bx,by,px,py,.9,"#6b6343");
+              }
+            }
+          }
+        }
+      }
     }
+    // Bark: a broad root-flare texture, irregular branching creases and moss.
+    g.fillStyle=["#51473e","#625343","#4d4a3e"][variant];g.fillRect(0,768,512,256);
+    for(let i=0;i<620;i++){
+      const x=rand()*512,y=768+rand()*256,l=8+rand()*66,w=1+rand()*5;
+      line(x,y,x+(rand()-.5)*8,Math.min(1024,y+l),w,["#302e29","#706459","#453c35","#645c4b","#505a42"][Math.floor(rand()*5)]);
+    }
+    // Same crown envelope as branch anchors, built from each species' atlas.
+    g.beginPath();g.rect(0,384,512,384);g.clip();
+    g.fillStyle="#61594a";g.beginPath();g.moveTo(244,762);g.lineTo(269,762);g.lineTo(256,389);g.closePath();g.fill();
+    const crown=branchLayout(0,variant);
+    for(let i=0;i<7;i++){
+      const group=crown.slice(i*4,i*4+4);
+      for(const side of [-1,1]){
+        const branch=group[side===1?1:3],spread=branch.radius*795;
+        const lean=variant===1?9*Math.sin(i*.68):variant===2?12*Math.sin(i*1.24):3*Math.sin(i);
+        // Uneven whorls, individually spaced tips and thinner low growth;
+        // retaining gaps is critical to avoid distant circular "lollipop" trees.
+        g.save();g.translate(256+lean,762-branch.y*355+(side===1?4:-3));g.scale(side,1);
+        g.rotate(variant===0?.12+.06*rand():variant===1?-.10+.23*rand():-.20+.24*rand());
+        g.drawImage(c,ox,0,512,380,-9,-spread*.18,spread,spread*(variant===0?.39:variant===1?.33:.47));g.restore();
+      }
+    }
+    // Ground silhouette ties the trunk into the understorey. Short horizontal
+    // clusters, not more tall thin tree cards or a separate draw call.
+    for(const side of [-1,1]){
+      g.save();g.translate(256,750);g.scale(side,1);g.rotate(-.16);
+      g.drawImage(c,ox,0,512,380,-4,-16,48+12*variant,25);g.restore();
+    }
+    g.restore();
   }
   const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;
   texture.anisotropy=2;
+  const barkScan=new Image();
+  barkScan.onload=()=>{
+    if(barkScan.naturalWidth!==512||barkScan.naturalHeight!==512)return;
+    for(let variant=0;variant<3;variant++){
+      // Update only the opaque bark regions. No extra texture, batch or cutout.
+      g.save();g.filter=['brightness(.92)','sepia(.14) brightness(1.02)','saturate(.64) brightness(.98)'][variant];
+      g.drawImage(barkScan,0,variant*115,512,256,variant*512,768,512,256);g.restore();
+    }
+    texture.needsUpdate=true;
+  };
+  barkScan.src=new URL('../../assets/textures/cc0-tree-bark.jpg',import.meta.url).href;
   return texture;
 }
 
@@ -53,44 +104,51 @@ function treeGeometry(level, dead, variant) {
   if(!dead && level>0){
     // Full silhouette supports the mid-range boughs;
     // keep the trunk visible and use only two cards for the distant LOD.
-    const r=.265*(variant===1?.83:variant===2?1.12:1), uv=[.505,.006,.995,.994];
-    quad([-r,-.025,0],[r,-.025,0],[r,1.04,0],[-r,1.04,0],uv,0xe2ead9);
-    quad([0,-.025,-r],[0,-.025,r],[0,1.04,r],[0,1.04,-r],uv,0xe2ead9);
+    const r=.31, uv=atlasRect(variant,384,384);
+    quad([-r,-.025,0],[r,-.025,0],[r,1.04,0],[-r,1.04,0],uv,0xc0cbb5);
+    quad([0,-.025,-r],[0,-.025,r],[0,1.04,r],[0,1.04,-r],uv,0xc0cbb5);
   }
   if(level!==2||dead){
   for(let i=0;i<n;i++){
-    const bark=[i/n*.5,.012,(i+1)/n*.5,.235];
-    const a=ring(i,n,.033,-.035),b=ring(i+1,n,.033,-.035),
-      c=ring(i+1,n,.010,.52),d=ring(i,n,.010,.52);
+    const rect=atlasRect(variant,768,256),bark=[rect[0]+(rect[2]-rect[0])*i/n,rect[1],rect[0]+(rect[2]-rect[0])*(i+1)/n,rect[3]];
+    const a=ring(i,n,.047,-.035),b=ring(i+1,n,.047,-.035),
+      c=ring(i+1,n,.018,.52),d=ring(i,n,.018,.52);
     if(level===2) quad(a,b,ring(i+1,n,.003,tip),ring(i,n,.003,tip),bark,0xffffff);
     else {
-      quad(a,b,c,d,bark,0xffffff,.8+.18*Math.sin(i*2.7)**2);
+      const bb=ring(i+1,n,.032,.075),aa=ring(i,n,.032,.075);
+      if(level===0){quad(a,b,bb,aa,bark,0xffffff,.72);quad(aa,bb,c,d,bark,0xffffff,.84+.15*Math.sin(i*2.7)**2);}else quad(a,b,c,d,bark,0xffffff,.8+.18*Math.sin(i*2.7)**2);
       quad(d,c,ring(i+1,n,.002,tip),ring(i,n,.002,tip),bark,0xffffff);
     }
     if(!level){
       const root=ring(i,n,.066+.024*Math.cos(i*5),-.012), inner=ring(i,n,.028,.075);
-      face(root,b,inner,[.1,.02],[.2,.02],[.2,.21],0xb8b3a5,.85);
-      face(a,root,inner,[.1,.02],[.2,.02],[.2,.21],0xb8b3a5,.85);
+      face(root,b,inner,[bark[0],bark[1]],[bark[2],bark[1]],[bark[2],bark[3]],0xb8b3a5,.85);
+      face(a,root,inner,[bark[0],bark[1]],[bark[2],bark[1]],[bark[2],bark[3]],0xb8b3a5,.85);
     }
   }
   if(dead){
     for(let j=0;j<(level===2?3:6);j++){
       const a=j*2.4+variant*.8,y=.18+.067*j,r=.15-.013*j;
       const x=Math.cos(a)*r,z=Math.sin(a)*r;
-      quad([-.014,y,0],[x-.006,y+.12,z],[x+.006,y+.125,z],[.014,y,0],[.1,.02,.2,.21],0xb1a699);
-      quad([0,y,-.014],[x,y+.12,z-.006],[x,y+.125,z+.006],[0,y,.014],[.1,.02,.2,.21],0xb1a699);
+      quad([-.014,y,0],[x-.006,y+.12,z],[x+.006,y+.125,z],[.014,y,0],atlasRect(variant,768,256),0xb1a699);
+      quad([0,y,-.014],[x,y+.12,z-.006],[x,y+.125,z+.006],[0,y,.014],atlasRect(variant,768,256),0xb1a699);
     }
   }else{
+    const bush=atlasRect(variant,0,384);
+    for(const side of [-1,1]){
+      const angle=variant*.9+side*.8,dx=Math.cos(angle)*side,dz=Math.sin(angle)*side,tx=-dz,tz=dx;
+      quad([tx*.032,-.005,tz*.032],[dx*.12+tx*.046,.028,dz*.12+tz*.046],
+        [dx*.12-tx*.046,.056,dz*.12-tz*.046],[-tx*.032,.035,-tz*.032],bush,0xa7b29b);
+    }
     for(const {y,angle,radius,width,droop,roll} of branchLayout(level,variant)){
       const dx=Math.cos(angle),dz=Math.sin(angle),tx=-dz,tz=dx;
-      const tint=[0xd9e7d0,0xc0d3bd,0xacc5b4][variant];
+      const tint=[0xd0dfc0,0xb4ccb2,0xb8c69b][variant];
       // The textured twig card radiates outward; its width tapers toward the
       // stem at the trunk and overlaps neighbouring boughs, never a cone.
       for(const tilt of level===0?[roll+.28,roll+1.27]:[roll+.88]){
         const w=width*1.12*Math.cos(tilt),h=width*1.12*Math.sin(tilt);
         quad([tx*w,y-h,tz*w],[dx*radius+tx*w,y-droop-h,dz*radius+tz*w],
           [dx*radius-tx*w,y-droop+h,dz*radius-tz*w],[-tx*w,y+h,-tz*w],
-          [.006,.265,.494,.988],tint,.80+.2*y);
+          atlasRect(variant,0,384),tint,.80+.2*y);
       }
     }
   }
@@ -112,7 +170,7 @@ export function createForest(scene, trees, mobile) {
     flatShading: false,
     roughness: 1,
   });
-  const bands=forestLodBands(mobile),rangeUniform={value:mobile?72:102};
+  const bands=forestLodBands(mobile),rangeUniform={value:mobile?72:102},bandsUniform={value:new T.Vector4(...bands.near,...bands.far)};
   // Ordered complementary screen-door transition: no alpha blending/sorting,
   // both LODs preserve depth writes, and the distant forest also fades out.
   // Distance comes from the actual camera each frame rather than the CPU's
@@ -121,17 +179,17 @@ export function createForest(scene, trees, mobile) {
     const material=baseMaterial.clone();
     material.customProgramCacheKey=()=> "forest-continuous-lod-"+level+(mobile?"-mobile":"-desktop");
     material.onBeforeCompile=shader=>{
-      shader.uniforms.forestRange=rangeUniform;
+      shader.uniforms.forestRange=rangeUniform;shader.uniforms.forestBands=bandsUniform;
       shader.vertexShader=shader.vertexShader.replace("#include <common>","#include <common>\nvarying float vForestDistance;")
         .replace("#include <begin_vertex>",`#include <begin_vertex>
           vec3 forestCenter=(modelMatrix*instanceMatrix*vec4(0.0,0.0,0.0,1.0)).xyz;
           vForestDistance=length(forestCenter.xz-cameraPosition.xz);`);
       shader.fragmentShader=shader.fragmentShader.replace("#include <common>",`#include <common>
         varying float vForestDistance;
-        uniform float forestRange;`)
+        uniform float forestRange; uniform vec4 forestBands;`)
         .replace("#include <alphatest_fragment>",`#include <alphatest_fragment>
-          float nearFade=smoothstep(${bands.near[0]}.0,${bands.near[1]}.0,vForestDistance);
-          float farFade=smoothstep(${bands.far[0]}.0,${bands.far[1]}.0,vForestDistance);
+          float nearFade=smoothstep(forestBands.x,forestBands.y,vForestDistance);
+          float farFade=smoothstep(forestBands.z,forestBands.w,vForestDistance);
           float edgeFade=smoothstep(forestRange-10.0,forestRange,vForestDistance);
           float rank=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(0.06711056,0.00583715))));
           ${level===0?'if (rank < nearFade) discard;':level===1?'if (rank >= nearFade || rank < farFade) discard;':'if (rank >= farFade || rank < edgeFade) discard;'}
@@ -148,7 +206,7 @@ export function createForest(scene, trees, mobile) {
     if (!cells.has(cell)) cells.set(cell, []);
     cells.get(cell).push(tree);
     dummy.position.set(x, y, z);
-    dummy.rotation.y = x * 3 + z;
+    dummy.rotation.set(.018*Math.sin(z*1.7),x*3+z,.022*Math.cos(x*1.9));
     tree.variant = forestVariant(x,z);
     dummy.scale.set(h*(.90+.16*Math.sin(x*5)**2),h,h*(.91+.14*Math.cos(z*4)**2));
     dummy.updateMatrix();
@@ -164,12 +222,18 @@ export function createForest(scene, trees, mobile) {
   }));
   let lastX = Infinity,
     lastZ = Infinity,
-    lastDeck,lastLimit;
-  return (x, z, deck, limit) => {
-    if (lastDeck === deck && lastLimit===limit && (lastX - x) ** 2 + (lastZ - z) ** 2 < 4) return;
+    lastDeck,lastLimit,lastDetail,lastView=null;
+  const forward=new T.Vector3();
+  return (x, z, deck, limit, detail=1, camera=null) => {
+    let view=null;
+    if(camera?.isPerspectiveCamera){
+      camera.getWorldDirection(forward);
+      view=forestViewCone(Math.atan2(forward.x,forward.z),Math.asin(T.MathUtils.clamp(forward.y,-1,1)),T.MathUtils.degToRad(camera.getEffectiveFOV()),camera.aspect);
+    }
+    if (lastDeck === deck && lastLimit===limit && lastDetail===detail && !forestViewChanged(lastView,view) && (lastX - x) ** 2 + (lastZ - z) ** 2 < 4) return;
     lastX = x;
     lastZ = z;
-    lastDeck = deck;lastLimit=limit;rangeUniform.value=limit;
+    lastDeck = deck;lastLimit=limit;lastDetail=detail;lastView=view;rangeUniform.value=limit;const active=forestLodBands(mobile,detail);bandsUniform.value.set(...active.near,...active.far);
     const scanRange=limit+2.01;
 
     for (const pool of pools) pool.items.length = 0;
@@ -178,8 +242,9 @@ export function createForest(scene, trees, mobile) {
         const cell = cells.get(key(a, b));
         if (!cell) continue;
         for (const tree of cell) {
-          const distance=Math.hypot(tree.x-x,tree.z-z);
-          for(const level of forestLodLevels(distance,mobile,limit))
+          const dx=tree.x-x,dz=tree.z-z,distance=Math.hypot(dx,dz);
+          if(distance>scanRange||!forestViewContains(view,dx,dz,distance,tree.h))continue;
+          for(const level of forestLodLevels(distance,mobile,limit,detail))
             pools[level+(tree.dead?9:tree.variant*3)].items.push(tree);
         }
       }

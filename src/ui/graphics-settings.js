@@ -1,10 +1,19 @@
 const LEVELS=Object.freeze({low:.85,balanced:1.2,high:1.6});
+const ART=Object.freeze({
+ low:Object.freeze({weatherDetail:0,vegetationDetail:0,localLights:2,textureAnisotropy:1,contactShadows:false}),
+ balanced:Object.freeze({weatherDetail:1,vegetationDetail:1,localLights:4,textureAnisotropy:2,contactShadows:true}),
+ high:Object.freeze({weatherDetail:2,vegetationDetail:2,localLights:5,textureAnisotropy:8,contactShadows:true})
+});
 export function graphicsProfile(settings={},devicePixelRatio=1,mobile=true){
  const quality=Object.hasOwn(LEVELS,settings.quality)?settings.quality:'auto';
  const cap=quality==='auto'?(mobile?1.4:1.6):LEVELS[quality];
  const raw=Number(settings.brightness);
  const brightness=Number.isFinite(raw)?Math.max(.8,Math.min(1.25,raw)):1;
- return {quality,brightness,pixelRatio:Math.min(Math.max(.5,Number(devicePixelRatio)||1),cap),exposure:1.42*brightness};
+ const artKey=quality==='auto'?(mobile?'balanced':'high'):quality;
+ return {quality,brightness,...ART[artKey],artKey,shadowMap:!mobile&&artKey==='high',pixelRatio:Math.min(Math.max(.5,Number(devicePixelRatio)||1),cap),exposure:1.42*brightness};
+}
+export function textureFilterBudget(profile,deviceMax){
+ return Math.max(1,Math.min(profile.textureAnisotropy||1,Math.floor(deviceMax)||1));
 }
 // Only automatic mobile resolution is adaptive. Hysteresis avoids visible
 // quality oscillation and resizing during pause/menus. Geometry/physics stay fixed.
@@ -40,6 +49,7 @@ export function attachGraphicsSettings(renderer,mobile){
   settings=graphicsProfile(settings,window.devicePixelRatio,mobile);
   quality.value=settings.quality;brightness.value=String(settings.brightness);output.textContent=Math.round(settings.brightness*100)+' %';
   adaptive.setProfile(settings);renderer.setPixelRatio(adaptive.current());renderer.toneMappingExposure=settings.exposure;
+  renderer.shadowMap.enabled=settings.shadowMap;
   frameTimestamp=null;
   if(persist)try{localStorage.setItem('woods-graphics-v1',JSON.stringify({quality:settings.quality,brightness:settings.brightness}));}catch{}
   return settings;

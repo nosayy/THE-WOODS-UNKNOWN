@@ -75,13 +75,13 @@ export function outdoorSurfaceSample(kind,u,v){
   const broad=bandNoise(u,v,5,5,seed),mid=bandNoise(u,v,17,19,seed+7),fine=bandNoise(u,v,100,100,seed+13);
   let r,g,b,h;
   if(kind==='forest'){
-    const moss=smooth(clamp((broad*.8+mid*.38-.57)*4.2));
+    const moss=smooth(clamp((broad*.92+mid*.34-.53)*3.9));
     const leaf=fragments(u,v,36,seed+17,true),needle=fragments(u,v,62,seed+61,true);
-    const dirt=.185+.065*(broad-.5)+.060*(mid-.5)+.046*(fine-.5);
+    const dirt=.181+.092*(broad-.5)+.069*(mid-.5)+.054*(fine-.5);
     const foliage=leaf.cover*(.48+.38*leaf.tint),litter=needle.cover*.18;
     r=dirt*(1-moss*.28)+moss*.052+foliage*(.095+leaf.tint*.04)+litter*.05;
-    g=dirt*.87+moss*.075+foliage*.075+litter*.047;
-    b=dirt*.72+moss*.01+foliage*.027+litter*.025;
+    g=dirt*.84+moss*.102+foliage*.075+litter*.047;
+    b=dirt*.64+moss*.015+foliage*.027+litter*.025;
     h=.29+.13*mid+.047*fine+leaf.height*.29+needle.height*.12+moss*.11;
   }else if(kind==='trail'){
     const stone=fragments(u,v,27,seed+17),fineStone=fragments(u,v,57,seed+61);
@@ -115,7 +115,7 @@ export function outdoorTexels(kind,size=256){
   return out;
 }
 export function terrainLayerWeights(pathDistance,pierDistance,shoreDistance,x,z){
-  const width=2.7+.75*Math.sin(x*.29+z*.44)**2;
+  const width=2.65+.65*Math.sin(x*.29+z*.44)**2+.26*Math.cos(x*.17-z*.11)**2;
   // The actual collision-free trail/Pier approach already defines its path.
   const distance=Math.min(pathDistance,pierDistance*1.25);
   const trail=smooth(clamp(1-Math.max(0,distance)/width));

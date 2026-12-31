@@ -7,7 +7,23 @@ import { outdoorTexels } from './ground-detail.js';
 function surface(kind,repeat=1){
   const size=256,t=new T.DataTexture(outdoorTexels(kind,size),size,size,T.RGBAFormat);
   t.name='woods-outdoor-'+kind;t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;
-  t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=2;t.repeat.set(repeat,repeat);t.needsUpdate=true;return t;
+  t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=2;t.repeat.set(repeat,repeat);t.needsUpdate=true;
+  // Packed CC0 scan: colour on the left, linear displacement on the right.
+  // Upgrade the same texture once ready, retaining the procedural fallback.
+  if(kind==='forest'){
+    const scan=new Image();
+    scan.onload=()=>{
+      if(scan.naturalWidth!==1024||scan.naturalHeight!==512)return;
+      const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=512;
+      const g=canvas.getContext('2d',{willReadFrequently:true});g.drawImage(scan,0,0);
+      const colour=g.getImageData(0,0,512,512).data,height=g.getImageData(512,0,512,512).data;
+      const packed=new Uint8Array(colour);
+      for(let i=3;i<packed.length;i+=4)packed[i]=height[i-3];
+      t.image={data:packed,width:512,height:512};t.name='woods-outdoor-forest-scan';t.needsUpdate=true;
+    };
+    scan.src=new URL('../../assets/textures/cc0-forest-floor-colour-height.jpg',import.meta.url).href;
+  }
+  return t;
 }
 function addRelief(shader,scale){
   // Reconstruct shallow material relief from screen-space albedo-height
@@ -23,12 +39,12 @@ function addRelief(shader,scale){
     }
   `);
 }
-export function createTerrainMaterial(){
+export function createTerrainMaterial(rainVisual=null){
   // Integer repetitions over a 96 m terrain chunk preserve continuity at LOD
   // borders; 3.4 m texture tile gives centimetre-scale visible stones/litter.
   const soil=surface('forest',28),trail=surface('trail',28);
   const material=new T.MeshStandardMaterial({map:soil,vertexColors:true,roughness:.96});
-  material.name='woods-ground-litter-gravel';material.customProgramCacheKey=()=> 'woods-ground-litter-gravel-v1';
+  material.name='woods-ground-litter-gravel';material.customProgramCacheKey=()=> 'woods-ground-litter-gravel-v1'+(rainVisual?'-rain-v1':'');
   material.onBeforeCompile=shader=>{
     shader.uniforms.outdoorTrailMap={value:trail};
     shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 outdoorLayers;varying vec2 vOutdoorLayers;').replace('#include <begin_vertex>','#include <begin_vertex>\nvOutdoorLayers=outdoorLayers;');
@@ -46,12 +62,13 @@ export function createTerrainMaterial(){
       roughnessFactor=mix(roughnessFactor,.73,clamp(vOutdoorLayers.y,0.0,1.0));
     `);
     addRelief(shader,.038);
+    rainVisual?.applyTerrain(shader);
   };
   return material;
 }
-export function createWeatheredDeckMaterial(){
+export function createWeatheredDeckMaterial(rainVisual=null){
   const material=new T.MeshStandardMaterial({map:surface('deck'),roughness:.86});
-  material.name='woods-weathered-deck';material.customProgramCacheKey=()=> 'woods-weathered-deck-v1';
+  material.name='woods-weathered-deck';material.customProgramCacheKey=()=> 'woods-weathered-deck-v1'+(rainVisual?'-rain-v1':'');
   material.onBeforeCompile=shader=>{
     // Real instanced beams have wildly different aspect ratios. Keep the grain
     // along the longest *physical* face axis (including the rotated pier deck),
@@ -77,6 +94,7 @@ export function createWeatheredDeckMaterial(){
       roughnessFactor=mix(.75,.94,clamp(outdoorSample.a,0.0,1.0));
     `);
     addRelief(shader,.012);
+    rainVisual?.applyDeck(shader);
   };
   return material;
 }

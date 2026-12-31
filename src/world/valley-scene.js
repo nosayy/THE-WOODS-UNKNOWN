@@ -2,11 +2,13 @@ import { createForest } from "./forest-lod.js";
 import { createWaterArt, reedGeometry } from "./water-art.js";
 import { bridgePoint, bridgeYaw, FISHER_PIER, onFishingPier, pierPathDistance } from "./water-layout.js";
 import { distantIndices, terrainLayerWeights } from "./ground-detail.js";
+import { createRainSurface } from "./rain-surface.js";
 import { createTerrainMaterial, createWeatheredDeckMaterial } from "./outdoor-materials.js";
 import { dressHut, hutRole } from "./hut-interiors.js";
 import { buildHouse, dressFacility, dressTower } from "./architecture.js";
 import {architectureShapes,architecturePartMaterial} from "./architecture-materials.js";
 import { caveMouth } from "./cavern.js";
+import {weatheredRockPoint} from "./landscape-art.js";
 import {caveStoneMaterial,stoneMassGeometry,dripstoneGeometry} from "./cave-art.js";
 import * as T from "three";
 import { worldToPixel } from "./map-projection.js";
@@ -26,18 +28,20 @@ import {
 
 export function buildValley(scene, mobile = false) {
   const trees = [];
+  const surfacePortals=[];
   const coarse = new T.Uint16BufferAttribute(distantIndices(), 1);
   const patches = [];
   const obstacles = createObstacles();
   let seed = 12787;
   const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
-  const ground=createTerrainMaterial();
+  const rainVisual=createRainSurface();
+  const ground=createTerrainMaterial(rainVisual);
   const wood = 0x594236,
     iron = 0x414b4a,
-    slate = 0x364043;
+    slate = 0x767970;
   const solid = new T.MeshStandardMaterial({ roughness: 0.93 });
   const light = new T.MeshBasicMaterial();
-  const boards=createWeatheredDeckMaterial();
+  const boards=createWeatheredDeckMaterial(rainVisual);
   const wallWoodMap=new T.TextureLoader().load(new URL("../../assets/textures/dark-wooden-planks.webp",import.meta.url).href);
   wallWoodMap.colorSpace=T.SRGBColorSpace;
   const wallWood=new T.MeshStandardMaterial({map:wallWoodMap,bumpMap:wallWoodMap,bumpScale:.025,roughness:.96});
@@ -47,12 +51,12 @@ export function buildValley(scene, mobile = false) {
   const leaves = [];
   for (let i=0;i<4;i++){
     const a=i*2.399, dx=Math.cos(a), dz=Math.sin(a), tx=-dz,tz=dx;
-    const length=.72+.38*Math.sin(i*17)**2;
+    const length=.71+.39*Math.sin(i*17)**2;
     const point=(t,w=0)=>[dx*t*length+tx*w,-.47+Math.sin(t*2.45)*(.67+.1*Math.cos(i)),dz*t*length+tz*w];
     for(let j=1;j<=4;j++){
-      const t=j/5, width=.19*Math.sin(Math.PI*t)+.024;
+      const t=j/5, width=(.10+.08*Math.sin(i*7+j*2)**2)*Math.sin(Math.PI*t)+.018;
       for(const side of [-1,1]){
-        const u=point(t),v=point(Math.min(1,t+.14),side*width),w=point(t+.09);
+        const u=point(t),v=point(Math.min(1,t+.20),side*width),w=point(t+.11);
         leaves.push(...u,...v,...w);
       }
     }
@@ -61,6 +65,10 @@ export function buildValley(scene, mobile = false) {
   sprig.computeVertexNormals();
   const undergrowth = new T.MeshStandardMaterial({ side: T.DoubleSide });
   const caveStone=caveStoneMaterial({roughness:.93});
+  const rockGeometry=new T.DodecahedronGeometry(1),rp=rockGeometry.attributes.position;
+  for(let i=0;i<rp.count;i++)rp.setXYZ(i,...weatheredRockPoint(rp.getX(i),rp.getY(i),rp.getZ(i)));
+  rockGeometry.computeVertexNormals();rockGeometry.computeBoundingSphere();
+  const rockStone=caveStoneMaterial({color:0xbcbeb3,roughness:.96,normalScale:new T.Vector2(.47,.47)});
   const shapes = {
     ...architectureShapes(mobile),
     "cave-stone":stoneMassGeometry(),
@@ -71,7 +79,7 @@ export function buildValley(scene, mobile = false) {
     "wall-wood":new T.BoxGeometry(),
     plank: new T.BoxGeometry(),
     beam: new T.BoxGeometry(),
-    stone: new T.DodecahedronGeometry(1),
+    stone: rockGeometry,
     pine: new T.ConeGeometry(1, 1, 6),
     trunk: new T.CylinderGeometry(0.28, 0.5, 1, 6),
     lamp: new T.BoxGeometry(),
@@ -115,7 +123,7 @@ export function buildValley(scene, mobile = false) {
           .normalize();
         normals.setXYZ(i, n.x, n.y, n.z);
         color.set(
-          h > 45 ? 0xd4e1e6 : h > 12 || (x < -255 && z > 0) ? 0xaca6a1 : x > 145 ? 0x788780 : 0x9d9e8a,
+          h > 45 ? 0xbec5c4 : h > 12 || (x < -255 && z > 0) ? 0x9c9b8e : x > 145 ? 0x738174 : 0x999780,
         );
         color.multiplyScalar(
           0.94 + 0.14 * Math.sin(x * 0.65 + z * 0.34) + 0.09 * Math.cos(x * 0.17 - z * 0.31),
@@ -133,7 +141,7 @@ export function buildValley(scene, mobile = false) {
       scene.add(mesh);
       patches.push({ mesh, full: geometry.index });
     }
-  const waterArt=createWaterArt(scene,terrain,waterFlowAt);
+  const waterArt=createWaterArt(scene,terrain,waterFlowAt,shoreDistance,ground,bridges);
   // Match every structural member to the real bridge traversal transform.
   for (const bridge of bridges) {
     function plank(u,v,y,w,h,d,tint,type="beam"){
@@ -148,6 +156,7 @@ export function buildValley(scene, mobile = false) {
       for(let i=-12;i<=12;i+=3){
         plank(i,side*2.4,.36,.19,1.9,.19,wood);
         const p=bridgePoint(bridge,i,side*2.4);obstacles.add(p.x,p.z,.19,.19);
+        if(Math.abs(i)!==12&&i%6===0)plank(i,side*2.4,.62,.22,.14,.23,iron);
         if(Math.abs(i)===12){
           plank(i,side*2.4,1.40,.19,.22,.21,0x353a34);
           plank(i,side*2.4,1.42,.125,.095,.215,0xc3894b,"lamp");
@@ -158,6 +167,7 @@ export function buildValley(scene, mobile = false) {
       for(const u of [-5,0,5]){
         plank(u,side*1.48,-.58,.38,1.25,.42,0x4c4940,"plank");
         plank(u,side*1.48,-.18,.54,.12,.54,iron);
+        plank(u,side*1.48,-.48,.43,.09,.46,iron);
       }
     }
     for(const u of [-10.8,10.8])plank(u,0,-.17,4.7,.32,.78,0x49493e);
@@ -357,7 +367,7 @@ export function buildValley(scene, mobile = false) {
       for (let i = 0; i < 39; i++)
         part("arch-beam", x, 0.24 + i * 0.316, z + 3.06, 1.04, 0.075, 0.13, i % 6 === 0 ? 0xc19453 : wood);
     } else if (kind === "cave") {
-      caveMouth(scene, part, obstacles, x, z, id);
+      surfacePortals.push(caveMouth(scene,part,obstacles,x,z,id));
     } else if (kind === "facility") {
       dressFacility(part, x, z);
       wall(x, 2.5, z - 5, 18, 5, 0.45, 0x879286,"arch-concrete");
@@ -460,7 +470,7 @@ export function buildValley(scene, mobile = false) {
   for (const { type, items,building,inside } of batches.values()) {
     const mesh = new T.InstancedMesh(
       shapes[type],
-      architecturePartMaterial(type)??((type === "sprig" || type === "reed") ? undergrowth : type === "plank" ? boards : type==="wall-wood"?wallWood : type === "lamp" ? light : type.startsWith("cave-") ? caveStone : solid),
+      architecturePartMaterial(type)??((type === "sprig" || type === "reed") ? undergrowth : type === "plank" ? boards : type==="wall-wood"?wallWood : type === "lamp" ? light : type.startsWith("cave-") ? caveStone : type==="stone"?rockStone:solid),
       items.length,
     );
     items.forEach(([matrix, tint], i) => {
@@ -468,16 +478,23 @@ export function buildValley(scene, mobile = false) {
       mesh.setColorAt(i, color.set(tint));
     });
     mesh.computeBoundingSphere();
-    if(building){mesh.userData.architectureBuilding=building;mesh.userData.architectureInside=inside;mesh.userData.architectureDetail=type==="arch-roof"||type==="arch-roof-metal";}
+    if(building){mesh.userData.architectureBuilding=building;mesh.userData.architectureInside=inside;mesh.userData.architectureDetail=type==="arch-roof"||type==="arch-roof-metal";
+      // Small rivets/contact AO/net threads occupy <1px beyond these ranges.
+      // Roof silhouette and physically relevant wall/floor geometry remain.
+      mesh.userData.architectureFineDetail=({"arch-stud":9,"arch-shadow":8,"arch-net":12,"arch-gutter":17})[type]??0;}
     scene.add(mesh);
     chunks.push(mesh);
   }
   return {
     obstacles,
+    setRainVisual:rainVisual.set,
+    rainVisualState:rainVisual.debug,
     treeMounts:trees.map(({x,y,z,h,dead})=>({x,y,z,h,dead})),
-    update(x, z, elapsed = 0, deck = false) {
+    update(x, z, elapsed = 0, deck = false, vegetationDetail = 1, camera = null) {
       const range = deck ? 174 : mobile ? 72 : 102;
-      updateForest(x, z, deck, range);
+      // Whole geological silhouettes stay in range well beyond the close fog/terrain budget.
+      for(const portal of surfacePortals)portal.root.visible=z<400&&Math.hypot(x-portal.x,z-portal.z)<range+32;
+      updateForest(x, z, deck, range, vegetationDetail, camera);
       waterArt.update(x,z,elapsed,range);
       for (const { mesh, full } of patches) {
         const dx = Math.max(0, Math.abs(mesh.position.x - x) - 48);
@@ -505,6 +522,7 @@ export function buildValley(scene, mobile = false) {
             if(!within&&(!approaches||d>19))mesh.visible=false;
           }
           if(mesh.userData.architectureDetail&&d>29)mesh.visible=false;
+          if(mesh.userData.architectureFineDetail&&d>mesh.userData.architectureFineDetail)mesh.visible=false;
         }
       }
     },

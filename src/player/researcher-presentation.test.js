@@ -42,3 +42,24 @@ test('the actor highlight rolloff is local to direct lighting and leaves indirec
   assert.equal(researcherLightingShader(compiled),compiled);
   assert.equal(researcherLightingShader('unsupported shader'), 'unsupported shader');
 });
+test('remote torch obeys replicated on/off and bounded camera pitch without changing pose or authority',async()=>{
+  const {researcherTorchPose}=await import('./researcher-presentation.js');
+  assert.deepEqual(researcherTorchPose({rotation:[1,-.6],flashlightOn:true},100),{pitch:-.6,enabled:true,aimed:true});
+  assert.equal(researcherTorchPose({rotation:[0,1.8],flashlightOn:false},100).pitch,1.1);
+  assert.equal(researcherTorchPose({flashlightOn:true},0,'Downed').enabled,false);
+  assert.equal(researcherTorchPose({flashlightOn:true},100,'Revive').aimed,false);
+  assert.equal(researcherTorchPose({},100).enabled,false);
+});
+test('actor practical spot response is applied before BRDF, with no global light or peak compression',async()=>{
+  const {researcherLightingShader}=await import('./researcher-presentation.js');
+  const source='#include <lights_fragment_begin>\nvec3 totalDiffuse = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;';
+  const chunk='getSpotLightInfo( spotLight, geometryPosition, directLight );\nRE_Direct(directLight);';
+  const calibrated=researcherLightingShader(source,chunk);
+  assert.match(calibrated,/woodsActorSpotResponse/);
+  assert.match(calibrated,/directLight\.color \*= mix\(0\.13, 1\.0, smoothstep\(1\.8, 8\.5/);
+  assert.ok(calibrated.indexOf('directLight.color *=')<calibrated.indexOf('RE_Direct(directLight)'));
+  assert.doesNotMatch(calibrated,/actorShoulder/);
+  assert.doesNotMatch(calibrated,/indirectDiffuse \*=/);
+  assert.equal(researcherLightingShader(calibrated,chunk),calibrated);
+  assert.match(researcherLightingShader(source,'incompatible chunk'),/actorShoulder/);
+});

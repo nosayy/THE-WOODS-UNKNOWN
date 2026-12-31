@@ -1822,3 +1822,165 @@ body:not(.is-playing) .coop-radio-toast {bottom:55px;z-index:12}
   }
 }
 #game[data-high-contrast="true"] .sound-captions{background:#030805f0;color:#fff;border-color:#e6ecd9;}
+
+/* Art 07 — one field-interface vocabulary for gameplay, equipment and pause.
+   Geometry, touch zones, input states, save/network and graphics settings
+   remain unchanged. The approved cinematic title retains its own CSS. */
+#game button[hidden] { display: none !important; }
+#game {
+  --field-ink:#e7e5d9;
+  --field-muted:#b5b4a1;
+  --field-brass:#c6ae77;
+  --field-border:#a89c765d;
+  --field-panel:linear-gradient(160deg,#142019fa,#07100dfc);
+  --field-action:linear-gradient(90deg,#26362bd9,#101a14ed);
+  --field-icon-size:16px;
+  --icon-pack:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M9 5V3h6v2M5 10c0-3 2-5 5-5h4c3 0 5 2 5 5v11H5zM5 14h14M8 17h8v4M2 12h3m14 0h3'/%3E%3C/svg%3E");
+  --icon-archive:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M3 5h7l3 3h8v13H3zM6 12h12m-12 4h9'/%3E%3C/svg%3E");
+  --icon-save:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M5 3h12l3 3v15H4V3zM8 3v7h8V3M8 21v-7h8v7'/%3E%3C/svg%3E");
+  --icon-settings:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M5 4v16M12 4v16M19 4v16M3 9h4m3 7h4m3-8h4'/%3E%3C/svg%3E");
+  --icon-exit:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M11 4H4v16h7M10 12h11m-5-5 5 5-5 5'/%3E%3C/svg%3E");
+  --icon-battery:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M8 5h8v16H8zM10 5V2h4v3M13 8l-3 5h4l-3 5'/%3E%3C/svg%3E");
+  --icon-aid:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M9 6V3h6v3M3 6h18v15H3zM12 9v9m-4.5-4.5h9'/%3E%3C/svg%3E");
+  --icon-torch:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M7 3h10v5l-2 3v10H9V11L7 8zM7 8h10M11 13h2'/%3E%3C/svg%3E");
+  --icon-stone:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M3 14 8 5l8-2 5 8-3 9H8zM8 5l5 8 8-2M13 13l5 7'/%3E%3C/svg%3E");
+  --icon-run:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='16' cy='4' r='2'/%3E%3Cpath d='m8 10 5-3 4 5 4 1m-8-6-3 7 6 3-1 5m-5-8-4 5H2'/%3E%3C/svg%3E");
+  --icon-crouch:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='17' cy='7' r='2.5'/%3E%3Cpath d='M12 10l-6 4 8 2-4 5H5m7-11 5 4 4 1M9 13l-2 6'/%3E%3C/svg%3E");
+  --icon-jump:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 18V4M6 10l6-6 6 6M5 21h14'/%3E%3C/svg%3E");
+  --icon-radio:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 5V2m-3 3h16v16H4zM7 8h10v5H7zm0 8h5m-5 3h5m4-2h1'/%3E%3C/svg%3E");
+}
+.inventory-panel,.pause-menu__panel {
+  background:var(--field-panel);
+  border:1px solid var(--field-border);
+  border-top:2px solid var(--field-brass);
+  color:var(--field-ink);
+}
+#game .pause-menu {
+  place-items:center;
+  padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  overflow-y:auto;
+  backdrop-filter:none;
+  background:rgba(2,6,4,.86);
+}
+#game .pause-menu[hidden] {display:none;}
+#game .pause-menu__panel {
+  width:min(560px,100%);max-height:100%;
+  min-height:0;
+  overflow:auto;overscroll-behavior:contain;
+  margin:0;padding:16px 20px;
+  text-align:left;
+}
+.pause-menu__main {min-width:0;}
+.pause-menu__header {margin-bottom:10px;}
+.pause-menu__eyebrow {color:var(--field-brass);font-size:10px;margin:0 0 5px;}
+.pause-menu__panel h2 {font-size:clamp(23px,3vw,32px);font-weight:650;letter-spacing:.13em;margin:0 0 4px;}
+.pause-menu__description {color:var(--field-muted);font-size:12px;line-height:1.35;margin:0;}
+.pause-menu__description--coop{display:none;}
+.pause-menu__panel:has(#coop-leave-game-button:not([hidden])) .pause-menu__description{display:none;}
+.pause-menu__panel:has(#coop-leave-game-button:not([hidden])) .pause-menu__description--coop{display:block;color:var(--field-brass);}
+.pause-menu__actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;}
+.pause-menu__actions #resume-button,.pause-menu__actions #return-menu-button,.pause-menu__actions #coop-leave-game-button {grid-column:1/-1;}
+#game .pause-menu__actions button {
+  min-height:44px;width:100%;margin:0;padding:7px 10px;
+  font-size:calc(11px * var(--accessibility-text-scale,1));line-height:1.2;
+  letter-spacing:.06em;text-align:left;overflow-wrap:anywhere;white-space:normal;
+  border:1px solid var(--field-border);border-left:2px solid #6d725b;
+  background:var(--field-action);color:var(--field-ink);transform:none;
+  display:flex;align-items:center;gap:8px;
+}
+#game .pause-menu__actions #resume-button {
+  background:linear-gradient(90deg,#735a37b0,#222b20a8);border-left-color:var(--field-brass);
+  justify-content:center;font-size:calc(12px * var(--accessibility-text-scale,1));letter-spacing:.12em;
+}
+#game .pause-menu__actions #settings-button[aria-expanded=true],
+#game .pause-menu__actions button:hover:not(:disabled) {border-color:var(--field-brass);}
+#game .pause-menu__actions button:disabled{opacity:.55;}
+#game .pause-menu__actions #return-menu-button,#game .pause-menu__actions #coop-leave-game-button {
+  background:#101a15;justify-content:center;color:#c5c6b7;
+}
+#inventory-button{--field-icon:var(--icon-pack)}
+#evidence-archive-button{--field-icon:var(--icon-archive)}
+#save-checkpoint-button{--field-icon:var(--icon-save)}
+#settings-button{--field-icon:var(--icon-settings)}
+#return-menu-button,#coop-leave-game-button{--field-icon:var(--icon-exit)}
+.pause-menu__actions button:not(#resume-button)::before,
+.inventory-slot[data-item]::before,
+body.is-touch-playing .mobile-actions .mobile-action::before {
+  content:"";display:block;width:var(--field-icon-size);height:var(--field-icon-size);flex:none;
+  background:currentColor;mask:var(--field-icon) center/contain no-repeat;
+}
+.pause-menu__hint {margin:9px 0 0;color:var(--field-muted);font-size:9px;line-height:1.4;letter-spacing:.025em;}
+#game .checkpoint-status--pause{margin:8px 0 0;min-height:0;font-size:calc(10px * var(--accessibility-text-scale,1));}
+#game .checkpoint-status--pause:empty{display:none;}
+#game .pause-menu__panel .control-settings {min-width:0;overscroll-behavior:contain;}
+/* Keep all six primary pause actions reachable while allowing the detailed
+   settings form its own vertical scroll. Same controls as the title dialog. */
+@media(min-width:600px) and (orientation:landscape) {
+  #game .pause-menu__panel:has(>.control-settings:not([hidden])) {
+    width:min(920px,100%);display:grid;
+    grid-template-columns:minmax(222px,.86fr) minmax(0,1.14fr);
+    gap:14px;align-items:start;
+  }
+  #game .pause-menu__panel:has(>.control-settings:not([hidden])) .pause-menu__hint {display:none;}
+  #game .pause-menu__panel:has(>.control-settings:not([hidden])) .pause-menu__actions button {
+    justify-content:center;text-align:center;padding:6px;letter-spacing:.025em;overflow-wrap:normal;
+    font-size:calc(10px * var(--accessibility-text-scale,1));
+  }
+  #game .pause-menu__panel:has(>.control-settings:not([hidden])) .pause-menu__actions button::before {display:none;}
+  #game .pause-menu__panel:has(>.control-settings:not([hidden])) .control-settings {
+    margin:0;padding:10px;align-content:start;max-height:calc(100dvh - 54px);overflow-y:auto;
+    grid-template-columns:minmax(0,1fr);
+    gap:6px;border-color:var(--field-border);scrollbar-width:thin;
+  }
+  #game .pause-menu__panel:has(>.control-settings:not([hidden])) .control-options__grid {grid-template-columns:minmax(0,1fr);}
+}
+@media(max-height:500px) and (orientation:landscape) {
+  #game .pause-menu__panel{padding:10px 14px;}
+  .pause-menu__header{margin-bottom:7px;}
+  .pause-menu__actions{gap:5px;}
+  .pause-menu__eyebrow{font-size:9px;margin-bottom:3px;}
+  .pause-menu__hint{margin-top:7px;}
+}
+@media(max-width:599px) {
+  .pause-menu__actions{grid-template-columns:1fr;}
+}
+/* Preserve clear, differentiated health/battery cues; restrained corners and
+   line icons carry the field-panel look without covering more of the forest. */
+body.is-touch-playing #game .mobile-actions .mobile-action {
+  display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;
+  border-radius:4px;
+  line-height:1.05;font-size:9px;
+  --field-icon-size:15px;
+}
+.mobile-action--stone {--field-icon:var(--icon-stone)}
+.mobile-action--flashlight {--field-icon:var(--icon-torch)}
+.mobile-action--crouch {--field-icon:var(--icon-crouch)}
+.mobile-action--sprint {--field-icon:var(--icon-run)}
+.mobile-action--jump {--field-icon:var(--icon-jump)}
+.mobile-action--radio {--field-icon:var(--icon-radio)}
+body.is-touch-playing #game .mobile-actions .mobile-action:not(.is-pressed):not([aria-pressed=true]){
+  border-color:#a89c7689;
+}
+body.is-touch-playing #game .objective-hud {border-left:2px solid #c6ae778a;}
+body.is-touch-playing #game .audio-toggle,body.is-touch-playing #game .mobile-action--pause{border-radius:4px;}
+body.is-touch-playing #game .context-hud button{border-radius:3px;}
+.inventory-eyebrow,.inventory-capacity {color:var(--field-brass);}
+.inventory-slot{background:#0e1913;border-color:#857d5855;border-radius:2px;display:grid;place-content:center;justify-items:center;gap:5px;line-height:1.2;font-size:calc(10px * var(--accessibility-text-scale,1));}
+.inventory-slot[data-item="first-aid-kit"]{--field-icon:var(--icon-aid)}
+.inventory-slot[data-item="flashlight-battery"]{--field-icon:var(--icon-battery)}
+.inventory-slot[data-item]::before{--field-icon-size:22px;color:var(--field-brass);}
+.inventory-slot:disabled{border-style:dashed;font-size:9px;opacity:.72;}
+.inventory-actions button,.inventory-close-button {border-color:var(--field-border);border-left:2px solid var(--field-brass);border-radius:2px;}
+.inventory-actions #inventory-use-button{background:linear-gradient(90deg,#735a37ab,#263528);}
+.inventory-hint{color:#b5b4a1;letter-spacing:.07em;}
+.inventory-feedback:empty{display:none;}
+@media(max-height:500px){.inventory-hint{margin-bottom:0;font-size:9px;}.inventory-panel .inventory-actions button{margin:0;min-height:44px;}}
+/* Physical notes remain paper, not a second futuristic menu. Reuse brass
+   accent/spacing and preserve all text, choices and evidence availability. */
+.journal-page{border-top:3px solid #6c6144;}
+.evidence-archive-entry {border-left:2px solid #8e7854;}
+.exploration-map {border-left:2px solid #8e7854;}
+.coop-panel{border-top-color:var(--field-brass);}
+.coop-panel .settings-button {border-left:2px solid var(--field-brass);}
+#game[data-high-contrast="true"] .pause-menu__actions button:not(:disabled),
+#game[data-high-contrast="true"] .inventory-slot:not(:disabled){background:#030805f0;color:#fff;border:1px solid #e6ecd9;}

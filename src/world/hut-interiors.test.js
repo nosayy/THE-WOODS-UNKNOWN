@@ -10,7 +10,7 @@ test('all solid furnishing footprints leave central lane and supply crate unobst
   const boxes=[],parts=[];
   dressHut((...a)=>parts.push(a),(...a)=>boxes.push(a),0,0,role);
   assert.ok(parts.length>=70);
-  const strips=parts.filter(p=>["arch-wood","arch-plaster"].includes(p[0])&&Math.abs(p[1])===3.23&&p[2]>0);
+  const strips=parts.filter(p=>["arch-wood","arch-plaster","arch-painted"].includes(p[0])&&Math.abs(p[1])===3.23&&p[2]>0);
   assert.ok(strips.length>=16,"each side wall consists of real boards");
   // No wall or decorative trim may intrude into the open entry lane at walking height.
   const entrance=parts.filter(([,x,y,z,w,h,d])=>Math.abs(z-2.84)<.14&&y-h/2>.07&&y+h/2<2.1);
@@ -29,7 +29,7 @@ test('seven roles have distinct wall palettes and distinct stocked shelf silhoue
  for(const [role,budget] of Object.entries(budgets)){
   const parts=[];dressHut((...a)=>parts.push(a),()=>{},0,0,role);
   assert.ok(parts.length<=budget,role);
-  const walls=parts.filter(p=>Math.abs(p[1])===3.23&&p[2]>0&&['arch-wood','arch-plaster'].includes(p[0]));
+  const walls=parts.filter(p=>Math.abs(p[1])===3.23&&p[2]>0&&['arch-wood','arch-plaster','arch-painted'].includes(p[0]));
   palettes.add(JSON.stringify(walls.map(p=>[p[0],p[7]])));
   const shelf=parts.filter(p=>p[1]<-.96&&p[3]<-1.4&&p[2]>.82&&p[2]<2.30&&p[4]<1&&p[5]<.6);
   assert.ok(shelf.length>=5,role);

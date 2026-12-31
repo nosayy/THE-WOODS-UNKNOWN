@@ -1,0 +1,770 @@
+[
+  {
+    "d": 1.65,
+    "localLight": false,
+    "remoteLight": false,
+    "rain": false,
+    "fog": 0.034,
+    "imagePath": "1.65-local0-remote0-rain0.png",
+    "baseline": {
+      "mean": 20.909579772727273,
+      "std": 8.563949034774323,
+      "relative": 0.40957059528974515,
+      "sceneContrast": 10.255407954545456,
+      "p90p10": 19.625799999999998,
+      "pixels": 2640
+    },
+    "calibrated": {
+      "mean": 20.909579772727273,
+      "std": 8.563949034774323,
+      "relative": 0.40957059528974515,
+      "sceneContrast": 10.255407954545456,
+      "p90p10": 19.625799999999998,
+      "pixels": 2640
+    }
+  },
+  {
+    "d": 1.65,
+    "localLight": false,
+    "remoteLight": true,
+    "rain": false,
+    "fog": 0.034,
+    "imagePath": "1.65-local0-remote1-rain0.png",
+    "baseline": {
+      "mean": 20.913849924242424,
+      "std": 8.588533411407099,
+      "relative": 0.4106624769001352,
+      "sceneContrast": 10.231217234848485,
+      "p90p10": 19.7112,
+      "pixels": 2640
+    },
+    "calibrated": {
+      "mean": 20.913849924242424,
+      "std": 8.588533411407099,
+      "relative": 0.4106624769001352,
+      "sceneContrast": 10.231217234848485,
+      "p90p10": 19.7112,
+      "pixels": 2640
+    }
+  },
+  {
+    "d": 1.65,
+    "localLight": true,
+    "remoteLight": false,
+    "rain": false,
+    "fog": 0.034,
+    "imagePath": "1.65-local1-remote0-rain0.png",
+    "baseline": {
+      "mean": 155.59429568181818,
+      "std": 12.367275464489223,
+      "relative": 0.07948411868375704,
+      "sceneContrast": 130.56972875,
+      "p90p10": 22.012200000000036,
+      "pixels": 2640
+    },
+    "calibrated": {
+      "mean": 83.79461446969697,
+      "std": 19.661450392279004,
+      "relative": 0.23463859242874452,
+      "sceneContrast": 58.77004753787878,
+      "p90p10": 46.95127999999999,
+      "pixels": 2640
+    }
+  },
+  {
+    "d": 1.65,
+    "localLight": true,
+    "remoteLight": true,
+    "rain": false,
+    "fog": 0.034,
+    "imagePath": "1.65-local1-remote1-rain0.png",
+    "baseline": {
+      "mean": 155.5955912878788,
+      "std": 12.598296692739972,
+      "relative": 0.0809682111714267,
+      "sceneContrast": 130.54472988636365,
+      "p90p10": 21.847240000000028,
+      "pixels": 2640
+    },
+    "calibrated": {
+      "mean": 83.65437893939395,
+      "std": 19.971977130003292,
+      "relative": 0.2387439531942807,
+      "sceneContrast": 58.6035175378788,
+      "p90p10": 47.087599999999995,
+      "pixels": 2640
+    }
+  },
+  {
+    "d": 1.65,
+    "localLight": false,
+    "remoteLight": false,
+    "rain": true,
+    "fog": 0.03706,
+    "imagePath": "1.65-local0-remote0-rain1.png",
+    "baseline": {
+      "mean": 20.91858393939394,
+      "std": 8.494025961447377,
+      "relative": 0.4060516708997401,
+      "sceneContrast": 11.284616666666667,
+      "p90p10": 19.698,
+      "pixels": 2640
+    },
+    "calibrated": {
+      "mean": 20.91858393939394,
+      "std": 8.494025961447377,
+      "relative": 0.4060516708997401,
+      "sceneContrast": 11.284616666666667,
+      "p90p10": 19.698,
+      "pixels": 2640
+    }
+  },
+  {
+    "d": 1.65,
+    "localLight": false,
+    "remoteLight": true,
+    "rain": true,
+    "fog": 0.03706,
+    "imagePath": "1.65-local0-remote1-rain1.png",
+    "baseline": {
+      "mean": 20.974279545454547,
+      "std": 8.529200826568996,
+      "relative": 0.4066504791301595,
+      "sceneContrast": 11.412106136363638,
+      "p90p10": 19.128119999999996,
+      "pixels": 2640
+    },
+    "calibrated": {
+      "mean": 20.974279545454547,
+      "std": 8.529200826568996,
+      "relative": 0.4066504791301595,
+      "sceneContrast": 11.412106136363638,
+      "p90p10": 19.128119999999996,
+      "pixels": 2640
+    }
+  },
+  {
+    "d": 1.65,
+    "localLight": true,
+    "remoteLight": false,
+    "rain": true,
+    "fog": 0.03706,
+    "imagePath": "1.65-local1-remote0-rain1.png",
+    "baseline": {
+      "mean": 155.8951806060606,
+      "std": 11.397564495901305,
+      "relative": 0.07311043517568633,
+      "sceneContrast": 133.64311291666667,
+      "p90p10": 22.224800000000016,
+      "pixels": 2640
+    },
+    "calibrated": {
+      "mean": 83.99103901515151,
+      "std": 19.73166407854987,
+      "relative": 0.23492582434883783,
+      "sceneContrast": 61.738971325757575,
+      "p90p10": 48.087599999999995,
+      "pixels": 2640
+    }
+  },
+  {
+    "d": 1.65,
+    "localLight": true,
+    "remoteLight": true,
+    "rain": true,
+    "fog": 0.03706,
+    "imagePath": "1.65-local1-remote1-rain1.png",
+    "baseline": {
+      "mean": 155.98711204545455,
+      "std": 10.709110387414288,
+      "relative": 0.0686538153504224,
+      "sceneContrast": 133.67370731060606,
+      "p90p10": 22.083600000000047,
+      "pixels": 2640
+    },
+    "calibrated": {
+      "mean": 83.7334078030303,
+      "std": 19.95050283164637,
+      "relative": 0.23826216267916384,
+      "sceneContrast": 61.42000306818182,
+      "p90p10": 47.28665999999995,
+      "pixels": 2640
+    }
+  },
+  {
+    "d": 3,
+    "localLight": false,
+    "remoteLight": false,
+    "rain": false,
+    "fog": 0.034,
+    "imagePath": "3-local0-remote0-rain0.png",
+    "baseline": {
+      "mean": 20.803862068965515,
+      "std": 7.768418557689704,
+      "relative": 0.37341232757346354,
+      "sceneContrast": 4.891192137931034,
+      "p90p10": 18.068200000000004,
+      "pixels": 725
+    },
+    "calibrated": {
+      "mean": 20.803862068965515,
+      "std": 7.768418557689704,
+      "relative": 0.37341232757346354,
+      "sceneContrast": 4.891192137931034,
+      "p90p10": 18.068200000000004,
+      "pixels": 725
+    }
+  },
+  {
+    "d": 3,
+    "localLight": false,
+    "remoteLight": true,
+    "rain": false,
+    "fog": 0.034,
+    "imagePath": "3-local0-remote1-rain0.png",
+    "baseline": {
+      "mean": 20.722865379310342,
+      "std": 7.652149940234828,
+      "relative": 0.36926119048549705,
+      "sceneContrast": 4.810195448275861,
+      "p90p10": 17.89044000000001,
+      "pixels": 725
+    },
+    "calibrated": {
+      "mean": 20.722865379310342,
+      "std": 7.652149940234828,
+      "relative": 0.36926119048549705,
+      "sceneContrast": 4.810195448275861,
+      "p90p10": 17.89044000000001,
+      "pixels": 725
+    }
+  },
+  {
+    "d": 3,
+    "localLight": true,
+    "remoteLight": false,
+    "rain": false,
+    "fog": 0.034,
+    "imagePath": "3-local1-remote0-rain0.png",
+    "baseline": {
+      "mean": 140.59904827586206,
+      "std": 14.155336797970817,
+      "relative": 0.10067875260575995,
+      "sceneContrast": 120.08238068965517,
+      "p90p10": 23.432639999999978,
+      "pixels": 725
+    },
+    "calibrated": {
+      "mean": 72.63242979310344,
+      "std": 16.992881834650504,
+      "relative": 0.23395722658673887,
+      "sceneContrast": 52.11576220689655,
+      "p90p10": 32.941279999999985,
+      "pixels": 725
+    }
+  },
+  {
+    "d": 3,
+    "localLight": true,
+    "remoteLight": true,
+    "rain": false,
+    "fog": 0.034,
+    "imagePath": "3-local1-remote1-rain0.png",
+    "baseline": {
+      "mean": 140.74253213793102,
+      "std": 12.82073185694446,
+      "relative": 0.09109351425040328,
+      "sceneContrast": 120.22586455172413,
+      "p90p10": 25.024119999999996,
+      "pixels": 725
+    },
+    "calibrated": {
+      "mean": 72.6854408275862,
+      "std": 17.685916861661877,
+      "relative": 0.24332131249797093,
+      "sceneContrast": 52.16877324137931,
+      "p90p10": 33.68535999999999,
+      "pixels": 725
+    }
+  },
+  {
+    "d": 3,
+    "localLight": false,
+    "remoteLight": false,
+    "rain": true,
+    "fog": 0.03706,
+    "imagePath": "3-local0-remote0-rain1.png",
+    "baseline": {
+      "mean": 20.763363034482758,
+      "std": 7.5291094557855285,
+      "relative": 0.3626151237293091,
+      "sceneContrast": 5.086520275862069,
+      "p90p10": 17.770200000000003,
+      "pixels": 725
+    },
+    "calibrated": {
+      "mean": 20.763363034482758,
+      "std": 7.5291094557855285,
+      "relative": 0.3626151237293091,
+      "sceneContrast": 5.086520275862069,
+      "p90p10": 17.770200000000003,
+      "pixels": 725
+    }
+  },
+  {
+    "d": 3,
+    "localLight": false,
+    "remoteLight": true,
+    "rain": true,
+    "fog": 0.03706,
+    "imagePath": "3-local0-remote1-rain1.png",
+    "baseline": {
+      "mean": 20.838600275862067,
+      "std": 7.4626088150569325,
+      "relative": 0.35811468698792986,
+      "sceneContrast": 5.161757517241378,
+      "p90p10": 17.280800000000003,
+      "pixels": 725
+    },
+    "calibrated": {
+      "mean": 20.838600275862067,
+      "std": 7.4626088150569325,
+      "relative": 0.35811468698792986,
+      "sceneContrast": 5.161757517241378,
+      "p90p10": 17.280800000000003,
+      "pixels": 725
+    }
+  },
+  {
+    "d": 3,
+    "localLight": true,
+    "remoteLight": false,
+    "rain": true,
+    "fog": 0.03706,
+    "imagePath": "3-local1-remote0-rain1.png",
+    "baseline": {
+      "mean": 140.9092055172414,
+      "std": 12.651062475542513,
+      "relative": 0.08978166067364955,
+      "sceneContrast": 122.96294565517243,
+      "p90p10": 23.93679999999999,
+      "pixels": 725
+    },
+    "calibrated": {
+      "mean": 73.00892468965517,
+      "std": 17.309665745834252,
+      "relative": 0.23708972320046928,
+      "sceneContrast": 55.06266482758621,
+      "p90p10": 34.24119999999999,
+      "pixels": 725
+    }
+  },
+  {
+    "d": 3,
+    "localLight": true,
+    "remoteLight": true,
+    "rain": true,
+    "fog": 0.03706,
+    "imagePath": "3-local1-remote1-rain1.png",
+    "baseline": {
+      "mean": 141.25584413793104,
+      "std": 12.439110965217875,
+      "relative": 0.0880608589409692,
+      "sceneContrast": 123.30958427586208,
+      "p90p10": 23.857039999999998,
+      "pixels": 725
+    },
+    "calibrated": {
+      "mean": 73.13695089655172,
+      "std": 17.57603840127693,
+      "relative": 0.24031680547001869,
+      "sceneContrast": 55.19069103448276,
+      "p90p10": 33.77791999999998,
+      "pixels": 725
+    }
+  },
+  {
+    "d": 12,
+    "localLight": false,
+    "remoteLight": false,
+    "rain": false,
+    "fog": 0.034,
+    "imagePath": "12-local0-remote0-rain0.png",
+    "baseline": {
+      "mean": 23.10496734693878,
+      "std": 4.495332650985398,
+      "relative": 0.1945613072498453,
+      "sceneContrast": 8.06102448979592,
+      "p90p10": 12.228320000000004,
+      "pixels": 49
+    },
+    "calibrated": {
+      "mean": 23.10496734693878,
+      "std": 4.495332650985398,
+      "relative": 0.1945613072498453,
+      "sceneContrast": 8.06102448979592,
+      "p90p10": 12.228320000000004,
+      "pixels": 49
+    }
+  },
+  {
+    "d": 12,
+    "localLight": false,
+    "remoteLight": true,
+    "rain": false,
+    "fog": 0.034,
+    "imagePath": "12-local0-remote1-rain0.png",
+    "baseline": {
+      "mean": 23.42571020408163,
+      "std": 5.507431851162754,
+      "relative": 0.23510202265727487,
+      "sceneContrast": 7.740281632653069,
+      "p90p10": 12.438880000000005,
+      "pixels": 49
+    },
+    "calibrated": {
+      "mean": 23.42571020408163,
+      "std": 5.507431851162754,
+      "relative": 0.23510202265727487,
+      "sceneContrast": 7.740281632653069,
+      "p90p10": 12.438880000000005,
+      "pixels": 49
+    }
+  },
+  {
+    "d": 12,
+    "localLight": true,
+    "remoteLight": false,
+    "rain": false,
+    "fog": 0.034,
+    "imagePath": "12-local1-remote0-rain0.png",
+    "baseline": {
+      "mean": 42.71331836734694,
+      "std": 6.152178152315317,
+      "relative": 0.1440341885733344,
+      "sceneContrast": 11.545157142857146,
+      "p90p10": 14.382800000000003,
+      "pixels": 49
+    },
+    "calibrated": {
+      "mean": 42.71331836734694,
+      "std": 6.152178152315317,
+      "relative": 0.1440341885733344,
+      "sceneContrast": 11.545157142857146,
+      "p90p10": 14.382800000000003,
+      "pixels": 49
+    }
+  },
+  {
+    "d": 12,
+    "localLight": true,
+    "remoteLight": true,
+    "rain": false,
+    "fog": 0.034,
+    "imagePath": "12-local1-remote1-rain0.png",
+    "baseline": {
+      "mean": 43.27593061224489,
+      "std": 6.799093319691916,
+      "relative": 0.15711027408312087,
+      "sceneContrast": 12.107769387755095,
+      "p90p10": 14.166520000000006,
+      "pixels": 49
+    },
+    "calibrated": {
+      "mean": 43.27593061224489,
+      "std": 6.799093319691916,
+      "relative": 0.15711027408312087,
+      "sceneContrast": 12.107769387755095,
+      "p90p10": 14.166520000000006,
+      "pixels": 49
+    }
+  },
+  {
+    "d": 12,
+    "localLight": false,
+    "remoteLight": false,
+    "rain": true,
+    "fog": 0.03706,
+    "imagePath": "12-local0-remote0-rain1.png",
+    "baseline": {
+      "mean": 23.292371428571425,
+      "std": 3.8931581956461176,
+      "relative": 0.1671430583006504,
+      "sceneContrast": 8.451306122448994,
+      "p90p10": 10.257200000000005,
+      "pixels": 49
+    },
+    "calibrated": {
+      "mean": 23.292371428571425,
+      "std": 3.8931581956461176,
+      "relative": 0.1671430583006504,
+      "sceneContrast": 8.451306122448994,
+      "p90p10": 10.257200000000005,
+      "pixels": 49
+    }
+  },
+  {
+    "d": 12,
+    "localLight": false,
+    "remoteLight": true,
+    "rain": true,
+    "fog": 0.03706,
+    "imagePath": "12-local0-remote1-rain1.png",
+    "baseline": {
+      "mean": 23.866502040816325,
+      "std": 5.806250493956255,
+      "relative": 0.24328033006372052,
+      "sceneContrast": 7.8771755102040935,
+      "p90p10": 13.537560000000006,
+      "pixels": 49
+    },
+    "calibrated": {
+      "mean": 23.866502040816325,
+      "std": 5.806250493956255,
+      "relative": 0.24328033006372052,
+      "sceneContrast": 7.8771755102040935,
+      "p90p10": 13.537560000000006,
+      "pixels": 49
+    }
+  },
+  {
+    "d": 12,
+    "localLight": true,
+    "remoteLight": false,
+    "rain": true,
+    "fog": 0.03706,
+    "imagePath": "12-local1-remote0-rain1.png",
+    "baseline": {
+      "mean": 43.36614693877551,
+      "std": 6.2318351057244445,
+      "relative": 0.14370276230725715,
+      "sceneContrast": 11.622469387755089,
+      "p90p10": 15.812719999999999,
+      "pixels": 49
+    },
+    "calibrated": {
+      "mean": 43.36614693877551,
+      "std": 6.2318351057244445,
+      "relative": 0.14370276230725715,
+      "sceneContrast": 11.622469387755089,
+      "p90p10": 15.812719999999999,
+      "pixels": 49
+    }
+  },
+  {
+    "d": 12,
+    "localLight": true,
+    "remoteLight": true,
+    "rain": true,
+    "fog": 0.03706,
+    "imagePath": "12-local1-remote1-rain1.png",
+    "baseline": {
+      "mean": 43.36608979591837,
+      "std": 7.0418940485582695,
+      "relative": 0.1623824993606192,
+      "sceneContrast": 11.622412244897951,
+      "p90p10": 13.932119999999998,
+      "pixels": 49
+    },
+    "calibrated": {
+      "mean": 43.36608979591837,
+      "std": 7.0418940485582695,
+      "relative": 0.1623824993606192,
+      "sceneContrast": 11.622412244897951,
+      "p90p10": 13.932119999999998,
+      "pixels": 49
+    }
+  },
+  {
+    "d": 18,
+    "localLight": false,
+    "remoteLight": false,
+    "rain": false,
+    "fog": 0.034,
+    "imagePath": "18-local0-remote0-rain0.png",
+    "baseline": {
+      "mean": 25.05207,
+      "std": 3.2988660089642923,
+      "relative": 0.13168037647045902,
+      "sceneContrast": 6.646754999999999,
+      "p90p10": 7.603260000000006,
+      "pixels": 20
+    },
+    "calibrated": {
+      "mean": 25.05207,
+      "std": 3.2988660089642923,
+      "relative": 0.13168037647045902,
+      "sceneContrast": 6.646754999999999,
+      "p90p10": 7.603260000000006,
+      "pixels": 20
+    }
+  },
+  {
+    "d": 18,
+    "localLight": false,
+    "remoteLight": true,
+    "rain": false,
+    "fog": 0.034,
+    "imagePath": "18-local0-remote1-rain0.png",
+    "baseline": {
+      "mean": 25.155679999999997,
+      "std": 3.7068170590953105,
+      "relative": 0.14735507285413516,
+      "sceneContrast": 6.543145000000003,
+      "p90p10": 8.626020000000004,
+      "pixels": 20
+    },
+    "calibrated": {
+      "mean": 25.155679999999997,
+      "std": 3.7068170590953105,
+      "relative": 0.14735507285413516,
+      "sceneContrast": 6.543145000000003,
+      "p90p10": 8.626020000000004,
+      "pixels": 20
+    }
+  },
+  {
+    "d": 18,
+    "localLight": true,
+    "remoteLight": false,
+    "rain": false,
+    "fog": 0.034,
+    "imagePath": "18-local1-remote0-rain0.png",
+    "baseline": {
+      "mean": 32.31823000000001,
+      "std": 4.0566589890080715,
+      "relative": 0.12552231322718077,
+      "sceneContrast": 0.6194050000000075,
+      "p90p10": 8.253320000000002,
+      "pixels": 20
+    },
+    "calibrated": {
+      "mean": 32.31823000000001,
+      "std": 4.0566589890080715,
+      "relative": 0.12552231322718077,
+      "sceneContrast": 0.6194050000000075,
+      "p90p10": 8.253320000000002,
+      "pixels": 20
+    }
+  },
+  {
+    "d": 18,
+    "localLight": true,
+    "remoteLight": true,
+    "rain": false,
+    "fog": 0.034,
+    "imagePath": "18-local1-remote1-rain0.png",
+    "baseline": {
+      "mean": 32.08969,
+      "std": 4.054635244001609,
+      "relative": 0.12635320702698,
+      "sceneContrast": 0.390864999999998,
+      "p90p10": 8.19668,
+      "pixels": 20
+    },
+    "calibrated": {
+      "mean": 32.08969,
+      "std": 4.054635244001609,
+      "relative": 0.12635320702698,
+      "sceneContrast": 0.390864999999998,
+      "p90p10": 8.19668,
+      "pixels": 20
+    }
+  },
+  {
+    "d": 18,
+    "localLight": false,
+    "remoteLight": false,
+    "rain": true,
+    "fog": 0.03706,
+    "imagePath": "18-local0-remote0-rain1.png",
+    "baseline": {
+      "mean": 25.98213,
+      "std": 3.3970279193877704,
+      "relative": 0.13074478187076158,
+      "sceneContrast": 6.32357,
+      "p90p10": 7.354040000000001,
+      "pixels": 20
+    },
+    "calibrated": {
+      "mean": 25.98213,
+      "std": 3.3970279193877704,
+      "relative": 0.13074478187076158,
+      "sceneContrast": 6.32357,
+      "p90p10": 7.354040000000001,
+      "pixels": 20
+    }
+  },
+  {
+    "d": 18,
+    "localLight": false,
+    "remoteLight": true,
+    "rain": true,
+    "fog": 0.03706,
+    "imagePath": "18-local0-remote1-rain1.png",
+    "baseline": {
+      "mean": 25.92872,
+      "std": 2.941423256452563,
+      "relative": 0.11344267115586744,
+      "sceneContrast": 6.376980000000003,
+      "p90p10": 7.246940000000002,
+      "pixels": 20
+    },
+    "calibrated": {
+      "mean": 25.92872,
+      "std": 2.941423256452563,
+      "relative": 0.11344267115586744,
+      "sceneContrast": 6.376980000000003,
+      "p90p10": 7.246940000000002,
+      "pixels": 20
+    }
+  },
+  {
+    "d": 18,
+    "localLight": true,
+    "remoteLight": false,
+    "rain": true,
+    "fog": 0.03706,
+    "imagePath": "18-local1-remote0-rain1.png",
+    "baseline": {
+      "mean": 32.23438999999999,
+      "std": 3.637950980689541,
+      "relative": 0.11285930897682699,
+      "sceneContrast": 0.07131000000001109,
+      "p90p10": 8.418340000000004,
+      "pixels": 20
+    },
+    "calibrated": {
+      "mean": 32.23438999999999,
+      "std": 3.637950980689541,
+      "relative": 0.11285930897682699,
+      "sceneContrast": 0.07131000000001109,
+      "p90p10": 8.418340000000004,
+      "pixels": 20
+    }
+  },
+  {
+    "d": 18,
+    "localLight": true,
+    "remoteLight": true,
+    "rain": true,
+    "fog": 0.03706,
+    "imagePath": "18-local1-remote1-rain1.png",
+    "baseline": {
+      "mean": 32.58418999999999,
+      "std": 3.828644214588239,
+      "relative": 0.11750005799095327,
+      "sceneContrast": 0.2784899999999908,
+      "p90p10": 7.596039999999999,
+      "pixels": 20
+    },
+    "calibrated": {
+      "mean": 32.58418999999999,
+      "std": 3.828644214588239,
+      "relative": 0.11750005799095327,
+      "sceneContrast": 0.2784899999999908,
+      "p90p10": 7.596039999999999,
+      "pixels": 20
+    }
+  }
+]

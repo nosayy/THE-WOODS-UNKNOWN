@@ -1,10 +1,10 @@
 import * as T from "three";
-import { facilityTexels,facilityLighting,FACILITY_MARKINGS } from "./lumen-art-data.js";
-import {facilityRelief} from "./architecture-materials.js";
+import { facilityPbrTexels,facilityLighting,FACILITY_MARKINGS } from "./lumen-art-data.js";
+import {structuralPbrTextures,applyMetricTrim} from "./architecture-materials.js";
 import {applyMatteHighlights} from "./matte-material.js";
 const tiles=new Map();
 export function facilityMaterial(kind,color=0xffffff,options={}){
-  if(!tiles.has(kind))tiles.set(kind,facilityRelief(facilityTexels(kind),kind,256));
+  if(!tiles.has(kind))tiles.set(kind,structuralPbrTextures(facilityPbrTexels(kind,256),.53));
   return new T.MeshStandardMaterial({...tiles.get(kind),color,
     roughness:1,metalness:kind==="steel"?.33:.035,...options});
 }
@@ -69,9 +69,9 @@ export function decorateFacility(parent,door,console,terminal){
   const rubber=new T.MeshStandardMaterial({color:0x222522,roughness:.96});
   const mutedGlass=new T.MeshStandardMaterial({color:0x3d655c,roughness:.25,metalness:.25});
   const items=new Map();
-  function detail(mat,x,y,z,w,h,d){
+  function detail(mat,x,y,z,w,h,d,pitch=0){
     if(!items.has(mat))items.set(mat,[]);
-    items.get(mat).push([x,y,z,w,h,d]);
+    items.get(mat).push([x,y,z,w,h,d,pitch]);
   }
   function box(p,mat,x,y,z,w,h,d){
     const ob=new T.Mesh(facilityBox(w,h,d,.9),mat);ob.position.set(x,y,z);p.add(ob);return ob;
@@ -94,19 +94,39 @@ export function decorateFacility(parent,door,console,terminal){
       detail(steel,x,2.67,z,.27,.25,.19);
     }
     for(let x=-46;x>=-76;x-=2.2){
-      detail(rubber,x,.017,z+(z<-34?.35:-.35),1.85,.012,.29);
-      for(let j=0;j<4;j++)detail(steel,x-.58+j*.39,.026,z+(z<-34?.35:-.35),.055,.019,.31);
+      const railZ=z+(z<-34?.35:-.35);
+      detail(rubber,x,.017,railZ,1.85,.012,.29);
+      for(const side of [-1,1])detail(dark,x,.028,railZ+side*.155,1.94,.026,.045);
+      for(let j=0;j<6;j++)detail(steel,x-.73+j*.29,.029,railZ,.041,.018,.31);
+    }
+    // Real inset return-air louvers in the wall-bound service channels.
+    for(const x of [-50.6,-62.05,-72.6]){
+      const face=z<-34?1:-1;
+      detail(dark,x,2.01,z+face*.14,.98,.62,.08);
+      for(const s of [-1,1]){
+        detail(steel,x+s*.50,2.01,z+face*.19,.095,.71,.12);
+        detail(steel,x,2.01+s*.345,z+face*.19,1.08,.085,.12);
+      }
+      for(let n=0;n<5;n++)detail(paint,x,1.80+n*.105,z+face*.20,.91,.068,.12,face*.38);
     }
   }
   // Lighting housings and cages; actual local lights use the game's existing mobile pool.
-  const lamps=[];
+  const lamps=[],tubeMaterial=new T.MeshBasicMaterial({color:0x9a6d50});
+  const tubes=new T.InstancedMesh(new T.CylinderGeometry(.034,.034,1,8).rotateZ(Math.PI/2),tubeMaterial,10),tubePose=new T.Object3D();let tubeIndex=0;
   for(const x of [-49,-54.5,-59,-68,-73]){
     detail(dark,x,3.55,-34.2,1.68,.17,.55);
     for(const z of [-34.43,-33.97])detail(steel,x,3.42,z,1.55,.085,.045);
     for(const dx of [-.65,0,.65])detail(steel,x+dx,3.42,-34.2,.045,.085,.49);
+    // Two actual fluorescent tubes with metal sockets behind the protective
+    // cage. Only these practical light surfaces respond to the circuit.
+    for(const z of [-34.32,-34.08]){
+      tubePose.position.set(x,3.365,z);tubePose.scale.set(1.40,1,1);tubePose.updateMatrix();tubes.setMatrixAt(tubeIndex++,tubePose.matrix);
+      for(const dx of [-.72,.72])detail(paint,x+dx,3.365,z,.095,.10,.10);
+    }
     const light=new T.PointLight(0xbf7253,2.1,8.5,2);
     light.position.set(x,2.98,-34.2);parent.add(light);lamps.push(light);
   }
+  tubes.instanceMatrix.needsUpdate=true;parent.add(tubes);
   sign(parent,"SEKTOR 02","SLUŽOBNÝ PRIECHOD",-48.8,2.25,-30.35,1.9,.75,Math.PI);
   sign(parent,...FACILITY_MARKINGS.evacuation,-57.55,2.05,-38.04,1.65,.66,0);
   sign(parent,...FACILITY_MARKINGS.access,-57.55,2.05,-30.35,1.65,.66,Math.PI);
@@ -159,6 +179,14 @@ export function decorateFacility(parent,door,console,terminal){
     // Upper supply conduit against wall, above head height.
     detail(dark,-73,2.92,z,.07,1.09,.07);
     detail(dark,-73,3.43,(z+(-34.2))/2,.07,.07,Math.abs(z+34.2));
+    // Physical chamber skids and bolted underside housing, restricted to
+    // the established pod footprint (no fabricated control or pickup).
+    for(const dx of [-.40,.40]){
+      detail(dark,-73+dx,.11,z,.13,.16,1.16);
+      for(const dz of [-.42,.42])detail(steel,-73+dx,.20,z+dz,.20,.09,.19);
+    }
+    detail(dark,-73,.25,z,.77,.25,.68);
+    detail(paint,-73,.39,z,.68,.045,.70);
   }
   sign(parent,...FACILITY_MARKINGS.archive,-77.53,2.8,-34.2,2.7,.64,Math.PI/2,true);
   box(console,dark,0,-.55,0,.44,1.05,1.6);
@@ -169,12 +197,16 @@ export function decorateFacility(parent,door,console,terminal){
   box(terminal,steel,.19,-.27,0,.055,.28,1.33);
   for(let i=0;i<5;i++)box(terminal,rubber,.22,-.27,-.48+i*.24,.025,.065,.09);
   for(const [mat,rows] of items){
+    // Each long wall strip and fitting gets metres-based UVs even though
+    // it's instanced from one compact base mesh.
+    if(mat.map)applyMetricTrim(mat,"steel");
     const mesh=new T.InstancedMesh(new T.BoxGeometry(),mat,rows.length),o=new T.Object3D();
-    rows.forEach(([x,y,z,w,h,d],i)=>{o.position.set(x,y,z);o.scale.set(w,h,d);o.updateMatrix();mesh.setMatrixAt(i,o.matrix);});
+    rows.forEach(([x,y,z,w,h,d,pitch],i)=>{o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.set(pitch,0,0);o.updateMatrix();mesh.setMatrixAt(i,o.matrix);});
     mesh.instanceMatrix.needsUpdate=true;parent.add(mesh);
   }
   return (powered,dim=1)=>{
     const state=facilityLighting(powered);
     for(const lamp of lamps){lamp.color.setHex(state.color);lamp.intensity=state.intensity*dim;}
+    tubeMaterial.color.setHex(state.panel).multiplyScalar(Math.max(.12,dim));
   };
 }

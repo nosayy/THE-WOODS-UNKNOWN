@@ -16,7 +16,9 @@ window.netAvatarFacts=()=>{
     if(o.isSkinnedMesh){skins++;bones=Math.max(bones,o.skeleton.bones.length);}
     for(const m of Array.isArray(o.material)?o.material:[o.material])if(m?.name==='Field jacket')jacket=m.color.getHex();
   });
-  return {loaded:!!remoteResearcher,visible:remotePlayerRoot.visible,fallback:remoteBody.visible||remoteHead.visible,skins,bones,jacket,
+  const torch=remoteResearcher?.spot;
+  const direction=torch?torch.target.getWorldPosition(new THREE.Vector3()).sub(torch.getWorldPosition(new THREE.Vector3())).normalize():null;
+  return {torch:torch?{intensity:torch.intensity,distance:torch.distance,direction:direction.toArray()}:null,loaded:!!remoteResearcher,visible:remotePlayerRoot.visible,fallback:remoteBody.visible||remoteHead.visible,skins,bones,jacket,
     clips:remoteResearcher?.controller.clipNames??[],clip:remoteResearcher?.controller.activeName??null,
     trace:[...avatarTrace],remaining:remoteInteractionRemaining,remote:remoteSnapshotBuffer.sample(),local:camera.position.toArray()};
 };
@@ -26,3 +28,5 @@ window.netAvatarApproach=()=>{
 };
 
 window.netAvatarInputFacts=()=>({playing:touchPlaying,paused:!pauseMenu.hidden,controls:mobileControls.className,body:document.body.className,fullscreen:document.fullscreenElement?.id,hidden:document.hidden,status:statusLabel.textContent,health:healthSystem.getSnapshot(),joystick:[joystickX,joystickY],sprint:touchSprint.active,mode:controlSettings.sprintMode});
+
+window.netTorchCameraPitch=pitch=>{camera.rotation.x=pitch;};

@@ -5,16 +5,17 @@ import * as T from "three";
 export function mobileLighting(scene, flashlightFill) {
   const sources = [];
   scene.traverse((light) => {
-    if (!light.isPointLight || light === flashlightFill) return;
+    if (!light.isPointLight || light === flashlightFill || light.userData.opticalSlot) return;
     light.layers.disable(0);
     sources.push({ light, position: new T.Vector3(), score: 0 });
   });
-  const slots = Array.from({ length: 4 }, () => {
+  const slots = Array.from({ length: 5 }, () => {
     const lamp = new T.PointLight(0xffffff, 0);
     scene.add(lamp);
     return lamp;
   });
-  return (listener) => {
+  return (listener, maxLights=4) => {
+    const budget = Math.max(2,Math.min(slots.length,Math.floor(maxLights)||4));
     for (const entry of sources) {
       const { light, position } = entry;
       entry.score = 0;
@@ -31,7 +32,10 @@ export function mobileLighting(scene, flashlightFill) {
     for (let i = 0; i < slots.length; i++) {
       const lamp = slots[i],
         entry = sources[i];
-      if (!entry?.score) {
+      // All five slots remain present in the shader. Varying point-light count
+      // would compile new shaders on the first camera turn after every preset.
+      lamp.visible=true;
+      if (i>=budget || !entry?.score) {
         lamp.intensity = 0;
         continue;
       }

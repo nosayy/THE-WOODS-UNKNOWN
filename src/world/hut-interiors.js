@@ -9,10 +9,10 @@ export function hutRole(id,index=0){
 export function dressHut(part,block,x,z,role){
   const wood=0x59493b, dark=0x352e26, steel=0x49514d, cloth=0x68705b, canvas=0x8c816a;
   const p=(u,y,v,w,h,d,c=wood,t='arch-wood',yaw=0,tilt=0)=>part(t,x+u,y,z+v,w,h,d,c,yaw,tilt);
-  const solid=(u,v,w,d)=>block(x+u,z+v,w,d);
+  const solid=(u,v,w,d)=>{block(x+u,z+v,w,d);p(u,.041,v,w+.32,1,d+.32,0xffffff,'arch-shadow');};
   // The actual wall plane stays fixed. Individual inner boards, a recessed
   // window cavity and exposed posts match its exterior skin and collider.
-  const lining=(role==='quarters')?'arch-plaster':'arch-wood';
+  const lining=role==='quarters'?'arch-plaster':['fishers','forest-service','workshop','boat-repair'].includes(role)?'arch-painted':'arch-wood';
   // Distinct worn paint/wood colours at shoulder and boot height. Existing
   // board geometry/materials stay unchanged; no new light or texture passes.
   const wallPalette={
@@ -61,8 +61,13 @@ export function dressHut(part,block,x,z,role){
   for(const u of [-3.02,-.98])p(u,1.46,-2.58,.11,1.93,.14,wood);
   const crate=(u,y,v,w=.43,h=.33,d=.39,tint=0x806344)=>{
     p(u,y+h/2,v,w,h,d,tint);
-    for(const s of [-1,1])p(u+s*w*.32,y+h/2,v+d*.51,.05,h+.025,.035,dark);
-    p(u,y+h+.02,v,w+.04,.05,d+.025,dark);
+    // Crate framing, actual timber slat joints and exposed small steel nails.
+    for(const s of [-1,1])p(u+s*w*.32,y+h/2,v+d*.51,.05,h+.025,.035,dark,'arch-beam');
+    p(u,y+h+.02,v,w+.04,.05,d+.025,dark,'arch-beam');
+    if(w>.45&&h>.24&&(role!=='provisions'||(u<-2.5&&w<.6))){
+     for(const yy of [.32,.66])p(u,y+h*yy,v+d*.509,w*.94,.016,.018,dark,'arch-beam');
+     for(const s of [-1,1])for(const yy of [.12,.87])p(u+s*w*.32,y+h*yy,v+d*.54,.020,.020,.017,steel,'arch-stud');
+    }
   };
   const tin=(u,y,v,r=.15,h=.27,tint=steel)=>{
     p(u,y+h*.5,v,r*2,h,r*2,tint,'prop-cylinder');
@@ -112,8 +117,8 @@ export function dressHut(part,block,x,z,role){
       flatPack(-2.82,.82,-1.94,.27,.11,.31,0xa29680,0x5e6a51);
       tin(-1.42,1.37,-2.57,.13,.16,0xa4a28d);
       // Folded blanket layers and spare linen in a compact stack.
-      for(let i=0;i<3;i++)flatPack(-2.52,1.96+i*.085,-2.55,.77-i*.05,.065,.37,i%2?0x9b9983:0x687661,0x827b65);
-      flatPack(-1.51,1.96,-2.55,.63,.24,.37,0xa59a84,0x827c68);
+      for(let i=0;i<3;i++)p(-2.52,1.993+i*.082,-2.55,.77-i*.05,.065,.37,i%2?0x9b9983:0x687661,'arch-padded',i*.018);
+      p(-1.51,2.08,-2.55,.63,.24,.37,0xa59a84,'arch-padded',-.04);
     },
     workshop(){
       flatPack(-2.68,.82,-1.89,.47,.12,.32,0x53605a,0x7b827b);
@@ -136,18 +141,18 @@ export function dressHut(part,block,x,z,role){
     solid(2.15,-1.68,1.44,2.1);
     p(2.15,.63,-1.68,1.44,.15,2.1,dark);
     for(const u of [1.55,2.75])for(const v of [-2.54,-.84])p(u,.33,v,.12,.66,.13,wood);
-    p(2.15,.77,-1.68,1.34,.19,2.02,0x807b68,'beam');
-    p(2.16,.91,-2.26,1.06,.22,.46,0x9c967c,'beam');
-    p(2.15,.91,-1.33,1.32,.12,1.19,cloth,'beam');
-    for(let i=0;i<5;i++)p(1.59+i*.27,.985,-1.33,.038,.019,1.12,0x494e40,'beam');
-    p(2.15,1.09,-2.69,1.43,.88,.12,wood);
-    // Cloth hanging over the far edge and foot conceals a crouched body;
-    // an open side is reserved for the crawl-in/crawl-out interaction.
-    p(2.79,.65,-1.42,.06,.57,1.8,cloth,'beam');
-    p(2.15,.65,-.66,1.33,.57,.055,cloth,'beam');
-    // Folded coat, rucksack and boots at the shelf, not floating decor.
-    p(-2.52,.98,-1.7,.45,.18,.47,cloth,'beam');
-    p(-2.55,1.38,-2.38,.46,.54,.23,canvas,'beam');
+    p(2.15,.77,-1.68,1.34,.19,2.02,0x948b76,'arch-padded');
+    p(2.16,.91,-2.26,1.06,.22,.46,0xb0a58b,'arch-padded',.04);
+    p(2.15,.91,-1.33,1.32,.12,1.19,cloth,'arch-padded');
+    // Fabric quilt folds and real soft piping, not rigid green beams.
+    for(let i=0;i<4;i++)p(1.72+i*.29,.972,-1.33,.065,.024,1.07,0x59604d,'arch-padded',.019*(i-1));
+    p(2.15,1.09,-2.69,1.43,.88,.12,wood,'arch-beam');
+    // Drapes are wavy 3D surfaces, still concealing the crouched body without
+    // filling the original free hide entrance on the inner side.
+    p(2.79,.65,-1.42,1.8,.57,.08,cloth,'arch-drape',Math.PI/2);
+    p(2.15,.65,-.66,1.33,.57,.075,cloth,'arch-drape');
+    p(-2.52,.98,-1.7,.45,.18,.47,cloth,'arch-padded',.12);
+    p(-2.55,1.38,-2.38,.46,.54,.23,canvas,'arch-padded',-.07);
     for(let i=0;i<2;i++)p(-2.75+i*.24,.34,-1.75,.18,.22,.36,0x383630,'beam');
   }else if(role==='fishers'||role==='boat-repair'){
     solid(2.08,-1.93,2.1,1.13);
@@ -158,9 +163,9 @@ export function dressHut(part,block,x,z,role){
       p(2+s*.65,1.0,-2.65,.23,.54,.08,0x9b805b,'plank',0,s*.72);
     }
     tin(2.65,.8,-1.82,.29,.45);
-    p(1.58,.82,-1.9,.76,.08,.51,canvas,'beam',.18);
-    // Draped net/grid on rack, stylized rope loops assembled from short stakes.
-    for(let i=0;i<8;i++){p(1.17+i*.25,1.72,-2.72,.027,1.00,.033,canvas,'beam',0,.23);p(2.01,1.3+i*.12,-2.70,1.82,.023,.032,canvas,'beam',0,.06);}
+    p(1.58,.82,-1.9,.76,.08,.51,canvas,'arch-padded',.18);
+    // Genuine sagging, intersecting cord strands fixed to the existing rack.
+    p(2.02,1.72,-2.70,1.88,1.02,.16,canvas,'arch-net',0,-.045);
     for(let i=0;i<4;i++)p(2.85,.78+i*.058,-2.25,.58,.07,.45,canvas,'prop-cylinder');
   }else if(role==='provisions'){
     solid(2.06,-1.75,2.08,1.45);
@@ -195,9 +200,9 @@ export function dressHut(part,block,x,z,role){
     p(2.35,.965,-1.64,.72,.07,.17,0x8c7855,'plank',.34);
     p(2.63,1.03,-1.56,.25,.16,.20,steel,'beam',.34);
   }else if(role==="workshop"){
-    p(2.81,.44,-1.86,.075,.73,1.03,cloth,'arch-wood');
-    p(2.29,.40,-1.31,1.48,.65,.055,cloth,'arch-wood');
-    p(2.50,.40,-2.37,1.10,.65,.055,cloth,'arch-wood');
+    p(2.81,.44,-1.86,1.03,.73,.075,cloth,'arch-drape',Math.PI/2);
+    p(2.29,.40,-1.31,1.48,.65,.07,cloth,'arch-drape');
+    p(2.50,.40,-2.37,1.10,.65,.07,cloth,'arch-drape');
     p(2.5,1.07,-1.7,.49,.25,.37,0x474747,'beam');
     p(2.3,1.22,-1.7,.11,.14,.42,steel,'beam');
     p(2.7,1.22,-1.7,.11,.14,.42,steel,'beam');

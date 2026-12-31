@@ -1,6 +1,8 @@
+import {addBatteryPack,addMedicalPack} from './hero-props.js';
 import * as T from 'three';
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 import {architectureMaterial} from './architecture-materials.js';
+import {metricBoxGeometry} from './structural-geometry.js';
 import {INTERIOR_FLAGS as F} from './interior-actions.js';
 // One mesh per moving assembly. Geometry is merged once, texture and material
 // shared, no shadows or postprocessing. All new props remain optional.
@@ -14,13 +16,14 @@ export function createWorkshopProps(scene,origin){
  const darkness=new T.MeshBasicMaterial({color:0x221b13});
  function assemble(parent,pieces,material=wood){
   const geos=pieces.map(([x,y,z,w,h,d,c,ry=0,rz=0])=>{
-   const g=new T.BoxGeometry(w,h,d);
+   const g=metricBoxGeometry(w,h,d,material===steel?'steel':'timber');
    g.rotateY(ry);g.rotateZ(rz);g.translate(x,y,z);
    const color=new T.Color(c),v=[];
    for(let i=0;i<g.attributes.position.count;i++)v.push(color.r,color.g,color.b);
    g.setAttribute('color',new T.Float32BufferAttribute(v,3));return g;
   });
-  const result=new T.Mesh(mergeGeometries(geos),material);geos.forEach(g=>g.dispose());parent.add(result);return result;
+  const combined=mergeGeometries(geos),indexed=mergeVertices(combined,1e-5);
+  const result=new T.Mesh(indexed,material);combined.dispose();geos.forEach(g=>g.dispose());parent.add(result);return result;
  }
  const pivot=(x,y,z)=>{const g=new T.Group();g.position.set(x,y,z);root.add(g);return g;};
  const drawer=pivot(1.47,.60,-1.34);
@@ -110,7 +113,7 @@ function batchRoomGeometry(group,excluded=new Set()){
   for(const item of list)item.geo.dispose();
   if(!merged)continue;
   for(const {mesh} of list){group.remove(mesh);mesh.geometry.dispose();}
-  group.add(new T.Mesh(merged,material));
+  const indexed=mergeVertices(merged,1e-5);merged.dispose();group.add(new T.Mesh(indexed,material));
  }
 }
 
@@ -122,13 +125,16 @@ export function createCellarArt(scene,origin,layout){
  const wood=architectureMaterial('timber',0x5c4936);
  const metal=architectureMaterial('steel',0x585941);
  const dark=architectureMaterial('boards',0x594a35);
- const box=(parent,material,x,y,z,w,h,d)=>{const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),material);mesh.position.set(x,y,z);parent.add(mesh);return mesh;};
+ const box=(parent,material,x,y,z,w,h,d)=>{const mesh=new T.Mesh(metricBoxGeometry(w,h,d,material===mat?'stone':material===metal?'steel':'timber'),material);mesh.position.set(x,y,z);parent.add(mesh);return mesh;};
  box(group,mat,0,-.10,0,5.2,.2,4.8);box(group,wood,0,2.52,0,5.2,.20,4.8);
  for(const side of [-1,1]){
   box(group,mat,side*2.6,1.2,0,.24,2.4,4.8);
   box(group,mat,0,1.2,side*2.4,5.2,2.4,.24);
   box(group,wood,side*2.45,1.15,0,.20,2.3,.22);
   box(group,wood,side*2.43,2.31,0,.22,.19,4.6);
+  // Coarse stone ashlar joints and soot-dark base strip stay on wall planes.
+  for(let j=0;j<5;j++)box(group,mat,side*2.465,.20+j*.43,0,.034,.022,4.65);
+  box(group,dark,side*2.44,.15,0,.062,.27,4.6);
  }
  for(const z of [-1.4,0,1.4])box(group,wood,0,2.25,z,5.0,.22,.19);
  // Ladder against north wall; no freestanding obstacle through walking corridor.
@@ -143,14 +149,10 @@ export function createCellarArt(scene,origin,layout){
   for(const d of [-1,1])box(group,metal,x+d*.34,.38,z+.36,.055,.68,.045);
   crates.push({x:layout.x+x,z:layout.z+z,width:.96,depth:.76});
  }
- const battery=new T.Mesh(new T.CylinderGeometry(.11,.11,.39,10),new T.MeshStandardMaterial({color:0x50723c,metalness:.25,roughness:.65}));
- battery.rotation.z=Math.PI/2;battery.position.set(-1.55,.88,1.30);group.add(battery);
- const cap=new T.Mesh(new T.CylinderGeometry(.075,.075,.07,10),metal);
- cap.rotation.x=Math.PI/2;cap.position.set(0,.18,0);battery.add(cap);
+ const battery=new T.Group();battery.position.set(-1.55,.88,1.30);group.add(battery);
+ const batteryMesh=addBatteryPack(battery);batteryMesh.position.y=.08;
  const medkit=new T.Group();medkit.position.set(1.55,.84,1.30);group.add(medkit);
- box(medkit,new T.MeshStandardMaterial({color:0x772828,roughness:.85}),0,0,0,.38,.16,.26);
- const cross=new T.MeshBasicMaterial({color:0xe8ddd0});
- box(medkit,cross,0,.087,0,.23,.012,.06);box(medkit,cross,0,.088,0,.06,.012,.16);
+ const medkitMesh=addMedicalPack(medkit);medkitMesh.position.y=.11;
  // Wall-mounted rusty pipes and cross-braces accent the stone without narrowing the aisle.
  for(const side of [-1,1]){
   for(const z of [-1.25,1.25]){
@@ -185,9 +187,10 @@ export function createAtticArt(scene,ranger,layout){
  const roof=architectureMaterial('roof',0x554539);
  const metal=architectureMaterial('steel',0x635f48);
  function box(parent,material,x,y,z,w,h,d){
-  const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),material);mesh.position.set(x,y,z);parent.add(mesh);return mesh;
+  const mesh=new T.Mesh(metricBoxGeometry(w,h,d,material===roof?'roof':material===metal?'steel':'timber'),material);mesh.position.set(x,y,z);parent.add(mesh);return mesh;
  }
  box(group,board,0,-.08,0,4.90,.16,4.10);
+ for(let j=0;j<15;j++)box(group,board,0,.009,-1.92+j*.274,4.88,.018,.263);
  for(const side of [-1,1]){
   box(group,board,side*2.45,1.05,0,.18,2.1,4.1);
   box(group,wood,side*2.37,2.04,0,.18,.16,4.10);

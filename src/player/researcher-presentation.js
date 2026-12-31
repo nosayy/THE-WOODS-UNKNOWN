@@ -17,11 +17,22 @@ export function researcherVariant(slot){
 }
 
 // Preserve warm skin and dark canvas in intense close practical-light beams.
-// Modify the actor shader only; the beam, exposure, fog, indirect moonlight
-// and game perception stay untouched. Smooth highlight shoulder, no hard clip.
-export function researcherLightingShader(source){
+// Modify the actor shader only; the beam, scene exposure, fog and game
+// perception stay untouched. Smooth highlight shoulder, no hard clip.
+export function researcherLightingShader(source,spotChunk){
   const anchor='vec3 totalDiffuse = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;';
-  if(typeof source!=='string'||source.includes('actorShoulder')||!source.includes(anchor))return source;
+  if(typeof source!=='string'||(source.includes('actorShoulder')||source.includes('woodsActorSpotResponse'))||!source.includes(anchor))return source;
+  const point='getSpotLightInfo( spotLight, geometryPosition, directLight );';
+  const include='#include <lights_fragment_begin>';
+  if(typeof spotChunk==='string'&&spotChunk.split(point).length===2&&source.includes(include)){
+    // Calibrate spot irradiance before BRDF, preserving cloth folds,
+    // pigment contrast, moonlight and emissive output. Only very close
+    // practical light is reduced; no per-pixel peak compression needed.
+    const calibrated=spotChunk.replace(point,point+`
+      // woodsActorSpotResponse
+      directLight.color *= mix(0.13, 1.0, smoothstep(1.8, 8.5, length(spotLight.position - geometryPosition)));`);
+    return source.replace(include,calibrated);
+  }
   return source.replace(anchor,`
     vec3 actorDirectLight = reflectedLight.directDiffuse + reflectedLight.directSpecular;
     float actorPeak = max(max(actorDirectLight.r, actorDirectLight.g),actorDirectLight.b);
@@ -29,4 +40,13 @@ export function researcherLightingShader(source){
     reflectedLight.directDiffuse *= actorShoulder;
     reflectedLight.directSpecular *= actorShoulder;
     ${anchor}`);
+}
+
+// Replicated camera pitch is already validated by the snapshot buffer. Clamp the
+// visual wrist to a comfortable sweep; the flashlight state is not authoritative here.
+export function researcherTorchPose(snapshot={},health=100,pose='Idle'){
+  const pitch=Number.isFinite(snapshot.rotation?.[1])?Math.max(-1.1,Math.min(1.1,snapshot.rotation[1])):0;
+  const enabled=health>0&&snapshot.flashlightOn===true&&pose!=='Downed';
+  const aimed=health>0&&!['Downed','Revive','Interact'].includes(pose);
+  return {pitch,enabled,aimed};
 }

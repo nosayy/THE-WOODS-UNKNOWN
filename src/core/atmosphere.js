@@ -2,14 +2,14 @@
 export const ATMOSPHERE_PROFILES = Object.freeze({
   mobile: Object.freeze({
     fogDensity: 0.034,
-    ambientIntensity: 0.52,
-    moonIntensity: 1.05,
+    ambientIntensity: 0.57,
+    moonIntensity: 1.16,
     shadows: false,
   }),
   desktop: Object.freeze({
     fogDensity: 0.027,
-    ambientIntensity: 0.48,
-    moonIntensity: 1.15,
+    ambientIntensity: 0.53,
+    moonIntensity: 1.24,
     shadows: true,
   }),
 });

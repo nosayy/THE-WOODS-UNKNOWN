@@ -26,7 +26,7 @@ with sync_playwright() as pw:
  assert p.evaluate('kitFacts().visible')==False
  p.locator('#enter-button').tap();p.wait_for_function('kitFacts().visible')
  f=p.evaluate('kitFacts()');print('active',f,flush=True)
- assert f['children']==1 and f['triangles']<2500 and .1<f['screen'][0]<1 and -1<f['screen'][1]<-.1 and f['cameraOrder']=='YXZ',f
+ assert f['children']==1 and f['triangles']<3400 and .1<f['screen'][0]<1 and -1<f['screen'][1]<-.1 and f['cameraOrder']=='YXZ',f
  assert .05 < f['tip'][0] < .65 and -.85 < f['tip'][1] < -.25 and .1 < f['glove'][0] < .65 and -.95 < f['glove'][1] < -.25,f
  motion=p.evaluate('kitMotion()');assert motion[0][0]==motion[0][1] and motion[1][0]!=motion[1][1],motion
  if len(sys.argv)>3:

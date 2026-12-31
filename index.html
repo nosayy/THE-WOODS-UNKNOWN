@@ -168,7 +168,7 @@
         </div>
         <div class="intro__location" aria-hidden="true"><span>04 / ZÁZNAM HLIADKY</span><strong>ÚDOLIE SMRČINY</strong><span>POSLEDNÝ SIGNÁL · NEZNÁMY</span></div>
         <button id="menu-audio-button" class="menu-audio-button" type="button" aria-pressed="false">◉ ZAPNÚŤ ATMOSFÉRU</button>
-        <p class="intro__note">VÝVOJOVÁ VERZIA / HORROR UPDATE 19.2</p>
+        <p class="intro__note">VÝVOJOVÁ VERZIA / HORROR UPDATE 20.0</p>
       </section>
 
       <section id="main-menu-dialog" class="main-menu-dialog" role="dialog" aria-modal="true" aria-labelledby="main-menu-dialog-title" hidden>
@@ -233,22 +233,29 @@
         </div>
       </section>
 
-      <section id="pause-menu" class="pause-menu" aria-label="Pauza" hidden>
+      <section id="pause-menu" class="pause-menu" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
         <div class="pause-menu__panel">
-          <p class="pause-menu__eyebrow">THE WOODS: UNKNOWN</p>
-          <h2>PAUZA</h2>
-          <p>Les nikam neodíde. Zatiaľ.</p>
-          <button id="resume-button" class="enter-button" type="button">
-            POKRAČOVAŤ
-          </button>
-          <button id="return-menu-button" class="settings-button" type="button">HLAVNÉ MENU</button>
-          <button id="coop-leave-game-button" class="settings-button" type="button" hidden>UKONČIŤ CO-OP A VRÁTIŤ SA DO MENU</button>
-          <button id="inventory-button" class="settings-button" type="button">OTVORIŤ BATOH</button>
-          <button id="evidence-archive-button" class="settings-button" type="button">ARCHÍV DÔKAZOV</button>
-          <button id="save-checkpoint-button" class="settings-button" type="button">ULOŽIŤ CHECKPOINT</button>
-          <button id="settings-button" class="settings-button" type="button" aria-controls="control-settings" aria-expanded="false">NASTAVENIA GRAFIKY, OVLÁDANIA A ZVUKU</button>
+          <div class="pause-menu__main">
+            <header class="pause-menu__header">
+              <p class="pause-menu__eyebrow">THE WOODS: UNKNOWN</p>
+              <h2 id="pause-title">PAUZA</h2>
+              <p class="pause-menu__description">Les nikam neodíde. Zatiaľ.</p>
+              <p class="pause-menu__description pause-menu__description--coop">CO-OP / SVET POKRAČUJE, ZOSTAŇ V BEZPEČÍ</p>
+            </header>
+            <div class="pause-menu__actions">
+              <button id="resume-button" class="enter-button" type="button">POKRAČOVAŤ</button>
+              <button id="inventory-button" class="settings-button" type="button">OTVORIŤ BATOH</button>
+              <button id="evidence-archive-button" class="settings-button" type="button">ARCHÍV DÔKAZOV</button>
+              <button id="save-checkpoint-button" class="settings-button" type="button">ULOŽIŤ CHECKPOINT</button>
+              <button id="settings-button" class="settings-button" type="button" aria-controls="control-settings" aria-expanded="false" aria-label="NASTAVENIA GRAFIKY, OVLÁDANIA A ZVUKU">NASTAVENIA</button>
+              <button id="return-menu-button" class="settings-button" type="button">HLAVNÉ MENU</button>
+              <button id="coop-leave-game-button" class="settings-button" type="button" hidden>UKONČIŤ CO-OP A VRÁTIŤ SA DO MENU</button>
+            </div>
+          <p id="checkpoint-status-pause" class="checkpoint-status checkpoint-status--pause" role="status" aria-live="polite"></p>
+          <p class="pause-menu__hint">WASD — pohyb · myš — pohľad · Shift — beh · Space — skok · C — skrčenie · E — interakcia · F — baterka · G — kameň · I — batoh (v pauze) · H — detaily cieľa · Esc — pauza</p>
+          </div>
           <div id="control-settings" class="control-settings" hidden>
-            <label for="graphics-quality">ROZLÍŠENIE 3D SCÉNY</label>
+            <label for="graphics-quality">GRAFICKÁ KVALITA</label>
             <select id="graphics-quality"><option value="auto">Automaticky podľa zariadenia</option><option value="low">Výkon</option><option value="balanced">Vyvážené</option><option value="high">Vysoké</option></select>
             <label for="graphics-brightness">JAS SCÉNY <output id="graphics-brightness-value">100 %</output></label>
             <input id="graphics-brightness" type="range" min="0.8" max="1.25" step="0.05" value="1" />
@@ -299,8 +306,6 @@
             <select id="interface-language"><option value="sk">Slovenčina</option><option value="en">English (Slovak audio with transcripts)</option></select>
             <button type="button" class="settings-button control-reset" id="reset-control-preferences">OBNOVIŤ PREDVOLENÉ OVLÁDANIE</button>
           </div>
-          <p id="checkpoint-status-pause" class="checkpoint-status checkpoint-status--pause" role="status" aria-live="polite"></p>
-          <p class="pause-menu__hint">WASD — pohyb · myš — pohľad · Shift — beh · Space — skok · C — skrčenie · E — interakcia · F — baterka · G — kameň · I — batoh (v pauze) · H — detaily cieľa · Esc — pauza</p>
         </div>
       </section>
 

@@ -69,3 +69,40 @@ test("spruce atlas uses short varied needle strokes inside its original UV regio
   assert.ok(needles.every(s=>Math.hypot(s.a-s.x,s.b-s.y)<25));
   assert.ok(new Set(needles.map(s=>s.shade)).size>=5);
 });
+test("forest species have distinct crown geometry and bounded quality bands",async()=>{
+ const {forestLodBands,forestLodLevels,forestLodWeights}=await import("./forest-art.js");
+ const mean=v=>branchLayout(0,v).reduce((s,b)=>s+b.y,0)/branchLayout(0,v).length;
+ assert.ok(mean(1)>mean(0)+.07);
+ assert.ok(mean(2)>mean(0)+.03);
+ for(const mobile of [true,false]){
+  const low=forestLodBands(mobile,0),base=forestLodBands(mobile,1),high=forestLodBands(mobile,2);
+  assert.ok(low.near[1]<base.near[1]&&base.near[1]<high.near[1]);
+  for(const detail of [0,1,2])for(let d=0;d<60;d+=.25){
+   const weights=forestLodWeights(d,mobile,72,detail);
+   weights.forEach((w,i)=>{if(w>0)assert.ok(forestLodLevels(d+1.9,mobile,72,detail).includes(i));});
+  }
+ }
+});
+test("conservative view cone never drops an on-screen tree over rapid yaw/pitch and wide aspect",async()=>{
+ const {forestViewCone,forestViewContains,forestViewChanged}=await import("./forest-art.js");
+ const deg=Math.PI/180;
+ for(const aspect of [1.4,2.16,3])for(const pitch of [0,.45,-.65,1.1]){
+  const old=forestViewCone(.1,pitch,65*deg,aspect);
+  // Source horizontal screen edges at any vertical screen position, expanded
+  // to include angular drift, tree radius, and translation between refreshes.
+  for(const yawDelta of [-.16,0,.16])for(const pitchDelta of [-.09,0,.09]){
+   const angle=pitch+pitchDelta,v=Math.tan(65*deg/2);
+   for(const sy of [-1,0,1])for(const sx of [-1,0,1]){
+    const f=Math.cos(angle)-sy*v*Math.sin(angle);
+    const bearing=.1+yawDelta+Math.atan2(sx*v*aspect,f);
+    assert.ok(forestViewContains(old,Math.sin(bearing)*70,Math.cos(bearing)*70,70,10));
+   }
+  }
+  assert.ok(forestViewContains(old,0,-9,9,10));
+ }
+ const view=forestViewCone(0,0,65*deg,2.16);
+ assert.equal(forestViewContains(view,0,-70,70,8),false);
+ assert.equal(forestViewChanged(view,forestViewCone(Math.PI*2-.005,0,65*deg,2.16)),false);
+ assert.equal(forestViewChanged(view,forestViewCone(.26,0,65*deg,2.16)),true);
+ assert.equal(forestViewChanged(view,forestViewCone(0,0,65*deg,2.2)),true);
+});

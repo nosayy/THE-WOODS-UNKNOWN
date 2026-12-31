@@ -31,9 +31,10 @@ export function mountPerformanceDebug({root,pausePanel,getReport,clipboard=globa
   field.setAttribute("aria-label","Diagnostika výkonu · report na ručné kopírovanie");
   field.style.cssText="width:100%;min-height:74px;background:#070f0b;color:#d7e8d8;border:1px solid #769780;padding:6px;resize:vertical;font:11px/1.3 monospace";
   const hint=pausePanel.querySelector(".pause-menu__hint");
-  pausePanel.insertBefore(button,hint);
-  pausePanel.insertBefore(feedback,hint);
-  pausePanel.insertBefore(field,hint);
+  const controlsParent=hint?.parentElement??pausePanel;
+  controlsParent.insertBefore(button,hint);
+  controlsParent.insertBefore(feedback,hint);
+  controlsParent.insertBefore(field,hint);
 
   button.addEventListener("click",async()=>{
     const report=JSON.stringify(getReport(),null,2);

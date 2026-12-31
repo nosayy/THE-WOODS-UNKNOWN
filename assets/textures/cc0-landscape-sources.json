@@ -1,0 +1,47 @@
+{
+  "license": "CC0 1.0",
+  "licenseUrl": "https://polyhaven.com/license",
+  "sources": [
+    {
+      "asset": "Forest Ground 03",
+      "page": "https://polyhaven.com/a/forrest_ground_03",
+      "maps": [
+        {
+          "size": 821191,
+          "md5": "0a63f012ae0e3663451b5a0e5049975a",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forrest_ground_03/forrest_ground_03_diff_1k.jpg"
+        },
+        {
+          "size": 334230,
+          "md5": "82b34faa2d3c5a13b08586745505f185",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forrest_ground_03/forrest_ground_03_disp_1k.jpg"
+        }
+      ]
+    },
+    {
+      "asset": "Tree Bark 03",
+      "page": "https://polyhaven.com/a/tree_bark_03",
+      "maps": [
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/tree_bark_03/tree_bark_03_diff_1k.jpg",
+          "md5": "7f09750a7529c52977f79dae90f1d713",
+          "size": 1046404
+        }
+      ]
+    }
+  ],
+  "derivatives": [
+    {
+      "file": "assets/textures/cc0-forest-floor-colour-height.jpg",
+      "bytes": 200521,
+      "sha256": "4e1550311b38c1b30a3eb10d8f4604b8bf9da3dfb9203870e4e17ac249760230",
+      "recipe": "512x512 colour/linear displacement side-by-side; restrained saturation and brightness, remapped height for original relief shader"
+    },
+    {
+      "file": "assets/textures/cc0-tree-bark.jpg",
+      "bytes": 109580,
+      "sha256": "d784ae6657271fca54b7609759de247f4c752b86c1139bdf4c298fd28418b580",
+      "recipe": "512x512 resized and desaturated; subtle scene palette correction; fills existing bark atlas"
+    }
+  ]
+}

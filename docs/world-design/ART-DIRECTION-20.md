@@ -1,0 +1,18 @@
+# THE WOODS: UNKNOWN — art direction & release gate 20
+Approved by Dávid, 31 December 2026. Preserve Chapter 1 story, map traversability, interaction IDs, save and CO-OP v8; no second chapter or Android package. A new asset replaces existing art, not functionality. Predator V4 stays intact.
+
+## Art standard
+- **Forest**: wet, cold slate/green moonlight, darker layered foreground, blue-gray depth and restrained fog. A tree has organic trunk, crown, branching silhouette, detailed bark, ground contact and seamless LOD. Soil shows real material variation rather than a uniform smooth plane. The river follows the actual shore, with dark deep water, reflective shallows and recognizable flow. Avoid black void and bright toy-green.
+- **Artificial light**: local warm amber from aged camp and cabins; muted scientific teal in LUMEN, not oversaturated neon. Flashlight illuminates labels and silhouettes without hard overexposure. Dark is deliberate contrast, not missing detail. No flashing without respecting reduced-flashes.
+- **Environment & object design**: aged wood end grain, abrasion at handles, worn painted metal, rubber, fabric seams, glass; surfaces have different roughness and normal response. Every object has correct scale and readable purpose. Environmental narrative without excess new interactables.
+- **Characters**: credible cloth, joints and silhouette. Maintain V4 original monster and animation behavior. Use physical asset detail and bounded local illumination rather than bright skin or changing AI.
+- **Mobile budget**: low/balanced/high really change detail budgets, not only DPR; Auto adapts resolution, no unbounded PC-style passes. PBR, texture atlases, instancing, local lights, conservative shadow/contact patches; no full-scene reflection pass. Favor visual quality during actual play and consistent 60 FPS target on POCO X7 Pro (must measure physical hardware). Preserve reduced motion and accessibility.
+
+## Reference pairing (read-only research)
+See [external benchmark](visual-audit-19-2/EXTERNAL-BENCHMARK.md). For each new render compare a fixed 19.2 camera with the relevant observed AAA gallery: Alan Wake 2 forest lights; Resident Evil 7/Village materials & object closeups; Silent Hill 2 atmosphere & wet roads; Sons of the Forest vegetation and shore; Amnesia Bunker and SOMA interiors; Outlast/Alien: Isolation actors & HUD. Never copy their assets. Capture real in-engine result not concept art.
+Core matched shots 19.2: 00 spawn/camp, 02 notebook, 08 cabin evidence, 10 cabin tool, 20 bridge, 27 cave note, 30 mine wheel, 33 bunker, 41 LUMEN, 53 tower, 56–58 predator encounter, 67 forest LOD. Add same camera bank at 9 river sections, 8 timber rooms, partner poses, rain dry/wet and all existing panels. At least one real complete route & local relay, no errors; check collision grids and existing saves. A screenshot is not proof of actual Android FPS.
+
+## Mandatory integrated gates (Dávid, 18:07)
+- At forest ↔ river ↔ cave thresholds, match texture values, real wetness, shoreline and continuous local fog scale/color. Draw the same views and compare at sampled positions, not just the individual zones.
+- At the same positions and distances, compare researcher and predator under torch ON/OFF, fog and rain, preserving clear human-vs-predator silhouettes while retaining danger. Real local relay poses and remote beam on/off are independent gates.
+- Low profile stress: after all assets load, rotate quickly near the detailed hut, river and cave. Record renderer draw calls, triangles, loaded geometries/textures/programs and approximate attribute+texture allocation; software Chromium frame timings are relative diagnostics, not POCO/Lenovo measurements. No full Play Store package.

@@ -1,6 +1,9 @@
 import * as T from 'three';
 import {translateInterface} from '../ui/locale.js';
 import {fieldStationDisplay} from '../campaign/field-investigation.js';
+import {heroAtlasMaterial,remapHeroUV} from './hero-prop-materials.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 // A wall-mounted metal instrument with an original printed service plate.
 // Exactly one active local panel, no point lights; the same indicator/lever
@@ -25,19 +28,34 @@ function panelMaterial(station,language){
  return new T.MeshStandardMaterial({map,color:0x79705b,metalness:.12,roughness:1});
 }
 export function createFieldStationArt(rows,language="sk"){
- const objects=new Map();const backingGeometry=new T.BoxGeometry(3.35,1.24,.10);
- const panelGeometry=new T.PlaneGeometry(3.23,1.18),leverGeometry=new T.BoxGeometry(.115,.30,.15),knobGeometry=new T.SphereGeometry(.125,8,6);
- const steel=new T.MeshStandardMaterial({color:0x393e3a,metalness:.65,roughness:.81});
- const knobMaterial=new T.MeshStandardMaterial({color:0x9a784e,metalness:.25,roughness:.75});
+ const objects=new Map();
+ // One authored frame mesh with recessed face, corner screws, conduit entry
+ // and physical lever guides; the original readable localized service plate
+ // and its existing logical options remain separate.
+ const backingParts=[];
+ function detail(g,kind,x=0,y=0,z=0,rx=0){
+  if(g.index){const n=g.toNonIndexed();g.dispose();g=n;}
+  if(rx)g.rotateX(rx);g.translate(x,y,z);remapHeroUV(g,kind);backingParts.push(g);
+ }
+ detail(new RoundedBoxGeometry(3.35,1.24,.13,1,.028),'enamel');
+ for(const x of [-1.62,1.62])detail(new T.BoxGeometry(.045,1.16,.045),'steel',x,0,.066);
+ for(const x of [-1.57,1.57])for(const y of [-.54,.54])detail(new T.CylinderGeometry(.026,.026,.015,8),'steel',x,y,.081,Math.PI/2);
+ for(const x of [-1.16,1.16])detail(new RoundedBoxGeometry(.30,.40,.05,1,.016),'bakelite',x,-.39,.057);
+ detail(new T.CylinderGeometry(.046,.046,.16,10),'steel',0,-.68,0);
+ const backingGeometry=mergeGeometries(backingParts,false);backingParts.forEach(g=>g.dispose());
+ const panelGeometry=new T.PlaneGeometry(3.23,1.18),leverGeometry=remapHeroUV(new RoundedBoxGeometry(.115,.30,.15,1,.012),'steel');
+ const knobGeometry=new T.SphereGeometry(.125,10,7);
+ const gripGeometry=remapHeroUV(new T.CapsuleGeometry(.099,.065,4,8),'rubber');gripGeometry.rotateX(Math.PI/2);
+ const steel=heroAtlasMaterial(),knobMaterial=heroAtlasMaterial();
  for(const row of rows){
   const root=new T.Group();root.name=row.station.id;root.position.set(row.position.x,row.position.y,row.position.z);root.rotation.y=Math.PI;
   const backing=new T.Mesh(backingGeometry,steel);root.add(backing);
-  const plate=new T.Mesh(panelGeometry,panelMaterial(row.station,language));plate.position.z=.056;root.add(plate);
+  const plate=new T.Mesh(panelGeometry,panelMaterial(row.station,language));plate.position.z=.067;root.add(plate);
   const levers=[];
   for(const x of [-1.16,1.16]){
    const lever=new T.Group();lever.position.set(x,-.39,.12);
    const shaft=new T.Mesh(leverGeometry,steel);shaft.position.y=-.09;lever.add(shaft);
-   const knob=new T.Mesh(knobGeometry,knobMaterial);knob.position.set(0,-.22,.04);lever.add(knob);
+   const knob=new T.Mesh(gripGeometry,knobMaterial);knob.position.set(0,-.22,.04);lever.add(knob);
    lever.rotation.x=-.42;root.add(lever);levers.push(lever);
   }
   const lensMaterial=new T.MeshStandardMaterial({color:0x624a2a,emissive:0x3b1a04,emissiveIntensity:.09,roughness:.64});

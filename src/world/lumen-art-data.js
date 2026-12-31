@@ -1,3 +1,4 @@
+import {mapsFromHeight} from "./architecture-texture-data.js";
 const clamp=v=>Math.max(0,Math.min(255,Math.round(v)));
 const wrap=(v,n)=>(v%n+n)%n;
 const smooth=t=>t*t*(3-2*t);
@@ -10,33 +11,39 @@ function noise(u,v,n,seed){
   };
   return (hash(x,y)*(1-a)+hash(x+1,y)*a)*(1-b)+(hash(x,y+1)*(1-a)+hash(x+1,y+1)*a)*b;
 }
-// Seamless stochastic casting stains, moisture, rust and fine aggregate.
-export function facilityTexels(kind,size=256){
-  const pixels=new Uint8Array(size*size*4),seed=kind==="steel"?11:kind==="floor"?29:17;
-  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-    const u=x%(size-1)/(size-1),v=y%(size-1)/(size-1);
-    const grain=(noise(u,v,113,seed)-.5)*2;
-    const pores=(noise(u,v,31,seed+7)-.5)*2;
-    const broad=noise(u,v,5,seed+3);
-    const streak=noise(u, v*.0, 17,seed+13)*noise(u,v,3,seed+18);
-    const damp=Math.max(0,(broad-.38)*1.25+streak*.32);
-    const p=(y*size+x)*4;
-    let base,r=0,g=0,b=0;
-    if(kind==="steel"){
-      const rust=Math.max(0,damp+.2*pores-.26);
-      base=124+10*grain+10*pores-41*rust;
-      r=30*rust;g=-5*rust;b=-23*rust;
-    }else if(kind==="floor"){
-      base=109+17*grain+9*pores-36*damp;
-      r=3;g=3;b=-4;
-    }else{
-      base=151+12*grain+9*pores-39*damp;
-      r=3;g=2;b=-7;
-    }
-    pixels[p]=clamp(base+r);pixels[p+1]=clamp(base+g);pixels[p+2]=clamp(base+b);pixels[p+3]=255;
+// Dedicated industrial material families. Shared height fields give cast
+// aggregate, oxidation, trowel marks and worn floor scuffs their own normal,
+// roughness and crevice AO; colours are not simple dirty overlays.
+export function facilityPbrTexels(kind,size=256){
+ const pixels=new Uint8Array(size*size*4),height=new Float32Array(size*size),rough=new Float32Array(size*size),seed=kind==='steel'?11:kind==='floor'?29:17;
+ const limit=(v,min=0,max=1)=>Math.max(min,Math.min(max,v));
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const u=x%(size-1)/(size-1),v=y%(size-1)/(size-1),i=y*size+x,p=i*4;
+  const grain=(noise(u,v,113,seed)-.5)*2,aggregate=noise(u,v,67,seed+7),broad=noise(u,v,5,seed+3),mid=noise(u,v,23,seed+22);
+  const streak=noise(u,0,17,seed+13)*noise(u,v,3,seed+18),damp=limit((broad-.38)*1.25+streak*.32);
+  const pores=Math.pow(limit((.43-mid)*2.1),2),crack=Math.pow(limit((.12-Math.abs(noise(u,v,11,seed+31)-.5))*5),4);
+  let base,r=0,g=0,b=0,h,roughness;
+  if(kind==='steel'){
+   const rust=limit(damp+.30*(mid-.5)-.27),chips=limit((aggregate-.68)*3.2)*rust;
+   const brush=(noise(u,0,101,seed+37)-.5)*noise(u,v,4,seed+39);
+   base=142+9*grain+14*(aggregate-.5)+17*brush-52*rust-21*chips;r=35*rust;g=-5*rust;b=-28*rust;
+   h=.51+.031*grain+.05*brush+.10*rust-.11*chips;roughness=.46+.47*rust+.08*chips;
+  }else if(kind==='floor'){
+   const scuff=limit((noise(u,v,18,seed+43)-.48)*2.6),trowel=Math.sin((v+.028*Math.sin(u*Math.PI*2*3))*Math.PI*2*12);
+   base=111+11*grain+20*(aggregate-.5)+10*scuff-33*damp-16*crack+3*trowel;r=4;g=3;b=-4;
+   h=.50+.07*(aggregate-.5)+.018*grain-.045*scuff-.10*crack+.015*trowel;roughness=.87-.22*damp-.19*scuff;
+  }else{
+   const casting=.5+.5*Math.sin((u+.013*Math.sin(v*Math.PI*2*4))*Math.PI*2*6),pour=.5+.5*Math.sin(v*Math.PI*2*3);
+   base=156+9*grain+20*(aggregate-.5)+7*(casting-.5)+5*(pour-.5)-38*damp-23*pores-14*crack;
+   r=4;g=3;b=-6;h=.53+.10*(aggregate-.5)+.018*grain+.018*(casting-.5)-.13*pores-.075*crack;roughness=.95-.17*damp+.03*pores;
   }
-  return pixels;
+  pixels[p]=clamp(base+r);pixels[p+1]=clamp(base+g);pixels[p+2]=clamp(base+b);pixels[p+3]=255;
+  height[i]=h;rough[i]=limit(roughness,.35,.99);
+ }
+ return mapsFromHeight(pixels,height,rough,size,kind==='steel'?2.1:2.9);
 }
+export function facilityTexels(kind,size=256){return facilityPbrTexels(kind,size).albedo;}
+
 export function facilityLighting(restored){
   return restored?{intensity:9.2,color:0xa9d2c7,panel:0x9cbda9}
     :{intensity:2.1,color:0xbf7253,panel:0x63372b};

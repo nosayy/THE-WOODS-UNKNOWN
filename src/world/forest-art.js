@@ -7,19 +7,19 @@ export function forestVariant(x,z) {
 export function branchLayout(lod, variant) {
   let seed=9103+variant*7231;
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
-  const levels=8, branches=5, output=[];
+  const levels=7, branches=4, output=[];
   for(let i=0;i<levels;i++){
     const t=i/(levels-1);
-    const y=.27+t*.67+(rand()-.5)*.032;
-    const spread=(.26-.224*t)*(variant===1?.83:variant===2?1.12:1)*(i===0?.79:1);
+    const y=[.25,.39,.33][variant]+t*[.70,.57,.64][variant]+(rand()-.5)*.032;
+    const spread=(variant===0?.26-.224*t:variant===1?.07+.19*Math.sin(Math.PI*t)**1.4:.095+.19*Math.sin(Math.PI*t)**.8)*(i===0?.79:1);
     const rotation=rand()*Math.PI*2;
     for(let j=0;j<branches;j++){
-      const radius=spread*(.77+.34*rand());
-      const detail={y: Math.min(.98,y+(rand()-.5)*.035),angle: rotation+j*Math.PI*2/branches+(rand()-.5)*.33,
-        radius,width:Math.min(.16,radius*(.46+.18*rand())),droop:(.015+.05*(1-t))*(.5+rand()),roll:(rand()-.5)*.6};
+      const radius=Math.min(.31,spread*(.62+.49*rand()));
+      const detail={y: Math.min(.98,Math.max(.24,y+(rand()-.5)*.045)),angle: rotation+j*Math.PI*2/branches+(rand()-.5)*.33,
+        radius,width:Math.min(.16,radius*(.34+.20*rand())),droop:(.015+.05*(1-t))*(.5+rand()),roll:(rand()-.5)*.6};
       // All LODs are subsets of the same tree, never separately randomized.
-      if(lod===0||(lod===1&&[0,1,3,4,6,7].includes(i)&&[0,2,4].includes(j))
-        ||(lod===2&&[0,1,3,6,7].includes(i)&&[0,2].includes(j)))output.push(detail);
+      if(lod===0||(lod===1&&[0,1,3,4,5,6].includes(i)&&[0,2].includes(j))
+        ||(lod===2&&[0,1,3,5,6].includes(i)&&[0,2].includes(j)))output.push(detail);
     }
   }
   return output;
@@ -27,15 +27,15 @@ export function branchLayout(lod, variant) {
 
 // Smooth transitions centered on the previous distances. The 2m guard
 // keeps both representations available between spatial pool updates.
-export const forestLodBands=mobile=>mobile?{near:[9,17],far:[24,34]}:{near:[18,30],far:[45,65]};
+export const forestLodBands=(mobile,detail=1)=>{const a=mobile?[9,17,24,34]:[18,30,45,65], shift=detail===0?(mobile?-3:-5):detail===2?(mobile?1:2):0;return {near:[a[0]+shift,a[1]+shift],far:[a[2]+shift,a[3]+shift]};};
 const blend=(a,b,d)=>{const t=Math.max(0,Math.min(1,(d-a)/(b-a)));return t*t*(3-2*t);};
-export function forestLodWeights(distance,mobile,range){
-  const {near,far}=forestLodBands(mobile);
+export function forestLodWeights(distance,mobile,range,detail=1){
+  const {near,far}=forestLodBands(mobile,detail);
   const a=blend(...near,distance),b=blend(...far,distance),edge=1-blend(range-10,range,distance);
   return [1-a,a*(1-b),b*edge];
 }
-export function forestLodLevels(distance,mobile,range){
-  const {near,far}=forestLodBands(mobile),guard=2.01;
+export function forestLodLevels(distance,mobile,range,detail=1){
+  const {near,far}=forestLodBands(mobile,detail),guard=2.01;
   if(distance>range+guard)return [];
   const levels=[];
   if(distance<=near[1]+guard)levels.push(0);
@@ -89,4 +89,30 @@ export function spruceBoughStrokes(){
     }
   }
   return strokes;
+}
+
+// Horizontal projection of the entire perspective frustum, including pitch.
+// The wide guard covers CPU refresh angle, movement, and the tallest tree
+// envelope. Near instances remain submitted regardless of heading.
+const VIEW_YAW_GUARD=10*Math.PI/180,VIEW_PITCH_GUARD=6*Math.PI/180;
+export function forestViewCone(yaw,pitch,vfov,aspect){
+ if(![yaw,pitch,vfov,aspect].every(Number.isFinite)||vfov<=0||vfov>=Math.PI||aspect<=0)return null;
+ const p=Math.min(Math.PI*.5,Math.abs(pitch)+VIEW_PITCH_GUARD),v=Math.tan(vfov*.5);
+ const f=Math.cos(p)-v*Math.sin(p),margin=VIEW_YAW_GUARD+.036;
+ const half=f<=0?Math.PI:Math.min(Math.PI,Math.atan2(v*aspect,f)+margin);
+ return {yaw,pitch,vfov,aspect,half,dx:Math.sin(yaw),dz:Math.cos(yaw)};
+}
+export function forestViewChanged(previous,next){
+ if(!previous||!next)return previous!==next;
+ const d=Math.atan2(Math.sin(previous.yaw-next.yaw),Math.cos(previous.yaw-next.yaw));
+ return Math.abs(d)>VIEW_YAW_GUARD||Math.abs(previous.pitch-next.pitch)>VIEW_PITCH_GUARD||
+   previous.vfov!==next.vfov||previous.aspect!==next.aspect;
+}
+export function forestViewContains(view,dx,dz,distance,height){
+ if(!view||view.half>=Math.PI||distance<=20)return true;
+ // .40h is wider than every live/dead tree including root, tilted crown,
+ // and instance scale. Add 2.01m movement before the next refresh.
+ const allowance=Math.asin(Math.min(1,(height*.40+2.01)/distance));
+ const limit=Math.min(Math.PI,view.half+allowance);
+ return (dx*view.dx+dz*view.dz)>=distance*Math.cos(limit);
 }

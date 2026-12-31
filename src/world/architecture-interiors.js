@@ -9,18 +9,28 @@ function kit(parent){
   tmp.position.set(x,y,z);tmp.rotation.set(pitch,yaw,tilt,"YXZ");tmp.scale.set(w,h,d);tmp.updateMatrix();
   items.get(type).push([tmp.matrix.clone(),c]);
  }
+ const meshes=new Map();
  function finish(){
   let count=0;for(const [type,rows] of items){
    const mesh=new T.InstancedMesh(shapes[type],architecturePartMaterial(type),rows.length);
    for(let i=0;i<rows.length;i++){mesh.setMatrixAt(i,rows[i][0]);mesh.setColorAt(i,color.set(rows[i][1]));}
    mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.receiveShadow=true;mesh.name="architectural-"+type;
-   parent.add(mesh);count+=rows.length;
+   parent.add(mesh);meshes.set(type,mesh);count+=rows.length;
   }return count;
  }
- return {part,finish};
+ return {part,finish,meshes};
 }
 export function decorateStoryCabin(parent){
- const {part:p,finish}=kit(parent),beam=0x5d4935,trim=0x46392e,wood=0x95836b;
+ const {part:p,finish,meshes}=kit(parent),beam=0x5d4935,trim=0x46392e,wood=0x95836b;
+ // Establish actual individual boards inside the original shell. Each joint
+ // is geometric and uses the metric trim, instead of a wall-wide grain image.
+ for(const side of [-1,1]){
+  for(let i=0;i<11;i++){
+   const y=.16+i*.274;
+   p("arch-wood",side*2.445,y,0,.026,.267,4.76,i%4?0x9b8b73:0x87785f);
+  }
+ }
+ for(let i=0;i<11;i++)p("arch-wood",0,.16+i*.274,-2.245,4.91,.267,.026,i%3?0x99876e:0x83745e);
  // Interior wall lining and shallow braces, always on the existing wall plane.
  for(const side of [-1,1]){
   for(const z of [-2.12,-.87,.79,2.1])p("arch-beam",side*2.445,1.56,z,.105,3.10,.115,beam);
@@ -40,12 +50,46 @@ export function decorateStoryCabin(parent){
  p("arch-beam",0,2.80,-.05,1.35,.20,.21,trim);
  for(const z of [-1.9,-.85,.2,1.3,2.19])p("arch-beam",0,3.02,z,4.95,.19,.15,beam);
  for(let i=0;i<18;i++){
-  const z=-2.25+i*.265; p("arch-wood",0,.009,z,5.08,.018,.258,i%3?wood:0x80715b);
+  const z=-2.25+i*.265,joint=.55*Math.sin(i*2.63),left=joint+2.54,right=2.54-joint;
+  p("arch-floor",-2.54+left*.5,.009,z,left-.011,.018,.258,i%3?wood:0x80715b);
+  p("arch-floor",joint+right*.5,.009,z,right-.011,.018,.258,i%4?0x8e7d63:wood);
+ }
+ // Contact under the original furniture footprints, and real apron/brace
+ // detail within the desk silhouette. No false new drawer or interaction.
+ p("arch-shadow",2.04,.023,1.18,1.10,1,1.94,0xffffff);
+ p("arch-shadow",-1.65,.023,-1.82,1.55,1,.76,0xffffff);
+ for(const side of [-1,1]){
+  p("arch-beam",2.04+side*.27,.72,1.18,.08,.15,1.47,trim);
+  p("arch-beam",2.04,.19,1.18+side*.65,.58,.075,.09,beam);
+  p("arch-stud",2.04-.32,.73,1.18+side*.60,.036,.036,.026,0x6a6b60,Math.PI/2);
+ }
+ // Remove the old anonymous solid shelf body only (the three actual shelf
+ // boards and collision remain untouched). Replace it with open joinery.
+ const oldShelf=parent.children.find(o=>o.isMesh&&o.geometry?.parameters?.width===1.25&&o.geometry?.parameters?.height===1.85&&Math.abs(o.position.x+1.65)<.001&&Math.abs(o.position.z+1.82)<.001);
+ if(oldShelf){
+  oldShelf.visible=false;
+  p("arch-wood",-1.65,.97,-2.02,1.26,1.84,.045,0x75634e);
+  for(const x of [-2.235,-1.065]){
+   p("arch-beam",x,.95,-1.69,.105,1.9,.45,trim);
+   for(const y of [.42,1.04,1.62])p("arch-stud",x,y,-1.445,.029,.029,.020,0x696b5d);
+  }
+  p("arch-beam",-1.65,.12,-1.72,1.25,.13,.43,beam);
+  p("arch-beam",-1.65,1.89,-1.72,1.25,.12,.43,trim);
  }
  // Broken masonry chimney replaces a uniform upright block; all above old roof.
  for(let j=0;j<7;j++)for(const side of [-1,1])p("arch-stone",-1.72+side*.17,3.42+j*.20,-1.45,.36,.225,.75,j%2?0x77796b:0x626858,0,(j%2-.5)*.045);
  p("arch-stone",-1.72,4.84,-1.45,.94,.20,.97,0x727467);
- return finish();
+ const count=finish();
+ function update(position){
+  const d=Math.hypot(position.x-parent.position.x,position.z-parent.position.z),surface=position.z<400;
+  for(const [type,mesh] of meshes){
+   // Exterior chimney and the original cabin shell retain their silhouette.
+   // Close interior trim/fasteners are hidden before they cost a distant draw.
+   const limit=type==='arch-stone'?76:type==='arch-shadow'?8:type==='arch-stud'?7:10.5;
+   mesh.visible=surface&&d<limit;
+  }
+ }
+ return {count,update};
 }
 
 export function decorateBunkerArchitecture(parent){
@@ -59,7 +103,10 @@ export function decorateBunkerArchitecture(parent){
    p("arch-concrete",x,2.13,z,2.46,1.63,.105,i%2?0x8c9789:concrete);
    p("arch-metal",x-1.23,1.68,z-side*.025,.10,3.17,.145,steel);
    p("arch-metal",x-1.23,.22,z-side*.035,.22,.28,.18,rust);
-   for(const y of [.42,2.88])p("arch-metal",x-1.23,y,z-side*.11,.15,.11,.07,dark);
+   for(const y of [.42,2.88]){
+    p("arch-metal",x-1.23,y,z-side*.11,.15,.11,.07,dark);
+    p("arch-stud",x-1.23,y,z-side*.165,.048,.048,.026,0x788079);
+   }
    if(i%3===0){
     p("arch-metal",x,.95,z-side*.065,.59,.78,.08,dark);
     for(let k=0;k<6;k++)p("arch-metal",x,.66+k*.11,z-side*.13,.48,.045,.045,steel);
@@ -67,14 +114,26 @@ export function decorateBunkerArchitecture(parent){
   }
   p("arch-metal",-61,3.22,z-side*.05,33.2,.20,.22,steel);
   p("arch-metal",-61,.12,z-side*.04,33.2,.17,.18,rust);
+  // Suspended cable rack, flanged wall anchors and a low worn kicker plate.
+  // All detail is overhead or lies inside the wall margin, no new obstacles.
+  const trayZ=-34.2+side*3.13;
+  for(const dz of [-.22,.22])p("arch-metal",-61,3.42,trayZ+dz,33.0,.13,.070,0x575e59);
+  for(let j=0;j<20;j++){
+   const x=-45.0-j*1.67;
+   p("arch-metal",x,3.38,trayZ,.065,.060,.49,0x737b70);
+   if(j%3===0)p("arch-metal",x,3.56,trayZ,.09,.26,.09,rust);
+  }
+  for(let j=0;j<8;j++){
+   const x=-46.85-j*4.12;
+   p("arch-metal",x,.34,z-side*.115,1.24,.44,.055,0x65736b);
+   for(const sx of [-.48,.48])p("arch-stud",x+sx,.34,z-side*.149,.035,.035,.023,0x929c8c);
+  }
  }
  // Vault ribs overhead: actual curved, bevelled pieces, above 2.64m.
  // Segment arcs stop outside the central walking lane; no new static collider.
  for(const x of [-47,-51.8,-57.2,-61.7,-67.25,-71.1,-74.7]){
-  for(let j=0;j<9;j++){
-   const a=j*Math.PI/8,y=2.85+.65*Math.sin(a),z=-34.2+3.68*Math.cos(a);
-   p("arch-metal",x,y,z,.29,.19,1.20,steel,0,0,(Math.PI*.5-a)*.22);
-  }
+  // Contiguous extruded load-bearing vault support, no box-segment gaps.
+  p("arch-vault-rib",x,2.85,-34.2,.29,1,3.68,steel);
   for(const side of [-1,1]){
    p("arch-metal",x,1.75,-34.2+side*3.98,.29,3.48,.21,dark);
    p("arch-concrete",x,2.65,-34.2+side*3.95,.55,.72,.24,concrete);
@@ -86,5 +145,13 @@ export function decorateBunkerArchitecture(parent){
   p("arch-metal",-61,.008,z,33.2,.016,.13,dark);
   for(let j=0;j<15;j++)p("arch-metal",-46-j*2.1,.018,z,.28,.015,.47,rust);
  }
+ // Local contact occlusion grounds existing desks, archive bench and test
+ // chambers. No realtime shadow map or extra practical light.
+ for(const z of [-31.3,-37.1]){
+  p("arch-shadow",-68.7,.014,z,2.7,1,1.2,0xffffff);
+  p("arch-shadow",-73,.014,z,1.7,1,1.7,0xffffff);
+ }
+ p("arch-shadow",-56.3,.014,-32.2,2.0,1,1.1,0xffffff);
+ p("arch-shadow",-56.3,.014,-37.2,1.55,1,1.05,0xffffff);
  return finish();
 }

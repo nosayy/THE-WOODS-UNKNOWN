@@ -1,8 +1,12 @@
 import * as T from "three";
-import {caveStoneMaterial, stoneMassGeometry, dripstoneGeometry} from "./cave-art.js";
+import {dripstoneGeometry} from "./cave-art.js";
+import {geologicalSection} from "./structural-art-data.js";
+import {strataMaterial,createPortalMass,sedimentChipGeometry,dampPatchGeometry} from "./cave-strata-art.js";
+import {metricBoxGeometry} from "./structural-geometry.js";
+import {architectureMaterial} from "./architecture-materials.js";
 
 // Successive cross sections share a walkable centre and a broken limestone crown.
-export function vault(length, radius, height, enclosed = false) {
+export function vault(length,radius,height,enclosed=false,style="cave") {
   const vertices = [],
     colors = [],
     uv = [],
@@ -11,20 +15,13 @@ export function vault(length, radius, height, enclosed = false) {
     sides = 28;
   for (let i = 0; i <= count; i++) {
     const depth = (length * i) / count;
-    const chamber = enclosed && depth > 21 ? 0.42 : 0;
     for (let j = 0; j <= sides; j++) {
-      const a = (j * Math.PI) / sides;
-      const seam = Math.sin(a * 9 + depth * 0.7) * 0.14 + Math.cos(depth * 3 + a * 5) * 0.11;
-      const r = radius + chamber + seam + 0.22 * Math.sin(depth * 1.52);
-      const x = Math.cos(a) * r;
-      const y =
-        -0.38 +
-        Math.pow(Math.sin(a), 0.58) * (height + 0.48 + seam * 1.6 + 0.35 * Math.cos(depth * 0.84) + chamber);
-      vertices.push(x, y, -depth);
-      // UV scale follows physical metres, not the normalized mesh length.
-      uv.push(depth/3.6,a*(radius+height)*.5/3.6);
-      const tone = (0.79 + seam*.36 + .09*Math.sin(depth*2.7+j*.52)) * (y < 0.8 ? 0.75 : 1);
-      colors.push(tone*.90,tone*.94,tone*.91);
+      const a=j*Math.PI/sides,[x,y,z]=geologicalSection(depth,a,radius,height,enclosed,style);
+      vertices.push(x,y,z);
+      uv.push(depth/2.55,a*(radius+height)*.5/2.25);
+      const tone=(.90+.06*Math.sin(depth*2.1+j*.73))*(y<.8?.76:1);
+      const dry=style==="mine"?1:enclosed?Math.max(0,Math.min(1,(depth-19)/6)):0;
+      colors.push(tone*(.87+.13*dry),tone*(.96+.01*dry),tone*(.92-.10*dry));
       if (i && j) {
         const k = i * (sides + 1) + j,
           prev = k - sides - 1;
@@ -40,7 +37,7 @@ export function vault(length, radius, height, enclosed = false) {
   geo.computeVertexNormals();
   return new T.Mesh(
     geo,
-    caveStoneMaterial({side:T.DoubleSide,vertexColors:true,roughness:.79}),
+    strataMaterial(style,{side:T.DoubleSide,vertexColors:true}),
   );
 }
 
@@ -61,27 +58,18 @@ export function caveMouth(scene, part, obstacles, x, z, id) {
   // Sealed survey caves retain their established art and all obstacles stay put.
   const rock=shadow?0x818e7d:mine?0xb5ab96:0xb6b8ad;
   const outerRock=shadow?0x697b67:mine?0x988b76:0x8c9789;
-  const crownRock=shadow?0x788776:mine?0xaaa18f:0x939b86;
-  const tunnel = vault(11.5, 2.38, 3.98);
-  tunnel.position.set(x, 0, z + 0.35);
-  scene.add(tunnel);
+  const portalRoot=new T.Group();portalRoot.name=`portal-${id}`;scene.add(portalRoot);
+  const tunnel=vault(11.5,2.38,3.98,false,mine?"mine":"cave");
+  tunnel.position.set(x,0,z+.35);portalRoot.add(tunnel);
+  const cliff=createPortalMass(mine,shadow);cliff.position.set(x,0,z);portalRoot.add(cliff);
   const ceiling = roofSampler(tunnel);
   for (const s of [-1, 1]) {
     obstacles.add(x + s * 4.32, z - 5, 4.55, 14);
     for (let j = 0; j < 7; j++) {
       const d = j * 1.85;
-      part(
-        "cave-stone",
-        x + s * (4.4 + 0.2 * Math.cos(j)),
-        shadow?1.32+(s<0?.25:0):mine?1.10:1.18,
-        z - d,
-        2.95,
-        3.15 + 0.68 * Math.sin(j)+(shadow?(s<0?.62:.12):mine?-.28:0),
-        2.6,
-        rock,
-        s * j * 0.37,
-      );
-      part("cave-stone", x + s * (6.8 + Math.cos(j)), 0.8, z - d, 2.5, 1.9 + Math.cos(d), 2.5, outerRock, d);
+      // Original obstacle footprint remains exactly the same. The new
+      // continuous geological apron and flank mesh replace the old boulders.
+      if(j%3===0)part("cave-stone",x+s*(5.7+.3*Math.cos(j)),.36,z-d,1.30,.72,1.38,outerRock,j*.7);
       obstacles.add(x + s * (6.8 + Math.cos(j)), z - d, 3.25, 3.1);
       if (mine && j % 2 === 0)
         part("plank", x + s * 1.76, 1.5, z - d, 0.23, 3.1, 0.3, 0x624a32, 0, s * 0.055);
@@ -94,46 +82,16 @@ export function caveMouth(scene, part, obstacles, x, z, id) {
     }
     if (mine) {
       // The tracks are rusted steel on sleepers, no wooden red rails.
-      part("beam",x+s*.65,.10,z-3,.14,.13,15,0x514139);
-      part("beam",x+s*.65,.17,z-3,.18,.035,15,0x565650);
+      part("arch-metal",x+s*.65,.08,z-3,.13,.11,15,0x514139);
+      part("arch-metal",x+s*.65,.14,z-3,.18,.032,15,0x565650);
     }
   }
-  // Weathered shoulders rise toward the rear, not a single floating boulder.
-  for (let i=0;i<8;i++){
-    const d=i*1.5;
-    for(const side of [-1,1]){
-      const rise=shadow?(side<0?.65:.08)+.12*Math.sin(i*1.7):mine?-.18:0;
-      part("cave-stone",x+side*(2.45+.28*Math.sin(i+side)),4.36+rise*.55,z-d-.75,
-        2.4,1.55+.18*Math.cos(i)+rise,2.02,rock,side*.4+i*.13,shadow?side*.27:mine?0:side*.17);
-      if(i%2===0)part("cave-stone",x+side*1.5,5.75+rise,z-d-1.6,
-        1.94,1.32+rise*.4,1.83,crownRock,i*.24,shadow?side*.31:mine?0:side*.2);
-    }
-    part("cave-stone",x+.35*Math.sin(i)+(shadow?-.30:0),5.08+(shadow?.45:mine?-.12:0),z-d-1.1,
-      2.4,1.12+(shadow?.38:mine?-.15:0),2.2,rock,i*.25);
-    if(i%2===0&&mine)part("plank",x,3,z-d*1.23,4,.32,.32,0x72583e);
-  }
-  // An uneven arch masks the seam between the vault and the cliff face.
-  for (let j = 0; j <= 16; j++) {
-    const a = (j * Math.PI) / 16,
-      u = Math.cos(a) * 3.2;
-    const asymmetry=shadow?.48*Math.sin(a)*(.65+.35*Math.sin(a*2.9)):0;
-    part("cave-stone", x + u, 0.1 + Math.sin(a) * 4.48+asymmetry, z + 0.48,
-      1.14+.26*Math.sin(j*3), 1.24+.23*Math.cos(j*2.1)+asymmetry, 1.12,
-      shadow?(j%3?0x7d8c77:0x64745e):mine?(j%4?0xa9a08c:0x8f8475):0xaeb5a5,
-      a,mine?.08*Math.sin(j):a);
-    if (!mine && j > 2 && j < 14 && j%2===0)
-      part(
-        "cave-drip",
-        x + u,
-        Math.sin(a) * 4.48 - 0.92,
-        z + 0.7,
-        0.11,
-        0.4 + Math.sin(j * 3) ** 2,
-        0.16,
-        0x334626,
-        0,
-        Math.PI,
-      );
+  // Functional mine lintels remain at their original overhead clearance.
+  // Natural cave crown is a continuous eroded ledge with sparse drip tips.
+  for(let i=0;i<8;i++)if(i%2===0&&mine)part("arch-beam",x,3,z-i*1.5*1.23,4,.32,.32,0x72583e);
+  if(!mine)for(let j=4;j<=12;j+=2){
+    const a=j*Math.PI/16,u=Math.cos(a)*2.65;
+    part("cave-drip",x+u,Math.sin(a)*4.35-.46,z+.46,.17,.28+.36*Math.sin(j*3)**2,.16,0x556e55,0,Math.PI);
   }
   for (let j = 0; j < 18; j++) {
     if (mine) part("plank", x, 0.03, z + 4 - j * 0.85, 1.82, 0.08, 0.23, 0x453526);
@@ -144,12 +102,6 @@ export function caveMouth(scene, part, obstacles, x, z, id) {
       const y = ceiling(px, pz);
       if (y && j%3!==1) part("cave-drip", px, y - h*.35, pz, .54, h, .55, rock, j, Math.PI);
     }
-  }
-  for(const side of [-1,1])for(let i=0;i<5;i++){
-    const h=.55+i*.68;
-    part("cave-stone",x+side*(4.25+.32*Math.sin(i*3)),h,z+.12-i*.18,
-      1.82,.38+.08*Math.sin(i),1.01,shadow?0x72816b:mine?0xa69b87:0x979e94,
-      i*.31,shadow?side*.23:mine?0:side*.12);
   }
   if(mine){
     // Weathered entrance lintel, tie plates and a head-height marker.
@@ -162,10 +114,10 @@ export function caveMouth(scene, part, obstacles, x, z, id) {
   // Architectural ruin at shadow cave, rough timber portal at the mine.
   // The added frame sits outside the existing traversable tunnel and overhead.
   if(id==="shadow-cave"){
-    for(let j=0;j<=14;j++){
-      const a=j*Math.PI/14,u=3.12*Math.cos(a),y=.37+4.16*Math.sin(a);
-      part("arch-stone",x+u,y,z+1.05,.70,.79,.63,j%3?0x717e6e:0x879080,0,a-Math.PI/2);
-      if(j%3===0)part("arch-moss",x+u,y+.18,z+1.39,.45,.16,.13,0x485d3b);
+    for(const side of [-1,1])for(let j=0;j<3;j++){
+      const u=side*(3.28+.18*j),y=.31+j*.47;
+      part("arch-stone",x+u,y,z+.92,.67,.55,.60,0x717e6e,0,side*(j*.09-.10));
+      if(j%2===0)part("arch-moss",x+u,y+.20,z+1.23,.42,.12,.13,0x485d3b);
     }
     for(const side of [-1,1])for(let i=0;i<4;i++)part("arch-root",x+side*(2.92+i*.09),.55+i*.80,z+1.39,.17,.88,.17,0x524431,0,side*.20);
   }else if(mine){
@@ -192,10 +144,19 @@ export function caveMouth(scene, part, obstacles, x, z, id) {
     for(let i=0;i<8;i++)part("beam",x-1.6+i*.46,1.6,z-10.87,.22,.19,.04,0xc0a063,0,-.4);
   }
   part("lamp", x - 1.6, 2.5, z, 0.18, 0.38, 0.18, mine ? 0xff9a32 : 0x68aca1);
+  return {root:portalRoot,x,z};
 }
 
-export function subterraneanDetails(cave, bunker) {
-  const shell = vault(30.65, 3.85, 4.45, true);
+export function subterraneanDetails(cave,bunker) {
+  // Re-surface the two existing floors with sediment and physically scaled UVs;
+  // only visual meshes change, the static collision boundaries remain intact.
+  const sediment=strataMaterial("sediment",{color:0x959b8e});
+  for(const floor of cave.children.filter(o=>o.isMesh&&o.geometry?.type==="BoxGeometry"&&Math.abs(o.position.y+.11)<1e-5)){
+    const {width,height,depth}=floor.geometry.parameters;
+    if(Math.abs(height-.22)>.001)continue;
+    const old=floor.geometry;floor.geometry=metricBoxGeometry(width,height,depth,"stone");old.dispose();floor.material=sediment;
+  }
+  const shell=vault(30.65,3.85,4.45,true,"cave");
   shell.rotation.y = Math.PI / 2;
   shell.position.set(-13.65, 0, -34.2);
   cave.add(shell);
@@ -219,11 +180,11 @@ export function subterraneanDetails(cave, bunker) {
     stripes = [],
     lights = [],
     water = [];
-  for (let i = 0; i < 190; i++) {
-    const x = -14 - ((i * 7.31) % 29);
-    const z = -34.2 + Math.sin(i * 37) * 3.18;
-    const r = 0.05 + 0.17 * Math.sin(i * 12) ** 2;
-    gravel.push([x, 0.015, z, r * 1.4, r * 0.5, r, i]);
+  for(let i=0;i<126;i++){
+    const x=-14-((i*7.31)%29),side=i%2?1:-1;
+    const z=-34.2+side*(1.62+Math.sin(i*37)**2*1.52);
+    const r=.045+.15*Math.sin(i*12)**2;
+    gravel.push([x,.025,z,r*1.48,r*.43,r,i]);
     if (i % 2 === 0) {
       const y = ceiling(x, z),
         h = .32 + 2.4*r;
@@ -233,11 +194,17 @@ export function subterraneanDetails(cave, bunker) {
   }
   for (let j = 0; j < 8; j++)
     water.push([-16 - j * 3.45, 0.018, -34.2 + Math.sin(j * 2) * 2.1, 1.2, 0.024, 0.52, 0.36 * j]);
-  const wet = caveStoneMaterial({color:0x344c4c,roughness:.24,metalness:.08,normalScale:new T.Vector2(.18,.18)});
-  batch(cave, new T.SphereGeometry(1, 13, 5), wet, water);
-  const basalt = caveStoneMaterial({color:0x92968d,roughness:.85});
-  batch(cave,stoneMassGeometry(),basalt,gravel);
+  const wet=strataMaterial("sediment",{color:0x344c42,roughness:.32,metalness:.03,normalScale:new T.Vector2(.18,.18)});
+  batch(cave,dampPatchGeometry(),wet,water);
+  const basalt=strataMaterial("cave",{color:0x92968d});
+  batch(cave,sedimentChipGeometry(),basalt,gravel);
   batch(cave,dripstoneGeometry().rotateX(Math.PI),basalt,teeth);
+  // Worn mine sleepers and low profile rails through the existing chamber.
+  const railMaterial=architectureMaterial("steel",0x625e51),sleepers=architectureMaterial("timber",0x67513a);
+  const mineRails=[],mineSleepers=[];
+  for(const side of [-1,1])mineRails.push([-39.5,.060,-34.2+side*.61,8.0,.055,.095]);
+  for(let i=0;i<13;i++)mineSleepers.push([-35.9-i*.62,.018,-34.2,.19,.035,1.48]);
+  batch(cave,new T.BoxGeometry(),railMaterial,mineRails);batch(cave,new T.BoxGeometry(),sleepers,mineSleepers);
   for (const s of [-1, 1]) {
     for (let j = 0; j < 3; j++) pipes.push([-61, 3.13 - j * 0.21, -34.2 + s * 3.72, 33.6, 0.083, 0.083]);
     for (let j = 0; j < 12; j++) {
@@ -249,8 +216,13 @@ export function subterraneanDetails(cave, bunker) {
     }
     for (let j = 0; j < 4; j++) ribs.push([-44.3, 1.9, -34.2 + s * (2.45 + j * 0.5), 0.67, 4, 0.58]);
   }
-  const iron = new T.MeshStandardMaterial({ color: 0x475657, metalness: 0.56, roughness: 0.51 });
-  batch(bunker, new T.CylinderGeometry(1, 1, 1, 8).rotateZ(Math.PI / 2), iron, pipes);
+  const iron=architectureMaterial("steel",0x475657,{metalness:.48,roughness:.93});
+  batch(bunker,new T.CylinderGeometry(1,1,1,10).rotateZ(Math.PI/2),iron,pipes);
+  // Flanged pipe joints articulate the original conduit route, with actual
+  // hollow ring silhouettes but no new light sources or traversable barriers.
+  const joints=[];
+  for(const side of [-1,1])for(let j=0;j<3;j++)for(let i=0;i<7;i++)joints.push([-46-i*4.9,3.13-j*.21,-34.2+side*3.72,1,1,1]);
+  batch(bunker,new T.TorusGeometry(.093,.016,3,7).rotateY(Math.PI/2),iron,joints);
   batch(bunker, new T.BoxGeometry(), iron, ribs);
   batch(bunker, new T.BoxGeometry(), new T.MeshStandardMaterial({ color: 0xb99744 }), stripes);
   batch(bunker, new T.BoxGeometry(), new T.MeshBasicMaterial({ color: 0xaf4824 }), lights);

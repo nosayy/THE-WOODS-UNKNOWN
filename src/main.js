@@ -20,13 +20,17 @@ import { stanceProfile, stepStanceHeight, lowCoverBlocksSight, sprintIntent } fr
 import { cabinBoardTexture } from "./world/cabin-art.js";
 import {applyMatteHighlights} from "./world/matte-material.js";
 import {architectureMaterial} from "./world/architecture-materials.js";
-import {acousticRooms,roomAt} from "./world/interior-atmosphere-layout.js";
+import {acousticRooms,roomAt,weatherAt} from "./world/interior-atmosphere-layout.js";
 import {createInteriorAtmosphere} from "./world/interior-atmosphere-art.js";
 import {decorateStoryCabin,decorateBunkerArchitecture} from "./world/architecture-interiors.js";
 import {INTRO_STATIONS,introStationCollider,createIntroStation,notebookPageTexture} from "./world/intro-station.js";
 import {createIntroCamp} from "./world/intro-camp.js";
 import {INTRO_CAMP,campColliders,campRecoveryCandidates} from "./world/intro-camp-layout.js";
 import { mobileLighting } from "./world/mobile-lighting.js";
+import {installSoftSpotlight,installHeightFog,zoneAtmosphere} from "./world/visual-lighting.js";
+import {createActorContactShadows} from "./world/contact-shadows.js";
+import {applyMaterialQuality} from "./world/material-quality.js";
+import {createNightSky} from "./world/night-sky.js";
 import {subterraneanDetails} from "./world/cavern.js";
 import { emergencyRouteArt } from "./world/emergency-route-art.js";
 import { drainCharge, emergencyRouteVisible } from "./world/emergency-route.js";
@@ -97,6 +101,7 @@ import { inTimberBuilding, blocked, floorAt, UNDERGROUND_Z, sites, villageOffset
 import { FISHER_PIER,onFishingPier,waterAmbienceGain,bridgePoint } from "./world/water-layout.js";
 import { supplyLayout, supplyHeight, restoreSupplySlot, supplyCollider, supplyApproaches, SUPPLY_SCALE } from "./world/supply-placement.js";
 import { createSupplyCrate } from "./world/supply-art.js";
+import {addBatteryPack,addMedicalPack,addRecorder,addRadioHousing,addKeycard,addKey,addCabinDocument,addNotebook,addGateWheel,addPaperEvidence,addPowerConsoleHousing,addTerminalHousing} from "./world/hero-props.js";
 import { createGridNavigator } from "./entities/entity-navigation.js";
 import { getEntitySearchTarget } from "./entities/entity-search.js";
 import { getEntityStimulusResponse } from "./entities/entity-response.js";
@@ -505,13 +510,16 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.42;
 const graphicsSettings=attachGraphicsSettings(renderer,isTouchDevice);
-renderer.shadowMap.enabled = atmosphereProfile.shadows;
+const softSpotlight=installSoftSpotlight(THREE.ShaderChunk);
+const heightFog=installHeightFog(THREE.ShaderChunk);
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 gameRoot.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0a1016);
-scene.fog = new THREE.FogExp2(0x131a20, atmosphereProfile.fogDensity);
+scene.fog = new THREE.FogExp2(0x1b262c, atmosphereProfile.fogDensity);
+const nightSky=createNightSky(scene);
+const forestFog=new THREE.Color(0x1b262c),riverFog=new THREE.Color(0x1d2b31),caveFog=new THREE.Color(0x101915);
 
 const camera = new THREE.PerspectiveCamera(
   72,
@@ -526,7 +534,7 @@ camera.position.set(0, 1.68, 11);
 camera.lookAt(0, 1.5, -18);
 
 // Block 7 — camera-mounted flashlight; shadows stay disabled for mobile performance.
-const flashlight = new THREE.SpotLight(0xffefda, 138, 31, Math.PI * 0.19, 0.83, 2);
+const flashlight = new THREE.SpotLight(0xffefda, 138, 31, Math.PI * 0.19, 0.98, 2);
 flashlight.position.set(0.16, -0.12, -0.08);
 flashlight.target.position.set(0, -0.08, -1);
 flashlight.castShadow = false;
@@ -537,6 +545,27 @@ flashlight.visible = true;
 const flashlightFill = new THREE.PointLight(0xffdca5, 1.35, 4.5, 2);
 flashlightFill.position.set(0.12, -0.1, -0.18);
 camera.add(flashlightFill);
+// A light toggling on/off must not change shader topology and cause a
+// compilation hitch on the next rapid turn. Keep a zero-power replacement
+// slot while preserving the original visible/flashlight state semantics.
+const torchOffSlot=new THREE.SpotLight(0xffffff,0,31,Math.PI*.19,.98,2);
+const fillOffSlot=new THREE.PointLight(0xffffff,0,4.5,2);
+fillOffSlot.userData.opticalSlot=true;
+torchOffSlot.visible=fillOffSlot.visible=false;
+camera.add(torchOffSlot,torchOffSlot.target,fillOffSlot);
+const partnerRenderSpot=new THREE.SpotLight(0xffe6bc,0,9,.29,.72,2);
+partnerRenderSpot.name='partner-optical-slot';scene.add(partnerRenderSpot,partnerRenderSpot.target);
+function updateOpticalSlots(){
+ torchOffSlot.visible=!flashlight.visible;fillOffSlot.visible=!flashlightFill.visible;
+ const source=remoteResearcher?.spot;
+ partnerRenderSpot.intensity=0;
+ if(remotePlayerRoot?.visible&&source?.intensity>0){
+   source.getWorldPosition(partnerRenderSpot.position);
+   source.target.getWorldPosition(partnerRenderSpot.target.position);
+   partnerRenderSpot.distance=source.distance;
+   partnerRenderSpot.intensity=source.intensity;partnerRenderSpot.color.copy(source.color);
+ }
+}
 const firstPersonKit=createFirstPersonKit();camera.add(firstPersonKit.group);
 const kitReducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -588,11 +617,28 @@ function ensureRemoteResearcher(){
   remoteResearcherLoading=true;
   loadResearcherModel().then(model=>{
     remoteResearcher=model;remotePlayerRoot.add(model.holder);
+    if(model.spot)model.spot.layers.disable(0);
+    applyMaterialQuality(model.holder,renderer,graphicsSettings.get());
     remoteBody.visible=false;remoteHead.visible=false;
   }).catch(error=>console.warn("Model spoluhráča sa nenačítal; zobrazená záložná silueta.",error));
 }
+// Use existing world occlusion; no extra shadow map or game perception
+// change. Conservative cutoff avoids a partner's light bleeding through walls.
+function partnerFlashlightLimit(from,to){
+  if(!remotePlayerRoot?.visible||Math.hypot(from.x-camera.position.x,from.z-camera.position.z)>22
+    ||!hasLineOfSightXZ(camera.position.x,camera.position.z,from.x,from.z,true))return 0;
+  const length=from.distanceTo(to);
+  let lo=0,hi=1;
+  if(hasLineOfSightXZ(from.x,from.z,to.x,to.z,true))return length;
+  for(let i=0;i<5;i++){
+    const mid=(lo+hi)*.5;
+    if(hasLineOfSightXZ(from.x,from.z,from.x+(to.x-from.x)*mid,from.z+(to.z-from.z)*mid,true))lo=mid;else hi=mid;
+  }
+  return length*lo;
+}
 const colliders = [];
 const village = sites.find(site => site.id === "valley-outpost");
+const caveAtmosphereSites=sites.filter(site=>site.kind==="cave");
 const tower = sites.find(site => site.id === "watchtower");
 const houseOffset = new THREE.Vector3(village.x,0,village.z+37);
 function placeColliders(start, dx, dz) {
@@ -783,12 +829,12 @@ interiorAtmosphere.register(interactionSystem,{
 });
 
 // Moonlight and a restrained ambient fill keep silhouettes readable.
-const ambientLight = new THREE.HemisphereLight(0xa6c2df, 0x736658, atmosphereProfile.ambientIntensity * 1.6);
+const ambientLight = new THREE.HemisphereLight(0xacc7ce, 0x68665b, atmosphereProfile.ambientIntensity * 1.6);
 scene.add(ambientLight);
 
-const moonLight = new THREE.DirectionalLight(0xb2c4dd, atmosphereProfile.moonIntensity);
+const moonLight = new THREE.DirectionalLight(0xb6ccd8, atmosphereProfile.moonIntensity);
 moonLight.position.set(-24, 34, -18);
-moonLight.castShadow = atmosphereProfile.shadows;
+moonLight.castShadow = !isTouchDevice;
 moonLight.shadow.mapSize.set(1024, 1024);
 moonLight.shadow.camera.left = -38;
 moonLight.shadow.camera.right = 38;
@@ -841,7 +887,7 @@ scene.add(markerLight);
 const cabin = new THREE.Group();
 function storyWood(kind,tint,repeat){
   const material=architectureMaterial(kind,tint,{normalScale:new THREE.Vector2(.32,.32)});
-  for(const key of ["map","normalMap","roughnessMap"]){
+  for(const key of ["map","normalMap","roughnessMap","aoMap"]){
     material[key]=material[key].clone();
     material[key].repeat.set(...repeat);
     material[key].needsUpdate=true;
@@ -850,7 +896,7 @@ function storyWood(kind,tint,repeat){
 }
 const wallMaterial = storyWood("boards",0x8c806e,[2.5,2.4]);
 const doorMaterial = storyWood("boards",0x6a5947,[1.3,1.4]);
-for(const key of ["map","normalMap","roughnessMap"]){doorMaterial[key].center.set(.5,.5);doorMaterial[key].rotation=Math.PI/2;}
+for(const key of ["map","normalMap","roughnessMap","aoMap"]){doorMaterial[key].center.set(.5,.5);doorMaterial[key].rotation=Math.PI/2;}
 const cabinFloorMaterial = storyWood("floor",0x948573,[2,3]);
 const cabinInteriorMaterial = storyWood("boards",0x9b8b73,[1.5,2.5]);
 const cabinFloor = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.18, 4.8), cabinFloorMaterial);
@@ -928,9 +974,7 @@ cabinDesk.position.set(2.04, 0, 1.18);
 cabinDesk.rotation.y = -Math.PI/2;
 cabin.add(cabinDesk);
 const radio = new THREE.Group();
-const radioBody = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.28, 0.28), new THREE.MeshStandardMaterial({ color: 0x252a27, metalness: 0.42, roughness: 0.72 }));
-radioBody.position.y = 0.18;
-radio.add(radioBody);
+addRadioHousing(radio);
 const radioSignalMaterial = new THREE.MeshBasicMaterial({ color: 0xb18a54 });
 const radioDial = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), radioSignalMaterial);
 radioDial.position.set(0.16, 0.2, 0.15);
@@ -939,13 +983,6 @@ const radioSignalLampMaterial = new THREE.MeshBasicMaterial({ color: 0x39251a })
 const radioSignalLamp = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), radioSignalLampMaterial);
 radioSignalLamp.position.set(-0.15, 0.2, 0.151);
 radio.add(radioSignalLamp);
-// Surface details stay inside the radio's existing physical footprint.
-const radioDark = new THREE.MeshStandardMaterial({color:0x171b19, roughness:.92});
-const radioVents=new THREE.InstancedMesh(new THREE.BoxGeometry(.012,.14,.012),radioDark,9);
-for(let i=0;i<9;i++)radioVents.setMatrixAt(i,new THREE.Matrix4().makeTranslation(-.19+i*.019,.17,.148));
-radio.add(radioVents);
-const radioAntenna = new THREE.Mesh(new THREE.CylinderGeometry(.008,.013,.29,5),radioDark);
-radioAntenna.position.set(.19,.42,-.07);radioAntenna.rotation.z=-.42;radio.add(radioAntenna);
 radio.position.set(2.1, 0.9, 1.18);
 radio.rotation.y = -Math.PI/2;
 cabin.add(radio);
@@ -960,7 +997,7 @@ for (const y of [0.45, 1.05, 1.62]) {
 }
 
 // Modular wall-bound joinery, floorboards, recessed windows and layered chimney.
-decorateStoryCabin(cabin);
+const storyCabinArt=decorateStoryCabin(cabin);
 
 cabin.position.set(village.x,0,village.z);
 scene.add(cabin);
@@ -1136,11 +1173,7 @@ function setCaveGateOpen(open) {
 // The miner's note, a wall-mounted wheel and the crystal reward are all contextual interactions.
 const caveRecord = new THREE.Group();
 caveRecord.position.set(-17.2, 0.92, -32.45);
-const caveRecordPaper=new THREE.Mesh(
-  new THREE.BoxGeometry(.46,.025,.34),
-  applyMatteHighlights(new THREE.MeshStandardMaterial({map:miningLogTexture(),color:0x71664f,roughness:1}))
-);
-caveRecord.add(caveRecordPaper);
+addPaperEvidence(caveRecord,"miner's folded log",.38,.29,applyMatteHighlights(new THREE.MeshStandardMaterial({map:miningLogTexture(),color:0x95836a,roughness:1})));
 cave.add(caveRecord);
 const mineTimber=applyMatteHighlights(new THREE.MeshStandardMaterial({map:cabinBoardTexture(),roughness:.96,color:0x85745a}));
 const recordStand=new THREE.Mesh(new THREE.BoxGeometry(.64,.90,.36),mineTimber);
@@ -1151,20 +1184,7 @@ colliders.push(caveRecordStandCollider);
 
 const caveWheel = new THREE.Group();
 caveWheel.position.set(-32.2, 1.35, -31.85);
-const caveWheelRing = new THREE.Mesh(
-  new THREE.TorusGeometry(0.38, 0.065, 6, 12),
-  new THREE.MeshStandardMaterial({ color: 0x75664c, metalness: 0.62, roughness: 0.55 }),
-);
-caveWheel.add(caveWheelRing);
-const caveWheelHub = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.1, 0.1, 0.18, 8),
-  caveWheelRing.material,
-);
-caveWheelHub.rotation.x = Math.PI / 2;
-caveWheel.add(caveWheelHub);
-const caveWheelHandle = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.62, 0.1), caveWheelRing.material);
-caveWheelHandle.position.y = 0.38;
-caveWheel.add(caveWheelHandle);
+addGateWheel(caveWheel);
 cave.add(caveWheel);
 const wheelMount=new THREE.Mesh(new THREE.BoxGeometry(.62,.67,.91),caveStoneMaterial({color:0x8a9289}));
 wheelMount.position.set(-32.2,1.35,-31.37);cave.add(wheelMount);
@@ -1239,14 +1259,7 @@ bunkerDesk.position.set(-56.3, 0.99, -32.2);
 bunker.add(bunkerDesk);
 const bunkerKeycard = new THREE.Group();
 bunkerKeycard.position.set(-56.3, 1.1, -32.2);
-const bunkerKeycardBody = new THREE.Mesh(
-  new THREE.BoxGeometry(0.42, 0.035, 0.27),
-  new THREE.MeshStandardMaterial({ color: 0x9aab9d, metalness: 0.35, roughness: 0.42, emissive: 0x1c3427, emissiveIntensity: 0.35 }),
-);
-bunkerKeycard.add(bunkerKeycardBody);
-const bunkerKeycardStripe = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.008, 0.035), new THREE.MeshBasicMaterial({ color: 0x75b88b }));
-bunkerKeycardStripe.position.y = 0.022;
-bunkerKeycard.add(bunkerKeycardStripe);
+addKeycard(bunkerKeycard);
 bunker.add(bunkerKeycard);
 
 const bunkerRecordCabinet = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.0, 0.72), bunkerCrateMaterial);
@@ -1254,11 +1267,7 @@ bunkerRecordCabinet.position.set(-56.3, 0.5, -37.2);
 bunker.add(bunkerRecordCabinet);
 const bunkerRecord = new THREE.Group();
 bunkerRecord.position.set(-56.3, 1.04, -37.2);
-const bunkerRecordPaper = new THREE.Mesh(
-  new THREE.BoxGeometry(0.5, 0.025, 0.34),
-  facilityPaper("EVAKUÁCIA SEKTORA","INTERNÉ OZNÁMENIE 06",["Karta zostala na stole vedúceho.","Hlavný východ je zavalený.","Na hlasy zo šachty nereagovať."]),
-);
-bunkerRecord.add(bunkerRecordPaper);
+addPaperEvidence(bunkerRecord,"evacuation folder",.41,.30,facilityPaper("EVAKUÁCIA SEKTORA","INTERNÉ OZNÁMENIE 06",["Karta zostala na stole vedúceho.","Hlavný východ je zavalený.","Na hlasy zo šachty nereagovať."]));
 // The printed page itself supplies the markings.
 bunker.add(bunkerRecord);
 
@@ -1324,20 +1333,14 @@ for (const z of [-31.3, -37.1]) {
 // Evidence report and a manual emergency power console at the back of the lab.
 const labReport = new THREE.Group();
 labReport.position.set(-68.7, 1.02, -37.1);
-const labReportPaper = new THREE.Mesh(
-  new THREE.BoxGeometry(0.48, 0.025, 0.32),
-  facilityPaper("PROJEKT LUMEN","SPRÁVA 001 / REAKCIA NA ZVUK",["Vzorka L-01 reaguje na zvuk.","Poloha sa mení v uzavretej komore.","Núdzový okruh zostáva odpojený."]),
-);
-labReport.add(labReportPaper);
+addPaperEvidence(labReport,"LUMEN acoustic report",.40,.29,facilityPaper("PROJEKT LUMEN","SPRÁVA 001 / REAKCIA NA ZVUK",["Vzorka L-01 reaguje na zvuk.","Poloha sa mení v uzavretej komore.","Núdzový okruh zostáva odpojený."]));
 // The printed report supplies the markings.
 bunker.add(labReport);
 
 const bunkerPowerConsole = new THREE.Group();
 bunkerPowerConsole.position.set(-75.45, 1.15, -37.3);
 bunkerPowerConsole.rotation.y=-Math.PI/2;
-const bunkerConsoleBody = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.1, 1.8), labBenchMaterial);
-bunkerConsoleBody.position.y = 0.25;
-bunkerPowerConsole.add(bunkerConsoleBody);
+addPowerConsoleHousing(bunkerPowerConsole);
 const bunkerPowerLampMaterial = new THREE.MeshBasicMaterial({ color: 0x9b302b });
 const bunkerPowerLamp = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), bunkerPowerLampMaterial);
 bunkerPowerLamp.position.set(0.28, 0.72, -0.42);
@@ -1353,9 +1356,7 @@ bunker.add(bunkerPowerConsole);
 // The final terminal is deliberately inert until the emergency circuit is restored.
 const lumenTerminal = new THREE.Group();
 lumenTerminal.position.set(-76.45, 1.32, -34.2);
-const lumenTerminalBody = new THREE.Mesh(new THREE.BoxGeometry(0.34, 1.35, 1.55), podFrameMaterial);
-lumenTerminalBody.position.y = 0.12;
-lumenTerminal.add(lumenTerminalBody);
+addTerminalHousing(lumenTerminal);
 // A display is self-lit, not a painted metallic plate that washes out under
 // the torch. Off is genuinely blank; powered archive text retains contrast.
 const lumenTerminalScreenMaterial = new THREE.MeshBasicMaterial({color:0x101716,toneMapped:false});
@@ -2070,6 +2071,7 @@ function setFlashlightEnabled(enabled) {
   flashlightOn = Boolean(enabled) && flashlightCharge > 0;
   flashlight.visible = flashlightOn;
   flashlightFill.visible = flashlightOn;
+  updateOpticalSlots();
   flashlightButton.classList.toggle("is-pressed", flashlightOn);
   flashlightButton.textContent = t(flashlightCharge <= 0 ? "VYBITÁ" : flashlightOn ? "SVETLO" : "BATERKA");
   flashlightButton.disabled = flashlightCharge <= 0;
@@ -2132,15 +2134,7 @@ let cabinRecordRead = false;
 const cabinKey = new THREE.Group();
 cabinKey.position.set(2.03, 0.965, -35.24);
 cabinKey.scale.setScalar(.71);
-const cabinKeyMaterial = new THREE.MeshStandardMaterial({ color: 0xb58a43, metalness: 0.78, roughness: 0.3 });
-const keyShaft = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.045, 0.055), cabinKeyMaterial);
-cabinKey.add(keyShaft);
-const keyRing = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.025, 6, 12), cabinKeyMaterial);
-keyRing.position.x = -0.22;
-cabinKey.add(keyRing);
-const keyTooth = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.09, 0.055), cabinKeyMaterial);
-keyTooth.position.set(0.13, -0.045, 0);
-cabinKey.add(keyTooth);
+addKey(cabinKey).position.y=-.025;
 cabinKey.position.add(houseOffset);
 scene.add(cabinKey);cabinKey.visible=false;
 const cabinPuzzleArt=createCabinPuzzleArt(village);cabinPuzzleArt.root.visible=false;scene.add(cabinPuzzleArt.root);
@@ -2175,11 +2169,7 @@ function performCabinPuzzleAction(id){
 }
 const cabinRecord = new THREE.Group();
 cabinRecord.position.set(1.94, 0.94, -36.38);
-const cabinRecordPaper = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.025, 0.3), new THREE.MeshStandardMaterial({ color: 0xc8bea0, roughness: 1 }));
-cabinRecord.add(cabinRecordPaper);
-const cabinRecordInk = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.009, 0.025), new THREE.MeshBasicMaterial({ color: 0x40382e }));
-cabinRecordInk.position.set(-0.015, 0.018, -0.055);
-cabinRecord.add(cabinRecordInk);
+addCabinDocument(cabinRecord);
 cabinRecord.position.add(houseOffset);
 scene.add(cabinRecord);
 // Both existing evidence anchors now belong to one physical abandoned camp.
@@ -2197,64 +2187,16 @@ colliders.push(...introStationColliders);
 const notebook = new THREE.Group();
 notebook.position.set(notebookStation.x,floorAt(notebookStation.x,notebookStation.z)+notebookStation.top+.125,notebookStation.z+.02);
 notebook.rotation.x=.30;
-const notebookCover = new THREE.Mesh(
-  new THREE.BoxGeometry(0.69, 0.07, 0.43),
-  new THREE.MeshStandardMaterial({ color: 0x59402a, roughness: 0.88 }),
-);
-notebook.add(notebookCover);
-const notebookPages = new THREE.Mesh(
-  new THREE.BoxGeometry(0.64, 0.032, 0.39),
-  applyMatteHighlights(new THREE.MeshStandardMaterial({ color: 0xbfb195, roughness: 1 })),
-);
-notebookPages.position.y = 0.044;
-notebook.add(notebookPages);
-const notebookSheet=new THREE.Mesh(new THREE.PlaneGeometry(.638,.389),applyMatteHighlights(new THREE.MeshStandardMaterial({
-  map:notebookPageTexture(),color:0x60533e,roughness:1,emissive:0x5b4b2d,emissiveIntensity:.10
+addNotebook(notebook,applyMatteHighlights(new THREE.MeshStandardMaterial({
+  map:notebookPageTexture(),color:0x9b8d71,roughness:1
 })));
-notebookSheet.position.y=.061;notebookSheet.rotation.x=-Math.PI/2;notebook.add(notebookSheet);
-const notebookSpine = new THREE.Mesh(
-  new THREE.BoxGeometry(0.038, 0.075, 0.43),
-  new THREE.MeshStandardMaterial({ color: 0x302319, roughness: 0.9 }),
-);
-notebookSpine.position.x = -0.33;
-notebook.add(notebookSpine);
 scene.add(notebook);
 
 // A battered microcassette recorder left beside the first trail marks.
 const fieldRecording = new THREE.Group();
 fieldRecording.position.set(recordingStation.x,floorAt(recordingStation.x,recordingStation.z)+recordingStation.top+.085,recordingStation.z);
 fieldRecording.rotation.y = -0.42;
-const recorderBodyMaterial = new THREE.MeshStandardMaterial({ color: 0x222923, roughness: 0.82, metalness: 0.22 });
-const recorderFaceMaterial = new THREE.MeshStandardMaterial({ color: 0x4a463d, roughness: 0.74, metalness: 0.28 });
-const recorderBody = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.17, 0.34), recorderBodyMaterial);
-fieldRecording.add(recorderBody);
-const recorderFace = new THREE.Mesh(new THREE.BoxGeometry(0.39, 0.018, 0.22), recorderFaceMaterial);
-recorderFace.position.y = 0.095;
-fieldRecording.add(recorderFace);
-const recorderWindow = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.012, 0.105), new THREE.MeshStandardMaterial({ color: 0x171b18, roughness: 0.42, metalness: 0.18 }));
-recorderWindow.position.set(0, 0.108, -0.025);
-fieldRecording.add(recorderWindow);
-const reelMaterial = new THREE.MeshStandardMaterial({ color: 0xb9b19a, metalness: 0.55, roughness: 0.42 });
-for (const x of [-0.055, 0.055]) {
-  const reel = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.014, 10), reelMaterial);
-  reel.position.set(x, 0.12, -0.025);
-  fieldRecording.add(reel);
-}
-const recorderButton = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.025, 0.045), new THREE.MeshStandardMaterial({ color: 0x8d3c31, roughness: 0.55 }));
-recorderButton.position.set(-0.15, 0.113, 0.09);
-fieldRecording.add(recorderButton);
-const recorderAntenna = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.012, 0.28, 6), reelMaterial);
-recorderAntenna.position.set(0.19, 0.19, -0.12);
-recorderAntenna.rotation.z = -0.58;
-fieldRecording.add(recorderAntenna);
-// Black speaker slots and a tiny real record indicator make the recorder identifiable.
-const recorderVents=new THREE.InstancedMesh(new THREE.BoxGeometry(.025,.008,.075),
-  new THREE.MeshStandardMaterial({color:0x0d110e,roughness:.88}),5);
-const recorderVentMatrix=new THREE.Matrix4();
-for(let i=0;i<5;i++)recorderVents.setMatrixAt(i,recorderVentMatrix.makeTranslation(-.065+i*.032,.102,.069));
-fieldRecording.add(recorderVents);
-const recorderLed=new THREE.Mesh(new THREE.SphereGeometry(.014,6,4),new THREE.MeshBasicMaterial({color:0xa96639}));
-recorderLed.position.set(.17,.11,.08);fieldRecording.add(recorderLed);
+addRecorder(fieldRecording);
 scene.add(fieldRecording);
 const campTorchSurfaces=[];
 for(const group of [introCampArt.root,...introStationArt,notebook,fieldRecording]){
@@ -2971,6 +2913,7 @@ scene.add(entityGroup);
 predatorAssetGate.result.then(result=>{
   if(result.state==="ready"){
     importedEntity=result.asset;
+    applyMaterialQuality(importedEntity.holder,renderer,graphicsSettings.get());
     importedEntity.holder.visible=false;
     entityGroup.add(importedEntity.holder);
     entityAnimationBridge.setController(importedEntity.controller);
@@ -4422,30 +4365,7 @@ function pickupAccessible(group) {
 function createBatteryPickup(x, z, index, { countsForQuest = true, placement = null } = {}) {
   const pickup = new THREE.Group();
   prepareSupply(pickup,"battery",x,z,placement);
-  const casing = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.19, 0.19, 0.62, 10),
-    new THREE.MeshStandardMaterial({
-      color: 0x374b26, roughness: 0.60, metalness: 0.30,
-      emissive: 0x263b1d, emissiveIntensity: 0.17,
-    }),
-  );
-  casing.rotation.z = Math.PI / 2;
-  pickup.add(casing);
-  const capMaterial = new THREE.MeshStandardMaterial({ color: 0x6a6552, metalness: 0.53, roughness: 0.58 });
-  const capGeometry = new THREE.CylinderGeometry(0.11, 0.11, 0.09, 10);
-  const leftCap = new THREE.Mesh(capGeometry, capMaterial);
-  leftCap.rotation.z = Math.PI / 2;
-  leftCap.position.x = -0.34;
-  pickup.add(leftCap);
-  const rightCap = leftCap.clone();
-  rightCap.position.x = 0.34;
-  pickup.add(rightCap);
-  const stripe = new THREE.Mesh(
-    new THREE.BoxGeometry(0.12, 0.38, 0.23),
-    new THREE.MeshStandardMaterial({ color: 0x856339, roughness:.74 }),
-  );
-  stripe.position.y = 0;
-  pickup.add(stripe);
+  addBatteryPack(pickup);
   scene.add(pickup);
   const pickupState = { group: pickup, x, z, collected: false, countsForQuest };
   batteryPickups.push(pickupState);
@@ -4485,25 +4405,7 @@ const firstAidPickups = [];
 function createFirstAidPickup(x, z, index, placement=null) {
   const pickup = new THREE.Group();
   prepareSupply(pickup,"medkit",x,z,placement);
-  const casingMaterial = new THREE.MeshStandardMaterial({
-    color: 0x71352c, roughness: 0.88, emissive: 0x240d09, emissiveIntensity: 0.09,
-  });
-  const redMaterial = new THREE.MeshStandardMaterial({
-    color: 0xb7b49b, roughness: 0.93, emissive: 0x2d2c24, emissiveIntensity: 0.08,
-  });
-  const casing = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.38, 0.56), casingMaterial);
-  pickup.add(casing);
-  const crossVertical = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.025, 0.42), redMaterial);
-  crossVertical.position.y = 0.205;
-  pickup.add(crossVertical);
-  const crossHorizontal = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.025, 0.14), redMaterial);
-  crossHorizontal.position.y = 0.207;
-  pickup.add(crossHorizontal);
-  // Clipped grey carry handle, lid seam and latch make this a hard medical case.
-  const trim=new THREE.MeshStandardMaterial({color:0x393d34,roughness:.85});
-  const seam=new THREE.Mesh(new THREE.BoxGeometry(.725,.027,.565),trim);seam.position.y=.075;pickup.add(seam);
-  const handle=new THREE.Mesh(new THREE.TorusGeometry(.105,.024,5,10,Math.PI),trim);
-  handle.position.set(0,.01,.294);handle.rotation.z=Math.PI;pickup.add(handle);
+  addMedicalPack(pickup);
   scene.add(pickup);
   const pickupState = { group: pickup, x, z, collected: false };
   firstAidPickups.push(pickupState);
@@ -5109,6 +5011,7 @@ function renderInventory() {
     button.classList.toggle("is-selected", index === selectedInventorySlot && Boolean(slot));
     if (slot) {
       const definition = inventory.getItemDefinition(slot.itemId);
+      button.dataset.item = slot.itemId;
       button.textContent = `${t(definition?.shortLabel ?? definition?.name ?? slot.itemId)} ×${slot.quantity}`;
       button.setAttribute("aria-label", `${t(definition?.name ?? slot.itemId)}, ${t("počet kusov")} ${slot.quantity}`);
       button.setAttribute("aria-pressed", String(index === selectedInventorySlot));
@@ -5309,8 +5212,8 @@ function updateFlashlightBattery(delta, elapsed) {
   if (flashlightOn) {
     const lowBattery = THREE.MathUtils.clamp((FLASHLIGHT_LOW_THRESHOLD - flashlightCharge) / FLASHLIGHT_LOW_THRESHOLD, 0, 1);
     const presentation=controlPresentation({lowBattery,elapsed,reducedFlashes:controlSettings.reducedFlashes});
-    flashlight.intensity=presentation.beam*bunkerTorchFactor()*campTorchFactor();
-    flashlightFill.intensity=presentation.fill;
+    flashlight.intensity=presentation.beam*(softSpotlight ? .92 : bunkerTorchFactor()*campTorchFactor());
+    flashlightFill.intensity=presentation.fill*.72;
   }
 }
 
@@ -7122,6 +7025,7 @@ function performanceReport(){
     deviceEvidence:navigator.webdriver===true?"browser-automation":"browser-physical-device-unverified",
     touchProfile:isTouchDevice,
     viewport:performanceViewport,pixelRatio:performancePixelRatio,
+    graphics:graphicsSettings.get(),softSpotlight,heightFog,
     ...performanceProfiler.snapshot(),
   };
 }
@@ -7588,7 +7492,17 @@ if (entityDebug) {
   },100);
 }
 
-const updateLighting = isTouchDevice ? mobileLighting(scene, flashlightFill) : null;
+let materialQualityKey=null;
+function updateMaterialQuality(){
+ const profile=graphicsSettings.get();
+ if(profile.artKey!==materialQualityKey){materialQualityKey=profile.artKey;applyMaterialQuality(scene,renderer,profile);}
+}
+const updateLighting = mobileLighting(scene, flashlightFill);
+const updateContactShadows=createActorContactShadows(scene,floorAt,[{actor:entityGroup,width:1.55,length:2.6},{actor:remotePlayerRoot,width:.95,length:1.25}]);
+updateOpticalSlots();
+// Compile static shader variants once during startup rather than on the
+// first hut/shore camera turn. Do not pre-upload every texture or add a pass.
+if(typeof renderer.compileAsync==='function')renderer.compileAsync(scene,camera).catch(error=>console.warn('Príprava grafiky:',error));
 menuCinematic=createMenuScene({
   scene,renderer,floorAt,mobile:isTouchDevice,getPredator:()=>importedEntity,
   restoreGraphics:()=>graphicsSettings.apply(),
@@ -7596,7 +7510,9 @@ menuCinematic=createMenuScene({
   updateWorld(view,delta,elapsed,heavy){
     const p=view.position;
     if(heavy){
-      valley.update(p.x,p.z,elapsed,false);
+      updateMaterialQuality();
+      valley.update(p.x,p.z,elapsed,false,graphicsSettings.get().vegetationDetail);
+      valley.setRainVisual({intensity:0,elapsed,cameraX:p.x,cameraZ:p.z});
       introCampArt.update(p.x,p.z);
       for(let i=0;i<INTRO_STATIONS.length;i++){
         const s=INTRO_STATIONS[i],near=Math.hypot(p.x-s.x,p.z-s.z)<34;
@@ -7610,7 +7526,8 @@ menuCinematic=createMenuScene({
       stars.position.copy(p);moonLight.target.position.copy(p);moonLight.position.copy(p).add(lightOffset);
       moonLight.intensity=atmosphereProfile.moonIntensity;ambientLight.intensity=atmosphereProfile.ambientIntensity*1.6;
       scene.background.set(scene.fog.color);scene.fog.density=atmosphereProfile.fogDensity*.80;
-      updateLighting?.(p);
+      nightSky.update({position:p,elapsed,rain:0,detail:graphicsSettings.get().weatherDetail,reducedMotion:kitReducedMotion.matches,fogColor:scene.fog.color,moon,stars});
+      updateLighting(p,graphicsSettings.get().localLights);
     }
     stars.rotation.y=Math.sin(elapsed*.025)*.012;
   }
@@ -7652,8 +7569,8 @@ renderer.setAnimationLoop(() => {
     if(performanceDebug)renderer.info.reset();
     // Never simulate AI, pickups, quest, network world or player in the menu.
     const light=flashlight.visible,fill=flashlightFill.visible;
-    flashlight.visible=flashlightFill.visible=false;
-    try{rendererRecovery.render(()=>menuCinematic.frame(performance.now()));}finally{flashlight.visible=light;flashlightFill.visible=fill;}
+    flashlight.visible=flashlightFill.visible=false;updateOpticalSlots();
+    try{rendererRecovery.render(()=>menuCinematic.frame(performance.now()));}finally{flashlight.visible=light;flashlightFill.visible=fill;updateOpticalSlots();}
     return;
   }
   menuCinematic.end();
@@ -7661,6 +7578,7 @@ renderer.setAnimationLoop(() => {
   const measuringGameplay=gameplayFrameActive();
   performanceProfiler?.beginFrame(frameStarted,measuringGameplay);
   graphicsSettings.frame(frameStarted,measuringGameplay);
+  updateMaterialQuality();
   performanceView?.setActive(measuringGameplay);
   const delta = inputDelta;
   const elapsed = clock.elapsedTime;
@@ -7728,7 +7646,7 @@ renderer.setAnimationLoop(() => {
       remoteResearcher.update({...remoteState,
         interacting:remoteInteractionRemaining>0,
         reviving:latestCoopReviveSnapshot?.revive?.reviverSlot===remoteSlot
-      },remotePlayerHealth,remoteSlot,delta);
+      },remotePlayerHealth,remoteSlot,delta,partnerFlashlightLimit);
     }else{
       remotePlayerRoot.scale.y=remoteState.crouching?.64:1;
       remoteBody.scale.y=remoteState.moving?(remoteState.sprinting?1.04:1.015):1;
@@ -7798,7 +7716,17 @@ renderer.setAnimationLoop(() => {
 
   // Keep the sky distant throughout the valley and lower ambient light underground.
   const belowGround = camera.position.z > 400;
+  // Render visibility only: colliders, interaction registries and network state
+  // never depend on the scene group's parent visibility. A broad overlap keeps
+  // the existing cave/bunker junction visible from either side on the transition.
+  cave.visible=belowGround&&camera.position.x>-70;
+  bunker.visible=belowGround&&camera.position.x<-25;
+  storyCabinArt.update(camera.position);
   moon.visible = stars.visible = !belowGround;
+  const darkwood = Math.max(0,Math.min(1,(camera.position.x-145)/100,(158-camera.position.z)/50));
+  const caveApproach=belowGround?0:Math.min(...caveAtmosphereSites.map(s=>Math.hypot(s.x-camera.position.x,s.z-camera.position.z)));
+  const climate=zoneAtmosphere({belowGround,shore:belowGround?Infinity:shoreDistance(camera.position.x,camera.position.z),cave:caveApproach,darkwood,rain:weatherAt(elapsed)});
+  scene.fog.color.copy(forestFog).lerp(riverFog,climate.shoreMix*.65).lerp(caveFog,belowGround?1:climate.caveMix*.34);
   scene.background.set(belowGround ? 0x080e0b : scene.fog.color);
   moon.position.copy(camera.position).add(moonOffset);
   moonGlow.position.copy(moon.position);
@@ -7806,24 +7734,33 @@ renderer.setAnimationLoop(() => {
   moonLight.target.position.copy(camera.position);
   moonLight.position.copy(camera.position).add(lightOffset);
   moonLight.intensity = belowGround ? 0 : atmosphereProfile.moonIntensity;
-  ambientLight.intensity = atmosphereProfile.ambientIntensity * (belowGround ? .55 : 1.6);
-  const darkwood = Math.max(0,Math.min(1,(camera.position.x-145)/100,(158-camera.position.z)/50));
-  scene.fog.density = atmosphereProfile.fogDensity * (belowGround ? .72 : 1 + .38 * darkwood);
+  ambientLight.intensity = atmosphereProfile.ambientIntensity * climate.ambientScale;
+  scene.fog.density = atmosphereProfile.fogDensity * climate.fogScale;
 
   stars.rotation.y = Math.sin(elapsed * 0.025) * 0.012;
   const storyFrame=updateStorySuspense(delta,elapsed);
   updateForestSuspense(delta,storyFrame);
 
   if(onDeck(tower,camera.position.x,camera.position.z)) scene.fog.density *= .35;
-  valley.update(camera.position.x, camera.position.z, elapsed, onDeck(tower, camera.position.x, camera.position.z));
-  updateLighting?.(camera.position);
+  valley.update(camera.position.x, camera.position.z, elapsed, onDeck(tower, camera.position.x, camera.position.z),graphicsSettings.get().vegetationDetail,camera);
+  updateLighting(camera.position,graphicsSettings.get().localLights);
+  updateContactShadows(camera.position,graphicsSettings.get().contactShadows);
+  updateOpticalSlots();
+  const weatherDetail=graphicsSettings.get().weatherDetail;
+  const rainReducedMotion=kitReducedMotion.matches||controlSettings.reducedFlashes;
   const localAtmosphere=interiorAtmosphere.update(camera,sceneStarted?elapsed:0,
-    sceneStarted&&entityGroup.visible&&stalkStarted&&!stalkFinished?{visible:true,x:entityGroup.position.x,z:entityGroup.position.z}:null);
+    sceneStarted&&entityGroup.visible&&stalkStarted&&!stalkFinished?{visible:true,x:entityGroup.position.x,z:entityGroup.position.z}:null,
+    {detail:weatherDetail,reducedMotion:rainReducedMotion});
+  valley.setRainVisual({intensity:localAtmosphere.rain,elapsed,cameraX:camera.position.x,cameraZ:camera.position.z,rooms:atmosphericRooms,detail:weatherDetail,reducedMotion:rainReducedMotion});
+  nightSky.update({position:camera.position,elapsed,rain:localAtmosphere.rain,detail:weatherDetail,reducedMotion:rainReducedMotion,visible:!belowGround,fogColor:scene.fog.color,moon,stars});
   if(sceneStarted)audioEngine.updateInteriorAcoustics(localAtmosphere.room,localAtmosphere.rain);
   firstPersonKit.update(delta,{active:measuringGameplay&&!activeHiding,flashlight:flashlightOn,speed:Math.hypot(localSnapshotVelocity.x,localSnapshotVelocity.z),crouching,reducedMotion:kitReducedMotion.matches,aspect:camera.aspect,usingItem:consumableSystem.isActive()});
   // Change only the imported skinned mesh draw topology/visibility. The
   // actor, movement, animation pose, audio and network state are untouched.
   importedEntity?.updateRenderDetail?.(camera,entityGroup,flashlight);
+  if(remotePlayerRoot.visible)remoteResearcher?.updateRenderDetail?.(camera,{
+    low:graphicsSettings.get().artKey==='low',limitedVisibility:localAtmosphere.rain>.55||scene.fog.density>=.037
+  });
   if(performanceDebug)renderer.info.reset();
   if(!rendererRecovery.render(()=>renderer.render(scene, camera))){pausePerformance();return;}
 

@@ -45,3 +45,21 @@ test('adaptive resolution stays above configured safety floor and changing prese
  governor.setProfile({quality:'auto',pixelRatio:1.4});
  assert.equal(governor.current(),1.4);
 });
+test('quality controls real art tiers even at DPR 1',()=>{
+ const low=graphicsProfile({quality:'low'},1,true),balanced=graphicsProfile({quality:'balanced'},1,true),high=graphicsProfile({quality:'high'},1,true);
+ assert.deepEqual([low.weatherDetail,balanced.weatherDetail,high.weatherDetail],[0,1,2]);
+ assert.deepEqual([low.vegetationDetail,balanced.vegetationDetail,high.vegetationDetail],[0,1,2]);
+ assert.deepEqual([low.localLights,balanced.localLights,high.localLights],[2,4,5]);
+ assert.equal(high.shadowMap,false);
+ assert.equal(graphicsProfile({quality:'high'},1,false).shadowMap,true);
+ assert.equal(graphicsProfile({quality:'low'},1,false).shadowMap,false);
+ assert.equal(graphicsProfile({quality:'auto'},1,true).weatherDetail,1);
+});
+test('material texture filtering has distinct budgets and respects hardware capability',async()=>{
+ const {textureFilterBudget}=await import('./graphics-settings.js');
+ assert.equal(textureFilterBudget(graphicsProfile({quality:'low'}),16),1);
+ assert.equal(textureFilterBudget(graphicsProfile({quality:'balanced'}),16),2);
+ assert.equal(textureFilterBudget(graphicsProfile({quality:'high'}),16),8);
+ assert.equal(textureFilterBudget(graphicsProfile({quality:'high'}),4),4);
+ assert.equal(textureFilterBudget(graphicsProfile({quality:'high'}),0),1);
+});

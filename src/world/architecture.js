@@ -51,15 +51,16 @@ export function buildHouse(part,x,z,kind,role=kind==="story"?"story":kind==="fis
   const n=Math.max(1,Math.ceil((vertical?u1-u0:y1-y0)/(vertical?.27:logs?.25:.22)));
   for(let i=0;i<n;i++){
    const k=i/n,kn=(i+1)/n,c=shade(timber,.75+random()*.42);
+   const painted=(role==="fishers"||role==="forest-service"||role==="boat-repair")?"arch-painted":"arch-wood";
    if(vertical){
-     const u=u0+(u1-u0)*(k+kn)/2;put("arch-wood",u,(y0+y1)/2,(u1-u0)/n+.006,y1-y0,.13,c,0,.006);
+     const u=u0+(u1-u0)*(k+kn)/2;put(painted,u,(y0+y1)/2,(u1-u0)/n+.006,y1-y0,.13,c,0,.006);
      if(i%4===0)put("arch-beam",u+.06,(y0+y1)/2,.035,y1-y0,.035,trim,0,.077);
    }else{
      const y=y0+(y1-y0)*(k+kn)/2;
      // Stagger the seam between individual boards/logs. Plank seams are actual bevels.
      let u=u0;while(u<u1-.02){
       const w=Math.min(u1-u,1.35+random()*1.25);
-      put(logs?"arch-log":"arch-wood",u+w/2,y,w+.011,(y1-y0)/n+.013,logs?.23:.12,c,0,logs?.00:.009);
+      put(logs?"arch-log":painted,u+w/2,y,w+.011,(y1-y0)/n+.013,logs?.23:.12,c,0,logs?.00:.009);
       u+=w;
      }
    }
@@ -88,6 +89,11 @@ export function buildHouse(part,x,z,kind,role=kind==="story"?"story":kind==="fis
   if(shutter){for(let j=0;j<3;j++)p("arch-wood",w+side*(.10+j*.115),wy,depth+.11,.108,s.windowH*.98,.075,shade(trim,.95+j*.12),0,(j-1)*.025);}
   beam(w,wy-.12,depth+.13,s.windowW+.18,.115,.076,shade(timber,.81),0,side*(role==="workshop"?.04:.28));
   if(role==="workshop"||role==="boat-repair"){beam(w,wy+.13,depth+.14,s.windowW+.03,.07,.07,0x4c5550,0,side*.12);}
+  // Recessed metal shutter straps and actual rivet heads, flush to the wall.
+  for(const yy of [wy-.26,wy+.26]){
+   p("arch-metal",w+side*(ww-.065),yy,depth+.185,.24,.055,.025,0x57534a);
+   for(const dx of [-.075,.075])p("arch-stud",w+side*(ww-.065)+dx,yy,depth+.206,.028,.028,.022,0x6e6755);
+  }
   // Corner posts are flush to existing walls; roof can overhang above heads.
   for(const end of [-1,1]){
    beam(side*(half-.02),top/2,end*(depth-.015),.23,top,.23,trim);
@@ -114,6 +120,7 @@ export function buildHouse(part,x,z,kind,role=kind==="story"?"story":kind==="fis
    }
   }
   beam(side*(gap+.075),1.18,depth+.04,.145,2.36,.18,trim);
+  for(const yy of [.27,2.12])p("arch-stud",side*(gap+.07),yy,depth+.145,.046,.046,.028,0x766c55);
   // Adjustable only visually, no step height in the centre walking lane.
   if(!story)for(let j=0;j<2;j++)beam(side*(gap+.38),.025,depth+.24+j*.16,.67,.05,.29,timber);
  }
@@ -148,6 +155,13 @@ export function buildHouse(part,x,z,kind,role=kind==="story"?"story":kind==="fis
   }
   for(let j=0;j<9;j++)beam(side*(half+.26),eave-.13,-depth+j*(depth*2/8),.54,.15,.13,trim);
   beam(side*(span-.02),eave-.11,0,.14,.18,depth*2+.9,trim);
+  // Weathered sheet gutter and flush downpipe distinguish the working sheds
+  // from timber dwellings. The open channel is real geometry, above head height.
+  if(["fishers","boat-repair","workshop","forest-service"].includes(role)){
+   p("arch-gutter",side*(span+.055),eave+.012,0,.20,.21,2*depth+.92,0x56655f);
+   p("arch-stack",side*(half+.12),top*.50,-depth+.17,.115,top-.24,.115,0x5b6258);
+   for(const yy of [.62,top-.55])p("arch-metal",side*(half+.12),yy,-depth+.17,.16,.075,.16,0x665d4c);
+  }
  }
  for(const end of [-1,1]){
   const rise=ridge-eave,rows=9;
@@ -187,7 +201,10 @@ export function dressTower(part,x,z){
  for(const sx of [-1,1])for(const sz of [-1,1]){
   for(let j=0;j<4;j++){
    p("arch-metal",sx*2,1.2+j*3,sz*2,.53,.26,.54,rust);
-   for(const sy of [-1,1])p("arch-metal",sx*2+sy*.24,1.2+j*3,sz*2,.075,.09,.09,iron);
+   for(const sy of [-1,1]){
+    p("arch-stud",sx*2+sy*.18,1.2+j*3,sz*2+.283,.075,.075,.036,iron);
+    p("arch-stud",sx*2+sy*.18,1.2+j*3,sz*2-.283,.075,.075,.036,iron);
+   }
   }
   p("arch-stone",sx*2,.12,sz*2,.72,.26,.72,0x74766a);
   p("arch-beam",sx*2.83,13.8,sz*2.83,.24,3.35,.24,wood);
@@ -261,9 +278,9 @@ export function dressFacility(part,x,z){
   for(let i=0;i<7;i++)p("arch-metal",side*1.55,.30+i*.44,5.57,.23,.12,.045,0xa48b4f,0,side*.38);
   p("arch-beam",side*2.03,4.38,5.90,1.63,.19,1.39,steel,0,side*.46);
   // Corroded cylindrical exhaust stacks replace the anonymous square columns.
-  for(let i=0;i<4;i++)p("arch-metal",side*6,5.47+i*1.12,-2,1.72,.12,1.72,rust);
-  p("arch-metal",side*6,10.48,-2,1.88,.23,1.88,steel);
-  p("arch-metal",side*6,10.77,-2,1.06,.35,1.06,dark);
+  for(let i=0;i<4;i++)p("arch-stack",side*6,5.47+i*1.12,-2,1.72,.12,1.72,rust);
+  p("arch-stack",side*6,10.48,-2,1.88,.23,1.88,steel);
+  p("arch-stack",side*6,10.77,-2,1.06,.35,1.06,dark);
   // Rooftop safety parapet and equipment compartments inside roof footprint.
   p("arch-concrete",side*9.02,5.38,0,.27,.68,10.16,concrete);
   for(let j=0;j<6;j++)p("arch-metal",side*(3.28+j*.83),5.66,4.43,.055,.74,.075,rust);
