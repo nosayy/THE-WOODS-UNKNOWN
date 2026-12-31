@@ -13,8 +13,19 @@ export function dressHut(part,block,x,z,role){
   // The actual wall plane stays fixed. Individual inner boards, a recessed
   // window cavity and exposed posts match its exterior skin and collider.
   const lining=(role==='quarters')?'arch-plaster':'arch-wood';
-  const liningTint=role==='fishers'||role==='boat-repair'?0x99978a:role==='quarters'?0xb8a991:0x9b866a;
-  function wallStrip(u,v,w,h,y,rot=0,t=lining,c=liningTint){p(u,y,v,w,h,.076,c,t,rot);}
+  // Distinct worn paint/wood colours at shoulder and boot height. Existing
+  // board geometry/materials stay unchanged; no new light or texture passes.
+  const wallPalette={
+    fishers:[0xa0b9b9,0x597c86],             // faded marine blue
+    'boat-repair':[0x989d91,0x575e5c],      // damp, unpainted repair shed
+    'forest-service':[0xa4ad91,0x586952],   // old service-green paint
+    ranger:[0xb49b77,0x725542],             // stained field-station timber
+    quarters:[0xc0b7a5,0xa39a81],           // dusty cream plaster
+    workshop:[0x939589,0x424e49],          // soot and machine oil below
+    provisions:[0xb5a179,0x886b46],         // dry storage boards
+  };
+  const [upper,lower]=wallPalette[role]??wallPalette.provisions;
+  function wallStrip(u,v,w,h,y,rot=0,t=lining){p(u,y,v,w,h,.076,y<1.08?lower:upper,t,rot);}
   for(const s of [-1,1]){
     for(let i=0;i<8;i++){
       const y=(i+.5)*2.88/8;
@@ -57,8 +68,69 @@ export function dressHut(part,block,x,z,role){
     p(u,y+h*.5,v,r*2,h,r*2,tint,'prop-cylinder');
     p(u,y+h,v,r*2.08,.035,r*2.08,dark,'prop-cylinder');
   };
-  for(let i=0;i<4;i++){if(!(["ranger","forest-service"].includes(role)&&i>=2))crate(-2.78+i*.49,.82,-1.87,.36,.25,.38,i%2?0x776b54:0x665848);tin(-2.8+i*.49,1.37,-2.57,.14,.24,i%2?0x768079:0x71634b);}
-  for(let i=0;i<3;i++)crate(-2.73+i*.69,1.96,-2.55,.54,.27,.39);
+  // The repeated left-hand shelf now tells each room's story as much as its
+  // right-hand workstation. Reuse the same box/cylinder batches, with fewer
+  // instances than the old identical crate rows. The right of the table is
+  // deliberately bare for the existing paper, CRT or radio interaction.
+  const flatPack=(u,y,v,w,h,d,tint,band=0x5c5546)=>{
+    p(u,y+h/2,v,w,h,d,tint);
+    p(u,y+h+.009,v,w*.96,.018,d*.95,band);
+  };
+  const shelves={
+    fishers(){
+      crate(-2.76,.82,-1.90,.43,.22,.38,0x6d827f);
+      flatPack(-2.17,.82,-1.88,.59,.13,.38,0xa89b73,0x74664a);
+      // Cork floats and spare line coiled on short wooden spools.
+      for(let i=0;i<4;i++)tin(-2.78+i*.48,1.37,-2.57,i%2?.13:.16,i%2?.12:.21,i%2?0x9c5e40:0x9e9271);
+      crate(-2.73,1.96,-2.55,.54,.27,.39,0x748780);
+      flatPack(-1.70,1.96,-2.55,1.13,.21,.37,0x756d55,0xad956b);
+    },
+    'boat-repair'(){
+      flatPack(-2.50,.82,-1.88,.91,.09,.38,0x535f5b,0x797861);
+      crate(-1.93,.82,-1.89,.32,.18,.36,0x786c56);
+      for(let i=0;i<3;i++)tin(-2.78+i*.53,1.37,-2.57,.12+i*.018,.16+i*.038,0x69716a);
+      // Spare plank sections are stacked flat, not more fish baskets.
+      for(let i=0;i<3;i++)flatPack(-2,1.96+i*.058,-2.55,1.8-i*.11,.045,.36,0x8e7958,0x746048);
+    },
+    'forest-service'(){
+      flatPack(-2.72,.82,-1.90,.49,.075,.36,0x53624c,0x8e8d75);
+      flatPack(-2.25,.82,-1.90,.37,.11,.34,0x6e765a,0x4d5543);
+      tin(-2.78,1.37,-2.57,.14,.26,0x696b58);
+      tin(-1.34,1.37,-2.57,.11,.20,0x82775e);
+      // Field-service records stand upright in the rear shelf.
+      for(let i=0;i<5;i++){p(-2.80+i*.27,2.095,-2.55,.19,.27,.31,i%2?0x687a62:0x94866c);p(-2.80+i*.27,2.14,-2.38,.13,.045,.018,0xb6ab8e);}
+    },
+    ranger(){
+      flatPack(-2.81,.82,-1.95,.28,.05,.22,0x96917b,0x6c654e);
+      // Leave space for the already-present backpack and radio.
+      tin(-1.35,1.37,-2.57,.13,.25,0x7b927b);
+      flatPack(-1.81,1.37,-2.56,.40,.10,.34,0x5d694f,0x9c9574);
+      crate(-2.58,1.96,-2.55,.74,.27,.38,0x77785b);
+      flatPack(-1.52,1.96,-2.55,.65,.13,.36,0x9c9374,0x5e644d);
+    },
+    quarters(){
+      flatPack(-2.82,.82,-1.94,.27,.11,.31,0xa29680,0x5e6a51);
+      tin(-1.42,1.37,-2.57,.13,.16,0xa4a28d);
+      // Folded blanket layers and spare linen in a compact stack.
+      for(let i=0;i<3;i++)flatPack(-2.52,1.96+i*.085,-2.55,.77-i*.05,.065,.37,i%2?0x9b9983:0x687661,0x827b65);
+      flatPack(-1.51,1.96,-2.55,.63,.24,.37,0xa59a84,0x827c68);
+    },
+    workshop(){
+      flatPack(-2.68,.82,-1.89,.47,.12,.32,0x53605a,0x7b827b);
+      crate(-2.10,.82,-1.88,.54,.19,.37,0x6e5740);
+      for(let i=0;i<4;i++)tin(-2.79+i*.48,1.37,-2.57,.10+i*.014,.13+i*.04,i%2?0x59645f:0x826348);
+      crate(-2.68,1.96,-2.55,.64,.27,.39,0x4f5651);
+      flatPack(-1.55,1.96,-2.55,.66,.20,.38,0x676758,0x444c48);
+    },
+    provisions(){
+      crate(-2.74,.82,-1.90,.49,.25,.38,0x806344);
+      crate(-2.08,.82,-1.88,.55,.26,.38,0x99805b);
+      for(let i=0;i<4;i++)tin(-2.8+i*.49,1.37,-2.57,.16-i*.012,.26-i*.024,i%2?0x8a6547:0x8c916c);
+      crate(-2.65,1.96,-2.55,.68,.27,.39,0x977955);
+      crate(-1.60,1.96,-2.55,.68,.27,.39,0x685a43);
+    },
+  };
+  (shelves[role]??shelves.provisions)();
   // Back-right workstation: distinct silhouettes, never block the centre lane.
   if(role==='quarters'||role==='ranger'){
     solid(2.15,-1.68,1.44,2.1);

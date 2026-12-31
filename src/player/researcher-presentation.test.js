@@ -29,3 +29,16 @@ test('interaction and revive presentation is grounded in authoritative events an
   assert.equal(researcherPose({grounded:true,moving:false,reviving:true},0), 'Downed');
   assert.equal(researcherPose({grounded:false,moving:false,reviving:true}), 'Airborne');
 });
+test('the actor highlight rolloff is local to direct lighting and leaves indirect, emissive and fog intact',async()=>{
+  const {researcherLightingShader}=await import('./researcher-presentation.js');
+  assert.equal(typeof researcherLightingShader,"function");
+  const source='vec3 totalDiffuse = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;\nvec3 totalSpecular = reflectedLight.directSpecular + reflectedLight.indirectSpecular;\n#include <tonemapping_fragment>';
+  const compiled=researcherLightingShader(source);
+  assert.notEqual(compiled,source);
+  assert.match(compiled,/reflectedLight\.directDiffuse \*= actorShoulder/);
+  assert.match(compiled,/reflectedLight\.directSpecular \*= actorShoulder/);
+  assert.doesNotMatch(compiled,/reflectedLight\.indirectDiffuse \*=/);
+  assert.match(compiled,/#include <tonemapping_fragment>/);
+  assert.equal(researcherLightingShader(compiled),compiled);
+  assert.equal(researcherLightingShader('unsupported shader'), 'unsupported shader');
+});

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { updateEntityAnimation, updateEntityVisibility } from "./entity-presentation.js";
+import { updateEntityAnimation } from "./entity-presentation.js";
 
 function makeRig() {
   const pivot = () => ({ rotation: { x: 0, y: 0, z: 0 } });
@@ -52,11 +52,15 @@ test("attack animation raises the arms without changing visibility", () => {
   assert.equal(entity.visible, false);
 });
 
-test("visibility remains based on facing and cover unless forced", () => {
-  const entity = makeRig();
-  assert.equal(updateEntityVisibility(entity, { facing: 0.8, hasCover: false }), true);
-  assert.equal(updateEntityVisibility(entity, { facing: 0.9, hasCover: true }), false);
-  assert.equal(updateEntityVisibility(entity, { facing: 0, hasCover: true, forceVisible: true }), true);
+test("every procedural animation phase preserves gameplay-owned visibility", () => {
+  for (const phase of ["watching", "stalking", "chasing", "attacking", "idle"]) {
+    for (const visible of [false, true]) {
+      const entity = makeRig();
+      entity.visible = visible;
+      updateEntityAnimation(entity, { phase, elapsed: 0.8, swayTime: 1.2 });
+      assert.equal(entity.visible, visible, phase);
+    }
+  }
 });
 
 test("watching preserves world heading and strikes follow attack progress",()=>{

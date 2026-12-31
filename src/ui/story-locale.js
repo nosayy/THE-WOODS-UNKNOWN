@@ -94,6 +94,9 @@ const EN=Object.freeze({
   'Jeden z vás odpovedal. Druhý zostal ticho. Prijímač najprv zopakoval odpoveď a potom prehovoril hlasom toho, kto nehovoril.':'One of you answered. The other stayed silent. The receiver first repeated the answer, then spoke in the voice of the one who had not said a word.',
   'LUMEN nereaguje iba na slová. Záznam o dvoch operátoroch už nie je teória. Hliadka zostáva nezvestná a kanál sa zmenil.':'LUMEN does not only respond to words. The record of two operators is no longer a theory. The patrol remains missing, and the channel has changed.',
   '— prenos rozdelený / neznáma odozva':'— transmission split / unknown response',
+  '[Hlas z prijímača] „Ja som ešte vonku.“':'[Voice from the receiver] “I am still outside.”',
+  '[Dva prekryté hlasy] „Ja som ešte vonku.“':'[Two overlapping voices] “I am still outside.”',
+  '[Krátke cvaknutie, šum. Kanál stíchol.]':'[Brief click, static. The channel fell silent.]',
 });
 const RADIO_PREFIX='Odpoveď môže prezradiť ďalší hlas. Mlčanie znamená, že hliadku už cez tento kanál neoslovíte. ';
 export function translateStory(language,source){

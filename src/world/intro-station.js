@@ -1,6 +1,7 @@
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { cabinBoardTexture } from "./cabin-art.js";
+import {applyMatteHighlights} from "./matte-material.js";
 
 // Fixed physical stations; coordinates intentionally unchanged for saves/CO-OP.
 export const INTRO_STATIONS = Object.freeze([
@@ -51,7 +52,7 @@ export function notebookPageTexture(){
 // the label is its own atlas. No per-plank render calls.
 export function createIntroStation(s,floor){
   const root=new T.Group();root.position.set(s.x,floor,s.z);
-  const woodMaterial=new T.MeshStandardMaterial({map:cabinBoardTexture(),color:0x675844,roughness:.96});
+  const woodMaterial=applyMatteHighlights(new T.MeshStandardMaterial({map:cabinBoardTexture(),color:0x675844,roughness:.96}));
   const ironMaterial=new T.MeshStandardMaterial({color:0x48483e,metalness:.45,roughness:.9});
   const woods=[],irons=[];
   function box(list,w,h,d,x,y,z,rz=0){

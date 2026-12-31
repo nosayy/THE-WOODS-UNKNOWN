@@ -23,7 +23,9 @@ with sync_playwright() as pw:
         f=(folder/rel).resolve()
         if not f.is_file() or not f.is_relative_to(folder): return route.abort()
         if f==repo/'src/main.js':
-            return route.fulfill(content_type='application/javascript',body=f.read_text().replace('renderer.setAnimationLoop(','window.renderOnce=(')+'\n'+(repo/'tools/check-field-stations-browser.js').read_text())
+            source=f.read_text().replace('renderer.setAnimationLoop(','window.renderOnce=(')+'\n'+(repo/'tools/check-field-stations-browser.js').read_text()
+            if '--ending-audio' in sys.argv:source+='\n'+(repo/'tools/check-ending-audio-browser.js').read_text()
+            return route.fulfill(content_type='application/javascript',body=source)
         return route.fulfill(path=f,headers={'Access-Control-Allow-Origin':'*'})
     page.route('**/*',serve)
     page.goto('http://localhost/',wait_until='domcontentloaded',timeout=120000)
@@ -68,10 +70,21 @@ with sync_playwright() as pw:
         stage=page.evaluate('fieldEndingStage()');assert stage['selected']=='cabin-radio-choice',stage['selected']
         page.evaluate('fieldStationFrame()');page.locator('#interaction-button').tap();page.locator('#radio-choice-answer').tap()
         first=page.evaluate('fieldEndingFacts()');assert first['outcome']=='answer' and first['intensity']>0 and ('disconnected antenna' if en else 'Páska') in first['detail'],first
+        if '--ending-audio' in sys.argv:
+            page.wait_for_function("endingAudioFacts().log.length===1",timeout=15000)
+            assert page.evaluate('endingAudioFacts().log')==[{'id':'ending-radio-answer','ok':True,'state':'running'}]
+            assert ('I am still outside' if en else 'Ja som ešte vonku') in page.locator('#journal-overlay').inner_text()
+            page.wait_for_function("endingAudioFacts().state===null",timeout=15000)
         page.locator('#journal-close-button').tap();assert page.evaluate('fieldEndingRestore',stage['save'])
         page.evaluate('fieldStationFrame()');page.locator('#interaction-button').tap();page.locator('#radio-choice-silence').tap()
         second=page.evaluate('fieldEndingFacts()');assert second['outcome']=='silence' and second['intensity']==0 and second['beacon']!=first['beacon'],second
+        if '--ending-audio' in sys.argv:
+            assert page.evaluate('endingAudioFacts().log')[-1]=={'id':'mast-static','ok':True,'state':'running'}
+            assert ('The channel fell silent' if en else 'Kanál stíchol') in page.locator('#journal-overlay').inner_text()
         page.locator('#journal-close-button').tap();page.evaluate('fieldStationSaveRoundtrip()');assert page.evaluate('fieldEndingFacts()')['intensity']==0
+        if '--ending-audio' in sys.argv:
+            page.evaluate('fieldStationFrame()');assert len(page.evaluate('endingAudioFacts().log'))==2
+            print('Actual local radio readback: original ending voice played to completion, distinct silence cue played, restored save did not replay either',flush=True)
         assert page.evaluate('fieldEndingMast()')=='signal-mast-aftermath';page.evaluate('fieldStationFrame()');page.locator('#interaction-button').tap()
         assert ('CHANNEL CLOSED' if en else 'KANÁL UZAVRETÝ') in page.locator('#journal-overlay').inner_text();page.locator('#journal-close-button').tap()
         print('Actual decision buttons: answer/silence produce different persistent mast values and physical post-ending inspection',flush=True)

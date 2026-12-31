@@ -1,6 +1,7 @@
 import * as T from "three";
 import { ConvexGeometry } from "three/addons/geometries/ConvexGeometry.js";
 import { architectureTexels, mapsFromHeight } from "./architecture-texture-data.js";
+import {applyMatteHighlights} from "./matte-material.js";
 
 const textures=new Map(),shared=new Map();
 function tex(bytes,size,color=false){
@@ -16,7 +17,8 @@ export function architectureSurface(kind){
  return textures.get(kind);
 }
 export function architectureMaterial(kind,tint=0xffffff,opts={}){
- return new T.MeshStandardMaterial({...architectureSurface(kind),color:tint,roughness:1,metalness:kind==="steel"?.36:kind==="roof"?.06:0,...opts});
+ const material=new T.MeshStandardMaterial({...architectureSurface(kind),color:tint,roughness:1,metalness:kind==="steel"?.36:kind==="roof"?.06:0,...opts});
+ return ["timber","boards","floor","plaster"].includes(kind)?applyMatteHighlights(material):material;
 }
 export function sharedArchitectureMaterial(kind){
  if(!shared.has(kind))shared.set(kind,architectureMaterial(kind));

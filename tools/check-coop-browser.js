@@ -40,6 +40,7 @@ window.netUse=id=>{
   if(target?.id!==id||!interactionSystem.interact())throw Error("Interaction "+id+" selected "+target?.id);
   if(journalOpen)closeJournal();
 };
+window.netProbeFarNotebook=()=>commitSharedWorldChange("pickup_collected","field-notebook");
 window.netInvalidCase=()=>commitSharedWorldChange("pickup_collected","cabin-key");
 window.netInvalid=()=>commitSharedWorldChange("door_state_changed","bunker-lab-door",true);
 // Deliberately test host rejection even if a stale guest UI would allow this.
@@ -91,7 +92,7 @@ window.netPrepareEnding=()=>{
  return true;
 };
 window.netOpenEndingVote=()=>openRadioChoice();
-window.netEnding=()=>({open:journalOpen,kind:journalKind,title:journalTitle.textContent,outcome:getRadioChoiceOutcome(getCampaignUnlockedAreas())});
+window.netEnding=()=>({open:journalOpen,kind:journalKind,title:journalTitle.textContent,outcome:getRadioChoiceOutcome(getCampaignUnlockedAreas()),meter:cabinRadioMeter.state});
 
 window.netHideFacts=()=>({phase:activeHiding?.phase??null,hidden:activeHiding?.phase==="hidden",spot:activeHiding?.spot.id??null,remoteVisible:remotePlayerRoot.visible,available:mayEnterHide(hideSpots[0]),occupant:remoteHideOccupant(hideSpots[0]),selected:interactionSystem.update(camera.position,true)?.id});
 

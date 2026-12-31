@@ -37,6 +37,7 @@ try:
             if f==repo/"src/main.js":
                 source=f.read_text().replace("peerOptions: { config: { iceServers } },",f"peerOptions: {{host:'127.0.0.1',port:{port},path:'/signal/test',secure:false,config:{{iceServers:[]}} }},").replace("renderer.setAnimationLoop(","window.renderOnce=(")
                 source+="\n"+(repo/"tools/check-coop-browser.js").read_text()+"\n"+(repo/"tools/check-investigation-coop.js").read_text()
+                if "--ending-audio" in sys.argv:source+="\n"+(repo/"tools/check-ending-audio-browser.js").read_text()
                 return route.fulfill(content_type="application/javascript",body=source)
             return route.fulfill(path=f,headers={"Access-Control-Allow-Origin":"*"})
         def newpage():
@@ -69,10 +70,16 @@ try:
         host.locator("#coop-close-button").click()
         assert host.evaluate("netState().connected")
         host.locator("#coop-open-button").click()
-        for p in (host,guest):
-            assert p.locator("#coop-start-button").is_visible(),"No way to enter the connected CO-OP game"
-            p.locator("#coop-start-button").click()
-            p.wait_for_function("netState().started && netState().connected")
+        assert host.locator("#coop-start-button").is_visible() and guest.locator("#coop-start-button").is_visible()
+        assert guest.locator("#coop-start-button").is_disabled(),"Guest must wait for actual host gameplay"
+        host.locator("#coop-start-button").click(timeout=120000)
+        host.wait_for_function("netState().started && netState().connected")
+        deadline=time.monotonic()+30
+        while guest.locator("#coop-start-button").is_disabled() and time.monotonic()<deadline:
+            host.evaluate("netStep(4)");time.sleep(.12)
+        assert not guest.locator("#coop-start-button").is_disabled(),"Guest never received host's active snapshot"
+        guest.locator("#coop-start-button").click()
+        guest.wait_for_function("netState().started && netState().connected")
         def step(n=3):
             host.evaluate(f"netStep({n})");guest.evaluate(f"netStep({n})");time.sleep(.12)
         def until(predicate,timeout=8):
@@ -133,9 +140,23 @@ try:
         for p in (host,guest):
             result=facts(p)
             assert result["filed"] and "Marta" in result["endingDetail"] and result["post"][-1]=="Overený záchranný protokol",result
-            assert p.evaluate("netEnding().outcome")=="discord"
+            ending=p.evaluate("netEnding()")
+            assert ending["outcome"]=="discord" and ending["meter"]["lit"] and ending["meter"]["color"]==0xd9a0bb,ending
+        if "--ending-audio" in sys.argv:
+            for p in (host,guest):
+                p.wait_for_function("endingAudioFacts().log.length===1",timeout=15000)
+                assert p.evaluate('endingAudioFacts().log')==[{'id':'ending-radio-discord','ok':True,'state':'running'}]
+                assert 'Dva prekryté hlasy' in p.locator('#journal-overlay').inner_text()
+                p.wait_for_function("endingAudioFacts().state===null",timeout=15000)
+                p.locator('#journal-close-button').tap()
+            guest.evaluate('netBreak()');guest.wait_for_function('!netState().connected && netState().paused',timeout=8000)
+            until(lambda:hs()['connected'] and gs()['connected'] and hs()['world']==gs()['world'],timeout=20)
+            for p in (host,guest):p.locator('#resume-button').tap()
+            step(6)
+            assert all(len(p.evaluate('endingAudioFacts().log'))==1 for p in (host,guest))
+            print('Both peers heard actual overlapping radio excerpt exactly once; real reconnect did not replay it',flush=True)
         assert not errors,errors
-        print("Investigation: 4 shared records; far, duplicate and locked lab commands rejected; both see the filed discord ending and post-ending records.",flush=True)
+        print("Investigation: 4 shared records; far, duplicate and locked lab commands rejected; both see the filed discord ending, physical purple radio meter and post-ending records.",flush=True)
         browser.close()
 finally:
     signaling.terminate()

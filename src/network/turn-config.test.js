@@ -62,6 +62,8 @@ test("unavailable and expired responses do not leak body, endpoint or retry auth
 test("accepts only structurally valid ICE servers and TURN credentials", async()=>{
   for(const malformed of [
     [{urls:"stun:example:80"}],
+    [...expected,{urls:"stun:example:3478?transport=udp"}],
+    [...expected,{urls:"stuns:example:5349?transport=tcp"}],
     [{urls:"https://example"}],
     [{urls:"turn:host.example:443",username:"u"}],
     [{urls:"turn:host.example:443",username:"",credential:"p"}],

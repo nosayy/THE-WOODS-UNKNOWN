@@ -53,3 +53,19 @@ test("tree detail transitions overlap and blend continuously on movement",async(
     }
   }
 });
+
+test("spruce atlas uses short varied needle strokes inside its original UV region",async()=>{
+  const {spruceBoughStrokes}=await import("./forest-art.js");
+  const strokes=spruceBoughStrokes();
+  assert.deepEqual(strokes,spruceBoughStrokes());
+  assert.ok(strokes.length>1000&&strokes.length<6000);
+  const needles=strokes.filter(s=>s.kind==="needle");
+  assert.ok(needles.length>1000);
+  for(const s of strokes){
+    assert.ok([s.x,s.y,s.a,s.b,s.width].every(Number.isFinite));
+    assert.ok([s.x,s.a].every(x=>x>=6&&x<=505),s);
+    assert.ok([s.y,s.b].every(y=>y>=6&&y<=375),s);
+  }
+  assert.ok(needles.every(s=>Math.hypot(s.a-s.x,s.b-s.y)<25));
+  assert.ok(new Set(needles.map(s=>s.shade)).size>=5);
+});

@@ -47,6 +47,9 @@ test('all original Slovak narration has a translated transcript',()=>{
 test('recovery and CO-OP messages retain their values while localizing placeholders',()=>{
   assert.equal(translateInterface('en','SPOJENIE HOTOVÉ · TY SI HRÁČ 1 · DRUHÝ HRÁČ JE HRÁČ 2.'),'CONNECTED · YOU ARE PLAYER 1 · PARTNER IS PLAYER 2.');
   assert.equal(translateInterface('en','SKOPÍRUJ KÓD RUČNE: TWU8-EXAMPLE'),'COPY THE CODE MANUALLY: TWU8-EXAMPLE');
+  assert.equal(translateInterface('en','PRIPÁJAM SA K PEERJS SIGNALIZÁCII… · TURN RELAY NIE JE NASTAVENÝ; SKÚS ROVNAKÚ WI-FI. SPOJENIE NIE JE ZARUČENÉ.'),'CONNECTING TO PEERJS SIGNALING… · TURN RELAY NOT CONFIGURED; TRY THE SAME WI-FI. CONNECTION IS NOT GUARANTEED.');
+  assert.equal(translateInterface('en','PRIPÁJAM SA K PEERJS SIGNALIZÁCII… · TURN RELAY NEDOSTUPNÝ; SKÚS ROVNAKÚ WI-FI. SPOJENIE NIE JE ZARUČENÉ.'),'CONNECTING TO PEERJS SIGNALING… · TURN RELAY UNAVAILABLE; TRY THE SAME WI-FI. CONNECTION IS NOT GUARANTEED.');
+  assert.equal(translateInterface('en','PRIPÁJAM SA K PEERJS SIGNALIZÁCII… · TURN KONFIGURÁCIA NAČÍTANÁ; SPOJENIE SA EŠTE OVERUJE.'),'CONNECTING TO PEERJS SIGNALING… · TURN CONFIGURATION LOADED; CONNECTION IS NOT YET VERIFIED.');
   assert.equal(translateInterface('en','FYZICKÝ SIGNÁL OVERENÝ / 2/3'),'PHYSICAL SIGNAL VERIFIED / 2/3');
 });
 import {INVESTIGATION_ARCHIVE_ENTRIES,INVESTIGATION_FILED} from '../campaign/campaign-investigation.js';

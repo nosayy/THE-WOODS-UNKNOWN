@@ -70,6 +70,14 @@ try:
             # loader. The only injected fault is the optional ICE endpoint;
             # signaling remains the same local harness as the other checks.
             p=newpage()
+            p.locator("#coop-open-button").click()
+            p.locator("#coop-host-button").click()
+            p.wait_for_function("!document.querySelector('#coop-code-panel').hidden")
+            assert "TURN RELAY NIE JE NASTAVENÝ" in p.locator("#coop-status").inner_text()
+            assert "SPOJENIE NIE JE ZARUČENÉ" in p.locator("#coop-status").inner_text()
+            p.locator("#coop-cancel-button").click()
+            p.wait_for_function("!document.querySelector('#coop-host-button').disabled")
+            p.locator("#coop-close-button").click()
             p.evaluate("""() => {
                 const meta=document.createElement('meta');
                 meta.name='woods-turn-endpoint';
@@ -108,12 +116,12 @@ try:
             p.evaluate("iceFixture.mode='ready'")
             p.locator("#coop-host-button").click()
             p.wait_for_function("!document.querySelector('#coop-code-panel').hidden")
-            assert "TURN RELAY NEDOSTUPNÝ" not in p.locator("#coop-status").inner_text()
+            assert "TURN KONFIGURÁCIA NAČÍTANÁ; SPOJENIE SA EŠTE OVERUJE" in p.locator("#coop-status").inner_text()
             assert p.evaluate("iceFixture.calls===3")
             p.locator("#coop-cancel-button").click()
             p.wait_for_function("!document.querySelector('#coop-host-button').disabled")
             assert not errors,errors
-            print("Lobby UI: hung request cancels, expired relay falls back, next new lobby restores configured relay",flush=True)
+            print("Lobby UI: absent relay explicitly warned, hung request cancels, expired relay falls back, fresh configured relay not confused with proven connection",flush=True)
             browser.close()
             sys.exit(0)
         host,guest=newpage(),newpage()
@@ -141,10 +149,22 @@ try:
         host.locator("#coop-close-button").click()
         assert host.evaluate("netState().connected")
         host.locator("#coop-open-button").click()
-        for p in (host,guest):
-            assert p.locator("#coop-start-button").is_visible(),"No way to enter the connected CO-OP game"
-            p.locator("#coop-start-button").click()
-            p.wait_for_function("netState().started && netState().connected")
+        assert host.locator("#coop-start-button").is_visible() and guest.locator("#coop-start-button").is_visible()
+        assert guest.locator("#coop-start-button").is_disabled(),"Guest must wait for actual host gameplay"
+        # A stale/malicious guest must not mutate the host lobby's world; the
+        # old gate allowed the same request to collect the opening notebook.
+        assert guest.evaluate("netProbeFarNotebook()")
+        guest.wait_for_function("!netState().pending.length",timeout=120000)
+        assert host.evaluate("netState().world.mainQuestStage")=='find_notebook'
+        assert 'field-notebook' not in host.evaluate("netState().world.collectedPickups")
+        host.locator("#coop-start-button").click(timeout=120000)
+        host.wait_for_function("netState().started && netState().connected")
+        deadline=time.monotonic()+30
+        while guest.locator("#coop-start-button").is_disabled() and time.monotonic()<deadline:
+            host.evaluate("netStep(4)");time.sleep(.12)
+        assert not guest.locator("#coop-start-button").is_disabled(),"Guest never received host's active snapshot"
+        guest.locator("#coop-start-button").click()
+        guest.wait_for_function("netState().started && netState().connected")
         def step(n=3):
             host.evaluate(f"netStep({n})");guest.evaluate(f"netStep({n})");time.sleep(.12)
         def until(predicate,timeout=20):
@@ -155,6 +175,38 @@ try:
             raise AssertionError((host.evaluate("netState()"),guest.evaluate("netState()"),host.evaluate("netSupportFacts()"),guest.evaluate("netSupportFacts()"),errors))
         def hs(): return host.evaluate("netState()")
         def gs(): return guest.evaluate("netState()")
+        if "--orientation-only" in sys.argv:
+            # The actual host and guest transport stay live if one person
+            # rotates. Never reactivate blocked local controls or pretend the
+            # remote client and predator have paused together.
+            until(lambda:hs()["remote"] is not None and gs()["remote"] is not None)
+            for rotating,other in ((host,guest),(guest,host)):
+                rotating.set_viewport_size({"width":360,"height":640})
+                rotating.wait_for_function("!document.querySelector('#orientation-overlay').hidden")
+                assert rotating.locator("[data-orientation-coop]").is_visible()
+                assert not rotating.locator("[data-orientation-solo]").is_visible()
+                origin=rotating.evaluate("netState().local")
+                other_origin=other.evaluate("netState().local")
+                before=gs()["entityRemote"]["position"]
+                other.evaluate("netMove(true)")
+                step(45)
+                other.evaluate("netMove(false)")
+                step(3)
+                assert rotating.evaluate("netState().connected && !netState().playing && netState().paused")
+                assert rotating.evaluate("netState().local")==origin
+                assert other.evaluate("netState().playing")
+                other_after=other.evaluate("netState().local")
+                assert sum((a-b)**2 for a,b in zip(other_origin,other_after))>0.5
+                after=gs()["entityRemote"]["position"]
+                assert sum((a-b)**2 for a,b in zip(before,after))>0.01
+                rotating.set_viewport_size({"width":640,"height":360})
+                rotating.wait_for_function("document.querySelector('#orientation-overlay').hidden")
+                assert rotating.evaluate("!netState().playing && netState().paused")
+                rotating.locator("#resume-button").tap()
+                step(3);assert rotating.evaluate("netState().playing && netState().connected")
+            assert not errors,errors
+            print("Host and guest portrait interrupt local controls; other peer and host predator keep moving, explicit resume; no errors",flush=True)
+            browser.close();sys.exit(0)
         if "--modal-isolation-only" in sys.argv:
             for p in (host,guest):
                 for open_id,overlay_id,close_id in (
@@ -176,6 +228,18 @@ try:
                     assert p.evaluate("netState().playing")
             assert not errors,errors
             print("Two CO-OP peers: archive/inventory isolate mobile controls until explicit resume.",flush=True)
+            browser.close();sys.exit(0)
+        if "--prestart-only" in sys.argv:
+            until(lambda:hs()["latest"] is not None and gs()["latest"] is not None)
+            assert guest.evaluate("netProbeFarNotebook()")
+            until(lambda:not gs()["pending"])
+            assert hs()["world"]["mainQuestStage"]=='find_notebook' and 'field-notebook' not in gs()["world"]["collectedPickups"]
+            guest.evaluate("netPlace('field-notebook')")
+            until(lambda:hs()["latest"] is not None and abs(hs()["latest"]["position"][2]-gs()["local"][2])<.25)
+            guest.evaluate("netUse('field-notebook')")
+            until(lambda:hs()["world"]["mainQuestStage"]=='follow_tracks' and hs()["world"]==gs()["world"])
+            assert 'field-notebook' in hs()["world"]["collectedPickups"] and not errors,errors
+            print("Host must actually enter; prestart and far notebook commands rejected, physical guest pickup accepted",flush=True)
             browser.close();sys.exit(0)
         # Snapshots can expire between browser round trips. Capture once per
         # predicate so checking a recently expired snapshot cannot throw.

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {waterNormalTexel} from './water-surface.js';
 import { WATER_Y, WATER_TILE, waterDepth, waterTilePatches } from './water-layout.js';
 
 // Physically grounded water surface with a depth tint baked from the exact
@@ -14,15 +15,13 @@ export function createWaterArt(scene,terrain,flowAt){
   const depth=new T.DataTexture(depthData,width,height);depth.minFilter=depth.magFilter=T.LinearFilter;depth.needsUpdate=true;
   const data=new Uint8Array(128*128*4);
   for(let i=0;i<128*128;i++){
-    const u=(i%128)*Math.PI/64,v=Math.floor(i/128)*Math.PI/64;
-    const a=6*u+3*Math.sin(v*2)+v*11,b=v*17+2*Math.cos(u*2);
-    data.set([128+19*Math.sin(a)+8*Math.cos(b),128+25*Math.sin(b)+13*Math.cos(a),247,255],i*4);
+    data.set(waterNormalTexel((i%128)/128,Math.floor(i/128)/128),i*4);
   }
   const normals=new T.DataTexture(data,128,128);normals.wrapS=normals.wrapT=T.RepeatWrapping;
   normals.repeat.set(90,60);normals.minFilter=normals.magFilter=T.LinearFilter;normals.needsUpdate=true;
   const time={value:0};
-  const material=new T.MeshStandardMaterial({color:0xffffff,normalMap:normals,normalScale:new T.Vector2(.58,.58),roughness:.44,metalness:.10,emissive:0x041011});
-  material.customProgramCacheKey=()=> 'woods-water-depth-flow-v2';
+  const material=new T.MeshStandardMaterial({color:0xffffff,normalMap:normals,normalScale:new T.Vector2(.43,.43),roughness:.55,metalness:.10,emissive:0x041011});
+  material.customProgramCacheKey=()=> 'woods-water-depth-flow-v3';
   material.onBeforeCompile=shader=>{
     shader.uniforms.waterDepthMap={value:depth};shader.uniforms.waterTime=time;
     shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vWaterXZ;').replace('#include <project_vertex>','#include <project_vertex>\nvWaterXZ=(modelMatrix*vec4(transformed,1.0)).xz;');
@@ -32,14 +31,14 @@ export function createWaterArt(scene,terrain,flowAt){
       float d=field.r; vec2 flow=field.gb*2.0-1.0;
       vec2 detail=vWaterXZ-flow*waterTime*.9-vec2(.045,-.065)*waterTime;
       float shallow=1.0-smoothstep(0.0,0.65,d);
-      float wave=sin(detail.x*4.4+detail.y*1.6+0.65*sin(detail.y*2.7-waterTime*.22)+.4*sin(detail.x*.47+detail.y*.32));
-      float crossWave=sin(detail.x*1.1-detail.y*5.7+waterTime*.42);
-      float silver=pow(max(0.0,wave*.68+crossWave*.32),12.0);
+      float wave=sin(detail.x*3.1+detail.y*1.4+1.25*sin(detail.y*1.1+detail.x*.57-waterTime*.22)+.6*sin(detail.x*.31-detail.y*.56));
+      float crossWave=sin(detail.x*0.9-detail.y*4.8+.65*sin(detail.x*1.3+detail.y*.71)+waterTime*.42);
+      float silver=pow(max(0.0,wave*.72+crossWave*.28),8.0);
       float lip=(1.0-smoothstep(0.03,.22,d))*smoothstep(.0,.04,d);
       float rippledLip=lip*(.32+.68*smoothstep(.15,.83,wave));
       float grazing=pow(1.0-abs(normalize(vec3(cameraPosition.x-vWaterXZ.x,cameraPosition.y+.25,cameraPosition.z-vWaterXZ.y)).y),3.0);
       vec3 deep=vec3(.008,.024,.027),mud=vec3(.044,.051,.035);
-      diffuseColor.rgb=mix(deep,mud,shallow)+vec3(.020,.032,.035)*grazing+silver*vec3(.036,.054,.057)*(.25+.75*grazing)+rippledLip*vec3(.12,.15,.14);
+      diffuseColor.rgb=mix(deep,mud,shallow)+vec3(.020,.032,.035)*grazing+silver*vec3(.023,.037,.040)*(.25+.75*grazing)+rippledLip*vec3(.12,.15,.14);
     `);
   };
   const meshes=[];

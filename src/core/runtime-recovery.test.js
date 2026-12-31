@@ -46,3 +46,32 @@ test('successful boot starts the HUD once after the game module',async()=>{
   assert.equal(await bootRuntime({loadGame:async()=>sequence.push('game'),loadHud:async()=>sequence.push('hud'),onError:()=>assert.fail()}),true);
   assert.deepEqual(sequence,['game','hud']);
 });
+test('native loss preceding event prevents rendering and preserves explicit acknowledgement',()=>{
+  const canvas=new EventTarget(),events=[];
+  let nativeLost=false,draws=0;
+  const gate=bindRendererRecovery(canvas,{isContextLost:()=>nativeLost,onChange:s=>events.push(s)});
+  assert.equal(gate.render(()=>draws++),true);
+  nativeLost=true;
+  assert.equal(gate.canAdvance(),false);
+  assert.equal(gate.render(()=>draws++),false);
+  assert.equal(draws,1);
+  canvas.dispatchEvent(new Event('webglcontextlost',{cancelable:true}));
+  nativeLost=false;
+  canvas.dispatchEvent(new Event('webglcontextrestored'));
+  assert.equal(gate.render(()=>draws++),false);
+  nativeLost=true;
+  assert.equal(gate.acknowledge(),false);
+  nativeLost=false;
+  assert.equal(gate.acknowledge(),true);
+  assert.equal(gate.render(()=>draws++),true);
+  assert.deepEqual(events,['lost','restored','ready']);
+});
+test('a render throw is handled only while the real GL context is lost',()=>{
+  const canvas=new EventTarget();
+  let nativeLost=false;
+  const gate=bindRendererRecovery(canvas,{isContextLost:()=>nativeLost});
+  const unexpected=new TypeError('shaderSource');
+  assert.throws(()=>gate.render(()=>{throw unexpected;}),e=>e===unexpected);
+  assert.equal(gate.render(()=>{nativeLost=true;throw unexpected;}),false);
+  assert.equal(gate.canAdvance(),false);
+});

@@ -149,6 +149,15 @@ export function createIntroCamp(floorAt){
       return [x,y+.04,z];
     }),cloth,side<0?0x6f7860:0x858368);
   }
+  // A roughly torn outer canvas seam facing the shelter. The dark
+  // backing remains closed, so it never promises an explorable tent.
+  const tornCanvas=(u,v,lift=0)=>{
+    const a=u*Math.PI*.5;
+    return [t.x-Math.sin(a)*t.width*.5-lift,tb+Math.cos(a)*t.height*(.94+.06*Math.sin(v*Math.PI))+.035*Math.sin(u*19+v*11)*Math.sin(a)+.04,
+      t.z+(v-.5)*t.depth];
+  };
+  part(surface(5,8,(u,v)=>tornCanvas(.37+.32*v+(u-.5)*(.08+.06*Math.sin(Math.PI*v)+.025*Math.cos(v*37)),.35+.24*v,.025)),cloth,0x353c32,details);
+  part(surface(3,8,(u,v)=>tornCanvas(.37+.32*v+(.048+.025*Math.cos(v*37))+u*.064,.35+.24*v,.03+.065*Math.sin(Math.PI*u)*Math.sin(Math.PI*v))),cloth,0xa69b78,details);
   for(const side of [-1,1]){
     const endZ=t.z+side*t.depth/2;
     part(surface(24,5,(u,v)=>{
@@ -174,38 +183,63 @@ export function createIntroCamp(floorAt){
     const g=stoneMassGeometry();
     g.scale(.13+.05*Math.sin(i*2)**2,.085+.035*Math.cos(i*3)**2,.115+.025*Math.sin(i*5)**2);
     g.rotateY(i*2.39);g.translate(h.x+r*Math.cos(a),hy+.071,h.z+r*Math.sin(a));
-    part(g,solid,i%3?0x4b5148:0x3e453e,details);
+    part(g,solid,i%3?0x393e37:0x363b34,details);
   }
   for(let i=0;i<5;i++){
     const a=i*2.39,r=.22+.055*i;
     rod([h.x-r*Math.cos(a),hy+.05,h.z-r*Math.sin(a)],[h.x+r*Math.cos(a),hy+.125,h.z+r*Math.sin(a)],.052,wood,0x28251e,details,7);
   }
-  // Low folding stool beside the writing desk, outside the story path.
+  // A folding stool dropped crooked beside the writing station. Keep its
+  // silhouette inside the original collider rather than litter the path.
   const stool=INTRO_CAMP.stool,sy=floorAt(stool.x,stool.z);
-  box(stool.x,sy+.47,stool.z,.43,.075,.43,cloth,0x645f4d);
-  for(const dz of [-.16,.16]){
-    rod([stool.x-.18,sy+.04,stool.z+dz],[stool.x+.18,sy+.44,stool.z+dz],.025,wood,0x81725b,details);
-    rod([stool.x+.18,sy+.04,stool.z+dz],[stool.x-.18,sy+.44,stool.z+dz],.025,wood,0x81725b,details);
+  const seat=new T.BoxGeometry(.37,.064,.37);
+  seat.rotateZ(-.64);seat.translate(stool.x,sy+.23,stool.z);part(seat,cloth,0x82765d,details);
+  for(const dz of [-.14,.14]){
+    rod([stool.x-.18,sy+.035,stool.z+dz],[stool.x+.16,sy+.30,stool.z+dz],.022,wood,0x81725b,details);
+    rod([stool.x+.15,sy+.03,stool.z+dz],[stool.x-.14,sy+.18,stool.z+dz],.022,wood,0x81725b,details);
   }
-  rod([stool.x,sy+.24,stool.z-.17],[stool.x,sy+.24,stool.z+.17],.016,metal,0x4c4940,details);
+  rod([stool.x-.03,sy+.11,stool.z-.15],[stool.x-.03,sy+.11,stool.z+.15],.016,metal,0x4c4940,details);
   const cy=floorAt(c.x,c.z);
-  // Packed cases and folded canvas bedroll indicate a camp abandoned mid-shift.
-  box(c.x-.31,cy+.25,c.z,.83,.5,.75,wood,0x93816a,details,.025);
-  box(c.x-.31,cy+.51,c.z,.85,.07,.76,wood,0xb0a086,details,.025);
-  for(const dx of [-.55,-.06])box(c.x+dx,cy+.28,c.z+.39,.08,.51,.025,metal,0x6d6c58);
-  box(c.x+.43,cy+.21,c.z,.58,.42,.55,metal,0x737b68,details,-.06);
-  box(c.x+.43,cy+.43,c.z,.62,.045,.58,metal,0x96917b,details,-.06);
-  oval(c.x+.38,cy+.55,c.z,.32,.115,.22,cloth,0x948b73,details,.2);
-  for(const dx of [-.15,.13])box(c.x+.38+dx,cy+.56,c.z,.035,.23,.44,solid,0x3f4337);
-  // Scuffed enamel kettle left on the case, with handle and spout.
-  const kettleX=c.x-.31,kettleY=cy+.69,kettleZ=c.z-.08;
-  oval(kettleX,kettleY,kettleZ,.13,.115,.12,metal,0x5c6459);
-  oval(kettleX,kettleY+.102,kettleZ,.08,.028,.08,metal,0x343b34);
-  rod([kettleX+.09,kettleY-.02,kettleZ],[kettleX+.20,kettleY+.07,kettleZ],.033,metal,0x555d51,details);
+  // One field case was opened to pack and never finished. Actual cavity
+  // and a raised lid, rather than a solid box with another box on top.
+  const cx=c.x-.31,cz=c.z;
+  box(cx,cy+.045,cz,.83,.09,.75,wood,0x655842);
+  for(const dx of [-.38,.38])box(cx+dx,cy+.28,cz,.07,.45,.75,wood,0x94826a);
+  for(const dz of [-.34,.34])box(cx,cy+.28,cz+dz,.69,.45,.07,wood,0x86755f);
+  box(cx,cy+.11,cz,.68,.045,.60,solid,0x2d302a);
+  const lidAngle=1.36,lidDepth=.74,lid=new T.BoxGeometry(.85,.065,lidDepth);
+  lid.rotateX(-lidAngle);
+  lid.translate(cx,cy+.49+Math.sin(lidAngle)*lidDepth*.5,cz-.35+Math.cos(lidAngle)*lidDepth*.5);
+  part(lid,wood,0xa29174,details);
+  for(const dx of [-.28,.28]){
+    box(cx+dx,cy+.28,cz+.38,.075,.42,.025,metal,0x696b58);
+    // Unlatched buckles hang down; neither case is a gameplay interaction.
+    const clasp=new T.BoxGeometry(.073,.12,.028);
+    clasp.rotateX(-.36);clasp.translate(cx+dx,cy+.43,cz+.41);part(clasp,metal,0x797461,details);
+  }
+  // Crumpled folded supplies inside the cavity and a discarded strap draped
+  // across the front lip. Muted fabric, no luminous or collectible shapes.
+  box(cx-.17,cy+.25,cz,.28,.16,.37,cloth,0x797d66,details,.20);
+  box(cx+.12,cy+.31,cz-.06,.24,.25,.25,cloth,0x9b8b68,details,-.36);
+  rod([cx+.10,cy+.33,cz+.06],[cx+.24,cy+.51,cz+.30],.018,solid,0x514b38,details,5);
+  rod([cx+.24,cy+.51,cz+.30],[cx+.19,cy+.25,cz+.39],.018,solid,0x514b38,details,5);
+  box(c.x+.43,cy+.21,c.z,.58,.42,.55,metal,0x697263,details,-.06);
+  box(c.x+.43,cy+.43,c.z,.62,.045,.58,metal,0x837d67,details,-.06);
+  // Bedroll half-unwound on the adjacent case, a single loose strap.
+  oval(c.x+.42,cy+.54,c.z-.04,.24,.115,.23,cloth,0x817963,details,.38);
+  const looseFlap=surface(4,4,(u,v)=>[c.x+.15+u*.53,cy+.49+.035*Math.sin(u*6+v*5),c.z-.18+v*.39]);
+  part(looseFlap,cloth,0xa1926d,details);
+  box(c.x+.55,cy+.55,c.z-.04,.027,.20,.43,solid,0x3f4337,details,.38);
+  // Cold kettle knocked into an awkward position within the hearth's existing
+  // footprint. A soot-darkened, non-interactive prop (not a fresh flame).
+  const kettleX=h.x+.12,kettleY=hy+.19,kettleZ=h.z+.02;
+  oval(kettleX,kettleY,kettleZ,.13,.115,.12,metal,0x444c43,details,.4);
+  oval(kettleX-.035,kettleY+.102,kettleZ,.08,.028,.08,metal,0x343b34);
+  rod([kettleX+.09,kettleY-.045,kettleZ],[kettleX+.23,kettleY-.075,kettleZ+.03],.031,metal,0x555d51,details);
   for(let i=0;i<8;i++){
     const a=i*Math.PI/8,b=(i+1)*Math.PI/8;
-    rod([kettleX+.107*Math.cos(a),kettleY+.067+.112*Math.sin(a),kettleZ],
-        [kettleX+.107*Math.cos(b),kettleY+.067+.112*Math.sin(b),kettleZ],.011,metal,0x3e433b,details,5);
+    rod([kettleX+.105*Math.cos(a)-.035,kettleY+.067+.112*Math.sin(a),kettleZ],
+        [kettleX+.105*Math.cos(b)-.035,kettleY+.067+.112*Math.sin(b),kettleZ],.011,metal,0x3e433b,details,5);
   }
   // Ground moisture / used clearing: feathered color, no height or physics change.
   const patch=new T.Mesh(new T.PlaneGeometry(7.5,9.3),new T.MeshStandardMaterial({

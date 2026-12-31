@@ -7,8 +7,8 @@ function fixture(){
  const destination={};const player=createNarrationPlayer({fetcher:()=>{loads++;return new Promise(resolve=>deferred.push(()=>resolve({ok:true,arrayBuffer:async()=>new ArrayBuffer(16)})));},onEnd:()=>ended++});
  return {ctx,destination,player,sources,deferred,get loads(){return loads;},get ended(){return ended;}};
 }
-test('all three original Slovak narrations are short, transcript-backed and use only packaged assets',()=>{
- assert.deepEqual(Object.keys(NARRATION),['field-recording-01','cabin-record','lumen-transmission']);
+test('all original Slovak narrations and their short ending excerpts are transcript-backed packaged assets',()=>{
+ assert.deepEqual(Object.keys(NARRATION),['field-recording-01','cabin-record','lumen-transmission','ending-radio-answer','ending-radio-discord']);
  for(const row of Object.values(NARRATION)){assert.match(row.url.pathname,/assets\/audio\/narration-.*\.ogg$/);assert.ok(row.transcript.includes('.'));assert.ok(row.transcript.length<400);}
 });
 test('one local source per clip; superseded fetch cannot autoplay and replay uses decoded cache',async()=>{

@@ -22,3 +22,19 @@ test('all solid furnishing footprints leave central lane and supply crate unobst
   assert.ok(parts.every(([,x,y,z,w,h,d])=>[x,y,z,w,h,d].every(Number.isFinite)&&w>0&&h>0&&d>0));
  }
 });
+
+test('seven roles have distinct wall palettes and distinct stocked shelf silhouettes within prior instance budgets',()=>{
+ const budgets={fishers:173,'boat-repair':177,'forest-service':155,ranger:153,quarters:163,workshop:173,provisions:164};
+ const palettes=new Set(),shelves=new Set();
+ for(const [role,budget] of Object.entries(budgets)){
+  const parts=[];dressHut((...a)=>parts.push(a),()=>{},0,0,role);
+  assert.ok(parts.length<=budget,role);
+  const walls=parts.filter(p=>Math.abs(p[1])===3.23&&p[2]>0&&['arch-wood','arch-plaster'].includes(p[0]));
+  palettes.add(JSON.stringify(walls.map(p=>[p[0],p[7]])));
+  const shelf=parts.filter(p=>p[1]<-.96&&p[3]<-1.4&&p[2]>.82&&p[2]<2.30&&p[4]<1&&p[5]<.6);
+  assert.ok(shelf.length>=5,role);
+  shelves.add(JSON.stringify(shelf.map(p=>[p[0],...p.slice(1,7)])));
+ }
+ assert.equal(palettes.size,7);
+ assert.equal(shelves.size,7);
+});

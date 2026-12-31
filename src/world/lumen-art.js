@@ -1,6 +1,7 @@
 import * as T from "three";
-import { facilityTexels,facilityLighting } from "./lumen-art-data.js";
+import { facilityTexels,facilityLighting,FACILITY_MARKINGS } from "./lumen-art-data.js";
 import {facilityRelief} from "./architecture-materials.js";
+import {applyMatteHighlights} from "./matte-material.js";
 const tiles=new Map();
 export function facilityMaterial(kind,color=0xffffff,options={}){
   if(!tiles.has(kind))tiles.set(kind,facilityRelief(facilityTexels(kind),kind,256));
@@ -48,7 +49,7 @@ export function facilityPaper(title,subtitle,lines){
     g.font="italic 19px serif";lines.forEach((v,i)=>g.fillText(v,24,112+i*24,w-40));
     distress(g,w,h);
   });
-  return new T.MeshStandardMaterial({map,roughness:1,color:0xe6e1d3});
+  return applyMatteHighlights(new T.MeshStandardMaterial({map,roughness:1,color:0xe6e1d3}));
 }
 export function facilityScreen(){
   const map=canvasTexture((g,w,h)=>{
@@ -82,7 +83,11 @@ export function decorateFacility(parent,door,console,terminal){
   }
   // Old casting joints, lower wall guards, cable channels and drainage lanes.
   for(const z of [-30.17,-38.23]){
-    detail(dark,-61,.14,z,33.3,.24,.13);
+    // Low wall guards identify successive functional zones. Existing
+    // instanced materials and identical wall envelopes are reused.
+    detail(ochre,-54.8,.14,z,20.892,.24,.13); // access/evacuation
+    detail(dark,-67.25,.14,z,3.992,.24,.13); // service
+    detail(paint,-73.45,.14,z,8.392,.24,.13); // observation/archive
     detail(dark,-61,2.77,z,33.3,.14,.12);
     for(let x=-46;x>=-76;x-=3.4){
       detail(steel,x,1.3,z,.065,2.30,.07);
@@ -90,7 +95,7 @@ export function decorateFacility(parent,door,console,terminal){
     }
     for(let x=-46;x>=-76;x-=2.2){
       detail(rubber,x,.017,z+(z<-34?.35:-.35),1.85,.012,.29);
-      for(let j=0;j<5;j++)detail(steel,x-.65+j*.33,.026,z+(z<-34?.35:-.35),.055,.019,.31);
+      for(let j=0;j<4;j++)detail(steel,x-.58+j*.39,.026,z+(z<-34?.35:-.35),.055,.019,.31);
     }
   }
   // Lighting housings and cages; actual local lights use the game's existing mobile pool.
@@ -102,9 +107,9 @@ export function decorateFacility(parent,door,console,terminal){
     const light=new T.PointLight(0xbf7253,2.1,8.5,2);
     light.position.set(x,2.98,-34.2);parent.add(light);lamps.push(light);
   }
-  sign(parent,"SEKTOR 02","SLUŽOBNÝ PRIECHOD",-48.8,2.25,-30.155,1.9,.75,Math.PI);
-  sign(parent,"ARCHÍV 06","BEZPEČNOSTNÁ SLUŽBA",-57.37,2.18,-38.225,2.05,.82,0);
-  sign(parent,"PRÍSTUP","LEN PERSONÁL LUMEN",-57.37,2.18,-30.155,1.85,.74,Math.PI);
+  sign(parent,"SEKTOR 02","SLUŽOBNÝ PRIECHOD",-48.8,2.25,-30.35,1.9,.75,Math.PI);
+  sign(parent,...FACILITY_MARKINGS.evacuation,-57.55,2.05,-38.04,1.65,.66,0);
+  sign(parent,...FACILITY_MARKINGS.access,-57.55,2.05,-30.35,1.65,.66,Math.PI);
   // Gate: physical rails on the jamb, moving ribs on the original pivot.
   for(const z of [-37.04,-31.36]){
     detail(steel,-63.72,1.42,z,.43,2.85,.18);
@@ -120,8 +125,12 @@ export function decorateFacility(parent,door,console,terminal){
   for(const x of [-56.99,-55.61])for(const z of [-32.52,-31.89])detail(dark,x,.49,z,.11,.93,.11);
   detail(paint,-56.72,.51,-32.2,.65,.84,.71);
   for(const y of [.30,.52,.73])detail(steel,-56.72,y,-32.575,.61,.045,.055);
-  detail(dark,-56.9,1.23,-32.26,.33,.31,.32);
-  detail(rubber,-56.9,1.34,-32.47,.24,.10,.11);
+  // Office dispatch radio: dark casing, tuning strip and slotted speaker;
+  // the existing access card remains alone at the centre of its desk.
+  detail(dark,-56.9,1.18,-32.29,.37,.27,.33);
+  detail(rubber,-56.9,1.25,-32.46,.29,.12,.035);
+  detail(ochre,-56.9,1.16,-32.46,.24,.045,.035);
+  for(let i=0;i<3;i++)detail(steel,-57.01+i*.11,1.25,-32.48,.06,.035,.02);
   for(const y of [.22,.47,.72]){
     detail(paint,-56.3,y,-36.821,1.13,.205,.048);
     detail(dark,-56.3,y+.045,-36.775,.36,.045,.052);
@@ -129,20 +138,33 @@ export function decorateFacility(parent,door,console,terminal){
   for(const z of [-31.3,-37.1]){
     for(const x of [-69.72,-67.68])for(const zz of [z-.29,z+.29])detail(dark,x,.45,zz,.12,.85,.12);
     detail(paint,-69.43,.48,z,.62,.75,.66);
-    detail(steel,-69.47,1.18,z,.54,.48,.54);
-    detail(mutedGlass,-69.46,1.21,z+(z<-34?.285:-.285),.38,.22,.025);
-    detail(dark,-67.79,1.05,z,.39,.2,.39);
-    for(let j=0;j<3;j++)detail(steel,-67.93+j*.13,1.19,z,.055,.12,.07);
-    sign(parent,z<-34?"L-02":"L-01","POZOROVANIE / ZVUK",-73,2.83,z,.98,.34,z<-34?0:Math.PI);
+    const face=z<-34?1:-1;
+    if(z<-34){
+      // Acoustic experiment bench: old monitor, control knobs and a low
+      // recorder body. Keep the report at x=-68.7 physically unobstructed.
+      detail(steel,-69.47,1.18,z,.54,.48,.54);
+      detail(mutedGlass,-69.46,1.21,z+face*.285,.38,.22,.025);
+      detail(dark,-67.79,1.05,z,.39,.2,.39);
+      for(let j=0;j<3;j++)detail(steel,-67.93+j*.13,1.19,z,.055,.12,.07);
+    }else{
+      // Service bench: stacked test equipment with worn amber test strip,
+      // leaving the M-07 padded tray and its selectable cartridge free.
+      detail(dark,-69.47,1.08,z,.54,.29,.54);
+      detail(steel,-69.47,1.30,z,.49,.15,.46);
+      detail(ochre,-69.47,1.30,z+face*.235,.38,.055,.025);
+      detail(rubber,-67.79,1.05,z,.39,.2,.39);
+      for(let j=0;j<3;j++)detail(steel,-67.93+j*.13,1.19,z,.055,.075,.10);
+    }
+    sign(parent,...FACILITY_MARKINGS[z<-34?'chamberA':'chamberB'],-73,2.83,z,1.46,.40,z<-34?0:Math.PI);
     // Upper supply conduit against wall, above head height.
     detail(dark,-73,2.92,z,.07,1.09,.07);
     detail(dark,-73,3.43,(z+(-34.2))/2,.07,.07,Math.abs(z+34.2));
   }
-  sign(parent,"NÚDZOVÉ NAPÁJANIE","ROZVÁDZAČ B",-77.53,2.8,-34.2,2.7,.64,Math.PI/2,true);
+  sign(parent,...FACILITY_MARKINGS.archive,-77.53,2.8,-34.2,2.7,.64,Math.PI/2,true);
   box(console,dark,0,-.55,0,.44,1.05,1.6);
   box(console,steel,.27,.29,0,.055,.44,1.56);
   for(let i=0;i<6;i++)box(console,rubber,.305,.32,.6-i*.22,.025,.17,.055);
-  sign(console,"ISTIČ B","OBNOVIŤ OKRUH",.31,.86,0,1.35,.35,Math.PI/2,true);
+  sign(console,"ISTIČ B","NÚDZOVÝ OKRUH",.31,.86,0,1.15,.35,Math.PI/2,true);
   box(terminal,dark,0,-.77,0,.30,1.05,1.26);
   box(terminal,steel,.19,-.27,0,.055,.28,1.33);
   for(let i=0;i<5;i++)box(terminal,rubber,.22,-.27,-.48+i*.24,.025,.065,.09);

@@ -1703,9 +1703,24 @@ body:not(.is-playing) .coop-radio-toast {bottom:55px;z-index:12}
 .touch-preview__actions {border-radius:5px;background:repeating-linear-gradient(90deg,#203e2b 0 30%,#698760 31% 33.3%);}
 
 @media (orientation:landscape) {
+  /* Derive both cluster positions and their central clearance from the SAME
+     current viewport. A resize/orientation can paint before JS receives its
+     notification; edge anchoring and live dimensions keep captions safe. */
+  body.is-touch-playing #game {
+    --touch-inset: min(var(--touch-inset-pref,0px),max(0px,(100vw - var(--hud-left) - var(--hud-right) - 354px)/2));
+    --touch-edge-left: calc(var(--hud-left) + var(--touch-inset));
+    --touch-edge-right: calc(var(--hud-right) + var(--touch-inset));
+    --touch-usable: calc(100vw - var(--touch-edge-left) - var(--touch-edge-right));
+    --touch-joy: max(72px,min(calc(var(--hud-joy)*var(--touch-scale,1)),calc(var(--touch-usable)*.26)));
+    --touch-action: max(44px,min(calc(var(--hud-action)*var(--touch-scale,1)),calc((var(--touch-usable) - var(--touch-joy) - 150px)/3)));
+    --touch-actions-width: calc(var(--touch-action)*3 + var(--hud-action-gap)*2);
+    --touch-cluster-height: calc(var(--touch-action)*2 + var(--hud-action-gap));
+    --touch-bottom: calc(var(--hud-bottom) + min(var(--touch-lift-pref,0px),max(0px,42vh - max(var(--touch-joy),var(--touch-cluster-height)) - var(--hud-bottom))));
+    --touch-actions-right: var(--touch-edge-right);
+  }
   body.is-touch-playing #game .joystick {
-    left:var(--touch-joy-left,var(--hud-left));right:auto;bottom:var(--touch-bottom,var(--hud-bottom));
-    width:var(--touch-joy,var(--hud-joy));height:var(--touch-joy,var(--hud-joy));opacity:var(--touch-opacity,1);
+    left:var(--touch-edge-left);right:auto;bottom:var(--touch-bottom);
+    width:var(--touch-joy);height:var(--touch-joy);opacity:var(--touch-opacity,1);
   }
   body.is-touch-playing #game .joystick__thumb {
     width:var(--touch-thumb,var(--hud-thumb));height:var(--touch-thumb,var(--hud-thumb));
@@ -1713,16 +1728,29 @@ body:not(.is-playing) .coop-radio-toast {bottom:55px;z-index:12}
     left:calc(50% - var(--touch-thumb,var(--hud-thumb)) / 2);
   }
   body.is-touch-playing #game .mobile-actions {
-    left:var(--touch-actions-left,auto);right:auto;bottom:var(--touch-bottom,var(--hud-bottom));
-    grid-template:repeat(2,var(--touch-action,var(--hud-action))) / repeat(3,var(--touch-action,var(--hud-action)));
+    left:auto;right:var(--touch-edge-right);bottom:var(--touch-bottom);
+    grid-template:repeat(2,var(--touch-action)) / repeat(3,var(--touch-action));
     opacity:var(--touch-opacity,1);
   }
   body.is-touch-playing #game .mobile-actions .mobile-action {
-    width:var(--touch-action,var(--hud-action));height:var(--touch-action,var(--hud-action));
+    width:var(--touch-action);height:var(--touch-action);
   }
   body.is-touch-playing #game .context-hud {
-    left:var(--touch-context-left,calc(var(--hud-left) + var(--hud-joy) + 9px));
-    right:var(--touch-context-right,calc(var(--hud-right) + var(--hud-right-cluster) + 9px));
+    left:calc(var(--touch-edge-left) + var(--touch-joy) + 9px);
+    right:calc(var(--touch-edge-right) + var(--touch-actions-width) + 9px);
+  }
+  body.is-touch-playing #game[data-touch-hand="left"] {
+    --touch-actions-right: calc(100vw - var(--touch-edge-left) - var(--touch-actions-width));
+  }
+  body.is-touch-playing #game[data-touch-hand="left"] .joystick {
+    left:auto;right:var(--touch-edge-right);
+  }
+  body.is-touch-playing #game[data-touch-hand="left"] .mobile-actions {
+    left:var(--touch-edge-left);right:auto;
+  }
+  body.is-touch-playing #game[data-touch-hand="left"] .context-hud {
+    left:calc(var(--touch-edge-left) + var(--touch-actions-width) + 9px);
+    right:calc(var(--touch-edge-right) + var(--touch-joy) + 9px);
   }
   body.is-touch-playing #game[data-touch-hand="left"] .mobile-look {left:0;right:37%;}
   body.is-touch-playing #game .coop-radio-panel,

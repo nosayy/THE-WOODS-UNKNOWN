@@ -1,7 +1,7 @@
 import {AnimationMixer, Group, LoopOnce, LoopRepeat} from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {loadRiggedAsset,createRiggedModelController} from '../entities/rigged-model.js';
-import {researcherPose,gaitPlayback,researcherVariant} from './researcher-presentation.js';
+import {researcherPose,gaitPlayback,researcherVariant,researcherLightingShader} from './researcher-presentation.js';
 export const RESEARCHER_MODEL_URL=new URL('../../assets/characters/researcher.glb',import.meta.url).href;
 export const RESEARCHER_CLIPS=Object.freeze(['Idle','Walk','Run','CrouchIdle','CrouchWalk','Airborne','Downed','Interact','Revive']);
 export async function loadResearcherModel(){
@@ -15,6 +15,10 @@ export async function loadResearcherModel(){
     node.castShadow=false;node.receiveShadow=true;
     for(const material of Array.isArray(node.material)?node.material:[node.material]){
       if(material.name==='Field jacket')jacket.push(material);
+      if(material.isMeshStandardMaterial){
+        material.onBeforeCompile=shader=>{shader.fragmentShader=researcherLightingShader(shader.fragmentShader);};
+        material.customProgramCacheKey=()=> 'woods-researcher-highlight-v1';
+      }
     }
   });
   if(count<1)throw new Error('Researcher skin missing.');

@@ -36,15 +36,13 @@ export function createControlSettings({controls, elements, gameRoot=document.get
     const safeStyle=getComputedStyle(safeProbe);
     const safe={left:parseFloat(safeStyle.paddingLeft)||0,right:parseFloat(safeStyle.paddingRight)||0,bottom:parseFloat(safeStyle.paddingBottom)||0};
     const result=controlLayout({width,height,safe},settings);
-    const vars={
-      '--touch-joy':result.joystick.width,'--touch-thumb':result.thumb,'--touch-action':result.action,
-      '--touch-joy-left':result.joystick.x,'--touch-actions-left':result.actions.x,
-      '--touch-bottom':result.bottom,'--touch-context-left':result.context.x,
-      '--touch-context-right':Math.max(0,width-result.context.x-result.context.width),
-      '--touch-actions-width':result.actions.width,
-      '--touch-actions-right':Math.max(0,width-result.actions.x-result.actions.width),
-    };
-    for(const [name,value] of Object.entries(vars))gameRoot.style.setProperty(name,value+'px');
+    // Live geometry is CSS-responsive; only preference inputs and the thumb
+    // decoration are emitted here. Browser layout can change before resize
+    // handlers run, so absolute viewport-derived pixels would be stale.
+    gameRoot.style.setProperty('--touch-scale',String(settings.touchScale));
+    gameRoot.style.setProperty('--touch-inset-pref',settings.touchInset+'px');
+    gameRoot.style.setProperty('--touch-lift-pref',settings.touchLift+'px');
+    gameRoot.style.setProperty('--touch-thumb',result.thumb+'px');
     // Compact graphical preview, based on the real layout rather than mock controls.
     const preview=field('touch-preview');
     if(preview){

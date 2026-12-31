@@ -1,5 +1,5 @@
 import * as T from "three";
-import { branchLayout, forestVariant, forestLodBands, forestLodLevels } from "./forest-art.js";
+import { branchLayout, forestVariant, forestLodBands, forestLodLevels, spruceBoughStrokes } from "./forest-art.js";
 
 // Original, locally generated bark/needle atlas. Cutout cards use depth writes,
 // not blended transparency. Mipmaps, shared texture and distance LODs bound cost.
@@ -9,24 +9,11 @@ function forestAtlas() {
   let seed=19463;
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const line=(x,y,a,b,w,shade)=>{g.beginPath();g.moveTo(x,y);g.lineTo(a,b);g.lineWidth=w;g.strokeStyle=shade;g.stroke();};
-  // Long, tapering spruce bough, with asymmetric lateral twigs and needles.
-  line(15,192,493,177,6,"#554838");
-  for(let j=0;j<28;j++){
-    const t=(j+.75)/29, x=20+t*454, y=191-t*14+Math.sin(j*.77)*4;
-    for(const side of [-1,1]){
-      const len=(Math.sin(Math.PI*t)*.78+.1)*(127+rand()*42)*(side===1?.87:1);
-      const ex=x+25+len*.49, ey=y+side*len;
-      line(x,y,ex,ey,2.2,"#5b6350");
-      for(let k=0;k<23;k++){
-        const f=(k+.5)/24, bx=x+(ex-x)*f, by=y+(ey-y)*f;
-        for(const sign of [-1,1]){
-          const nl=(9+rand()*15)*(1-.55*f);
-          const shade=["#344b38","#405b41","#526d50","#78846b","#395743"][Math.floor(rand()*5)];
-          line(bx,by,bx+nl*(.5+sign*.65+rand()*.45),by+sign*nl*(.4+rand()*.4)+side*nl*.4,1.7+rand()*1.9,shade);
-        }
-      }
-    }
-  }
+  // The cutout atlas is authored at the previous resolution. Use round
+  // needle caps to avoid square/flat blade ends when the torch is close.
+  g.lineCap="round";
+  for(const s of spruceBoughStrokes())line(s.x,s.y,s.a,s.b,s.width,s.shade);
+  g.lineCap="butt";
   // Seamless bark strip below the branch region. Vertical cracks and moss.
   g.fillStyle="#51473e";g.fillRect(0,384,512,128);
   for(let i=0;i<550;i++){

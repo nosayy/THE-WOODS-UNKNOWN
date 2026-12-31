@@ -377,7 +377,10 @@ with sync_playwright() as pw:
     if "--mobile" in sys.argv:
         # Keep each view in the real renderer and capture before WebGL clears the frame.
         import base64
-        for row in page.evaluate("window.measureValley", "--screenshots" in sys.argv):
+        views=page.evaluate("window.measureValley", "--screenshots" in sys.argv)
+        if "--return-signal-views" in sys.argv:
+            views+=page.evaluate("window.measureReturnSignals", "--screenshots" in sys.argv)
+        for row in views:
             data = row.pop("image")
             print(row)
             assert 0 < row["triangles"] <= 60000 and 0 < row["calls"] <= 140

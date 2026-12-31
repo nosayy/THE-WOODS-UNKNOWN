@@ -1,5 +1,6 @@
 import * as T from "three";
 import {rockTexels,mineralLayout} from "./cave-art-data.js";
+import {applyMatteHighlights} from "./matte-material.js";
 let tiles;
 function rockTiles(){
   if(!tiles){
@@ -16,7 +17,7 @@ function rockTiles(){
   return tiles;
 }
 export function caveStoneMaterial(options={}){
-  return new T.MeshStandardMaterial({...rockTiles(),color:0xbcbab1,roughness:.83,normalScale:new T.Vector2(.75,.75),...options});
+  return applyMatteHighlights(new T.MeshStandardMaterial({...rockTiles(),color:0xbcbab1,roughness:.83,normalScale:new T.Vector2(.75,.75),...options}));
 }
 // Broad broken strata rather than regular gem-like polyhedra.
 export function stoneMassGeometry(){

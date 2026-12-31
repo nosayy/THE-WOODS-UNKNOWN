@@ -119,3 +119,16 @@ Original design, not copied commercial content: [Creative Assembly: Building Fea
 - **Aktuálny vykonateľný zoznam priorít:** [AAA audit 19.1 vrátane reálnych záberov a úloh AAA-01 až AAA-15](world-design/AAA-QUALITY-AUDIT-19-1.md). Audit je plán kvality, nie už implementované funkcie; nemeniť kapitolu ani balenie.
 
 - **Hĺbkový produkčný QA audit 19.1:** [výsledky a priority](world-design/DEEP-QA-AUDIT-19-1.md), [matica 64 kontrol](world-design/QA-TEST-MATRIX-19-1.csv) a [reprodukčné dôkazy](world-design/AAA-DEEP-QA-EVIDENCE-19-1.zip). Pred vizuálnym rozširovaním majú prednosť S1 chyby portrait a modálneho režimu, následne tempo predátora, render a zvuk; nálezy nie sú implementované opravy.
+
+
+## Horror Update 19.2 — QA fixes
+
+- **Aktuálny stav:** [QA-FIXES-19-2](world-design/QA-FIXES-19-2.md) obsahuje potvrdené opravy, dynamické testy, porovnania a zostávajúce release brány. Predátor fyzicky hliadkuje aj v podzemí, sólo modal/portrait sú férové, culling je presentation-only, CO-OP start je viazaný na hosta; žiadna kapitola 2, APK/AAB ani zmena save schema alebo v8 wire.
+
+### AAA-10 LUMEN environmental presentation
+
+The existing bunker dispatch desk, access/evacuation records, diagnostics bench, acoustic experiment bench, containment chambers and archive have purpose-specific institutional signage and equipment. Worn low wall strips distinguish the access, service and observation zones without adding traversable boundaries. The matching M-07 cartridge and receiving slot share a visual language: a teal/ochre label and keyed cartridge, shallow guides, a dark recess and an indicator that changes only when the authoritative module state is mounted. The archive is blank until power is restored; its self-lit display is no longer washed out by the flashlight. The quiet/bright route selector logic, module and evidence IDs, collision layouts, interaction ranges, light pool, audio and power choices are unchanged. No new pickups, lights, material batches, map areas or textures were introduced; existing sign textures were redrawn and repeated drain bars reduced to offset decorative hardware geometry.
+
+The paired test `python tools/check-lumen-art-paired.py THREE CHROMIUM BASELINE OUT` captures identical real game views and exercises the actual mobile debug lab's denied premature actions, module retrieval, quiet selection, insertion, and activation. It compares collision occupancy and scene draw counts/triangles with the prior build. This is software Chromium evidence, not physical Android certification.
+
+Paired 640×360 debug-lab verification: all eleven same-camera views reduced triangles (82–204 fewer per view), maximum 11,646 triangles and 119 calls, with some close views +1–3 calls from localized visibility. The absolute dry-scene 140/60k budget passes in this isolated lab; normal full-game actor and physical-phone budgets require separate evidence. Collision grid (0.5 m) and state transitions match the baseline. The first strict zero-draw-growth comparison flagged the local call deltas; the final acceptance enforces the explicit 140/60k budget, bounded ≤5 per-view call delta, and no triangle regression. Inspection also found two inherited wall signs behind cladding; both were positioned in front of it and away from the support ribs. No scene/gameplay object repositioning besides these decorative signs.

@@ -13,7 +13,7 @@ The game simulation remains locally executed on both clients. The intro lobby cr
 - `src/entities/entity-navigation.js` — lazy cached walkability grid and bounded A* path search for the procedural forest; smooths waypoints using the supplied collision query and has no Three.js or DOM dependency.
 - `src/entities/entity-perception.js` — throttled sight-cone, flashlight exposure, hearing events and last-known-position memory; receives line-of-sight queries and player stimuli without depending on Three.js or DOM.
 - `src/entities/entity-attack.js` — deterministic windup, active contact and recovery timing; validates range, front arc and line of sight before emitting a one-time damage event, without depending on Three.js or DOM.
-- `src/entities/entity-presentation.js` — entity animation and visibility presentation; contains no target selection, navigation or audio logic.
+- `src/entities/entity-presentation.js` — procedural entity animation fallback; never toggles visibility or chooses targets. The simulation owns visibility, and the guest renders the host snapshot.
 - `src/network/coop-target-selection.js` — deterministic host-side target selection between active co-op players, with line-of-sight preference and hysteresis.
 - `src/network/network-protocol.js` — version 8 allow-listed co-op messages, including player snapshots, host-issued player damage events, world commands, world events and world snapshots; the hello handshake requires complementary `player-1`/`player-2` slots and validates message envelope, identifiers, payload and size.
 - `src/network/coop-world-state.js` — host-authoritative shared world revision, idempotent commands, pickup/door/quest/entity event validation and guest snapshot recovery.

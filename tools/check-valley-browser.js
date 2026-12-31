@@ -155,6 +155,8 @@ window.checkCampaign = async (includeInvestigation=false) => {
   const nav = createGridNavigator({isBlocked:navigationBlocked,worldLimit:540,cellSize:.75,maxExpandedNodes:500000});
   let walkedMeters=0;
   const storyCues=[];
+  let trackReturn=false,returnElapsed=0;
+  const relaySignals=new Map();
   function expectCue(id) {
     const wasStarted=sceneStarted;
     sceneStarted=touchPlaying=true;
@@ -196,7 +198,19 @@ window.checkCampaign = async (includeInvestigation=false) => {
       return;
     }
     camera.lookAt(x, start.y, z);
-    for (let i = 0; i < steps; i++) updateMovement(distance / steps / 3.65);
+    for (let i = 0; i < steps; i++) {
+      const dt=distance/steps/3.65;
+      updateMovement(dt);
+      if(trackReturn){
+        returnElapsed+=dt;
+        const frame=updateStorySuspense(dt,returnElapsed);
+        if(frame.started)storyCues.push(frame.started);
+        if(RETURN_CUE_IDS.includes(frame.cue)){
+          const box=returnRelays.pieces.get(frame.cue);
+          if(box?.group.visible)relaySignals.set(frame.cue,Math.max(relaySignals.get(frame.cue)??0,box.gain));
+        }
+      }
+    }
     pressedKeys.clear();
     touchPlaying = false;
     walkedMeters += distance;
@@ -381,8 +395,19 @@ window.checkCampaign = async (includeInvestigation=false) => {
   use("signal-mast-return", tower.x + 6, tower.z - 1);
   hint("Preskúmať nový prenos v Podhorí");
   expectCue("mast-static");
+  // Walk the original return path directly, not via a new waypoint. Passive
+  // repeaters must be mounted inside pre-existing tree obstacles and animate
+  // without changing world milestones, evidence, or adding a required stop.
+  const beforeReturn=JSON.stringify(createWorldSaveSnapshot());
+  const returnStart=walkedMeters;
+  if(returnRelayMounts.length!==2||returnRelayMounts.some(p=>!valley.obstacles.contains(p.x,p.z)))throw Error("Return repeater is not physically secured to its original tree");
+  const previousStarted=sceneStarted;sceneStarted=true;trackReturn=true;
   travel(village.x, village.z + 3.4);
   walk(village.x, village.z + 1.2);
+  trackReturn=false;sceneStarted=previousStarted;
+  const returnDistance=Math.round(walkedMeters-returnStart);
+  if(JSON.stringify(createWorldSaveSnapshot())!==beforeReturn)throw Error("Passive return cue changed shared world");
+  if(!RETURN_CUE_IDS.every(id=>storyCues.includes(id)&&relaySignals.get(id)>.55))throw Error("Original route missed visible return signal: "+JSON.stringify({storyCues,signals:[...relaySignals],mounts:returnRelayMounts}));
   home("cabin-radio-return", 1.1, 1.2);
   hint("Rozhodnúť o odpovedi na signál");
   home("cabin-radio-choice", 1.1, 1.2);
@@ -404,6 +429,11 @@ window.checkCampaign = async (includeInvestigation=false) => {
     if(includeInvestigation!==getCampaignUnlockedAreas().includes(INVESTIGATION_FILED))throw Error("Dossier result was not frozen");
     if(includeInvestigation&&!journalParagraphs[2].textContent.includes("Marta"))throw Error("Dossier conclusion not shown");
     closeJournal();
+    // Distinct, persistent physical meter readout, derived from the exact
+    // existing decisions. No need to click another interactable or wait.
+    const first=cabinRadioMeter.state;
+    if(choice==="answer"&&(!first.lit||first.rx<.5||first.tx<.25))throw Error("Answer did not energize both physical radio needles");
+    if(choice==="silence"&&(first.lit||first.rx!==-1||first.tx!==-1))throw Error("Silence did not return physical radio needles to zero");
   }
   const evidence=evidenceArchive.getSnapshot().discoveredEvidence;
   if(includeInvestigation){
@@ -414,8 +444,8 @@ window.checkCampaign = async (includeInvestigation=false) => {
   if (!CORE_EVIDENCE_IDS.every(id=>evidence.includes(id))) throw Error("Missing archive evidence "+CORE_EVIDENCE_IDS.filter(id=>!evidence.includes(id)));
   if (!caveState.getSnapshot().crystalFound) throw Error("Mineral not collected");
   const saved=JSON.parse(JSON.stringify({world:createWorldSaveSnapshot(),player:createPlayerSaveSnapshot()}));
-  if(!applyCheckpoint(saved)||storySuspense.snapshot().played.length!==4)throw Error("Suspense checkpoint restore failed");
-  return {events,walkedMeters:Math.round(walkedMeters),crossings,storyHints,evidence,storyCues,waterWalk};
+  if(!applyCheckpoint(saved)||storySuspense.snapshot().played.length!==6||cabinRadioMeter.state.lit)throw Error("Suspense/physical meter checkpoint restore failed");
+  return {events,walkedMeters:Math.round(walkedMeters),crossings,storyHints,evidence,storyCues,waterWalk,returnDistance,returnSignals:[...relaySignals]};
 };
 
 window.checkSounds = async (preview = false) => {

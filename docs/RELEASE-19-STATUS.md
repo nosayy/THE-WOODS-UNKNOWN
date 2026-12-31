@@ -77,3 +77,8 @@ Kód herného kandidáta je spojený a otestovaný, bez kapitoly 2 a bez Android
 ## Nasadenie a následný audit
 
 Dávid schválil priame nasadenie 19.0 na GitHub Pages o 15:47 SEČ; `c09f351` sa úspešne nasadil, obe CI kontroly prešli. Následne požiadal o celkovú kontrolu s prioritou odstránenia starých prekážajúcich prvkov namiesto pridávania obsahu. Aktuálne rozhodnutia sú v [audite 19.1](HORROR-RESTRAINT-AUDIT.md). Historické výsledky vyššie patria 19.0. Fyzický večerný playtest a internetové spojenie ostávajú otvorené; Google Play balenie sa stále nezačína.
+
+## Horror Update 19.2 — nadväzujúci produkčný QA blok
+
+Aktuálny prehľad všetkých zmien a dôkazov: [QA-FIXES-19-2](world-design/QA-FIXES-19-2.md).
+Hĺbkový audit 19.1 je zachovaný v pôvodnom stave. 19.2 odstraňuje konkrétne potvrdené problémy férovosti, tempo predátora, render, hud/audio, loading a environmentálny polish. Reálny fyzický Android, verejný internetový CO-OP/TURN a subjektívne testovanie pred komerčným vydaním zostávajú samostatnou bránou. Kapitola 2, APK/AAB a Google Play práce sa nezačínajú.

@@ -119,3 +119,14 @@ test("wooden floors cover the village and huts but exclude the approaches", () =
     }
   }
 });
+
+test('ladder and campaign passages refuse occupied arrival and allow it after the obstruction leaves',()=>{
+ const tower=sites.find(p=>p.kind==='watchtower'),player={x:tower.x,z:tower.z+2.1},system=createInteractionSystem();let occupied=true;
+ registerLadder({tower,player,interactionSystem:system,isBlocked:()=>false,isOccupied:()=>occupied,move:(x,z)=>Object.assign(player,{x,z})});
+ let target=system.update(player);assert.equal(target.getPrompt().disabled,true);assert.equal(system.interact(),false);assert.ok(onDeck(tower,player.x,player.z));
+ occupied=false;assert.equal(target.getPrompt().disabled,false);assert.ok(system.interact());assert.ok(!onDeck(tower,player.x,player.z));
+ const portalSystem=createInteractionSystem(),markers=[];let moved=0;occupied=true;
+ registerPassages({sites,interactionSystem:portalSystem,isBlocked:()=>false,isOccupied:()=>occupied,move:()=>moved++,marker:(x,z)=>markers.push({x,z}),cave:{getSnapshot:()=>({gateOpen:true})},bunker:{getSnapshot:()=>({powerRestored:true})}});
+ target=portalSystem.update(markers[0]);assert.equal(target.getPrompt().disabled,true);assert.equal(portalSystem.interact(),false);assert.equal(moved,0);
+ occupied=false;assert.equal(target.getPrompt().disabled,false);assert.ok(portalSystem.interact());assert.equal(moved,1);
+});

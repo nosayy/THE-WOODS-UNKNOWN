@@ -6,6 +6,14 @@ const DEFAULTS = Object.freeze({
   maximumDelay: 34,
 });
 
+// Listener-local context only: this schedule must not expose the predator's
+// position, AI state, or whether the player has already spotted it.
+export function forestSuspenseContext({playing=false,zone,environment,audioReady=false,
+  storyBusy=false,hiding=false,consuming=false,threatAudible=false,voicePlaying=false}={}) {
+  return {active:playing&&audioReady&&["forest","darkwood"].includes(zone),environment,
+    foregroundBusy:storyBusy||hiding||consuming||threatAudible||voicePlaying};
+}
+
 export function createForestMisdirection(options = {}) {
   const config = { ...DEFAULTS, ...options };
   const random = typeof options.random === "function" ? options.random : Math.random;
@@ -19,12 +27,18 @@ export function createForestMisdirection(options = {}) {
   const delay=()=>config.minimumDelay+sample("forest-delay",eventCount)*(config.maximumDelay-config.minimumDelay);
   let remaining=delay();
 
-  function update(delta, { active = false, environment = "forest" } = {}) {
+  function update(delta, { active = false, environment = "forest", foregroundBusy = false } = {}) {
     const safeDelta = Number.isFinite(delta) && delta > 0 ? Math.min(delta, 0.1) : 0;
     if (!active || environment !== "forest") {
       return Object.freeze({ event: null, remaining, eventCount });
     }
 
+    // After audible danger or an authored story moment, leave space rather
+    // than playing an overdue scare as soon as the foreground is clear.
+    if (foregroundBusy) {
+      remaining = Math.max(remaining, config.minimumDelay);
+      return Object.freeze({ event: null, remaining, eventCount });
+    }
     remaining -= safeDelta;
     if (remaining > 1e-9) return Object.freeze({ event: null, remaining, eventCount });
 

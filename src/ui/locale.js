@@ -16,6 +16,8 @@ const EN=Object.freeze({
   'WASD — pohyb · myš — pohľad · Shift — beh · Space — skok · C — skrčenie · E — interakcia · F — baterka · G — kameň · I — batoh (v pauze) · H — detaily cieľa · Esc — pauza':'WASD — move · mouse — look · Shift — sprint · Space — jump · C — crouch · E — interact · F — flashlight · G — stone · I — backpack (while paused) · H — objective details · Esc — pause',
 
   'OTOČ MOBIL NA ŠÍRKU':'ROTATE TO LANDSCAPE','THE WOODS: UNKNOWN sa hrá v horizontálnom režime.':'THE WOODS: UNKNOWN is played in landscape.',
+  'Hra je pozastavená. Po otočení pokračuj v hre.':'Game paused. Rotate to continue.',
+  'Online svet pokračuje. Spoluhráč aj nebezpečenstvo zostávajú aktívni.':'The online world continues. Your partner and danger remain active.',
   'NAČÍTAVAM LES…':'LOADING THE WOODS…','ZDRAVIE':'HEALTH','BATÉRIA':'BATTERY','VÝDRŽ':'STAMINA',
   'Tábor 04':'Camp 04','Lesná hranica':'Forest boundary','Les':'Woods','Podhorie':'Podhorie',
   'Jaskyňa tieňov':'Shadow Cave','Podzemie':'Underground','Bunker':'Bunker','LUMEN':'LUMEN','Strážna veža':'Watchtower','Vyšetrovanie':'Investigation',
@@ -74,7 +76,7 @@ const EN=Object.freeze({
   'Zvuky a textúry':'Audio and textures','Originálne efekty a licencované CC0 zdroje.':'Original effects and licensed CC0 assets.','Autori a licencie zvukov ↗':'Audio authors and licences ↗','Autori a licencie textúr ↗':'Texture authors and licences ↗',
   'THE WOODS: UNKNOWN / ONLINE REŽIM':'THE WOODS: UNKNOWN / ONLINE MODE','KOOPERÁCIA':'CO-OP','Dve vysielačky. Jeden spoločný svet. Vytvor reláciu alebo sa pripoj s pozvánkou.':'Two radios. One shared world. Host a session or join using an invite.',
   'VYTVORIŤ RELÁCIU':'HOST SESSION','CELÁ POZVÁNKA':'FULL INVITE','PRIPOJIŤ SA':'JOIN','POŠLI TÚTO POZVÁNKU DRUHÉMU HRÁČOVI':'SEND THIS INVITE TO YOUR PARTNER','SKOPÍROVAŤ POZVÁNKU':'COPY INVITE',
-  'ONLINE SPOJENIE VYŽADUJE INTERNET.':'ONLINE PLAY REQUIRES INTERNET.','VSTÚPIŤ DO CO-OP HRY':'START CO-OP GAME','ZRUŠIŤ RELÁCIU':'CANCEL SESSION',
+  'ČAKÁM NA HOSTITEĽA…':'WAITING FOR HOST TO START…','ONLINE SPOJENIE VYŽADUJE INTERNET.':'ONLINE PLAY REQUIRES INTERNET.','VSTÚPIŤ DO CO-OP HRY':'START CO-OP GAME','ZRUŠIŤ RELÁCIU':'CANCEL SESSION',
   'SPOLOČNÝ SVET A POSTUP · OSOBNÝ INVENTÁR A ZDRAVIE · INTERNETOVÉ SPOJENIE':'SHARED WORLD & PROGRESS · PERSONAL INVENTORY & HEALTH · INTERNET CONNECTION',
   'PAUZA':'PAUSED','Les nikam neodíde. Zatiaľ.':'The woods are going nowhere. For now.','HLAVNÉ MENU':'MAIN MENU','UKONČIŤ CO-OP A VRÁTIŤ SA DO MENU':'LEAVE CO-OP AND RETURN TO MENU',
   'OTVORIŤ BATOH':'OPEN BACKPACK','ARCHÍV DÔKAZOV':'EVIDENCE ARCHIVE','ULOŽIŤ CHECKPOINT':'SAVE CHECKPOINT','NASTAVENIA GRAFIKY, OVLÁDANIA A ZVUKU':'GRAPHICS, CONTROLS AND SOUND',
@@ -130,8 +132,13 @@ export function translateInterface(language,source){
   const connected=/^SPOJENIE HOTOVÉ · TY SI HRÁČ ([12]) · DRUHÝ HRÁČ JE HRÁČ ([12])\.$/.exec(source);
   if(connected)return `CONNECTED · YOU ARE PLAYER ${connected[1]} · PARTNER IS PLAYER ${connected[2]}.`;
   for(const prefix of ['SKOPÍRUJ KÓD RUČNE: ','FYZICKÝ SIGNÁL OVERENÝ / '])if(source.startsWith(prefix))return EN[prefix]+source.slice(prefix.length);
-  const relayNotice=' · TURN RELAY NEDOSTUPNÝ; PRE PRIAME SPOJENIE SKÚS ROVNAKÚ WI-FI.';
-  if(source.endsWith(relayNotice))return translateInterface(language,source.slice(0,-relayNotice.length))+' · TURN RELAY UNAVAILABLE; TRY THE SAME WI-FI FOR A DIRECT CONNECTION.';
+  const relayNotices={
+    ' · TURN RELAY NIE JE NASTAVENÝ; SKÚS ROVNAKÚ WI-FI. SPOJENIE NIE JE ZARUČENÉ.':' · TURN RELAY NOT CONFIGURED; TRY THE SAME WI-FI. CONNECTION IS NOT GUARANTEED.',
+    ' · TURN RELAY NEDOSTUPNÝ; SKÚS ROVNAKÚ WI-FI. SPOJENIE NIE JE ZARUČENÉ.':' · TURN RELAY UNAVAILABLE; TRY THE SAME WI-FI. CONNECTION IS NOT GUARANTEED.',
+    ' · TURN KONFIGURÁCIA NAČÍTANÁ; SPOJENIE SA EŠTE OVERUJE.':' · TURN CONFIGURATION LOADED; CONNECTION IS NOT YET VERIFIED.',
+    ' · TURN RELAY NEDOSTUPNÝ; PRE PRIAME SPOJENIE SKÚS ROVNAKÚ WI-FI.':' · TURN RELAY UNAVAILABLE; TRY THE SAME WI-FI FOR A DIRECT CONNECTION.',
+  };
+  for(const [suffix,translation] of Object.entries(relayNotices))if(source.endsWith(suffix))return translateInterface(language,source.slice(0,-suffix.length))+translation;
   const countPrefixes={'DÔKAZ ZAZNAMENANÝ / ARCHÍV ':'EVIDENCE RECORDED / ARCHIVE ','PÁTRANIE / NEZÁVISLÁ STOPA ':'INVESTIGATION / INDEPENDENT CLUE ','Hodiť kameň, zostáva ':'Throw stone, remaining ','Prečítať stopu: ':'Read clue: ','KAPITOLA ODOMKNUTÁ / ':'CHAPTER UNLOCKED / '};
   for(const [a,b] of Object.entries(countPrefixes))if(source.startsWith(a))return b+translateInterface(language,source.slice(a.length));
   const patterns=[

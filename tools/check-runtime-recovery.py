@@ -41,9 +41,15 @@ with sync_playwright() as pw:
 
     page=context.new_page()
     errors=[]
-    page.on('pageerror',lambda error:errors.append(str(error)))
+    page.on('pageerror',lambda error:(errors.append(error.stack),print('PAGE ERROR STACK',error.stack,flush=True)))
     # Capture actual native audio contexts without changing the autoplay policy.
-    page.add_init_script('''window.audioContexts=[];for(const k of ['AudioContext','webkitAudioContext']) {
+    page.add_init_script('''window.nullShaderDuringLoss=0;
+    const nativeShaderSource=WebGL2RenderingContext.prototype.shaderSource;
+    WebGL2RenderingContext.prototype.shaderSource=function(shader,...args){
+      if(shader===null&&this.isContextLost())window.nullShaderDuringLoss++;
+      return nativeShaderSource.call(this,shader,...args);
+    };
+    window.audioContexts=[];for(const k of ['AudioContext','webkitAudioContext']) {
       const C=window[k];if(C)window[k]=class extends C{constructor(...a){super(...a);window.audioContexts.push(this);}};
     }''')
     configure(page)
@@ -82,5 +88,5 @@ with sync_playwright() as pw:
     page.locator('#resume-button').tap()
     assert page.locator('#pause-menu').is_hidden()
     assert not errors,errors
-    print('Native autoplay, real menu/game context loss, explicit recovery + pause/resume passed',flush=True)
+    print('Native autoplay, real menu/game context loss, explicit recovery + pause/resume passed; null shader handles observed while native context lost:',page.evaluate('window.nullShaderDuringLoss'),flush=True)
     browser.close()

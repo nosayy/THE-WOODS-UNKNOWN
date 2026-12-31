@@ -29,6 +29,9 @@ with sync_playwright() as pw:
         if f==repo/'src/main.js':return route.fulfill(content_type='application/javascript',body=f.read_text().replace('renderer.setAnimationLoop(','window.renderOnce=(')+'\n'+helper,headers={'Cache-Control':'no-store'})
         return route.fulfill(path=f,headers={'Access-Control-Allow-Origin':'*','Cache-Control':'no-store'})
     page.route('**/*',serve)
+    # Force real browser layout to resize before app resize handlers run.
+    # This deterministically reproduces the one-frame stale-layout race.
+    page.add_init_script("window.addEventListener('resize', event => {if(window.deferLayoutResize)event.stopImmediatePropagation()},true);")
     def enter():
         page.goto('http://localhost/?debug=entity',wait_until='domcontentloaded');page.wait_for_function('typeof captionFacts==="function" && !document.querySelector("#enter-button").disabled')
     def settings(language=None,enable=True,in_game=False):
@@ -52,13 +55,33 @@ with sync_playwright() as pw:
     page.evaluate('async()=>{if(document.fullscreenElement)await document.exitFullscreen();}')
     if page.locator('#resume-button').is_visible():page.locator('#resume-button').tap()
     page.wait_for_function('captionFacts().enabled')
-    for size in [(640,360),(844,390),(1024,600)]:
-        page.set_viewport_size(dict(width=size[0],height=size[1]));page.evaluate('captionProbe("blocked")')
-        assert hud.is_visible();r=hud.bounding_box();assert r['x']>=0 and r['y']>=0 and r['x']+r['width']<=size[0]+1 and r['y']+r['height']<=size[1]+1,r
-        assert page.evaluate('getComputedStyle(document.getElementById("sound-captions")).pointerEvents')=='none'
-        for control in ('#joystick','.mobile-actions'):
-            c=page.locator(control).bounding_box();assert c is not None
-            assert min(r['x']+r['width'],c['x']+c['width'])-max(r['x'],c['x'])<=1 or min(r['y']+r['height'],c['y']+c['height'])-max(r['y'],c['y'])<=1,(size,control,r,c)
+    def assert_caption_layout(size):
+        page.evaluate('captionProbe("blocked")')
+        # All DOMRects sampled in one evaluation, never across different frames.
+        facts=page.evaluate("""()=>{const rect=s=>{const el=document.querySelector(s),r=el.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,visible:!el.hidden&&r.width>0&&r.height>0}};
+          return {caption:rect('#sound-captions'),controls:['#joystick','.mobile-actions','#crouch-button','#sprint-button','#jump-button','#flashlight-button','#stone-button'].map(rect),viewport:[innerWidth,innerHeight],pointer:getComputedStyle(document.querySelector('#sound-captions')).pointerEvents};}""")
+        r=facts['caption']
+        assert facts['viewport']==list(size) and r['visible'] and r['x']>=0 and r['y']>=0 and r['x']+r['w']<=size[0]+1 and r['y']+r['h']<=size[1]+1,facts
+        assert facts['pointer']=='none'
+        for c in facts['controls']:
+            assert c['visible'] and c['x']>=0 and c['x']+c['w']<=size[0]+1,facts
+            assert min(r['x']+r['w'],c['x']+c['w'])-max(r['x'],c['x'])<=1 or min(r['y']+r['h'],c['y']+c['h'])-max(r['y'],c['y'])<=1,(size,r,c)
+    def resize_cycle():
+        for size in [(640,360),(844,390),(1024,600),(640,360),(1280,800),(640,360)]:
+            # Resize and measure both before and after JS layout notification.
+            page.evaluate('window.deferLayoutResize=true')
+            page.set_viewport_size(dict(width=size[0],height=size[1]))
+            assert_caption_layout(size)
+            page.evaluate('window.deferLayoutResize=false;window.dispatchEvent(new Event("resize"))')
+            assert_caption_layout(size)
+        # Landscape is deliberately the playing orientation. Portrait should
+        # present the rotate prompt and then restore the live caption layout.
+        page.set_viewport_size({'width':360,'height':640})
+        page.locator('#orientation-overlay').wait_for(state='visible')
+        page.set_viewport_size({'width':640,'height':360})
+        page.locator('#orientation-overlay').wait_for(state='hidden')
+        assert_caption_layout((640,360))
+    resize_cycle()
     page.wait_for_function('document.getElementById("sound-captions").hidden');print('Directional/muffled/range/layout proven',flush=True)
     # User's global audio mute: the actual audio cue path displays the same
     # would-be audible caption but must not play another audio sample.
@@ -68,10 +91,20 @@ with sync_playwright() as pw:
     page.locator('#pause-button').tap();assert not hud.is_visible()
     page.locator('#settings-button').tap();page.locator('#interface-language').select_option('sk')
     assert 'TITULKY ZVUKOV' in page.locator('label[for="accessibility-sound-captions"]').text_content(),page.locator('label[for="accessibility-sound-captions"]').text_content()
+    # Worst-case personal settings: mirrored controls, maximum targets,
+    # inset, vertical lift and enlarged Slovak caption text.
+    for field,value in [('touch-left-handed',True),('touch-scale',1.2),('touch-inset',16),('touch-lift',20),('accessibility-text-scale',1.25)]:
+        page.locator('#'+field).evaluate("(e,v)=>{if(e.type==='checkbox'){e.checked=v;e.dispatchEvent(new Event('change',{bubbles:true}))}else{e.value=String(v);e.dispatchEvent(new Event('input',{bubbles:true}))}}",value)
+    assert page.locator('#game').get_attribute('data-touch-hand')=='left'
     page.locator('#resume-button').tap();page.wait_for_function('captionFacts().active && document.body.classList.contains("is-playing")')
     page.evaluate('captionProbe("right")');assert 'Vrčanie · vpravo' in hud.inner_text()
+    page.evaluate('async()=>{if(document.fullscreenElement)await document.exitFullscreen();}')
+    if page.locator('#resume-button').is_visible():page.locator('#resume-button').tap()
+    page.wait_for_function('captionFacts().enabled')
+    resize_cycle()
+    page.wait_for_function('document.getElementById("sound-captions").hidden')
     page.get_by_role('button',name='DEBUG',exact=True).tap();page.get_by_role('button',name='Titulky: blízke kroky vľavo',exact=True).tap();assert 'Ťažké kroky · vľavo' in hud.inner_text(),hud.inner_text()
     page.get_by_role('button',name='DEBUG ×',exact=True).tap()
     assert not errors,errors
-    print('Sound captions: actual Web Audio cue emissions, SK/EN, mute parity, cutoff/no self steps, opt-in and reload, priority, pause and 3 landscape viewports.',flush=True)
+    print('Sound captions: actual Web Audio cue emissions, SK/EN, mute parity, cutoff/no self steps, opt-in and reload, priority, pause, 24 delayed/settled resize samples, landscape/portrait/landscape, left/right hands and maximum accessibility preferences.',flush=True)
     browser.close()

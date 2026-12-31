@@ -67,3 +67,36 @@ window.measureValley = (capture = false) => {
   }
   return results;
 };
+
+// Render the passive return props and physical receiver in their actual world
+// positions. These are isolated visual fixtures, not a second story path.
+window.measureReturnSignals=(capture=false)=>{
+ const previousWorld=persistedCoopWorldSnapshot,previousDelta=clock.getDelta,previousElapsed=clock.elapsedTime;
+ const base=createCampaignWorldDefaults(),rows=[];
+ const areas=['story-last-transmission','story-mast-return'];
+ sceneStarted=true;touchPlaying=false;clock.getDelta=()=>1/60;clock.elapsedTime=4;
+ function record(view,x,z,target,dy=0){
+  if(isBlocked(x,z))throw Error('Signal preview standing point blocked '+view);
+  camera.position.set(x,floorAt(x,z)+PLAYER_EYE_HEIGHT,z);camera.lookAt(target.x,target.y+dy,target.z);
+  window.renderOnce();const {calls,triangles}=renderer.info.render;
+  rows.push({view,calls,triangles,image:capture?renderer.domElement.toDataURL('image/jpeg',.92):null});
+ }
+ try{
+  persistedCoopWorldSnapshot={...base,unlockedAreas:areas};
+  for(const row of returnRelayMounts){
+   let point=null;
+   for(const a of [0,.45,-.45,.8,-.8]){
+    const yaw=row.yaw+a,x=row.x+Math.sin(yaw)*2.4,z=row.z+Math.cos(yaw)*2.4;
+    if(!isBlocked(x,z)){point={x,z};break;}
+   }
+   if(!point)throw Error('No safe repeater inspection point');
+   record(row.id,point.x,point.z,{x:row.x,y:row.y+1.42,z:row.z});
+  }
+  for(const outcome of ['answer','silence','discord']){
+   persistedCoopWorldSnapshot={...base,unlockedAreas:[...areas,'story-cabin-response',`story-radio-outcome-${outcome}`,'story-radio-decision']};
+   setCabinRadioChoiceVisual(outcome);
+   record('radio-'+outcome,village.x+.95,village.z+1.2,{x:cabinRadioWorldPosition.x,y:1.21,z:cabinRadioWorldPosition.z});
+  }
+ }finally{persistedCoopWorldSnapshot=previousWorld;clock.getDelta=previousDelta;clock.elapsedTime=previousElapsed;}
+ return rows;
+};

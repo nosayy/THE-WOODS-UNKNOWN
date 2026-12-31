@@ -55,12 +55,17 @@ function roofSampler(mesh) {
 }
 
 export function caveMouth(scene, part, obstacles, x, z, id) {
-  const mine = id === "mine-cavern";
+  const mine = id === "mine-cavern", shadow=id==="shadow-cave";
+  // Different geology for the two story entrances: Shadow Cave is a damp,
+  // uneven crevice; the mine is a cut bench with a flatter, dry crown.
+  // Sealed survey caves retain their established art and all obstacles stay put.
+  const rock=shadow?0x818e7d:mine?0xb5ab96:0xb6b8ad;
+  const outerRock=shadow?0x697b67:mine?0x988b76:0x8c9789;
+  const crownRock=shadow?0x788776:mine?0xaaa18f:0x939b86;
   const tunnel = vault(11.5, 2.38, 3.98);
   tunnel.position.set(x, 0, z + 0.35);
   scene.add(tunnel);
   const ceiling = roofSampler(tunnel);
-  const rock = 0xb6b8ad;
   for (const s of [-1, 1]) {
     obstacles.add(x + s * 4.32, z - 5, 4.55, 14);
     for (let j = 0; j < 7; j++) {
@@ -68,15 +73,15 @@ export function caveMouth(scene, part, obstacles, x, z, id) {
       part(
         "cave-stone",
         x + s * (4.4 + 0.2 * Math.cos(j)),
-        1.18,
+        shadow?1.32+(s<0?.25:0):mine?1.10:1.18,
         z - d,
         2.95,
-        3.15 + 0.68 * Math.sin(j),
+        3.15 + 0.68 * Math.sin(j)+(shadow?(s<0?.62:.12):mine?-.28:0),
         2.6,
         rock,
         s * j * 0.37,
       );
-      part("cave-stone", x + s * (6.8 + Math.cos(j)), 0.8, z - d, 2.5, 1.9 + Math.cos(d), 2.5, 0x8c9789, d);
+      part("cave-stone", x + s * (6.8 + Math.cos(j)), 0.8, z - d, 2.5, 1.9 + Math.cos(d), 2.5, outerRock, d);
       obstacles.add(x + s * (6.8 + Math.cos(j)), z - d, 3.25, 3.1);
       if (mine && j % 2 === 0)
         part("plank", x + s * 1.76, 1.5, z - d, 0.23, 3.1, 0.3, 0x624a32, 0, s * 0.055);
@@ -97,19 +102,25 @@ export function caveMouth(scene, part, obstacles, x, z, id) {
   for (let i=0;i<8;i++){
     const d=i*1.5;
     for(const side of [-1,1]){
-      part("cave-stone",x+side*(2.45+.28*Math.sin(i+side)),4.36,z-d-.75,
-        2.4,1.55+.18*Math.cos(i),2.02,rock,side*.4+i*.13,side*.17);
-      if(i%2===0)part("cave-stone",x+side*1.5,5.75,z-d-1.6,
-        1.94,1.32,1.83,0x939b86,i*.24,side*.2);
+      const rise=shadow?(side<0?.65:.08)+.12*Math.sin(i*1.7):mine?-.18:0;
+      part("cave-stone",x+side*(2.45+.28*Math.sin(i+side)),4.36+rise*.55,z-d-.75,
+        2.4,1.55+.18*Math.cos(i)+rise,2.02,rock,side*.4+i*.13,shadow?side*.27:mine?0:side*.17);
+      if(i%2===0)part("cave-stone",x+side*1.5,5.75+rise,z-d-1.6,
+        1.94,1.32+rise*.4,1.83,crownRock,i*.24,shadow?side*.31:mine?0:side*.2);
     }
-    part("cave-stone",x+.35*Math.sin(i),5.08,z-d-1.1,2.4,1.12,2.2,rock,i*.25);
+    part("cave-stone",x+.35*Math.sin(i)+(shadow?-.30:0),5.08+(shadow?.45:mine?-.12:0),z-d-1.1,
+      2.4,1.12+(shadow?.38:mine?-.15:0),2.2,rock,i*.25);
     if(i%2===0&&mine)part("plank",x,3,z-d*1.23,4,.32,.32,0x72583e);
   }
   // An uneven arch masks the seam between the vault and the cliff face.
   for (let j = 0; j <= 16; j++) {
     const a = (j * Math.PI) / 16,
       u = Math.cos(a) * 3.2;
-    part("cave-stone", x + u, 0.1 + Math.sin(a) * 4.48, z + 0.48, 1.14+.26*Math.sin(j*3), 1.24+.23*Math.cos(j*2.1), 1.12, 0xaeb5a5, a, a);
+    const asymmetry=shadow?.48*Math.sin(a)*(.65+.35*Math.sin(a*2.9)):0;
+    part("cave-stone", x + u, 0.1 + Math.sin(a) * 4.48+asymmetry, z + 0.48,
+      1.14+.26*Math.sin(j*3), 1.24+.23*Math.cos(j*2.1)+asymmetry, 1.12,
+      shadow?(j%3?0x7d8c77:0x64745e):mine?(j%4?0xa9a08c:0x8f8475):0xaeb5a5,
+      a,mine?.08*Math.sin(j):a);
     if (!mine && j > 2 && j < 14 && j%2===0)
       part(
         "cave-drip",
@@ -137,7 +148,8 @@ export function caveMouth(scene, part, obstacles, x, z, id) {
   for(const side of [-1,1])for(let i=0;i<5;i++){
     const h=.55+i*.68;
     part("cave-stone",x+side*(4.25+.32*Math.sin(i*3)),h,z+.12-i*.18,
-      1.82,.38+.08*Math.sin(i),1.01,0x979e94,i*.31,side*.12);
+      1.82,.38+.08*Math.sin(i),1.01,shadow?0x72816b:mine?0xa69b87:0x979e94,
+      i*.31,shadow?side*.23:mine?0:side*.12);
   }
   if(mine){
     // Weathered entrance lintel, tie plates and a head-height marker.
@@ -152,10 +164,10 @@ export function caveMouth(scene, part, obstacles, x, z, id) {
   if(id==="shadow-cave"){
     for(let j=0;j<=14;j++){
       const a=j*Math.PI/14,u=3.12*Math.cos(a),y=.37+4.16*Math.sin(a);
-      part("arch-stone",x+u,y,z+.58,.70,.79,.63,j%3?0x787d70:0x92968a,0,a-Math.PI/2);
-      if(j%3===0)part("arch-moss",x+u,y+.18,z+.88,.45,.16,.13,0x485d3b);
+      part("arch-stone",x+u,y,z+1.05,.70,.79,.63,j%3?0x717e6e:0x879080,0,a-Math.PI/2);
+      if(j%3===0)part("arch-moss",x+u,y+.18,z+1.39,.45,.16,.13,0x485d3b);
     }
-    for(const side of [-1,1])for(let i=0;i<4;i++)part("arch-root",x+side*(2.92+i*.09),.55+i*.80,z+.90,.17,.88,.17,0x524431,0,side*.20);
+    for(const side of [-1,1])for(let i=0;i<4;i++)part("arch-root",x+side*(2.92+i*.09),.55+i*.80,z+1.39,.17,.88,.17,0x524431,0,side*.20);
   }else if(mine){
     for(const side of [-1,1]){
       part("arch-beam",x+side*2.04,1.51,z+.62,.36,3.02,.50,0x65503a,0,side*.04);

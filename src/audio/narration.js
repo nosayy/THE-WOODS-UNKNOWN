@@ -6,7 +6,12 @@ const rows=[
  ['cabin-record','watchman','Signálna veža sa včera v noci sama rozsvietila. Z vysielačky sa ozýval môj hlas, hoci som vtedy spal.', 'sk+m2',137,38],
  ['lumen-transmission','lumen','Ak sa v lese ozve hlas člena vášho tímu, neodpovedajte. Vzorka dokáže napodobniť hlas aj spôsob reči. Neotváraj. Ja som ešte vonku.', 'sk+f3',140,49],
 ];
-export const NARRATION=Object.freeze(Object.fromEntries(rows.map(([id,file,transcript,voice,speed,pitch])=>[id,Object.freeze({url:new URL('../../assets/audio/narration-'+file+'.ogg',import.meta.url),transcript,voice,speed,pitch})])));
+const original=Object.fromEntries(rows.map(([id,file,transcript,voice,speed,pitch])=>[id,Object.freeze({url:new URL('../../assets/audio/narration-'+file+'.ogg',import.meta.url),transcript,voice,speed,pitch})]));
+const derived=Object.fromEntries([
+ ['ending-radio-answer','radio-answer','[Hlas z prijímača] „Ja som ešte vonku.“'],
+ ['ending-radio-discord','radio-discord','[Dva prekryté hlasy] „Ja som ešte vonku.“'],
+].map(([id,file,transcript])=>[id,Object.freeze({url:new URL('../../assets/audio/narration-'+file+'.ogg',import.meta.url),transcript,derived:true})]));
+export const NARRATION=Object.freeze({...original,...derived});
 
 export function createNarrationPlayer({fetcher=globalThis.fetch,onEnd=()=>{}}={}){
  let generation=0,source=null,playing=null,activeContext=null;

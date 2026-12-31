@@ -70,10 +70,16 @@ try:
         host.locator("#coop-close-button").click()
         assert host.evaluate("netState().connected")
         host.locator("#coop-open-button").click()
-        for p in (host,guest):
-            assert p.locator("#coop-start-button").is_visible(),"No way to enter the connected CO-OP game"
-            p.locator("#coop-start-button").click()
-            p.wait_for_function("netState().started && netState().connected")
+        assert host.locator("#coop-start-button").is_visible() and guest.locator("#coop-start-button").is_visible()
+        assert guest.locator("#coop-start-button").is_disabled(),"Guest must wait for actual host gameplay"
+        host.locator("#coop-start-button").click(timeout=120000)
+        host.wait_for_function("netState().started && netState().connected")
+        deadline=time.monotonic()+30
+        while guest.locator("#coop-start-button").is_disabled() and time.monotonic()<deadline:
+            host.evaluate("netStep(4)");time.sleep(.12)
+        assert not guest.locator("#coop-start-button").is_disabled(),"Guest never received host's active snapshot"
+        guest.locator("#coop-start-button").click()
+        guest.wait_for_function("netState().started && netState().connected")
         def step(n=3):
             host.evaluate(f"netStep({n})");guest.evaluate(f"netStep({n})");time.sleep(.12)
         def until(predicate,timeout=8):

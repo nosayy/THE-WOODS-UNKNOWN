@@ -474,6 +474,7 @@ export function buildValley(scene, mobile = false) {
   }
   return {
     obstacles,
+    treeMounts:trees.map(({x,y,z,h,dead})=>({x,y,z,h,dead})),
     update(x, z, elapsed = 0, deck = false) {
       const range = deck ? 174 : mobile ? 72 : 102;
       updateForest(x, z, deck, range);

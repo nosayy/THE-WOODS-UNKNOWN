@@ -46,3 +46,28 @@ export function torchNearFactor(distance){
   if(!Number.isFinite(distance))return 1;
   return Math.max(.065,Math.min(1,(Math.max(0,distance)/2.65)**2));
 }
+
+// Authored signage reused across the existing rooms. These labels are
+// environmental context only; gameplay target IDs and story text stay intact.
+const marking=(a,b)=>Object.freeze([a,b]);
+export const FACILITY_MARKINGS=Object.freeze({
+  evacuation:marking('EVAKUÁCIA 06','ZÁZNAMY PERSONÁLU'),
+  access:marking('KONTROLA VSTUPU','KARTA PERSONÁLU'),
+  service:marking('SERVIS 02','DIAGNOSTIKA / NÁHRADNÝ MODUL'),
+  observation:marking('OBSERVÁCIA 03','AKUSTICKÉ TESTY / DVA OKRUHY'),
+  chamberA:marking('KOMORA L-01','AKUSTICKÝ TEST'),
+  chamberB:marking('KOMORA L-02','KONTROLNÁ KOMORA'),
+  archive:marking('ARCHÍV 04','NÚDZOVÉ NAPÁJANIE'),
+});
+export const LUMEN_MODULE_MARK='M-07';
+// Only the authoritative existing circuit state controls geometry visibility;
+// an installed cartridge is shown before the archive is energized as well.
+export function lumenHardwareVisual(state){
+  return {
+    loose:state.moduleRecovered!==true,
+    mounted:state.moduleMounted===true,
+    socketLamp:state.moduleMounted?0x65b68d:0xc38d42,
+    quietLamp:state.route==='quiet'?0x6dbd86:0x8e5032,
+    brightLamp:state.route==='bright'?0x6dbd86:0x8e5032,
+  };
+}

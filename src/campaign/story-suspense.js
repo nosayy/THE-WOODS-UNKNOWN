@@ -1,9 +1,11 @@
+import {RETURN_CUE_IDS,returnSignalCue} from "./signal-return.js";
 // Local, presentation-only story cues. No quest, damage or world mutations.
 const CUES=Object.freeze({
   "cabin-knock":{duration:2.4},
   "cave-steps":{duration:2.5},
   "lumen-sag":{duration:2.4},
   "mast-static":{duration:2.4},
+  ...Object.fromEntries(RETURN_CUE_IDS.map(id=>[id,{duration:2.4}])),
 });
 const valid=id=>Object.hasOwn(CUES,id);
 const near=(p,a,r)=>p&&a&&Math.hypot(p.x-a.x,p.z-a.z)<=r;
@@ -12,8 +14,8 @@ export function selectStoryCue(position,anchors,state){
   if(state.cabinRead&&state.cabinClosed&&state.inCabin&&near(position,anchors.cabin,4))return "cabin-knock";
   if(state.caveRead&&near(position,anchors.cave,6))return "cave-steps";
   if(state.powerRestored&&near(position,anchors.lumen,5))return "lumen-sag";
-  if(state.transmissionRead&&state.mastReturned&&near(position,anchors.mast,9))return "mast-static";
-  return null;
+  if(state.transmissionRead&&state.mastReturned&&!state.radioDecided&&near(position,anchors.mast,9))return "mast-static";
+  return returnSignalCue(position,anchors.relays,state.returnPhase);
 }
 export function storyCueDim(id,elapsed){
   if(!["cabin-knock","lumen-sag","mast-static"].includes(id)||!Number.isFinite(elapsed)||elapsed<=0||elapsed>=2.2)return 1;

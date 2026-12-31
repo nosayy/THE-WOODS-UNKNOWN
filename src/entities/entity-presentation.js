@@ -70,9 +70,3 @@ export function updateEntityAnimation(entity, { elapsed, swayTime = 0, strength,
     });
   }
 }
-
-export function updateEntityVisibility(entity, { facing = 0, hasCover = false, forceVisible = false } = {}) {
-  if (!entity) return false;
-  entity.visible = Boolean(forceVisible || (facing > 0.32 && !hasCover));
-  return entity.visible;
-}

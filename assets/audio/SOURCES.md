@@ -67,3 +67,7 @@ FFmpeg band-pass, compression and Opus encoding. Reproducible command:
 original text, variants and speaking settings in `src/audio/narration.js`.
 The recordings are deliberately band-limited to resemble archival radio audio.
 The game supplies exact transcripts and keeps the original story documents.
+
+### Final radio readback (DEEP-11)
+
+`narration-radio-answer.ogg` (~1.6 s) is an offline excerpt (9.55–11.15 s) of the game's own original `narration-lumen.ogg`, carrying the existing sentence „Ja som ešte vonku.“. `narration-radio-discord.ogg` (~1.9 s) layers the identical excerpt with a slight pitch transformation and 155 ms offset; it contains no sampled or cloned teammate voice. Both are filtered into the radio band with headroom. Reproduce with `node tools/build-radio-aftermath.mjs` (FFmpeg only). The silence response uses the existing local radio squelch and switch cue; no new speech. No external service, music or additional story chapter.

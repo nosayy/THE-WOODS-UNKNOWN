@@ -10,6 +10,8 @@ import {NARRATION} from '../src/audio/narration.js';
 const work=mkdtempSync(join(tmpdir(),'woods-dialogue-'));
 try{
  for(const row of Object.values(NARRATION)){
+  // The short radio responses derive from the existing LUMEN clip instead.
+  if(row.derived)continue;
   const wav=join(work,'voice.wav');
   const command=process.env.ESPEAK_NG??'espeak-ng';
   const params=process.env.ESPEAK_DATA_PARENT?['--path='+process.env.ESPEAK_DATA_PARENT]:[];

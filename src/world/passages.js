@@ -21,7 +21,7 @@ export function createPassageLinks({ sites,cave,bunker }) {
       {id,name,from:tunnel,to:surface,unlocked,hint,inbound:false}];
   });
 }
-export function registerPassages({sites,interactionSystem,isBlocked,move,cave,bunker,marker}){
+export function registerPassages({sites,interactionSystem,isBlocked,isOccupied=()=>false,move,cave,bunker,marker}){
   for(const {id,name,from,to,unlocked,hint,inbound} of createPassageLinks({sites,cave,bunker})){
       const actionLabel=inbound?"Vstúpiť do podzemia":"Vyjsť na povrch";
       marker(from.x, from.z);
@@ -30,14 +30,12 @@ export function registerPassages({sites,interactionSystem,isBlocked,move,cave,bu
         priority: 2,
         radius: 1.75,
         getPosition: () => from,
-        getPrompt: () => ({
-          description: name,
-          actionLabel: unlocked() ? actionLabel : hint,
-          ariaLabel: actionLabel,
-          disabled: !unlocked(),
-        }),
+        getPrompt: () => {
+          const open=unlocked(),occupied=open&&(isBlocked(to.x,to.z)||isOccupied(to.x,to.z));
+          return {description:name,actionLabel:!open?hint:occupied?"POČKAJ / VÝCHOD BLOKOVANÝ":actionLabel,ariaLabel:actionLabel,disabled:!open||occupied};
+        },
         action: () => {
-          if (!unlocked() || isBlocked(to.x, to.z)) return false;
+          if (!unlocked() || isBlocked(to.x, to.z)||isOccupied(to.x,to.z)) return false;
           move(to.x, to.z, inbound ? Math.PI / 2 : Math.PI);
           return true;
         },
