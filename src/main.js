@@ -44,7 +44,8 @@ import { loadForestEntityModel } from "./entity-model.js";
 import { getAtmosphereProfile, seedMistPositions, updateMistPositions } from "./atmosphere.js";
 import { clearSight } from "./sight.js";
 import { buildValley } from "./world-v2/valley-scene.js";
-import { inTimberBuilding, blocked, floorAt, UNDERGROUND_Z, sites, trailDistance, onBridge } from "./world-v2/valley.js";
+import { inTimberBuilding, blocked, floorAt, UNDERGROUND_Z, sites, trailDistance, onBridge, shoreDistance, bridges } from "./world-v2/valley.js";
+import { FISHER_PIER,onFishingPier,waterAmbienceGain,bridgePoint } from "./world-v2/water-layout.js";
 import { supplyLayout, supplyHeight, restoreSupplySlot, supplyCollider, supplyApproaches, SUPPLY_SCALE } from "./world-v2/supply-placement.js";
 import { createSupplyCrate } from "./world-v2/supply-art.js";
 import { createGridNavigator } from "./entity-navigation.js";
@@ -1766,13 +1767,15 @@ function updateMovement(delta) {
   const inFacility = localSite?.kind==="facility" || below && camera.position.x< -44;
   const { x: listenerX, z: listenerZ } = camera.position;
   const cabin = inTimberBuilding(listenerX, listenerZ);
-  const wood = onPlatform || cabin || onBridge(listenerX, listenerZ);
+  const wood = onPlatform || cabin || onBridge(listenerX, listenerZ) || onFishingPier(listenerX,listenerZ);
   const surface = inFacility ? "metal" : inCave ? "cave" : wood ? "wood"
     : trailDistance(listenerX, listenerZ) < 2.1 ? "trail" : "forest";
   const zone = inFacility ? "facility" : inCave ? "cave" : onPlatform ? "tower" : cabin ? "cabin"
     : listenerX > 145 && listenerZ < 158 ? "darkwood" : "forest";
   audioEngine.setEnvironment(inFacility ? "facility" : inCave ? "cave" : "forest");
   camera.getWorldDirection(forwardDirection);
+  const waterMuted=below||inFacility||inCave||cabin||onPlatform;
+  audioEngine.updateWaterAmbience(waterAmbienceGain(waterMuted?Infinity:shoreDistance(listenerX,listenerZ),waterMuted));
   audioEngine.updateSoundscape(zone, entityGroup.position.x - listenerX, entityGroup.position.z - listenerZ,
     forwardDirection.x, forwardDirection.z);
   audioEngine.updateFootsteps(moving, sprinting, isGrounded, delta, surface, crouching);
@@ -5700,7 +5703,11 @@ if (entityDebug) {
   artHeading.style.cssText="margin-top:8px;color:#b6c8b3;font-weight:bold";
   panel.append(artHeading);
   const shadowSite=sites.find(p=>p.id==="shadow-cave"),mineSite=sites.find(p=>p.id==="mine-cavern");
+  const bridgeView=bridgePoint(bridges[0],14,0),bridgeSouthView=bridgePoint(bridges[1],14,0);
   for(const [name,x,z,lookX,lookZ] of [
+    ["Západný most → Jaskyňa tieňov",bridgeView.x,bridgeView.z,bridges[0].x,bridges[0].z],
+    ["Južný most → Banská jaskyňa",bridgeSouthView.x,bridgeSouthView.z,bridges[1].x,bridges[1].z],
+    ["Rybárska osada → mólo",FISHER_PIER.minX-2,FISHER_PIER.z-.4,FISHER_PIER.maxX,FISHER_PIER.z],
     ["Tábor 04: príchod",.8,-16.8,3.45,-28.9],
     ["Tábor 04: zásoby",10.5,-30.8,10.5,-32.8],
     ["Vstup: Jaskyňa tieňov",shadowSite.x,shadowSite.z+8,shadowSite.x,shadowSite.z],
@@ -5720,7 +5727,7 @@ if (entityDebug) {
       }
       releaseAllTouchInputs();pressedKeys.clear();setCrouching(false);stanceEyeHeight=PLAYER_EYE_HEIGHT;
       camera.position.set(x,floorAt(x,z)+PLAYER_EYE_HEIGHT,z);
-      camera.lookAt(lookX,camera.position.y-(name.includes("zásoby")?1.0:z>400?.65:0),lookZ);
+      camera.lookAt(lookX,camera.position.y-(name.includes("zásoby")?1.0:name.includes("most")||name.includes("mólo")?.45:z>400?.65:0),lookZ);
       verticalVelocity=0;isGrounded=true;hasPreviousSnapshotPosition=false;
       stalkFinished=true;stalkStarted=stalkSpawned=false;entityGroup.visible=false;
       entityAttackSequence.cancel();entityAttackCue.visible=false;

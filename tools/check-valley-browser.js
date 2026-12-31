@@ -222,6 +222,23 @@ window.checkCampaign = async () => {
     events.push(id);
     if (journalOpen && id !== "cabin-radio-choice") closeJournal();
   }
+  // Actual movement on the new fishing landing and both existing crossings.
+  const waterSave={world:structuredClone(createWorldSaveSnapshot()),player:structuredClone(createPlayerSaveSnapshot())};
+  const pier=FISHER_PIER;
+  camera.position.set(pier.pathStartX,floorAt(pier.pathStartX,pier.pathStartZ)+PLAYER_EYE_HEIGHT,pier.pathStartZ);
+  if(isBlocked(camera.position.x,camera.position.z))throw Error('Pier trailhead obstructed');
+  travel(pier.minX+.5,pier.z);walk(pier.maxX-.6,pier.z);
+  if(Math.abs(camera.position.y-(pier.height+PLAYER_EYE_HEIGHT))>.03)throw Error('Pier deck height mismatched');
+  // Try moving sideways off the deep-water section; collision must hold.
+  camera.lookAt(camera.position.x,camera.position.y,pier.z+4);touchPlaying=true;pressedKeys.add('KeyW');
+  for(let i=0;i<80;i++)updateMovement(.02);
+  pressedKeys.clear();touchPlaying=false;
+  if(!onFishingPier(camera.position.x,camera.position.z))throw Error('Walked off the deep-water pier');
+  walk(pier.maxX-.6,pier.z);walk(pier.minX+.5,pier.z);
+  const other=bridges[1],from=bridgePoint(other,-14,0),to=bridgePoint(other,14,0);
+  camera.position.set(from.x,floorAt(from.x,from.z)+PLAYER_EYE_HEIGHT,from.z);walk(to.x,to.z);
+  const waterWalk=Math.round(walkedMeters);walkedMeters=0;
+  if(!applyCheckpoint(waterSave))throw Error('Water preview checkpoint failed');
   hint("Preskúmať opustený tábor");
   // Existing open paths, physical tent/hearth and old saves inside new props.
   for(const [x,z] of [[2.35,-25.35],[4.65,-30.25],[3.7,-29.8],[5,-32.5]])if(isBlocked(x,z))throw Error("Camp approach blocked "+[x,z]);
@@ -353,7 +370,7 @@ window.checkCampaign = async () => {
   if (!caveState.getSnapshot().crystalFound) throw Error("Mineral not collected");
   const saved=JSON.parse(JSON.stringify({world:createWorldSaveSnapshot(),player:createPlayerSaveSnapshot()}));
   if(!applyCheckpoint(saved)||storySuspense.snapshot().played.length!==4)throw Error("Suspense checkpoint restore failed");
-  return {events,walkedMeters:Math.round(walkedMeters),crossings,storyHints,evidence,storyCues};
+  return {events,walkedMeters:Math.round(walkedMeters),crossings,storyHints,evidence,storyCues,waterWalk};
 };
 
 window.checkSounds = async (preview = false) => {
@@ -396,6 +413,12 @@ window.checkSounds = async (preview = false) => {
   for(let i=Math.round(.43*24000);i<Math.round(.72*24000);i++)echoPeak=Math.max(echoPeak,Math.abs(leftEcho[i]),Math.abs(rightEcho[i]));
   if(!(echoPeak>.001&&echoPeak<.18))throw Error("Cave reflection missing: "+echoPeak);
   peaks.echo=echoPeak.toFixed(3);
+  audioEngine.updateWaterAmbience(waterAmbienceGain(0));
+  await new Promise(resolve=>setTimeout(resolve,650));
+  if(audioEngine.waterGain.gain.value<.14||audioEngine.waterGain.gain.value>.19)throw Error('Water ambience did not fade in');
+  audioEngine.updateWaterAmbience(waterAmbienceGain(20));
+  await new Promise(resolve=>setTimeout(resolve,1000));
+  if(audioEngine.waterGain.gain.value>.006)throw Error('Water ambience did not fade out');
   audioEngine.setMuted(true);
   await new Promise(resolve=>setTimeout(resolve,650));
   if(audioEngine.master.gain.value>.002) throw Error("Mute failed");

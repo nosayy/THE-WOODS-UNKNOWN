@@ -181,6 +181,10 @@ with sync_playwright() as pw:
         page.get_by_role("button",name="Tábor 04: zásoby",exact=True).tap(timeout=5000)
         supplies=page.evaluate("window.debugCaveArt()")
         assert abs(supplies["x"]-10.5)<.01 and abs(supplies["z"]+30.8)<.01 and not supplies["blocked"] and all(supplies[k]==before[k] for k in ["cave","bunker","areas"]),supplies
+        for label,x,z in [("Západný most → Jaskyňa tieňov",-123.2,-22.2),("Južný most → Banská jaskyňa",-75.17,36.82),("Rybárska osada → mólo",124,159.15)]:
+            page.get_by_role("button",name=label,exact=True).tap(timeout=5000)
+            result=page.evaluate("window.debugCaveArt()")
+            assert abs(result["x"]-x)<.35 and abs(result["z"]-z)<.35 and not result["blocked"] and all(result[k]==before[k] for k in ["cave","bunker","areas"]),result
         for label in ["Vstup: Jaskyňa tieňov","Vstup: Banská jaskyňa","Podzemie: minerálna žila"]:
             page.get_by_role("button",name=label,exact=True).tap(timeout=5000)
             after=page.evaluate("window.debugCaveArt()")

@@ -1,6 +1,7 @@
 window.measureValley = (capture = false) => {
   if (!isTouchDevice) throw Error("Touch profile required");
   const results = [];
+  const west=bridgePoint(bridges[0],14,0),south=bridgePoint(bridges[1],14,0);
   for (const [view, x, z, dx, dz, dy] of [
     ["trail", 0, 11, 0, -12, -1],
     ["camp-arrival", 0.8, -16.8, 3.2, -11.2, .15],
@@ -13,6 +14,11 @@ window.measureValley = (capture = false) => {
     ["intro-notebook", 2.35, -24.4, 0, -2.1, -.33],
     ["intro-recorder", 4.65, -28.9, 0, -2.5, -.33],
     ["forest", 216, 34, 4, -12, -1],
+    ["river-west",west.x,west.z,bridges[0].x-west.x,bridges[0].z-west.z,-.5],
+    ["river-south",south.x,south.z,bridges[1].x-south.x,bridges[1].z-south.z,-.5],
+    ["river-deck",bridges[0].x,bridges[0].z,-4,-7,-.8],
+    ["fisher-pier",FISHER_PIER.minX+1,FISHER_PIER.z,12,0,-.55],
+    ["lake-surface",FISHER_PIER.maxX-1,FISHER_PIER.z,6,9,-.85],
     ["village", village.x, village.z + 12, 0, -12, 0],
     ["tower", tower.x, tower.z, 0, 12, -4],
     ["cave", -18, 485.8, -12, 0, -0.5],

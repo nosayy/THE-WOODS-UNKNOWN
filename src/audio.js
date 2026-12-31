@@ -95,6 +95,16 @@ export class ForestAudio {
     this.windGain.connect(this.mix);
     this.windSource.start();
 
+    // Non-musical running-water noise, controlled independently of the
+    // forest's threat cues and the existing audio safety ceiling.
+    const waterSource=ctx.createBufferSource(),waterFilter=ctx.createBiquadFilter();
+    waterSource.buffer=this.effectNoiseBuffer;waterSource.loop=true;waterSource.playbackRate.value=.83;
+    waterFilter.type="bandpass";waterFilter.frequency.value=1040;waterFilter.Q.value=.72;
+    this.waterGain=ctx.createGain();this.waterGain.gain.value=0;this.waterTarget=0;
+    waterSource.connect(waterFilter).connect(this.waterGain).connect(this.mix);waterSource.start();
+    const currentLfo=ctx.createOscillator(),currentMod=ctx.createGain();
+    currentLfo.frequency.value=.24;currentMod.gain.value=220;currentLfo.connect(currentMod).connect(waterFilter.frequency);currentLfo.start();
+
     const slowLfo = this.context.createOscillator();
     const lfoGain = this.context.createGain();
     slowLfo.type = "sine";
@@ -147,6 +157,13 @@ export class ForestAudio {
     const distance=Math.hypot(dx,dz);
     this.foley.effect(kind,relativePan(dx,dz,fx,fz),Math.max(.35,1-distance/24));
     return true;
+  }
+
+  updateWaterAmbience(gain){
+    if(!this.waterGain||!this.context)return;
+    const target=this.active&&!this.muted&&this.context.state==='running'?Math.max(0,Math.min(.19,gain)):0;
+    if(Math.abs(target-this.waterTarget)<.003)return;
+    this.waterTarget=target;this.waterGain.gain.setTargetAtTime(target,this.context.currentTime,.25);
   }
 
   updateSoundscape(zone, dx, dz, fx, fz) {

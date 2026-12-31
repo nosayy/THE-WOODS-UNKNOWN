@@ -1,4 +1,6 @@
 import { createForest } from "./forest-lod.js";
+import { createWaterArt, reedGeometry } from "./water-art.js";
+import { bridgePoint, bridgeYaw, bankBlend, FISHER_PIER, onFishingPier, pierPathDistance } from "./water-layout.js";
 import { distantIndices } from "./ground-detail.js";
 import { buildHouse, dressFacility, dressTower, grainTexture } from "./architecture.js";
 import { caveMouth } from "./cavern.js";
@@ -14,6 +16,8 @@ import {
   trailDistance,
   siteDistance,
   wet,
+  shoreDistance,
+  waterFlowAt,
   createObstacles,
 } from "./valley.js";
 
@@ -55,6 +59,7 @@ export function buildValley(scene, texture, mobile = false) {
     "cave-stone":stoneMassGeometry(),
     "cave-drip":dripstoneGeometry(),
     sprig,
+    reed:reedGeometry(),
     plank: new T.BoxGeometry(),
     beam: new T.BoxGeometry(),
     stone: new T.DodecahedronGeometry(1),
@@ -81,6 +86,7 @@ export function buildValley(scene, texture, mobile = false) {
   }
   const chunks = [];
   const routeColor = new T.Color(0xc1ac8e).multiplyScalar(1.7);
+  const bankColor=new T.Color(0x706955),wetSoil=new T.Color(0x424e42);
   const reliefNormal = new T.Vector3();
   for (let cx = -528; cx <= 528; cx += 96)
     for (let cz = -336; cz <= 336; cz += 96) {
@@ -104,7 +110,9 @@ export function buildValley(scene, texture, mobile = false) {
         color.multiplyScalar(
           0.94 + 0.14 * Math.sin(x * 0.65 + z * 0.34) + 0.09 * Math.cos(x * 0.17 - z * 0.31),
         );
-        color.lerp(routeColor, Math.max(0, 1 - trailDistance(x, z) / (2.7 + .75 * Math.sin(x*.29+z*.44)**2)));
+        const shore=shoreDistance(x,z),bank=bankBlend(shore)*(.70+.22*Math.sin(x*1.3+z*.87)**2);
+        color.lerp(shore<.7?wetSoil:bankColor,bank);
+        color.lerp(routeColor, Math.max(0, 1 - Math.min(trailDistance(x,z),pierPathDistance(x,z)*1.25) / (2.7 + .75 * Math.sin(x*.29+z*.44)**2)));
         colors.push(color.r, color.g, color.b);
       }
       geometry.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
@@ -114,50 +122,49 @@ export function buildValley(scene, texture, mobile = false) {
       scene.add(mesh);
       patches.push({ mesh, full: geometry.index });
     }
-  // Seamless ripples share one normal texture across the whole watershed.
-  const normalsData = new Uint8Array(128 * 128 * 4);
-  for (let i = 0; i < 128 * 128; i++) {
-    const u = ((i % 128) * Math.PI) / 64,
-      v = (Math.floor(i / 128) * Math.PI) / 64;
-    const wave = Math.sin(6 * u + 3 * Math.sin(v * 2) + v * 11);
-    normalsData.set(
-      [128 + 16 * wave, 128 + 32 * Math.sin(v * 17 + 2 * Math.cos(u * 2)) + 12 * wave, 250, 255],
-      i * 4,
-    );
-  }
-  const ripples = new T.DataTexture(normalsData, 128, 128);
-  ripples.wrapS = ripples.wrapT = T.RepeatWrapping;
-  ripples.repeat.set(90, 60);
-  ripples.magFilter = ripples.minFilter = T.LinearFilter;
-  ripples.needsUpdate = true;
-  const water = new T.Mesh(
-    new T.PlaneGeometry(1152, 768),
-    new T.MeshStandardMaterial({
-      color: 0x17434b,
-      normalMap: ripples,
-      roughness: 0.21,
-      metalness: 0.18,
-      emissive: 0x031014,
-    }),
-  );
-  water.rotation.x = -Math.PI / 2;
-  water.position.y = -0.25;
-  scene.add(water);
-
-  for (const { x, z, angle } of bridges) {
-    const s = Math.sin(angle),
-      c = Math.cos(angle);
-    function plank(u, v, y, w, h, d, tint, type = "beam") {
-      part(type, x + u * s + v * c, y, z - u * c + v * s, w, h, d, tint, angle);
+  const waterArt=createWaterArt(scene,terrain,waterFlowAt);
+  // Match every structural member to the real bridge traversal transform.
+  for (const bridge of bridges) {
+    const {x,z,angle}=bridge;
+    function plank(u,v,y,w,h,d,tint,type="beam"){
+      const p=bridgePoint(bridge,u,v);part(type,p.x,y,p.z,w,h,d,tint,bridgeYaw(bridge));
     }
-    for (let i = -32; i <= 32; i++) plank(i * 0.4, 0, 0.03, 5, 0.26, 0.38, rand() < 0.5 ? wood : 0x735844);
-    for (const side of [-2.4, 2.4]) {
-      plank(0, side, 1.08, 0.12, 0.14, 26, wood);
-      for (let i = -12; i <= 12; i += 3) {
-        plank(i, side, 0.36, 0.19, 1.9, 0.19, wood);
-        obstacles.add(x + i * s + side * c, z - i * c + side * s, 0.19, 0.19);
-        if (Math.abs(i) === 12) plank(i, side, 1.42, 0.16, 0.25, 0.16, 0xff983d, "lamp");
+    for(let i=-32;i<=32;i++)plank(i*.4,0,.03,5,.26,.38,rand()<.5?wood:0x735844,"plank");
+    // Longitudinal stringers run below the deck, and the piles reach the bed.
+    for(const side of [-1,1]){
+      plank(0,side*1.48,-.17,.23,.35,26,0x423e32,"plank");
+      plank(0,side*2.4,1.08,.12,.14,26,wood,"plank");
+      plank(0,side*2.4,.62,.095,.105,25.8,0x534734,"plank");
+      for(let i=-12;i<=12;i+=3){
+        plank(i,side*2.4,.36,.19,1.9,.19,wood);
+        const p=bridgePoint(bridge,i,side*2.4);obstacles.add(p.x,p.z,.19,.19);
+        if(Math.abs(i)===12){
+          plank(i,side*2.4,1.40,.19,.22,.21,0x353a34);
+          plank(i,side*2.4,1.42,.125,.095,.215,0xc3894b,"lamp");
+          plank(i,side*2.4,1.53,.22,.045,.23,iron);
+          plank(i,side*2.38,.35,.23,.16,.24,iron);
+        }
       }
+      for(const u of [-5,0,5]){
+        plank(u,side*1.48,-.58,.38,1.25,.42,0x4c4940,"plank");
+        plank(u,side*1.48,-.18,.54,.12,.54,iron);
+      }
+    }
+    for(const u of [-10.8,10.8])plank(u,0,-.17,4.7,.32,.78,0x49493e);
+    // Gravel and sedges on both banks close to the crossing, outside its
+    // trail and physical envelope. Their positions derive from the shore.
+    for(const side of [-1,1])for(const v of [-12,-9,-6,-3.6,3.8,6.6,9.3,12.5]){
+      for(let u=4.5;u<11;u+=.5){const p=bridgePoint(bridge,side*u,v),d=shoreDistance(p.x,p.z);
+        if(d<.15||d>1.8||trailDistance(p.x,p.z)<2.7)continue;const y=terrain(p.x,p.z);
+        part('reed',p.x,y-.02,p.z,.8,.65+.18*Math.sin(v)**2,.9,0x666a4a,v*.58);
+        part('stone',p.x+.34,terrain(p.x+.34,p.z)-.02,p.z,.38,.20,.32,0x676c61,v);
+        break;
+      }
+    }
+    for(const u of [-13.48,13.48]){
+      const p=bridgePoint(bridge,u,0),y=terrain(p.x,p.z);
+      plank(u,0,y+.045,4.8,.09,1.02,0x675c49,"plank");
+      for(const v of [-2.7,2.7])plank(u,v,y+.06,.57,.30,.68,0x62685d,"stone");
     }
   }
 
@@ -378,8 +385,22 @@ export function buildValley(scene, texture, mobile = false) {
       }
       if (id === "valley-outpost") for (const [a, b] of villageOffsets) cabin(x + a, z + b, id);
       if (id === "fishers-camp") {
-        for (let j = 0; j < 22; j++) part("beam", x + 7, 0.04, z + j * 0.5, 2, 0.22, 0.48, wood);
-        for (const side of [-1, 1]) part("beam", x + 7 + side * 0.72, 0.45, z + 8, 0.2, 0.65, 4, wood);
+        const p=FISHER_PIER,mid=(p.minX+p.maxX)/2,length=p.maxX-p.minX;
+        // Landing and walkway now reach the actual lake, not an arbitrary
+        // platform beside the cabin. Board tops match the collision floor.
+        for(let j=0;j<40;j++){const px=p.minX+.2+j*.4;part("plank",px,p.height-.09,p.z,.385,.18,2.4,j%3?wood:0x735844);}
+        for(const side of [-1,1]){
+          part("plank",mid,p.height-.20,p.z+side*.78,length,.23,.18,wood);
+          part("plank",mid,p.height+.85,p.z+side*1.14,length,.105,.12,wood);
+          for(let j=0;j<=4;j++){const px=p.minX+.35+j*3.8,zp=p.z+side*1.14;
+            part("plank",px,p.height-.35,zp,.19,2.42,.19,wood);
+            // Posts are outboard; no obstacles obstruct the narrow deck.
+          }
+        }
+        part("plank",p.maxX-.08,p.height+.85,p.z,.13,.105,2.4,wood);
+        part("plank",p.minX-.6,terrain(p.minX-.6,p.z)+.045,p.z,1.15,.09,2.4,0x645749);
+        // Fishing gear and mooring bollards on the outside of the deck.
+        for(const side of [-1,1])part("trunk",p.maxX-.4,p.height+.13,p.z+side*.93,.21,.34,.21,0x514b3d);
       }
     }
   }
@@ -400,58 +421,41 @@ export function buildValley(scene, texture, mobile = false) {
     )
       continue;
     const y = floorAt(x, z);
+    const nearPier=onFishingPier(x,z)||pierPathDistance(x,z)<2.1;
     if (y < 0 || y > 52 || bridges.some((b) => Math.hypot(b.x - x, b.z - z) < 16)) continue;
     const dark = x > 150 && z < 160;
     if (!dark && rand() < 0.52) continue;
     const h = 5 + rand() * 7 + (dark ? 3 : 0);
     if (y > 21 || (x < -245 && z > 0) || rand() < 0.09) {
       const r = 0.55 + rand() * 1.7;
-      part("stone", x, y, z, r, r * 1.4, r, slate, rand() * 6);
-      obstacles.add(x, z, r * 1.5, r * 1.5);
+      const yaw=rand()*6;
+      if(!nearPier){part("stone",x,y,z,r,r*1.4,r,slate,yaw);obstacles.add(x,z,r*1.5,r*1.5);}
     } else {
-      obstacles.add(x, z, 0.46, 0.46);
-      trees.push({ x, y, z, h, dark, dead: rand() <= 0.13 });
+      const dead=rand()<=.13;
+      if(!nearPier){obstacles.add(x,z,.46,.46);trees.push({x,y,z,h,dark,dead});}
       // Preserve the six random offsets used by legacy saplings. This keeps
       // every subsequent obstacle at its saved world coordinate.
       for (let j = 0; j < 6; j++) rand();
     }
   }
   const updateForest = createForest(scene, trees, mobile);
-  // Broken shoreline reeds, bleached driftwood and patches of exposed gravel.
-  for (let i = 0; i < 18000; i++) {
-    const x = rand() * 790 - 470,
-      z = rand() * 460 - 195;
-    if (wet(x, z) || (!wet(x + 3, z) && !wet(x - 3, z) && !wet(x, z + 3) && !wet(x, z - 3))) continue;
-    if (
-      trailDistance(x, z) < 3 ||
-      siteDistance(x, z) < 14 ||
-      bridges.some((b) => Math.hypot(x - b.x, z - b.z) < 16)
-    )
-      continue;
-    const y = floorAt(x, z);
-    if (i % 4 === 0) part("stone", x, y, z, 0.72, 0.28, 0.53, 0x646960, rand() * 6);
-    else if (i % 7 === 0) part("trunk", x, y + 0.12, z, 0.28, 2.1, 0.28, 0x847465, rand() * 6, 1.52);
-    else
-      for (let j = 0; j < 7; j++) {
-        const h = 0.55 + rand() * 0.65;
-        part(
-          "pine",
-          x + rand() - 0.5,
-          y + h / 2,
-          z + rand() - 0.5,
-          0.05,
-          h,
-          0.04,
-          0x868150,
-          rand() * 6,
-          rand() * 0.52 - 0.26,
-        );
-      }
+  // Patchy sedges, river stones, and stranded timber, all attached to the bank.
+  // This decoration is intentionally non-blocking; crossable ground is unchanged.
+  for(let i=0;i<18000;i++){
+    const x=rand()*790-470,z=rand()*460-195,shore=shoreDistance(x,z);
+    if(shore<.04||shore>3.1||pierPathDistance(x,z)<2.3||onFishingPier(x,z)||trailDistance(x,z)<3||siteDistance(x,z)<14||bridges.some(b=>Math.hypot(b.x-x,b.z-z)<16))continue;
+    const y=terrain(x,z),yaw=rand()*6.28,patch=Math.sin(x*.31+z*.18)+Math.cos(z*.27-x*.16);
+    if(i%4===0){
+      const size=.27+rand()*.45;
+      part("stone",x,y-.025,z,size,.15+rand()*.23,size*.8,0x646960,yaw);
+      if(i%3===0)part("stone",x+.36,terrain(x+.36,z)-.025,z,size*.5,.14,size*.48,0x737668,yaw+.4);
+    }else if(i%11===0){part("trunk",x,y+.12,z,.23,1.6,.24,0x665c4b,yaw,1.52);}
+    else if(patch>-.5){const height=.52+rand()*.57;part("reed",x,y-.02,z,.80,height,.80,i%3?0x76734b:0x59644b,yaw);}
   }
   for (const { type, items } of batches.values()) {
     const mesh = new T.InstancedMesh(
       shapes[type],
-      type === "sprig" ? undergrowth : type === "plank" ? boards : type === "lamp" ? light : type.startsWith("cave-") ? caveStone : solid,
+      (type === "sprig" || type === "reed") ? undergrowth : type === "plank" ? boards : type === "lamp" ? light : type.startsWith("cave-") ? caveStone : solid,
       items.length,
     );
     items.forEach(([matrix, tint], i) => {
@@ -467,7 +471,7 @@ export function buildValley(scene, texture, mobile = false) {
     update(x, z, elapsed = 0, deck = false) {
       const range = deck ? 174 : mobile ? 72 : 102;
       updateForest(x, z, deck, range);
-      water.visible = z < 400;
+      waterArt.update(x,z,elapsed,range);
       for (const { mesh, full } of patches) {
         const dx = Math.max(0, Math.abs(mesh.position.x - x) - 48);
         const dz = Math.max(0, Math.abs(mesh.position.z - z) - 48);
@@ -475,7 +479,6 @@ export function buildValley(scene, texture, mobile = false) {
         mesh.visible = z < 400 && distance < range * range;
         mesh.geometry.setIndex(distance > 42 * 42 ? coarse : full);
       }
-      ripples.offset.set(0.013 * elapsed, 0.031 * elapsed);
       for (const mesh of chunks) {
         const sphere = mesh.isInstancedMesh ? mesh.boundingSphere : null;
         const center = sphere?.center ?? mesh.position;

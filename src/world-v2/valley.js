@@ -1,3 +1,4 @@
+import { FISHER_PIER,onFishingPier } from "./water-layout.js";
 import { DECK_Y, onDeck } from "./lookout.js";
 import { MAP_BRIDGES, MAP_LANDMARKS, MAP_ROUTES, MAP_WATER_BODIES } from "./map-layout.js";
 import { pixelToWorld, getMapFrameWorldBounds } from "./map-projection.js";
@@ -64,6 +65,25 @@ function inside(points, x, z) {
   }
   return hit;
 }
+const lakeEdges=lakes.map(points=>points.map((a,i)=>{const b=points[(i+1)%points.length],dx=b.x-a.x,dz=b.z-a.z;return {a,dx,dz,length2:dx*dx+dz*dz};}));
+// Signed distance: negative inside the same water trace used by collision.
+// Used only for terrain colouring/shore art, never to alter its outline.
+export function shoreDistance(x,z){
+  let nearest=distance(rivers,x,z)-6;
+  for(let i=0;i<lakes.length;i++)nearest=Math.min(nearest,distance(lakeEdges[i],x,z)*(inside(lakes[i],x,z)?-1:1));
+  return nearest;
+}
+// Blend neighbouring traced river bearings at bends. Lake interiors use a
+// zero flow vector; only fine wind ripples remain on their surface.
+export function waterFlowAt(x,z){
+  if(lakes.some(l=>inside(l,x,z)))return {x:0,z:0};
+  let vx=0,vz=0,w=0;
+  for(const line of rivers){const {a,dx,dz,length2}=line,t=clamp(((x-a.x)*dx+(z-a.z)*dz)/length2);
+    const d2=(x-a.x-dx*t)**2+(z-a.z-dz*t)**2;
+    if(d2>81)continue;const weight=(1-d2/81)**2;const len=Math.sqrt(length2);
+    vx+=dx/len*weight;vz+=dz/len*weight;w+=weight;}
+  return w>0?{x:vx/w,z:vz/w}:{x:0,z:0};
+}
 export function onBridge(x, z) {
   return bridges.some((b) => {
     const u = x - b.x,
@@ -88,7 +108,7 @@ export function blocked(x, z) {
     x > bounds.maxX ||
     z < bounds.minZ ||
     z > bounds.maxZ ||
-    (wet(x, z) && !onBridge(x, z))
+    (wet(x, z) && !onBridge(x, z) && !onFishingPier(x,z))
   );
 }
 export function siteDistance(x, z) {
@@ -142,7 +162,7 @@ export function terrain(x, z) {
 }
 const lookout = sites.find((site) => site.kind === "watchtower");
 export const floorAt = (x, z) =>
-  onDeck(lookout, x, z) ? DECK_Y : z > 400 ? 0 : onBridge(x, z) ? 0.16 : terrain(x, z);
+  onDeck(lookout, x, z) ? DECK_Y : z > 400 ? 0 : onBridge(x, z) ? 0.16 : onFishingPier(x,z) ? FISHER_PIER.height : terrain(x, z);
 
 export function createObstacles() {
   const cells = new Map();
