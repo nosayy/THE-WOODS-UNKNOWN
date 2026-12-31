@@ -21,3 +21,8 @@ test('mimic fails quietly on missing audio and disabled playback',async()=>{
  assert.equal(await missing.prepare(f.audio),false);assert.equal(missing.play(f.audio,1),false);
  assert.equal(await missing.prepare({}),false);
 });
+test('muted mimic retains its actual sample cue for captions without allocating audio nodes',async()=>{
+ const f=fixture(),captions=[];assert.equal(await f.voice.prepare(f.audio),true);f.audio.canPlay=()=>false;f.audio.canCaption=()=>true;f.audio.emitCaption=(kind,event)=>captions.push({kind,...event});
+ assert.equal(f.voice.play(f.audio,5,-.7,true),true);assert.equal(f.started,0);assert.equal(f.stats.threat,0);assert.equal(captions[0].kind,'mimic');assert.equal(captions[0].distance,5);assert.equal(captions[0].occluded,true);
+ assert.equal(f.voice.play(f.audio,20),false);assert.equal(captions.length,1);
+});

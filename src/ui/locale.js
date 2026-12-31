@@ -1,8 +1,9 @@
 // Interface translation boundary. Canonical quest IDs, checkpoint values,
-// peer messages and narrative evidence remain untouched. English is explicitly
-// an interface preview until every narrative and dynamically emitted line has
-// an authored translation; unknown strings deliberately fall back to Slovak.
+// peer messages and evidence IDs remain untouched. Unknown authored strings
+// deliberately fall back to Slovak rather than guessing at their meaning.
+import {RELEASE_EN} from "./release-locale.js";
 const EN=Object.freeze({
+  ...RELEASE_EN,
   'OTOČ MOBIL NA ŠÍRKU':'ROTATE TO LANDSCAPE','THE WOODS: UNKNOWN sa hrá v horizontálnom režime.':'THE WOODS: UNKNOWN is played in landscape.',
   'NAČÍTAVAM LES…':'LOADING THE WOODS…','ZDRAVIE':'HEALTH','BATÉRIA':'BATTERY','VÝDRŽ':'STAMINA',
   'Tábor 04':'Camp 04','Lesná hranica':'Forest boundary','Les':'Woods','Podhorie':'Podhorie',
@@ -71,7 +72,7 @@ const EN=Object.freeze({
   'DOTYKOVÉ OVLÁDANIE A ROZLOŽENIE':'TOUCH CONTROLS AND LAYOUT','JOYSTICK VPRAVO (ĽAVÁK)':'JOYSTICK ON RIGHT (LEFT-HANDED)','VEĽKOSŤ':'SIZE','VIDITEĽNOSŤ':'OPACITY','OD BOČNÝCH OKRAJOV':'SIDE INSET','VYŠŠIE OD SPODU':'BOTTOM LIFT',
   'BEH':'SPRINT','Držať':'Hold','Ťuknúť / prepnúť':'Tap / toggle','SKRČENIE':'CROUCH','Pohyb':'Move','Akcie':'Actions',
   'PRÍSTUPNOSŤ A GAMEPAD':'ACCESSIBILITY AND GAMEPAD','VEĽKOSŤ TEXTU':'TEXT SIZE','ZMIERNIŤ BLIKANIE BATERKY A ZÁSAHOV':'REDUCE FLASHLIGHT AND DAMAGE FLASHES',
-  'VYSOKÝ KONTRAST HUD':'HIGH CONTRAST HUD','MŔTVA ZÓNA GAMEPADU':'GAMEPAD DEADZONE','POMOC S OVLÁDANÍM PRI TÁBORE':'CAMP CONTROL HINTS',
+  'VYSOKÝ KONTRAST HUD':'HIGH CONTRAST HUD','TITULKY ZVUKOV':'SOUND CAPTIONS','MŔTVA ZÓNA GAMEPADU':'GAMEPAD DEADZONE','POMOC S OVLÁDANÍM PRI TÁBORE':'CAMP CONTROL HINTS',
   'Gamepad: ľavá páčka pohyb, pravá pohľad, A skok, X interakcia, B skrčenie, Y baterka, LB kameň, RB beh, Start pauza. Menu: smerové tlačidlá + A/B.':'Gamepad: left stick move, right stick look, A jump, X interact, B crouch, Y flashlight, LB stone, RB sprint, Start pause. Menu: directional pad + A/B.',
   'OBNOVIŤ PREDVOLENÉ OVLÁDANIE':'RESET CONTROLS','I — batoh · H — detaily cieľa · ESC — pauza':'I — backpack · H — objective details · ESC — pause','NAŠLA ŤA.':'IT FOUND YOU.','Les stíchol. Tentoraz si sa nestihol skryť.':'The woods fell silent. This time you did not hide in time.','SKÚSIŤ ZNOVA':'TRY AGAIN',
   'SKRČ SA':'CROUCH','VSTAŇ':'STAND','SKOK':'JUMP','SVETLO':'LIGHT','ŤAHOM ROZHLIADAJ':'DRAG TO LOOK','POHYB':'MOVE','MYŠ':'MOUSE','ROZHLIADANIE':'LOOK','HODIŤ KAMEŇ':'THROW STONE','RÁDIO':'RADIO',
@@ -116,6 +117,26 @@ export function translateInterface(language,source){
   if(/^KAMEŇ \d+$/.test(source))return source.replace('KAMEŇ','STONE');
   if(/^OBSADENÉ SLOTY \d+\/\d+$/.test(source))return source.replace('OBSADENÉ SLOTY','USED SLOTS');
   if(/^VÝVOJOVÁ VERZIA \/ HORROR UPDATE /.test(source))return source.replace('VÝVOJOVÁ VERZIA','DEVELOPMENT VERSION');
+  const connected=/^SPOJENIE HOTOVÉ · TY SI HRÁČ ([12]) · DRUHÝ HRÁČ JE HRÁČ ([12])\.$/.exec(source);
+  if(connected)return `CONNECTED · YOU ARE PLAYER ${connected[1]} · PARTNER IS PLAYER ${connected[2]}.`;
+  for(const prefix of ['SKOPÍRUJ KÓD RUČNE: ','FYZICKÝ SIGNÁL OVERENÝ / '])if(source.startsWith(prefix))return EN[prefix]+source.slice(prefix.length);
+  const relayNotice=' · TURN RELAY NEDOSTUPNÝ; PRE PRIAME SPOJENIE SKÚS ROVNAKÚ WI-FI.';
+  if(source.endsWith(relayNotice))return translateInterface(language,source.slice(0,-relayNotice.length))+' · TURN RELAY UNAVAILABLE; TRY THE SAME WI-FI FOR A DIRECT CONNECTION.';
+  const countPrefixes={'DÔKAZ ZAZNAMENANÝ / ARCHÍV ':'EVIDENCE RECORDED / ARCHIVE ','PÁTRANIE / NEZÁVISLÁ STOPA ':'INVESTIGATION / INDEPENDENT CLUE ','Hodiť kameň, zostáva ':'Throw stone, remaining ','Prečítať stopu: ':'Read clue: ','KAPITOLA ODOMKNUTÁ / ':'CHAPTER UNLOCKED / '};
+  for(const [a,b] of Object.entries(countPrefixes))if(source.startsWith(a))return b+translateInterface(language,source.slice(a.length));
+  const patterns=[
+    [/^OŠETRENIE DOKONČENÉ \/ \+(\d+) ZDRAVIA$/,'FIRST AID COMPLETE / +$1 HEALTH'],
+    [/^BATÉRIA POUŽITÁ · \+(\d+) %$/,'BATTERY USED · +$1 %'],
+    [/^BATERKA DOBITÁ \/ \+(\d+) %$/,'FLASHLIGHT RECHARGED / +$1 %'],
+    [/^AUTOMATICKÝ CHECKPOINT ULOŽENÝ · (.+)$/,'AUTOSAVE COMPLETE · $1'],
+    [/^CHECKPOINT ULOŽENÝ · (.+)$/,'CHECKPOINT SAVED · $1'],
+    [/^Jednorazovo doplní (\d+) % energie baterky\.$/,'Restores $1% of the flashlight battery once.'],
+    [/^KAMEŇ …$/,'STONE …'],
+  ];
+  for(const [pattern,replacement] of patterns)if(pattern.test(source))return source.replace(pattern,replacement);
+  const radio=/^([1-6]) · (.+)$/.exec(source);
+  if(radio&&Object.hasOwn(EN,radio[2]))return radio[1]+' · '+EN[radio[2]];
+  if(source.endsWith(' / DVOJITÁ KONTROLA'))return translateInterface(language,source.slice(0,-' / DVOJITÁ KONTROLA'.length))+' / DUAL VERIFICATION';
   return source;
 }
 const LANGUAGE_KEY='the-woods-unknown-interface-language-v1';

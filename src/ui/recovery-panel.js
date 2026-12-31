@@ -1,3 +1,4 @@
+import {createLocaleStore} from "./locale.js";
 const messages=Object.freeze({
   startup:{title:'LES SA NEPODARILO NAČÍTAŤ',detail:'Skontroluj internetové pripojenie a dostupnosť 3D grafiky. Uložený checkpoint zostáva nedotknutý; môžeš načítať hru znova.'},
   unsupported:{title:'3D GRAFIKA NIE JE DOSTUPNÁ',detail:'Aktualizuj prehliadač alebo Android System WebView a skontroluj hardvérovú akceleráciu. Uložená hra sa nemaže.'},
@@ -17,9 +18,13 @@ export function showRecoveryPanel(kind,{onAcknowledge,root=document, reload=()=>
     backgroundState.set(panel,siblings);
   }
   const {title,detail}=messages[kind];
-  panel.querySelector('#recovery-title').textContent=title;
-  panel.querySelector('#recovery-detail').textContent=detail;
+  let storage;try{storage=globalThis.localStorage;}catch{}
+  const locale=createLocaleStore(storage),t=locale.translate;
+  panel.querySelector('#recovery-title').textContent=t(title);
+  panel.querySelector('#recovery-detail').textContent=t(detail);
   const retry=panel.querySelector('#recovery-retry'),ack=panel.querySelector('#recovery-acknowledge');
+  retry.textContent=t('NAČÍTAŤ ZNOVA');ack.textContent=t('VRÁTIŤ SA DO HRY');
+  panel.lang=locale.language;
   retry.onclick=reload;
   ack.hidden=kind!=='restored';
   ack.onclick=onAcknowledge??null;

@@ -102,10 +102,12 @@ with sync_playwright() as pw:
         browser.close();sys.exit(0)
     if "--hiding" in sys.argv:
         page.locator("#enter-button").tap()
+        page.wait_for_function("document.body.classList.contains('is-touch-playing')",timeout=120000)
         for id in ["hide-podhorie-bed","hide-ranger-bed","hide-lumen-locker"]:
             assert page.evaluate("hidePlace",id)==id
             # A visible close enemy must not permit instant invisibility.
-            assert page.evaluate("hideThreat",id)["exitBlocked"]
+            threat=page.evaluate("hideThreat",id)
+            assert threat["exitBlocked"] and threat["selected"]==id and threat["canSee"],threat
             page.evaluate("hidePlace",id)
             page.locator("#interaction-button").tap()
             entered=page.evaluate("hideFrames(18)")

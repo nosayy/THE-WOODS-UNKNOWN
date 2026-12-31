@@ -1,6 +1,10 @@
 const WALK=Object.freeze({eyeHeight:1.68,speed:3.65,noise:.42,interval:.52,sightMultiplier:1});
 const CROUCH=Object.freeze({eyeHeight:1.02,speed:1.65,noise:.13,interval:.82,sightMultiplier:.64});
 const LIT_CROUCH=Object.freeze({...CROUCH,sightMultiplier:1});
+// Local movement and replicated gait consume the same input intent.
+export function sprintIntent(crouching,keyboard,touch,gamepad){
+  return !crouching&&Boolean(keyboard||touch||gamepad);
+}
 export function stanceProfile(crouching,flashlightOn=false){
   return crouching?(flashlightOn?LIT_CROUCH:CROUCH):WALK;
 }

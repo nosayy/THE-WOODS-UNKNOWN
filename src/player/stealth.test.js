@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { stanceProfile, lowCoverBlocksSight, stepStanceHeight } from "./stealth.js";
+import { stanceProfile, lowCoverBlocksSight, stepStanceHeight, sprintIntent } from "./stealth.js";
 test("crouch slows movement and sound, but flashlight and close range expose the player",()=>{
   const standing=stanceProfile(false,false), crouch=stanceProfile(true,false);
   assert.equal(standing.speed,3.65);
@@ -51,4 +51,14 @@ test("quiet footsteps are audible up close but not at ordinary walking range",as
   assert.equal(heard(false,12),true);
   assert.equal(heard(true,12),false);
   assert.equal(heard(true,3),true);
+});
+
+// Movement and its replicated presentation must interpret every controller
+// identically; crouching always suppresses a held sprint.
+test("sprint intent covers keyboard, mobile touch and gamepad",()=>{
+  assert.equal(sprintIntent(false,true,false,false),true);
+  assert.equal(sprintIntent(false,false,true,false),true);
+  assert.equal(sprintIntent(false,false,false,true),true);
+  assert.equal(sprintIntent(false,false,false,false),false);
+  assert.equal(sprintIntent(true,true,true,true),false);
 });

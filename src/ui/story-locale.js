@@ -1,7 +1,9 @@
+import {RELEASE_EN} from "./release-locale.js";
 // Authored translations of the current original campaign records. Exact-text
 // lookup intentionally does not reuse an old translation if the source text
 // changes. New material can retain Slovak until a matching entry is supplied.
 const EN=Object.freeze({
+  ...RELEASE_EN,
   'Poľný zápisník':'Field notebook','TÁBOR 04':'CAMP 04','Osobné poznámky na pracovnom stole opustenej lesnej hliadky.':'Personal notes on the missing forest patrol’s work table.',
   'Kazeta: Lesný okruh 03':'Cassette: Forest Round 03','TÁBOR 04 / SPOJENIE':'CAMP 04 / COMMS','Nahrávka z pracovného stola zachytáva kroky a hlas, ktorý nemal byť na druhej strane lesa.':'A recording from the desk captures footsteps and a voice that should not have come from beyond the woods.',
   'Nočná služba':'Night shift','OPUSTENÁ CHATA':'ABANDONED CABIN','Záznam správcu o signálnej veži a zvláštnom hlase z vysielačky.':'The caretaker’s record about the signal tower and the strange voice on the radio.',
@@ -103,5 +105,17 @@ export function translateStory(language,source){
     const translated=tail==='Štyri nezávislé záznamy už potvrdili poslednú fyzickú stopu Marty.'?'Four independent records have confirmed Marta’s last physical trace.':count?`Optional investigation: ${count[1]} independent records. You can decide now or finish the file first.`:null;
     if(translated)return 'Answering may give the signal another voice. Silence means you will no longer contact the patrol on this channel. '+translated;
   }
+  if(source.startsWith('TERÉNNY PRÍSTROJ / '))return 'FIELD INSTRUMENT / '+translateStory(language,source.slice('TERÉNNY PRÍSTROJ / '.length));
+  // Compound ending paragraphs and supplements are made from known complete
+  // phrases. Translate the whole composition only when every component is known.
+  let remaining=source,translated=[];
+  while(remaining){
+    const count=/^Overené stanice: (\d+\/\d+)\.$/.exec(remaining);
+    if(count){translated.push('Verified stations: '+count[1]+'.');remaining='';break;}
+    const match=Object.keys(EN).filter(key=>remaining===key||remaining.startsWith(key+' ')).sort((a,b)=>b.length-a.length)[0];
+    if(!match)break;
+    translated.push(EN[match]);remaining=remaining.slice(match.length).trimStart();
+  }
+  if(!remaining&&translated.length)return translated.join(' ');
   return source;
 }

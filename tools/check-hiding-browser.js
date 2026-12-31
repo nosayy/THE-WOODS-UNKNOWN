@@ -22,7 +22,7 @@ window.hideThreat=(id,near=true)=>{
   entityAI.restore({state:"chasing",stateTime:0,lostTargetTime:0});entityGroup.lookAt(camera.position.x,entityGroup.position.y,camera.position.z);
  }else{entityGroup.visible=false;stalkStarted=false;stalkFinished=true;}
  updateNearbyInteraction(0);
- return {canSee:hasEntityVisualSight(lx,lz,camera.position.x,camera.position.z,crouching),exitBlocked:interactionButton.disabled};
+ return {canSee:hasEntityVisualSight(lx,lz,camera.position.x,camera.position.z,crouching),exitBlocked:interactionButton.disabled,selected:interactionSystem.getCurrent()?.id??null,playing:touchPlaying,started:sceneStarted,mayEnter:mayEnterHide(spot),entityState:entityAI.getSnapshot().state};
 };
 window.hideHunt=()=>{
  const spot=activeHiding.spot,hp=healthSystem.getSnapshot().current;

@@ -4,6 +4,8 @@ import {FoleyBank} from "./foley-bank.js";
 import {SAMPLE_CUES,FALLBACK_CUES,spatialCue,stressLevel} from "./sound-cues.js";
 import { createValleyAudio, relativePan } from "./valley-audio.js";
 import {DEFAULT_VOLUME,mixVolume,entityAudibility,entityVoiceInterval,createCategoryMixer,normalizeMixLevels} from "./audio-mix.js";
+const CAPTION_KINDS=Object.freeze({door:"door","metal-gate":"gate","stone-gate":"gate","radio-tune":"radio"});
+const STORY_CAPTION_KINDS=Object.freeze({"cabin-knock":"knock","cave-steps":"story-step","lumen-sag":"relay","mast-static":"radio"});
 // Block 5 — lightweight procedural forest ambience (no external audio assets).
 export class ForestAudio {
   constructor() {
@@ -37,6 +39,7 @@ export class ForestAudio {
     this.entityPan = 0;
     this.zone = "forest";
     this.remoteStepClock=0;this.breathClock=0;this.entityOccluded=false;this.windTarget=null;this.duckTarget=null;this.soundStats={cues:0,footsteps:0,remoteSteps:0,threat:0,kinds:{}};this.pendingLocalCue=null;
+    this.captionRequested=null;this.onSoundCaption=null;this.onSoundCaptionReset=null;
   }
 
   async start() {
@@ -170,11 +173,21 @@ export class ForestAudio {
     }
   }
 
-  queueCue(kind){if(this.muted)return false;if(this.canPlay())return this.playCue(kind);if(!this.pendingLocalCue||!kind.startsWith("bag-"))this.pendingLocalCue=kind;return true;}
+  canCaption(){return this.wantsGameplay&&this.captionRequested?.()===true;}
+  emitCaption(kind,{gain=1,pan=0,distance=0,occluded=false,category="effects"}={}){
+    if(!this.canCaption())return false;
+    // Master mute/volume is independent of opted-in accessibility captions;
+    // the category mix and actual spatial attenuation still control audibility.
+    this.onSoundCaption?.({kind,gain,pan,distance,occluded,category,mixLevel:this.mixLevels[category]??0});return true;
+  }
+  queueCue(kind){if(this.muted)return this.canCaption()?this.playCue(kind):false;if(this.canPlay())return this.playCue(kind);if(!this.pendingLocalCue||!kind.startsWith("bag-"))this.pendingLocalCue=kind;return true;}
   canPlay(){return this.active&&!this.muted&&this.context?.state==='running';}
-  playCue(kind,{gain=1,pan=0,cutoff=10000,category="effects"}={}){
-    const recipe=SAMPLE_CUES[kind];if(!recipe||!this.canPlay()||gain<=0)return false;
-    const [sample,level]=recipe;this.soundStats.cues++;this.soundStats.kinds[kind]=(this.soundStats.kinds[kind]??0)+1;
+  playCue(kind,{gain=1,pan=0,cutoff=10000,category="effects",distance=0,occluded=cutoff<9000}={}){
+    const recipe=SAMPLE_CUES[kind];if(!recipe||gain<=0)return false;
+    const [sample,level]=recipe;
+    const captionKind=CAPTION_KINDS[kind];
+    const caption=()=>captionKind&&this.emitCaption(captionKind,{gain:level*gain,pan,distance,occluded,category});
+    if(!this.canPlay()){caption();return false;}this.soundStats.cues++;this.soundStats.kinds[kind]=(this.soundStats.kinds[kind]??0)+1;
     const destination=category==="ambience"?this.ambienceBus:this.worldBus;
     const played=this.bank?.play(sample,destination,{gain:level*gain,pan,cutoff,rate:.94+Math.random()*.12});
     if(!played&&this.bank?.lastDrop)return false;
@@ -182,9 +195,9 @@ export class ForestAudio {
     // Electrical/large mechanical elements retain their procedural contact or
     // resonance layer, so a recorded switch is not just a generic click.
     if(played&&['power','terminal','radio-tune','stone-gate','metal-gate'].includes(kind))this.foley.effect(FALLBACK_CUES[kind],pan,.30*gain,cutoff<9000,destination);
-    return true;
+    caption();return true;
   }
-  playSpatialCue(kind,dx,dz,fx,fz,occluded=false,maxDistance=24){return this.playCue(kind,spatialCue(dx,dz,fx,fz,occluded,maxDistance));}
+  playSpatialCue(kind,dx,dz,fx,fz,occluded=false,maxDistance=24){return this.playCue(kind,{...spatialCue(dx,dz,fx,fz,occluded,maxDistance),distance:Math.hypot(dx,dz),occluded});}
   updatePlayerStress(delta,stamina,health,sprinting){
     if(!this.canPlay()){this.breathClock=0;return;}
     const level=stressLevel(stamina,health,sprinting);if(level<.20){this.breathClock=0;return;}
@@ -192,9 +205,9 @@ export class ForestAudio {
   }
   updateRemoteFootsteps(moving,sprinting,grounded,delta,surface,quiet,dx,dz,fx,fz,occluded=false){
     const spatial=spatialCue(dx,dz,fx,fz,occluded,16);
-    if(!this.canPlay()||!moving||!grounded||spatial.gain<.03){this.remoteStepClock=0;return;}
+    if((!this.canPlay()&&!this.canCaption())||!moving||!grounded||spatial.gain<.03){this.remoteStepClock=0;return;}
     this.remoteStepClock+=delta;const interval=quiet?.82:sprinting?.34:.52;
-    if(this.remoteStepClock>=interval){this.remoteStepClock%=interval;this.soundStats.remoteSteps++;this.playFootstep(surface,sprinting,quiet,spatial);}
+    if(this.remoteStepClock>=interval){this.remoteStepClock%=interval;if(this.canPlay())this.soundStats.remoteSteps++;this.playFootstep(surface,sprinting,quiet,spatial,{kind:"remote-step",distance:Math.hypot(dx,dz),occluded});}
   }
 
   playEffect(kind) {
@@ -209,12 +222,13 @@ export class ForestAudio {
     return true;
   }
 
-  playStoryCue(id, dx, dz, fx, fz) {
-    if (!this.active || this.muted || this.context?.state !== "running") return false;
+  playStoryCue(id, dx, dz, fx, fz, occluded=false) {
     const kind = {"cabin-knock":"story-knock","cave-steps":"story-steps","lumen-sag":"story-relay","mast-static":"story-static"}[id];
     if (!kind) return false;
-    const distance=Math.hypot(dx,dz);
-    this.foley.effect(kind,relativePan(dx,dz,fx,fz),Math.max(.35,1-distance/24));
+    const distance=Math.hypot(dx,dz),pan=relativePan(dx,dz,fx,fz),gain=Math.max(.35,1-distance/24);
+    this.emitCaption(STORY_CAPTION_KINDS[id],{gain:gain*(occluded?.56:1),pan,distance,occluded});
+    if(!this.canPlay())return false;
+    this.foley.effect(kind,pan,gain);
     return true;
   }
 
@@ -243,7 +257,9 @@ export class ForestAudio {
   }
 
   playInspectDevice(kind,pan=0){
-    if(!this.canPlay()||!['radio','crt'].includes(kind))return false;
+    if(!['radio','crt'].includes(kind))return false;
+    if(kind==='radio')this.emitCaption("radio",{gain:.50,pan});
+    if(!this.canPlay())return false;
     this.foley.effect(kind==='radio'?'story-static':'crt-static',pan,.50);
     return true;
   }
@@ -348,14 +364,16 @@ export class ForestAudio {
     }
   }
 
-  playFootstep(surface = "forest", sprinting = false,quiet=false,spatial={gain:1,pan:0,cutoff:10000}) {
-    if (!this.context || this.context.state !== "running" || this.muted) return;
-    const level=(quiet?.30:sprinting?1.18:.86)*spatial.gain;this.soundStats.footsteps++;
+  playFootstep(surface = "forest", sprinting = false,quiet=false,spatial={gain:1,pan:0,cutoff:10000},captionCue=null) {
+    const level=(quiet?.30:sprinting?1.18:.86)*spatial.gain;
+    const caption=()=>captionCue&&this.emitCaption(captionCue.kind,{gain:level,pan:spatial.pan,distance:captionCue.distance,occluded:captionCue.occluded});
+    if (!this.context || this.context.state !== "running" || this.muted){caption();return;}
+    this.soundStats.footsteps++;
     if(this.bank?.play('step-'+surface,this.worldBus,{gain:level,pan:spatial.pan,cutoff:spatial.cutoff,rate:(sprinting?1.12:1)*(.93+Math.random()*.14)})){
-      if(surface==='wood'&&!quiet&&Math.random()<.14)this.bank.play('wood-creak',this.worldBus,{gain:.26*spatial.gain,pan:spatial.pan,cutoff:spatial.cutoff});return;
+      if(surface==='wood'&&!quiet&&Math.random()<.14)this.bank.play('wood-creak',this.worldBus,{gain:.26*spatial.gain,pan:spatial.pan,cutoff:spatial.cutoff});caption();return;
     }
     if(this.bank?.lastDrop)return;
-    const now = this.context.currentTime;
+    caption();const now = this.context.currentTime;
     const source = this.context.createBufferSource();
     const filter = this.context.createBiquadFilter();
     const envelope = this.context.createGain();
@@ -418,8 +436,9 @@ export class ForestAudio {
   }
 
   updateEntityStalking(distance, active, delta, movementSpeed=1) {
-    if (!this.context || !this.master || !this.windGain) return;
-    const running = active && this.active && !this.muted && this.context.state === "running";
+    if ((!this.context || !this.master || !this.windGain)&&!this.canCaption()) return;
+    const audibleRunning=active&&this.canPlay();
+    const running=active&&(audibleRunning||this.canCaption());
     const targetThreat = running
       ? 1 - Math.min(Math.max(distance, 0), 22) / 22
       : 0;
@@ -430,7 +449,7 @@ export class ForestAudio {
     else if(this.entityThreat>.32){
       this.entityVoiceClock+=delta;
       if(this.entityVoiceClock>=entityVoiceInterval(this.entityThreat)){
-        this.entityVoiceClock=0;this.playEntityGrowl(this.entityThreat);
+        this.entityVoiceClock=0;this.playEntityGrowl(this.entityThreat,distance);
       }
     }
     if (!running || distance > 26 || movementSpeed<.12) {
@@ -444,9 +463,10 @@ export class ForestAudio {
     const stepInterval = Math.max(.26,Math.min(1.2,.95/Math.max(.7,movementSpeed)));
     if (this.entityStepClock >= stepInterval) {
       this.entityStepClock %= stepInterval;
-      this.playEntityStep(this.entityThreat);
+      this.playEntityStep(this.entityThreat,distance);
     }
 
+    if(!audibleRunning){this.entitySnapClock=0;return;}
     const snapInterval = 5.5 + Math.random() * 5 - this.entityThreat * 2.2;
     if (this.entitySnapClock >= snapInterval) {
       this.entitySnapClock = 0;
@@ -454,7 +474,8 @@ export class ForestAudio {
     }
   }
 
-  playEntityStep(threat = 0) {
+  playEntityStep(threat = 0,distance=0) {
+    this.emitCaption("heavy-step",{gain:.72*entityAudibility(threat)*(this.entityOccluded?.62:1),pan:this.entityPan,distance,occluded:this.entityOccluded});
     if (!this.context || this.context.state !== "running" || this.muted) return;
     const now = this.context.currentTime;
     const source = this.context.createBufferSource();
@@ -477,15 +498,18 @@ export class ForestAudio {
     source.stop(now + 0.27);
   }
 
-  playEntityGrowl(threat=this.entityThreat){
+  playEntityGrowl(threat=this.entityThreat,distance=0){
+    const v=Math.max(.22,threat)*(this.entityOccluded?.62:1);
+    this.emitCaption("growl",{gain:Math.min(1.15,.18+.92*v),pan:this.entityPan,distance,occluded:this.entityOccluded});
     if(!this.context||this.context.state!=="running"||this.muted)return;
-    this.soundStats.threat++;const v=Math.max(.22,threat)*(this.entityOccluded?.62:1);
+    this.soundStats.threat++;
     const played=this.bank?.play('growl',this.threatBus,{gain:Math.min(1.15,.18+.92*v),pan:this.entityPan,rate:.83+Math.random()*.15,cutoff:this.entityOccluded?1450:10000,priority:3});
     this.foley.effect("entity-growl",this.entityPan,played?v*.34:v,this.entityOccluded);
   }
   playEntityAttackTell(distance=0) {
-    if(!this.context||this.context.state!=="running"||this.muted)return;
     const audibility=Math.max(0,1-Math.max(0,distance)/18)**.65;if(audibility<=0)return;
+    this.emitCaption("warning",{gain:audibility*(this.entityOccluded?.66:1),pan:this.entityPan,distance,occluded:this.entityOccluded});
+    if(!this.context||this.context.state!=="running"||this.muted)return;
     this.soundStats.threat++;
     this.voiceDuckUntil=this.context.currentTime+1.25;this.updateAmbientMix();
     const played=this.bank?.play('roar',this.threatBus,{gain:audibility*(this.entityOccluded?.66:1),pan:this.entityPan,rate:.94+Math.random()*.10,cutoff:this.entityOccluded?2300:10000,priority:4});
@@ -498,6 +522,7 @@ export class ForestAudio {
   }
 
   playRadioPlayback() {
+    this.emitCaption("radio",{gain:.18});
     if (!this.context || this.context.state !== "running" || this.muted || !this.noiseBuffer || !this.master) return false;
     const now = this.context.currentTime;
     const source = this.context.createBufferSource();
@@ -657,7 +682,7 @@ export class ForestAudio {
   }
   async setPaused(paused) {
     if (paused) {
-      this.wantsGameplay=false;this.active=false;
+      this.wantsGameplay=false;this.active=false;this.onSoundCaptionReset?.();
       this.stopNarration(false);this.categoryMixer?.setPreview(true);
       if (this.branchTimer !== null) window.clearTimeout(this.branchTimer);
       this.branchTimer = null;

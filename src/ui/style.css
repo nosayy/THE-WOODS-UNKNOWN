@@ -1883,3 +1883,21 @@ body:not(.is-playing) .coop-radio-toast {bottom:55px;z-index:12}
 #game #objective-hint {font-size:calc(11px * var(--accessibility-text-scale,1));}
 #game .inventory-selected-description {font-size:calc(12px * var(--accessibility-text-scale,1));}
 #game .control-settings label {font-size:calc(10px * var(--accessibility-text-scale,1));}
+
+/* Opt-in audible cue captions: no permanent controls or positional HUD radar.
+   On touch they join the existing central context stack above action prompts. */
+.sound-captions {
+  position:absolute;z-index:6;left:50%;bottom:max(166px,calc(env(safe-area-inset-bottom) + 150px));transform:translateX(-50%);
+  pointer-events:none;display:grid;gap:3px;justify-items:center;max-width:min(340px,72vw);
+  padding:4px 8px;border-radius:4px;background:rgba(7,12,10,.88);color:#eaf1e5;
+  border:1px solid rgba(189,216,183,.55);font:600 calc(12px * var(--accessibility-text-scale,1))/1.25 system-ui,sans-serif;text-align:center;
+}
+.sound-captions[hidden],body:not(.is-playing) .sound-captions{display:none!important}
+.sound-captions span{display:block;max-width:100%;overflow-wrap:anywhere;}
+@media (orientation:landscape) {
+  body.is-touch-playing #game .context-hud .sound-captions {
+    grid-column:1/-1;min-width:0;width:fit-content;max-width:100%;justify-self:center;
+    font-size:calc(11px * var(--accessibility-text-scale,1));padding:3px 6px;gap:2px;
+  }
+}
+#game[data-high-contrast="true"] .sound-captions{background:#030805f0;color:#fff;border-color:#e6ecd9;}

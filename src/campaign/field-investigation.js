@@ -1,3 +1,4 @@
+import {seededUnit} from "../core/run-profile.js";
 // Optional first-chapter field verification. Evidence is a normal shared pickup
 // ID, not a quest gate or a new save schema. Controls remain at the existing huts.
 export const FIELD_STATIONS=Object.freeze([
@@ -89,4 +90,22 @@ export function fieldPairReady(row,actor,partner,found=[],clear){
 }
 export function canCommitFieldPair(row,command,actor,partner,found,alive,clear){
  return Boolean(alive&&command?.kind==='pickup_collected'&&command?.targetId===row?.station.id+'-paired'&&fieldPairReady(row,actor,partner,found,clear));
+}
+// Rear-wall service plates vary physical A/B wiring between runs; the
+// evidence, inscription, correct semantic option and authoritative ID remain.
+export function applyFieldStationSeed(rows,seed,floorAt){
+ return rows.map(row=>{
+  const swapped=seed!==0&&seededUnit(seed,"field-plate:"+row.station.id)<.5;
+  row.swapped=swapped;
+  for(const action of row.actions){
+   const physicalIndex=swapped?1-action.index:action.index;
+   action.position.x=row.origin.x+(physicalIndex===0?1.16:-1.16);
+   action.position.y=floorAt(action.position.x,action.position.z)+1.68;
+  }
+  return {id:row.station.id,swapped};
+ });
+}
+export function fieldStationDisplay(row){
+ if(!row.swapped)return row.station;
+ return {...row.station,options:[...row.station.options].reverse(),correct:1-row.station.correct};
 }

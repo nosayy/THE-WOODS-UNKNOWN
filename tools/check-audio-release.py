@@ -8,6 +8,8 @@ with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=sys.argv[2],args=['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--no-sandbox'])
     page=browser.new_page(has_touch=True,is_mobile=True,viewport={'width':844,'height':390},device_scale_factor=1)
     page.set_default_timeout(120000)
+    en="--english" in sys.argv
+    if en:page.add_init_script("localStorage.setItem('the-woods-unknown-interface-language-v1','en')")
     def pageerror(e):
         errors.append(str(e));print('Page error:',e,flush=True)
     page.on('pageerror',pageerror)
@@ -31,6 +33,7 @@ with sync_playwright() as pw:
     # Deliberately use the real browser autoplay policy, fresh profile and tap.
     assert page.evaluate('audioReleaseFacts()')['state']=='not-created'
     page.locator('#menu-settings-button').tap()
+    assert page.locator('.audio-mix-controls summary').inner_text()==('AUDIO MIX' if en else 'MIX ZVUKU')
     page.locator('.audio-mix-controls summary').tap()
     print('Audio details opened.',flush=True)
     for key,value in [('ambience',30),('effects',75),('voice',60)]:
@@ -47,6 +50,10 @@ with sync_playwright() as pw:
     page.locator('#interaction-button').tap()
     page.wait_for_function('audioReleaseFacts().narration?.id==="field-recording-01" && audioReleaseFacts().narration.playing')
     assert page.locator('#journal-narration').is_visible()
+    if en:
+        assert page.locator('#journal-narration .narration-transcript').evaluate('(e)=>e.open')
+        assert 'Check, can anyone hear me?' in page.locator('#journal-narration .narration-transcript').inner_text()
+        assert 'READ ENGLISH TRANSCRIPT' in page.locator('#journal-narration .narration-transcript').inner_text()
     print('Field journal narration playing.',flush=True)
     page.locator('#journal-close-button').tap()
     assert page.evaluate('audioReleaseFacts()')['narration'] is None

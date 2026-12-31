@@ -27,12 +27,14 @@ with sync_playwright() as pw:
         page.route('**/*',serve)
 
     context=browser.new_context(has_touch=True,is_mobile=True,viewport={'width':844,'height':390},device_scale_factor=1)
+    en='--english' in sys.argv
+    if en:context.add_init_script("localStorage.setItem('the-woods-unknown-interface-language-v1','en')")
     failed=context.new_page()
     configure(failed,missing=True)
     failed.goto('http://localhost/',wait_until='domcontentloaded')
     failed.locator('#error-message').wait_for(state='visible')
     assert failed.locator('#recovery-retry').is_visible()
-    assert 'NAČÍTAŤ' in failed.locator('#recovery-title').inner_text()
+    assert ('FAILED TO LOAD' if en else 'NAČÍTAŤ') in failed.locator('#recovery-title').inner_text()
     assert failed.locator('#enter-button').is_disabled()
     print('Blocked dependency produces recoverable retry, no stuck boot',flush=True)
     failed.close()
@@ -58,7 +60,7 @@ with sync_playwright() as pw:
         window.testLose.loseContext();return true;
     }'''),'WEBGL_lose_context is required for this real context-loss test'
     page.locator('#error-message').wait_for(state='visible')
-    page.wait_for_function('document.querySelector("#recovery-title").textContent.includes("PRERUŠENÁ")')
+    page.wait_for_function('document.querySelector("#recovery-title").textContent.includes('+repr('INTERRUPTED' if en else 'PRERUŠENÁ')+')')
     page.wait_for_function('audioContexts.every(c=>c.state!=="running")')
     page.evaluate('window.testLose.restoreContext()')
     page.locator('#recovery-acknowledge').wait_for(state='visible')

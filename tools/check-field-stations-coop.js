@@ -25,3 +25,8 @@ window.netCaveGatePlace=rear=>{
 };
 window.netCaveGateRequest=open=>commitSharedWorldChange('door_state_changed','cave-stone-gate',open);
 window.netCaveGateFacts=()=>({gate:caveState.getSnapshot().gateOpen,blocked:isBlocked(-34.8,UNDERGROUND_Z-34.2),selected:interactionSystem.update(camera.position,true)?.id,world:coopWorldState?.getSnapshot().doors['cave-stone-gate']});
+window.netFieldVariants=()=>fieldStations.map(row=>{
+ const art=fieldStationArt.objects.get(row.station.id);
+ return {id:row.station.id,seed:runProfile.seed,swapped:Boolean(row.swapped),
+   angleIndex:art.correct,target:row.actions[row.station.correct].position.x};
+});

@@ -51,10 +51,11 @@ try:
             if f==repo/"src/main.js":
                 source=f.read_text().replace("peerOptions: { config: { iceServers } },",f"peerOptions: {{host:'127.0.0.1',port:{port},path:'/signal/test',secure:false,config:{{iceServers:[]}} }},").replace("renderer.setAnimationLoop(","window.renderOnce=(")
                 source+="\n"+(repo/"tools/check-coop-browser.js").read_text()
+                if "--avatar-only" in sys.argv:source+="\n"+(repo/"tools/check-avatar-coop.js").read_text()
                 return route.fulfill(content_type="application/javascript",body=source)
             return route.fulfill(path=f,headers={"Access-Control-Allow-Origin":"*"})
         def newpage():
-            p=browser.new_page(has_touch=True,viewport={"width":640,"height":360})
+            p=browser.new_page(has_touch=True,viewport={"width":844,"height":390} if "--avatar-only" in sys.argv else {"width":640,"height":360})
             p.on("pageerror",lambda e: errors.append(str(e)))
             p.on("console",lambda m: print("console",m.type,m.text[:350],flush=True) if m.type in ["warning","error"] else None)
             p.on("requestfailed",lambda req: print("network failure",urlparse(req.url).hostname,urlparse(req.url).path,req.failure,flush=True))
@@ -120,7 +121,7 @@ try:
             p.locator("#coop-open-button").click()
         if "--profile-only" in sys.argv:
             host.locator("#host-difficulty").select_option("hardcore")
-            host.evaluate("""const random=crypto.getRandomValues.bind(crypto);crypto.getRandomValues=a=>{if(a instanceof Uint32Array&&a.length===1){a[0]=4;return a;}return random(a);};""")
+            host.evaluate("""() => {const random=crypto.getRandomValues.bind(crypto);crypto.getRandomValues=a=>{if(a instanceof Uint32Array&&a.length===1){a[0]=4;return a;}return random(a);};}""")
             guest.locator("#host-difficulty").select_option("story")
         host.locator("#coop-host-button").click()
         try: host.wait_for_function("!document.querySelector('#coop-code-panel').hidden",timeout=20000)
@@ -188,6 +189,92 @@ try:
 
         until(lambda:hs()["remote"] is not None and gs()["remote"] is not None)
         print("Bidirectional player snapshots",flush=True)
+        if "--avatar-only" in sys.argv:
+            def avatar(p):return p.evaluate("netAvatarFacts()")
+            expected={"Idle","Walk","Run","CrouchIdle","CrouchWalk","Airborne","Downed","Interact","Revive"}
+            until(lambda:all(avatar(p)["loaded"] and avatar(p)["visible"] for p in (host,guest)),timeout=30)
+            step(3) # Lazy asset completion is asynchronous; apply the next peer frame.
+            for p in (host,guest):
+                f=avatar(p);assert f["skins"]>=1 and f["bones"]==17 and set(f["clips"])==expected and not f["fallback"],f
+            assert avatar(host)["jacket"]==0x75634d and avatar(guest)["jacket"]==0x536d58,(avatar(host),avatar(guest))
+            print("Two real loaded skinned rigs, nine clips each and distinct jackets",flush=True)
+            def move(actor,observer,pose,sprint=False):
+                # Actual Android-style joystick and simultaneous held sprint;
+                # no direct mutation of motion or network presentation state.
+                cdp=actor.context.new_cdp_session(actor)
+                if actor.locator("#resume-button").is_visible():actor.locator("#resume-button").tap()
+                j=actor.locator("#joystick").bounding_box();assert j,actor.evaluate("netAvatarInputFacts()")
+                sx=j["x"]+j["width"]/2;sy=j["y"]+j["height"]/2
+                points=[{"x":sx,"y":sy,"id":1}]
+                if sprint:
+                    b=actor.locator("#sprint-button").bounding_box();points.append({"x":b["x"]+b["width"]/2,"y":b["y"]+b["height"]/2,"id":2})
+                before=avatar(actor)["local"]
+                cdp.send("Input.dispatchTouchEvent",{"type":"touchStart","touchPoints":points})
+                points[0]["y"]-=j["width"]*.33
+                cdp.send("Input.dispatchTouchEvent",{"type":"touchMove","touchPoints":points})
+                try:
+                    for _ in range(10):
+                        step(2)
+                        f=avatar(observer)
+                        if f["clip"]==pose and abs(avatar(actor)["local"][2]-before[2])>.25:break
+                    else:raise AssertionError((pose,avatar(actor),avatar(observer)))
+                    after=avatar(actor)["local"];assert abs(after[2]-before[2])>.25,(before,after)
+                    print(actor.evaluate("netState().role"),pose,"moved",round(abs(after[2]-before[2]),2),"peer sprint",f["remote"]["sprinting"],flush=True)
+                finally:
+                    cdp.send("Input.dispatchTouchEvent",{"type":"touchEnd","touchPoints":[]});cdp.detach()
+                return after
+            for actor,observer in ((guest,host),(host,guest)):
+                actor.evaluate("netPlace('revive')");until(lambda:remote_matches(hs,gs,axes=(2,)) if actor==guest else remote_matches(gs,hs,axes=(2,)))
+                move(actor,observer,"Walk")
+                until(lambda:avatar(observer)["clip"]=="Idle")
+                move(actor,observer,"Run",True)
+                until(lambda:avatar(observer)["clip"]=="Idle")
+                actor.locator("#crouch-button").tap();until(lambda:avatar(observer)["clip"]=="CrouchIdle")
+                move(actor,observer,"CrouchWalk")
+                until(lambda:avatar(observer)["clip"]=="CrouchIdle")
+                actor.locator("#crouch-button").tap();until(lambda:avatar(observer)["clip"]=="Idle")
+            print("Both peers: genuine touch Walk, Run, CrouchIdle and CrouchWalk observed remotely",flush=True)
+            # A rejected command is never allowed to trigger an interaction clip.
+            assert guest.evaluate("netInvalid()")
+            until(lambda:not gs()["pending"])
+            assert "Interact" not in avatar(host)["trace"]
+            for actor,observer,loc in ((host,guest,"cabin-out"),(guest,host,"field-notebook")):
+                actor.evaluate("netPlace",loc);until(lambda:remote_matches(gs,hs) if actor==host else remote_matches(hs,gs))
+                target="cabin-entry-door" if actor==host else "field-notebook"
+                assert actor.evaluate("netAvatarApproach()") == target
+                count=avatar(observer)["trace"].count("Interact")
+                actor.locator("#interaction-button").tap()
+                if actor.locator("#journal-overlay").is_visible():actor.locator("#journal-close-button").tap()
+                until(lambda:avatar(observer)["trace"].count("Interact")==count+1)
+                for _ in range(8):step()
+                assert avatar(observer)["clip"]=="Idle" and avatar(observer)["trace"].count("Interact")==count+1,avatar(observer)
+            print("Both peers: accepted physical door/pickup animated once; rejected command and repeated snapshots did not animate",flush=True)
+            for target,reviver,slot in ((guest,host,"player-2"),(host,guest,"player-1")):
+                for p in (host,guest):p.evaluate("netPlace('revive')")
+                until(lambda:remote_matches(hs,gs,axes=(2,)) and remote_matches(gs,hs,axes=(2,)))
+                # Use host damage authority as a repeatable downed fixture,
+                # then actual touch revive; no forced avatar pose.
+                host.evaluate("slot=>netDamage(slot,3)",slot)
+                until(lambda:target.evaluate("netState().hp")==0 and avatar(reviver)["clip"]=="Downed")
+                before=avatar(target)["trace"].count("Revive")
+                reviver.locator("#revive-button").tap()
+                until(lambda:avatar(target)["clip"]=="Revive",timeout=12)
+                until(lambda:target.evaluate("netState().hp")>0 and avatar(target)["clip"]=="Idle" and avatar(reviver)["clip"]=="Idle",timeout=14)
+                assert avatar(target)["trace"].count("Revive")==before+1
+            print("Both peers: authoritative Downed and actual touch Revive, then restored Idle",flush=True)
+            def one_shots(p):return tuple(avatar(p)["trace"].count(clip) for clip in ("Interact","Revive"))
+            old=[one_shots(p) for p in (host,guest)]
+            guest.evaluate("netBreak()");guest.wait_for_function("!netState().connected && netState().paused",timeout=5000)
+            until(lambda:hs()["connected"] and gs()["connected"] and hs()["world"]==gs()["world"],timeout=20)
+            for p in (host,guest):p.locator("#resume-button").tap()
+            until(lambda:all(avatar(p)["clip"]=="Idle" and avatar(p)["visible"] for p in (host,guest)))
+            assert old==[one_shots(p) for p in (host,guest)]
+            for p,tint in ((host,0x75634d),(guest,0x536d58)):
+                f=avatar(p);assert f["loaded"] and not f["fallback"] and f["jacket"]==tint,f
+                assert p.evaluate("netAvatarRender().calls")>0
+            assert not errors,errors
+            print("Reconnect retained model/tints and rendered Idle; no old Interact or Revive replay",flush=True)
+            browser.close();sys.exit(0)
         # Skip the entire intro on both clients. Host AI is active before the
         # first notebook/footprint, and the guest sees the same moving predator.
         until(predator_visible,timeout=20)

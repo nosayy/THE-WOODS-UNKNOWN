@@ -1,6 +1,11 @@
 // Test-hook only: teleport to a dry exterior starting point, then walk around
 // the existing solid building and between the three controls via real movement.
-window.fieldStationRows=()=>fieldStations.map(row=>({id:row.station.id,inspect:row.inspect.id,correct:row.actions[row.station.correct].id,wrong:row.actions[1-row.station.correct].id}));
+window.fieldStationRows=()=>fieldStations.map(row=>{
+ const art=fieldStationArt.objects.get(row.station.id),correct=row.actions[row.station.correct];
+ return {id:row.station.id,inspect:row.inspect.id,correct:correct.id,wrong:row.actions[1-row.station.correct].id,
+ swapped:Boolean(row.swapped),x:correct.position.x,expectedX:row.origin.x+(art.correct===0?1.16:-1.16),
+ mapped:art.station.options[art.correct]===row.station.options[row.station.correct],seed:runProfile.seed};
+});
 window.fieldStationStart=id=>{
  const row=fieldStations.find(r=>r.station.id===id);
  if(!row)throw Error('Unknown field station '+id);

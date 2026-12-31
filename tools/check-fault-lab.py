@@ -8,7 +8,8 @@ from urllib.parse import urlparse
 import sys
 from playwright.sync_api import sync_playwright
 repo=Path.cwd();three=Path(sys.argv[1]).resolve();chrome=sys.argv[2];errors=[]
-out=Path(sys.argv[3]).resolve() if len(sys.argv)>3 else None
+en='--english' in sys.argv
+out=next((Path(a).resolve() for a in sys.argv[3:] if not a.startswith('--')),None)
 if out: out.mkdir(parents=True,exist_ok=True)
 helper=r'''
 window.labFacts=()=>({quest:questManager.getSnapshot().main.stageId,notebook:notebookCollected,tracks:tracksFollowed,
@@ -25,6 +26,7 @@ window.labReadSave=()=>saveSystem.load();
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=chrome,args=['--no-sandbox','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader'])
     context=browser.new_context(has_touch=True,is_mobile=True,viewport={'width':844,'height':390})
+    if en:context.add_init_script("localStorage.setItem('the-woods-unknown-interface-language-v1','en')")
     def serve(r):
         u=urlparse(r.request.url)
         if u.hostname=='cdn.jsdelivr.net' and 'three@0.182.0/' in u.path:folder,rel=three,u.path.split('0.182.0/')[1]
@@ -39,6 +41,10 @@ with sync_playwright() as pw:
         p.goto('http://localhost/'+path,wait_until='domcontentloaded',timeout=120000);p.wait_for_function("typeof window.labFacts==='function'",timeout=120000)
         return p
     production=page_for('');seed=production.evaluate('labSeedProduction()');before=production.evaluate('labReadSave()')
+    if en:
+        production.locator('#coop-open-button').tap();production.locator('#coop-join-button').tap()
+        assert production.locator('#coop-status').inner_text()=='PASTE THE FULL INVITE SENT BY THE HOST.'
+        production.locator('#coop-close-button').tap()
     assert before['savedAt']==seed['savedAt'];production.close()
     page=page_for('?debug=entity');assert page.locator('#coop-open-button').is_disabled()
     assert page.evaluate('labReadSave()') is None
@@ -49,8 +55,8 @@ with sync_playwright() as pw:
         button=page.locator(f'[data-lab-scenario="{id}"]');button.tap()
         page.wait_for_function("id=>!document.querySelector('[data-lab-scenario=\"'+id+'\"]').disabled",arg=id)
         # Failure is explicitly visible, not inferred from a missing console error.
-        assert page.get_by_text('SCENÁR NEDOSTUPNÝ',exact=False).count()==0,(id,page.locator('body').inner_text()[-1000:])
-        assert page.get_by_text('SCENÁR PRIPRAVENÝ',exact=False).count()==1,id
+        assert page.get_by_text('SCENARIO UNAVAILABLE' if en else 'SCENÁR NEDOSTUPNÝ',exact=False).count()==0,(id,page.locator('body').inner_text()[-1000:])
+        assert page.get_by_text('SCENARIO READY' if en else 'SCENÁR PRIPRAVENÝ',exact=False).count()==1,id
         toggle.tap();return page.evaluate('labFacts()')
     fresh=launch('fresh');r=page.evaluate('labFrames(50)');assert r['started'] and r['visible'] and not r['notebook'] and not r['tracks'] and r['quest']=='find_notebook',r
     village=launch('village');assert not village['notebook'] and village['quest']=='find_notebook' and village['player']!=fresh['player'],village
@@ -61,6 +67,7 @@ with sync_playwright() as pw:
     after=page.evaluate('labFrames(50)');assert after['hp']==100 and after['visible'] and not after['entitySafe'] and tower['entity']!=after['entity'],(tower,after)
     hide=launch('hide');state=page.evaluate('labFrames(2)');assert page.locator('#interaction-button').is_visible(),state
     page.locator('#interaction-button').tap();hidden=page.evaluate('labFrames(25)');assert hidden['insideHide']=='hidden' and hidden['hp']==100,hidden
+    if en: assert page.locator('#scene-status').inner_text()=='HIDING / LISTEN'
     interrupted=launch('interrupted');assert interrupted['state']=='retreating' and interrupted['phase']=='idle' and interrupted['hp']==100,interrupted
     before_pause=launch('pause');after_pause=page.evaluate('labFrames(40)');assert after_pause['pause'] and before_pause['entity']==after_pause['entity'] and after_pause['hp']==before_pause['hp'],after_pause
     page.locator('#resume-button').tap();assert page.evaluate('labFacts().playing')

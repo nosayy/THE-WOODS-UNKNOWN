@@ -88,3 +88,26 @@ test('two field stations allow a real cooperative illumination check after the s
   assert.ok(!canCommitFieldPair(row,cmd,actor,lamp,found,false,clear));
  }
 });
+test('seeded field plates and legal control targets permute together without changing evidence IDs',async()=>{
+ const {applyFieldStationSeed,fieldStationDisplay}=await import('./field-investigation.js');
+ const legacy=rows(),spec=rows();
+ const choices=new Set();
+ for(let seed=0;seed<30;seed++){
+  const a=applyFieldStationSeed(spec,seed,floorAt);
+  const peer=rows();applyFieldStationSeed(peer,seed,floorAt);
+  for(let i=0;i<spec.length;i++){
+    const row=spec[i],display=fieldStationDisplay(row),canonical=row.actions[row.station.correct],wrong=row.actions[1-row.station.correct];
+    assert.deepEqual(row.actions,peer[i].actions);
+    assert.deepEqual(row.actions.map(x=>x.id),legacy[i].actions.map(x=>x.id));
+    assert.equal(display.options[display.correct],row.station.options[row.station.correct]);
+    assert.equal(canonical.position.x,row.origin.x+(display.correct===0?1.16:-1.16));
+    assert.equal(blocked(canonical.position.x,canonical.position.z),false);
+    assert.equal(blocked(wrong.position.x,wrong.position.z),false);
+    assert.equal(fieldStationAttempt(row,canonical.id,canonical.position,[],clear).status,'solved');
+    assert.equal(fieldStationAttempt(row,canonical.id,wrong.position,[],clear).status,'unavailable');
+    if(seed===0)assert.deepEqual(row.actions,legacy[i].actions);
+  }
+  choices.add(a.map(x=>Number(x.swapped)).join(''));
+ }
+ assert.ok(choices.size>2,choices);
+});

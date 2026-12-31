@@ -7,11 +7,11 @@ import { INVESTIGATION_IDS, INVESTIGATION_FILED, INVESTIGATION_ARCHIVE_ENTRIES,
   investigationRecord, investigationProgress, investigationSites, mayReadInvestigation,
   mayFileInvestigation, postEndingArchive } from "./campaign/campaign-investigation.js";
 import { createInvestigationArt } from "./world/investigation-art.js";
-import { FIELD_EVIDENCE_IDS, FIELD_ARCHIVE_ENTRIES, FIELD_PAIRED_IDS, FIELD_PAIRED_ARCHIVE_ENTRIES, fieldInvestigationSites, canInspectFieldStation, fieldStationAttempt, canCommitFieldEvidence, fieldDiagnosis, fieldEvidenceArchive, fieldPairReady, canCommitFieldPair } from "./campaign/field-investigation.js";
+import { FIELD_EVIDENCE_IDS, FIELD_ARCHIVE_ENTRIES, FIELD_PAIRED_IDS, FIELD_PAIRED_ARCHIVE_ENTRIES, fieldInvestigationSites, canInspectFieldStation, fieldStationAttempt, canCommitFieldEvidence, fieldDiagnosis, fieldEvidenceArchive, fieldPairReady, canCommitFieldPair, applyFieldStationSeed } from "./campaign/field-investigation.js";
 import { createFieldStationArt } from "./world/field-station-art.js";
 import {interactionCue,sharedCue} from "./audio/sound-cues.js";
 import { createStoneAuthority, validStoneSnapshot, stonePositionAt, STONE_COOLDOWN_MS, STONE_IMPACT_LOUDNESS } from "./player/distraction.js";
-import { stanceProfile, stepStanceHeight, lowCoverBlocksSight } from "./player/stealth.js";
+import { stanceProfile, stepStanceHeight, lowCoverBlocksSight, sprintIntent } from "./player/stealth.js";
 import { cabinBoardTexture } from "./world/cabin-art.js";
 import {architectureMaterial} from "./world/architecture-materials.js";
 import {acousticRooms,roomAt} from "./world/interior-atmosphere-layout.js";
@@ -36,6 +36,7 @@ import { ForestAudio } from "./audio/audio.js";
 import { bindAudioSettings } from "./audio/audio-settings.js";
 import { bindNarrationControls } from "./audio/narration-controls.js";
 import { createControlSettings } from "./ui/control-settings.js";
+import {attachSoundCaptionHud} from "./ui/sound-captions.js";
 import {createTouchAction,radialInput,controlPresentation} from "./ui/touch-preferences.js";
 import {createGamepadReader} from "./ui/gamepad-input.js";
 import {createExplorationJournal,attachExplorationMap} from "./ui/exploration-map.js";
@@ -270,7 +271,10 @@ const audioEngine = new ForestAudio();
 let audioPreferenceStorage;
 try{audioPreferenceStorage=window.localStorage;}catch{}
 bindAudioSettings(audioEngine,document,audioPreferenceStorage);
-const narrationControls=bindNarrationControls(audioEngine,document);
+const soundCaptionHud=attachSoundCaptionHud({document,storage:audioPreferenceStorage,getLanguage:()=>localeStore.language,
+  isActive:()=>sceneStarted&&!entityCaught&&pauseMenu.hidden&&!journalOpen&&!inventoryOpen&&!evidenceArchiveOpen&&document.body.classList.contains("is-playing")});
+audioEngine.captionRequested=soundCaptionHud.canCaption;audioEngine.onSoundCaption=soundCaptionHud.push;audioEngine.onSoundCaptionReset=soundCaptionHud.clear;
+const narrationControls=bindNarrationControls(audioEngine,document,{getLanguage:()=>localeStore.language});
 const journalNarrationHost=document.createElement("div");
 journalNarrationHost.hidden=true;journalNarrationHost.id="journal-narration";
 journalSignature.after(journalNarrationHost);
@@ -354,30 +358,30 @@ function tryClaimEvidenceReward() {
     console.warn("Evidence archive reward could not be added after capacity check.");
     return false;
   }
-  statusLabel.textContent = "VOLITEĽNÝ CIEĽ SPLNENÝ / ARCHIVÁR / ODMENA: NÁHRADNÁ BATÉRIA";
+  statusLabel.textContent = t("VOLITEĽNÝ CIEĽ SPLNENÝ / ARCHIVÁR / ODMENA: NÁHRADNÁ BATÉRIA");
   return true;
 }
 
 function recordArchiveEvidence(evidenceId) {
   if (!evidenceArchive.recordEvidence(evidenceId)) return false;
   if(FIELD_PAIRED_IDS.includes(evidenceId)){
-    refreshFieldStationArt();if(!isRestoringCheckpoint)statusLabel.textContent="SPOLOČNÁ KONTROLA / DVE NEZÁVISLÉ OSOBY";
+    refreshFieldStationArt();if(!isRestoringCheckpoint)statusLabel.textContent=t("SPOLOČNÁ KONTROLA / DVE NEZÁVISLÉ OSOBY");
   }else if (FIELD_EVIDENCE_IDS.includes(evidenceId)) {
     refreshFieldStationArt();
     const progress=fieldDiagnosis(evidenceArchive.getSnapshot().discoveredEvidence);
-    if(!isRestoringCheckpoint)statusLabel.textContent="FYZICKÝ SIGNÁL OVERENÝ / "+progress.count+"/"+progress.total;
+    if(!isRestoringCheckpoint)statusLabel.textContent=t("FYZICKÝ SIGNÁL OVERENÝ / "+progress.count+"/"+progress.total);
   } else if (INVESTIGATION_IDS.includes(evidenceId)) {
     const progress=investigationProgress(evidenceArchive.getSnapshot().discoveredEvidence);
     refreshInvestigationArt();
-    if (!isRestoringCheckpoint) statusLabel.textContent = progress.complete
-      ? "PÁTRANIE / ŠTYRI ZÁZNAMY PREPOJENÉ" : "PÁTRANIE / NEZÁVISLÁ STOPA "+progress.count+"/"+progress.total;
+    if (!isRestoringCheckpoint) statusLabel.textContent = t(progress.complete
+      ? "PÁTRANIE / ŠTYRI ZÁZNAMY PREPOJENÉ" : "PÁTRANIE / NEZÁVISLÁ STOPA "+progress.count+"/"+progress.total);
   } else {
     evidenceArchive.addObjectiveProgress("field-archivist", 1);
     const objective = evidenceArchive.getSnapshot().objectives["field-archivist"];
     if (objective.status === "completed") {
       if (!isRestoringCheckpoint) tryClaimEvidenceReward();
     } else if (!isRestoringCheckpoint) {
-      statusLabel.textContent = "DÔKAZ ZAZNAMENANÝ / ARCHÍV "+objective.progress+"/"+objective.target;
+      statusLabel.textContent = t("DÔKAZ ZAZNAMENANÝ / ARCHÍV "+objective.progress+"/"+objective.target);
     }
   }
   if (evidenceArchiveOpen) renderEvidenceArchive();
@@ -438,8 +442,8 @@ consumableSystem = createConsumableSystem({
     healingOverlay.hidden = !snapshot.active;
     healingFill.style.width = `${snapshot.progress * 100}%`;
     healingTrack.setAttribute("aria-valuenow", String(Math.round(snapshot.progress * 100)));
-    if (event?.kind === "started") {audioEngine.queueCue("heal-start");healingStatus.textContent = "OŠETRUJEŠ SA · ZOSTAŇ NA MIESTE";}
-    if (event?.kind === "completed") {audioEngine.queueCue("heal-end");statusLabel.textContent = `OŠETRENIE DOKONČENÉ / +${Math.round(event.healing)} ZDRAVIA`;}
+    if (event?.kind === "started") {audioEngine.queueCue("heal-start");healingStatus.textContent = t("OŠETRUJEŠ SA · ZOSTAŇ NA MIESTE");}
+    if (event?.kind === "completed") {audioEngine.queueCue("heal-end");statusLabel.textContent = t(`OŠETRENIE DOKONČENÉ / +${Math.round(event.healing)} ZDRAVIA`);}
     if (event?.kind === "cancelled") {
       if(event.reason!=="paused")audioEngine.playCue("heal-cancel");
       const messages = {
@@ -448,7 +452,7 @@ consumableSystem = createConsumableSystem({
         paused: "OŠETROVANIE PRERUŠENÉ / PAUZA",
         "item-unavailable": "OŠETROVACÍ PREDMET NIE JE DOSTUPNÝ",
       };
-      statusLabel.textContent = messages[event.reason] ?? "OŠETROVANIE PRERUŠENÉ";
+      statusLabel.textContent = t(messages[event.reason] ?? "OŠETROVANIE PRERUŠENÉ");
     }
   },
 });
@@ -596,7 +600,7 @@ function refreshStoneButton(){
   const pending=pendingStoneRequest&&performance.now()-pendingStoneRequest.at<2500;
   if(pendingStoneRequest&&!pending)pendingStoneRequest=null;
   const label=t("KAMEŇ "+(amount??"…")), disabled=Boolean(activeHiding)||amount===0||Boolean(pending)||performance.now()<localStoneCooldown;
-  const aria=amount===0?"Žiadne kamene":"Hodiť kameň, zostáva "+(amount??"neznáme");
+  const aria=t(amount===0?"Žiadne kamene":"Hodiť kameň, zostáva "+(amount??"neznáme"));
   if(stoneButton.textContent!==label)stoneButton.textContent=label;
   if(stoneButton.disabled!==disabled)stoneButton.disabled=disabled;
   if(stoneButton.getAttribute("aria-label")!==aria)stoneButton.setAttribute("aria-label",aria);
@@ -629,7 +633,7 @@ function acceptStoneThrow(slot,requestId){
   const result=stoneAuthority.throwStone(slot,requestId,Date.now(),pos,dir,{floorAt,isBlocked});
   if(!result.ok){
     if(guest)broadcastStoneState(null,requestId,result.reason);
-    else if(result.reason==="blocked")statusLabel.textContent="KAMEŇ / NEMÁŠ VOĽNÚ DRÁHU";
+    else if(result.reason==="blocked")statusLabel.textContent=t("KAMEŇ / NEMÁŠ VOĽNÚ DRÁHU");
     refreshStoneButton();return false;
   }
   playStoneFlight(result.flight);
@@ -654,7 +658,7 @@ function applyGuestStoneState(payload){
   if(payload.requestId===pendingStoneRequest?.id){
     pendingStoneRequest=null;
     if(!payload.reason)localStoneCooldown=performance.now()+STONE_COOLDOWN_MS;
-    if(payload.reason==="blocked")statusLabel.textContent="KAMEŇ / NEMÁŠ VOĽNÚ DRÁHU";
+    if(payload.reason==="blocked")statusLabel.textContent=t("KAMEŇ / NEMÁŠ VOĽNÚ DRÁHU");
   }
   if(payload.flight&&payload.state.revision>presentedStoneRevision)playStoneFlight(payload.flight);
   presentedStoneRevision=Math.max(presentedStoneRevision,payload.state.revision);
@@ -733,7 +737,7 @@ const valley = buildValley(scene,isTouchDevice);
 const atmosphericRooms=acousticRooms(sites,villageOffsets);
 const interiorAtmosphere=createInteriorAtmosphere(scene,atmosphericRooms,{mobile:isTouchDevice});
 interiorAtmosphere.register(interactionSystem,{
-  notice:kind=>{statusLabel.textContent=kind==="crt"?"TELEVÍZOR / NEZNÁMY SIGNÁL":"VYSIELAČKA / KRÁTKY ŠUM";},
+  notice:kind=>{statusLabel.textContent=t(kind==="crt"?"TELEVÍZOR / NEZNÁMY SIGNÁL":"VYSIELAČKA / KRÁTKY ŠUM");},
   isInside:r=>roomAt(camera.position.x,camera.position.z,atmosphericRooms)?.id===r.id,
   read:p=>showJournalPage(p.id,{eyebrow:"OPUSTENÁ BUDOVA / VOLITEĽNÁ STOPA",title:p.title,paragraphs:p.paragraphs,signature:"— zanechané pred zmiznutím hliadky",status:"MIESTNA STOPA / PRIESKUM"}),
   play:(kind,r,p)=>{
@@ -1105,7 +1109,7 @@ function setCaveGateOpen(open) {
   persistedCoopWorldSnapshot = current;
   caveState.setGateOpen(open);
   setCaveGateVisual(open);
-  statusLabel.textContent = open ? "STAROBYLÁ BRÁNA OTVORENÁ" : "BRÁNA ZATVORENÁ";
+  statusLabel.textContent = t(open ? "STAROBYLÁ BRÁNA OTVORENÁ" : "BRÁNA ZATVORENÁ");
   return true;
 }
 
@@ -1409,11 +1413,11 @@ function setBunkerPowerVisual(restored) {
 function setBunkerLabDoorOpen(open) {
   if (open && !bunkerState.getSnapshot().keycardFound) return false;
   if (bunkerState.getSnapshot().labDoorOpen === open) return false;
-  if(!open&&closingDoorOccupied("bunker-lab-door")){statusLabel.textContent="BRÁNA JE BLOKOVANÁ";return false;}
+  if(!open&&closingDoorOccupied("bunker-lab-door")){statusLabel.textContent=t("BRÁNA JE BLOKOVANÁ");return false;}
   if (coopConnected && coopWorldState) return commitSharedWorldChange("door_state_changed", "bunker-lab-door", open);
   bunkerState.setLabDoorOpen(open);
   setBunkerLabDoorVisual(open);
-  statusLabel.textContent = open ? "PRÍSTUP POVOLENÝ / LABORATÓRIUM" : "LABORATÓRIUM UZAMKNUTÉ";
+  statusLabel.textContent = t(open ? "PRÍSTUP POVOLENÝ / LABORATÓRIUM" : "LABORATÓRIUM UZAMKNUTÉ");
   if (open) unlockCampaignMilestone("story-lab-access");
   return true;
 }
@@ -1433,7 +1437,7 @@ function performLumenAction(id){
   const current=persistedCoopWorldSnapshot??createCurrentCoopWorldSnapshot();
   current.doors[action.flag]=action.value;persistedCoopWorldSnapshot=current;
   updateLumenArt();refreshCampaignObjective();
-  statusLabel.textContent=id==="lumen-module"?"NÁHRADNÝ MODUL ZÍSKANÝ":id==="lumen-module-socket"?"MODUL ZAPOJENÝ":id==="lumen-route-quiet"?"ZVOLENÝ TICHÝ ARCHÍV":"ZVOLENÉ PLNÉ OSVETLENIE";
+  statusLabel.textContent=t(id==="lumen-module"?"NÁHRADNÝ MODUL ZÍSKANÝ":id==="lumen-module-socket"?"MODUL ZAPOJENÝ":id==="lumen-route-quiet"?"ZVOLENÝ TICHÝ ARCHÍV":"ZVOLENÉ PLNÉ OSVETLENIE");
   return true;
 }
 function emitLumenStartup(){
@@ -1446,7 +1450,7 @@ function setBunkerPowerRestored() {
   if (coopConnected && coopWorldState) return commitSharedWorldChange("door_state_changed", "bunker-power", true);
   bunkerState.setPowerRestored(true);
   setBunkerPowerVisual(true);emitLumenStartup();updateLumenArt();
-  statusLabel.textContent = "NÚDZOVÉ NAPÁJANIE OBNOVENÉ";
+  statusLabel.textContent = t("NÚDZOVÉ NAPÁJANIE OBNOVENÉ");
   unlockCampaignMilestone("story-power-restored");
   return true;
 }
@@ -1582,11 +1586,11 @@ function setCabinDoorOpen(doorId, open) {
   if (doorId === "storeroom" && open && !cabinState.getSnapshot().storeroomKeyFound) return false;
   const key = doorId === "entry" ? "entryDoorOpen" : "storeroomDoorOpen";
   if (cabinState.getSnapshot()[key] === open) return false;
-  if(!open&&closingDoorOccupied(cabinDoorTargetId(doorId))){statusLabel.textContent="DVERE SÚ BLOKOVANÉ / CESTA MUSÍ BYŤ VOĽNÁ";return false;}
+  if(!open&&closingDoorOccupied(cabinDoorTargetId(doorId))){statusLabel.textContent=t("DVERE SÚ BLOKOVANÉ / CESTA MUSÍ BYŤ VOĽNÁ");return false;}
   if (coopConnected && coopWorldState) {
     if (!commitSharedWorldChange("door_state_changed", cabinDoorTargetId(doorId), open)) return false;
     // Guest intent is not a confirmed visual or collision transition.
-    statusLabel.textContent=coopController?.getSnapshot().role==="guest"?"ČAKÁM NA POTVRDENIE DVERÍ":open?"DREVENÉ DVERE OTVORENÉ":"DREVENÉ DVERE ZATVORENÉ";
+    statusLabel.textContent=t(coopController?.getSnapshot().role==="guest"?"ČAKÁM NA POTVRDENIE DVERÍ":open?"DREVENÉ DVERE OTVORENÉ":"DREVENÉ DVERE ZATVORENÉ");
     return true;
   } else {
     const current = persistedCoopWorldSnapshot ?? createCampaignWorldDefaults();
@@ -1596,7 +1600,7 @@ function setCabinDoorOpen(doorId, open) {
   cabinState.setDoor(doorId, open);
   setCabinDoorVisual(doorId, open);
   refreshCampaignObjective();
-  statusLabel.textContent = open ? "DREVENÉ DVERE OTVORENÉ" : "DREVENÉ DVERE ZATVORENÉ";
+  statusLabel.textContent = t(open ? "DREVENÉ DVERE OTVORENÉ" : "DREVENÉ DVERE ZATVORENÉ");
   return true;
 }
 
@@ -1702,7 +1706,7 @@ interactionSystem.register({
   action: () => {
     if (!hasCampaignMilestone(getCampaignUnlockedAreas(), "story-mast-return")) return false;
     if (!unlockCampaignMilestone("story-cabin-response")) return false;
-    statusLabel.textContent = "RÁDIOVÝ SIGNÁL ZACHYTENÝ / ZÁZNAM ULOŽENÝ";
+    statusLabel.textContent = t("RÁDIOVÝ SIGNÁL ZACHYTENÝ / ZÁZNAM ULOŽENÝ");
     return true;
   },
 });
@@ -1739,7 +1743,7 @@ interactionSystem.register({
   action: () => {
     if (!hasCampaignMilestone(getCampaignUnlockedAreas(), "story-last-transmission")) return false;
     if (!unlockCampaignMilestone("story-mast-return")) return false;
-    statusLabel.textContent = "SIGNÁLNA VEŽA OBNOVENÁ / NOVÁ ODOZVA";
+    statusLabel.textContent = t("SIGNÁLNA VEŽA OBNOVENÁ / NOVÁ ODOZVA");
     return true;
   },
 });
@@ -1887,23 +1891,27 @@ function updateHiding(delta){
   const h=activeHiding;
   if(h.phase==="hidden")return true;
   if((!touchPlaying&&!controls.isLocked)||journalOpen||inventoryOpen||!pauseMenu.hidden)return true;
-  h.elapsed+=delta;const t=Math.min(1,h.elapsed/.78);
-  camera.position.fromArray(hidingPose(h.from,h.to,t,h.spot.kind,h.phase==="entering"));
+  h.elapsed+=delta;const progress=Math.min(1,h.elapsed/.78);
+  camera.position.fromArray(hidingPose(h.from,h.to,progress,h.spot.kind,h.phase==="entering"));
   isGrounded=true;verticalVelocity=0;
-  if(h.spot.kind==="locker")lockerDoor.rotation.y=Math.sin(t*Math.PI)*1.3;
-  if(t===1){
+  if(h.spot.kind==="locker")lockerDoor.rotation.y=Math.sin(progress*Math.PI)*1.3;
+  if(progress===1){
     lockerDoor.rotation.y=0;
     if(h.phase==="entering"){
       h.phase="hidden";camera.lookAt(h.spot.x+h.spot.look.x,camera.position.y,h.spot.z+h.spot.look.z);
-      statusLabel.textContent="V ÚKRYTE / POČÚVAJ";
+      statusLabel.textContent=t("V ÚKRYTE / POČÚVAJ");
     }else{
       activeHiding=null;stanceEyeHeight=stanceProfile(true).eyeHeight;
       for(const button of [crouchButton,jumpButton,sprintButton,flashlightButton])button.disabled=false;
-      statusLabel.textContent="MIMO ÚKRYTU / ZOSTAŇ POTICHU";
+      statusLabel.textContent=t("MIMO ÚKRYTU / ZOSTAŇ POTICHU");
     }
   }
   return true;
 }
+function localSprintIntent(){
+  return sprintIntent(crouching,pressedKeys.has("ShiftLeft")||pressedKeys.has("ShiftRight"),touchSprint.active,gamepadInput.sprint);
+}
+
 function updateMovement(delta) {
   if(coopSessionSuspended)return;
   const localCoopStatus = coopConnected && latestCoopReviveSnapshot
@@ -1940,7 +1948,7 @@ function updateMovement(delta) {
     return true;
   };
 
-  const sprintRequested = !crouching && (pressedKeys.has("ShiftLeft") || pressedKeys.has("ShiftRight") || touchSprint.active || gamepadInput.sprint);
+  const sprintRequested = localSprintIntent();
   const stance=stanceProfile(crouching,flashlightOn);
   const forward = (Number(pressedKeys.has("KeyW")) - Number(pressedKeys.has("KeyS"))) - joystickY - gamepadInput.move.y;
   const sideways = (Number(pressedKeys.has("KeyD")) - Number(pressedKeys.has("KeyA"))) + joystickX + gamepadInput.move.x;
@@ -2141,8 +2149,8 @@ function performCabinPuzzleAction(id){
   if(coopConnected&&coopWorldState)return commitSharedWorldChange(mechanism?"door_state_changed":"pickup_collected",id,mechanism?true:undefined);
   if(!applyCabinPuzzleAction(id))return false;
   if(id==="cabin-route-map")recordArchiveEvidence(id);
-  statusLabel.textContent={"cabin-tool":"SERVISNÝ NÁSTROJ ZÍSKANÝ","cabin-case-latch":"ZÁPADKA UVOLNENÁ",
-    "cabin-case-lid":"VEKO OTVORENÉ","cabin-key":"KĽÚČ OD SKLADU ZÍSKANÝ","cabin-route-map":"MAPA PREČÍTANÁ / ZÁPADNÝ MOST"}[id];
+  statusLabel.textContent=t({"cabin-tool":"SERVISNÝ NÁSTROJ ZÍSKANÝ","cabin-case-latch":"ZÁPADKA UVOLNENÁ",
+    "cabin-case-lid":"VEKO OTVORENÉ","cabin-key":"KĽÚČ OD SKLADU ZÍSKANÝ","cabin-route-map":"MAPA PREČÍTANÁ / ZÁPADNÝ MOST"}[id]);
   return true;
 }
 const cabinRecord = new THREE.Group();
@@ -2379,7 +2387,7 @@ interactionSystem.register({
     if (coopConnected && coopWorldState) return commitSharedWorldChange("pickup_collected", "bunker-keycard");
     bunkerState.markKeycardFound();
     bunker.remove(bunkerKeycard);
-    statusLabel.textContent = "PRÍSTUPOVÁ KARTA ZÍSKANÁ";
+    statusLabel.textContent = t("PRÍSTUPOVÁ KARTA ZÍSKANÁ");
     return true;
   },
 });
@@ -2493,7 +2501,7 @@ interactionSystem.register({
     if (coopConnected && coopWorldState) return commitSharedWorldChange("pickup_collected", "cave-crystal");
     caveState.markCrystalFound();
     cave.remove(caveCrystal);
-    statusLabel.textContent = "MINERÁLNY VZORKA ZÍSKANÁ";
+    statusLabel.textContent = t("MINERÁLNY VZORKA ZÍSKANÁ");
     return true;
   },
 });
@@ -2565,7 +2573,7 @@ function operateFieldStation(row,target){
   }
   if(coopConnected&&coopWorldState){
     if(!commitSharedWorldChange("pickup_collected",row.station.id))return false;
-    if(pendingWorldTargets.has(row.station.id))statusLabel.textContent="FYZICKÝ ZÁZNAM / ČAKÁ SA NA POTVRDENIE";
+    if(pendingWorldTargets.has(row.station.id))statusLabel.textContent=t("FYZICKÝ ZÁZNAM / ČAKÁ SA NA POTVRDENIE");
     return true;
   }
   if(!recordArchiveEvidence(attempt.evidenceId))return false;
@@ -2678,7 +2686,7 @@ function renderCoopPuzzleSnapshot(snapshot) {
     plate.group.scale.y = active || solved ? 1.035 : 1;
   }
   if (snapshot.solved) {
-    statusLabel.textContent = "MECHANIZM ODOMKNUTÝ / CESTA JE VOĽNÁ";
+    statusLabel.textContent = t("MECHANIZM ODOMKNUTÝ / CESTA JE VOĽNÁ");
     setCoopGateOpen(true);
     if (coopConnected && coopController?.getSnapshot().role === "host" && coopWorldState
       && coopWorldState.getSnapshot().doors[COOP_PUZZLE_CONFIG.puzzleId] !== true) {
@@ -2686,9 +2694,9 @@ function renderCoopPuzzleSnapshot(snapshot) {
       if (command) commitHostWorldCommand(command, coopController.getSnapshot().localPlayerSlot);
     }
   } else if (snapshot.activeSlots.length === 2) {
-    statusLabel.textContent = "MECHANIZM SA NABÍJA / ZOSTAŇ NA DOSKE";
+    statusLabel.textContent = t("MECHANIZM SA NABÍJA / ZOSTAŇ NA DOSKE");
   } else if (snapshot.activeSlots.length === 1) {
-    statusLabel.textContent = "JEDNA DOSKA AKTÍVNA / ČAKÁ NA DRUHÉHO HRÁČA";
+    statusLabel.textContent = t("JEDNA DOSKA AKTÍVNA / ČAKÁ NA DRUHÉHO HRÁČA");
   }
 }
 function coopPuzzleDistance(slot) {
@@ -2710,7 +2718,7 @@ function requestCoopPuzzleActivation(slot) {
       inRange: coopPuzzleDistance(slot) <= COOP_PUZZLE_CONFIG.maxInteractionDistance,
       nowMs: Date.now(),
     });
-    if (!result?.ok) statusLabel.textContent = "DOSKA JE MIMO DOSAHU / PRÍĎ BLIŽŠIE";
+    if (!result?.ok) statusLabel.textContent = t("DOSKA JE MIMO DOSAHU / PRÍĎ BLIŽŠIE");
     return Boolean(result?.ok);
   }
   return coopController.send("puzzle_request", {
@@ -2754,9 +2762,9 @@ function relayPlayerActive(slot){
 }
 function renderCoopRelaySnapshot(snapshot){
   const previous=latestCoopRelaySnapshot;latestCoopRelaySnapshot=snapshot;
-  if(!snapshot.solved&&snapshot.activeSlots.length===2)statusLabel.textContent="DVOJITÉ RELÉ LUMEN / PODRŽTE OBE PÁKY";
+  if(!snapshot.solved&&snapshot.activeSlots.length===2)statusLabel.textContent=t("DVOJITÉ RELÉ LUMEN / PODRŽTE OBE PÁKY");
   if(snapshot.solved&&!previous?.solved){
-    statusLabel.textContent="NÚDZOVÉ RELÉ LUMEN / KORIDOR OSVETLENÝ";
+    statusLabel.textContent=t("NÚDZOVÉ RELÉ LUMEN / KORIDOR OSVETLENÝ");
     audioEngine.queueCue("power");
   }
   if(snapshot.solved&&coopConnected&&coopController?.getSnapshot().role==="host"&&coopWorldState
@@ -3059,11 +3067,11 @@ function applyWorkshopEvent(id,value,local){
   });
   if(local&&cellarItems[id]&&value){
     const added=inventory.addItem(cellarItems[id],1);
-    statusLabel.textContent=added.added===1?"PIVNICA / NÚDZOVÁ ZÁSOBA ULOŽENÁ":"BATOH PLNÝ";
+    statusLabel.textContent=t(added.added===1?"PIVNICA / NÚDZOVÁ ZÁSOBA ULOŽENÁ":"BATOH PLNÝ");
   }
-  if(local&&id===INTERIOR.power)statusLabel.textContent=value?"DIELŇA / NÚDZOVÝ OKRUH OBNOVENÝ":"DIELŇA / OKRUH VYPNUTÝ";
-  if(local&&id===INTERIOR.fuse)statusLabel.textContent="DIELŇA / NÁHRADNÁ POISTKA PRIPRAVENÁ";
-  if(local&&id===INTERIOR.barricade)statusLabel.textContent=value?"PREDNÝ VCHOD ZAISTENÝ / ZADNÝ VÝCHOD VOĽNÝ":"PREDNÝ VCHOD OTVORENÝ";
+  if(local&&id===INTERIOR.power)statusLabel.textContent=t(value?"DIELŇA / NÚDZOVÝ OKRUH OBNOVENÝ":"DIELŇA / OKRUH VYPNUTÝ");
+  if(local&&id===INTERIOR.fuse)statusLabel.textContent=t("DIELŇA / NÁHRADNÁ POISTKA PRIPRAVENÁ");
+  if(local&&id===INTERIOR.barricade)statusLabel.textContent=t(value?"PREDNÝ VCHOD ZAISTENÝ / ZADNÝ VÝCHOD VOĽNÝ":"PREDNÝ VCHOD OTVORENÝ");
   if(local&&!coopConnected||coopController?.getSnapshot().role==="host"){
     entityPerception.emitNoise({x:workshopLayout[id].point.x,z:workshopLayout[id].point.z,
       ...interiorNoise(id)});
@@ -3201,9 +3209,9 @@ function playPredatorSpatialCue(cue,listenerDistance){
   if(listenerDistance>=18)return;
   if(cue==="mimic"){
     if(!predatorVoice.play(audioEngine,listenerDistance,audioEngine.entityPan,audioEngine.entityOccluded))
-      audioEngine.playEntityGrowl(Math.max(.12,1-listenerDistance/18));
-  }else if(cue==="light-warning")audioEngine.playEntityGrowl(Math.max(.18,1-listenerDistance/23));
-  else audioEngine.playEntityGrowl(Math.max(.12,1-listenerDistance/20));
+      audioEngine.playEntityGrowl(Math.max(.12,1-listenerDistance/18),listenerDistance);
+  }else if(cue==="light-warning")audioEngine.playEntityGrowl(Math.max(.18,1-listenerDistance/23),listenerDistance);
+  else audioEngine.playEntityGrowl(Math.max(.12,1-listenerDistance/20),listenerDistance);
 }
 const storySuspense = createStorySuspense();
 const forestMisdirection = createForestMisdirection();
@@ -3212,6 +3220,8 @@ function applyRunProfile(profile){
   if(!sameRunProfile(next,runProfile))forestMisdirection.reset(next.seed);
   runProfile=next;runTuning=difficultyTuning(runProfile.difficulty);
   cellarArt.placeSupplies(applyCellarSupplyLayout(workshopLayout,next.seed));
+  applyFieldStationSeed(fieldStations,next.seed,floorAt);
+  fieldStationArt.syncPhysicalLayout();refreshFieldStationArt();
   if(hostDifficulty)hostDifficulty.value=runProfile.difficulty;
 }
 const entityAI = createEntityAI({
@@ -3220,9 +3230,9 @@ const entityAI = createEntityAI({
       const command = coopWorldState.createCommand("entity_state_changed", "forest-entity", state);
       if (command) commitHostWorldCommand(command, "player-1");
     }
-    if (state === "investigating") statusLabel.textContent = "ENTITA POČULA POHYB / PREVERUJE OKOLIE";
-    if (state === "chasing") statusLabel.textContent = "ENTITA ŤA VYPÁTRALA / UTEKAJ";
-    if (state === "retreating") statusLabel.textContent = "ENTITA USTÚPILA / ZATIAĽ SI V BEZPEČÍ";
+    if (state === "investigating") statusLabel.textContent = t("ENTITA POČULA POHYB / PREVERUJE OKOLIE");
+    if (state === "chasing") statusLabel.textContent = t("ENTITA ŤA VYPÁTRALA / UTEKAJ");
+    if (state === "retreating") statusLabel.textContent = t("ENTITA USTÚPILA / ZATIAĽ SI V BEZPEČÍ");
   },
 });
 
@@ -3319,7 +3329,7 @@ function updateEntity(delta, elapsed) {
       document.body.classList.remove("is-playing", "is-touch-playing");
       audioEngine.setPaused(true);
       if (controls.isLocked) controls.unlock();
-      statusLabel.textContent = "KONIEC / ENTITA ŤA DOSTIHLA";
+      statusLabel.textContent = t("KONIEC / ENTITA ŤA DOSTIHLA");
     }
     return;
   }
@@ -3359,8 +3369,8 @@ function updateEntity(delta, elapsed) {
       const view=camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
       if((view.x*dx+view.z*dz)/distance>.22){
         entitySeen=entityGone=true;
-        statusLabel.textContent="POHYB MEDZI STROMAMI / NIE SI SÁM";
-        if(distance<24){audioEngine.entityOccluded=false;audioEngine.playEntityGrowl(Math.max(.12,1-distance/25));}
+        statusLabel.textContent=t("POHYB MEDZI STROMAMI / NIE SI SÁM");
+        if(distance<24){audioEngine.entityOccluded=false;audioEngine.playEntityGrowl(Math.max(.12,1-distance/25),distance);}
       }
     }
   }else if(!entityGone)entityGone=true; // Legacy first-reveal checkpoint.
@@ -3803,7 +3813,7 @@ function updateEntity(delta, elapsed) {
         facingZ: Math.cos(entityGroup.rotation.y),
       })) {
         audioEngine.playEntityAttackTell(listenerDistance);
-        statusLabel.textContent = "ENTITA SA NAPRIAHLA / UHNI!";
+        statusLabel.textContent = t("ENTITA SA NAPRIAHLA / UHNI!");
       }
     }
 
@@ -3876,13 +3886,13 @@ function updateEntity(delta, elapsed) {
         releaseAllTouchInputs();
         touchPlaying = false;
         advanceMainQuest("caught");
-        statusLabel.textContent = "NEBEZPEČENSTVO / ZDRAVIE VYČERPANÉ";
+        statusLabel.textContent = t("NEBEZPEČENSTVO / ZDRAVIE VYČERPANÉ");
       } else if (damage.incapacitated) {
-        statusLabel.textContent = "HRÁČ JE VYRADENÝ / SPOLUHRÁČ HO MÔŽE OŽIVIŤ";
+        statusLabel.textContent = t("HRÁČ JE VYRADENÝ / SPOLUHRÁČ HO MÔŽE OŽIVIŤ");
       } else if (damage.applied) {
-        statusLabel.textContent = damage.condition === "critical"
+        statusLabel.textContent = t(damage.condition === "critical"
           ? "KRITICKÉ ZRANENIE / UTEKAJ"
-          : "ZASIAHNUTÝ / USTÚP OD ENTITY";
+          : "ZASIAHNUTÝ / USTÚP OD ENTITY");
       }
     }
 
@@ -3903,11 +3913,11 @@ function updateEntity(delta, elapsed) {
         const condition = targetSlot === "player-2"
           ? (remotePlayerHealth <= 30 ? "critical" : remotePlayerHealth <= 65 ? "injured" : "healthy")
           : healthSystem.getSnapshot().condition;
-        statusLabel.textContent = condition === "critical"
+        statusLabel.textContent = t(condition === "critical"
           ? "KRITICKÉ ZRANENIE / ENTITA USTÚPILA"
-          : "ENTITA USTÚPILA / VYUŽI ČAS NA ÚNIK";
+          : "ENTITA USTÚPILA / VYUŽI ČAS NA ÚNIK");
       } else {
-        statusLabel.textContent = "ÚTOK MINUL / ENTITA USTUPUJE";
+        statusLabel.textContent = t("ÚTOK MINUL / ENTITA USTUPUJE");
       }
       entityAttackSequence.cancel();
     }
@@ -3973,7 +3983,9 @@ function updateStorySuspense(delta,elapsed=0) {
   if(frame.started){
     const source=storyCueSource(frame.started);
     const forward=camera.getWorldDirection(new THREE.Vector3()).setY(0);
-    audioEngine.playStoryCue(frame.started,source.x-camera.position.x,source.z-camera.position.z,forward.x,forward.z);
+    const distance=Math.hypot(source.x-camera.position.x,source.z-camera.position.z);
+    const occluded=distance>3&&!hasLineOfSightXZ(camera.position.x,camera.position.z,source.x,source.z,true);
+    audioEngine.playStoryCue(frame.started,source.x-camera.position.x,source.z-camera.position.z,forward.x,forward.z,occluded);
   }
   const rawDim=storyCueDim(frame.cue,frame.elapsed);
   const dim=controlSettings.reducedFlashes?1-(1-rawDim)*.35:rawDim;
@@ -4010,7 +4022,7 @@ function updateFootprints(elapsed) {
   if (distance < 3.1) {
     tracksFollowed = true;
     advanceMainQuest("tracks_end");
-    statusLabel.textContent = "STOPA STRATENÁ / LES JE TICHÝ";
+    statusLabel.textContent = t("STOPA STRATENÁ / LES JE TICHÝ");
   }
 }
 
@@ -4040,7 +4052,7 @@ function showJournalPage(kind, { eyebrow, title, paragraphs, signature, status }
   journalKind = kind;
   radioChoiceActions.hidden = kind !== "radio-choice";
   radioChoiceActions.querySelector(".radio-choice-hint").hidden=!coopConnected;
-  radioChoiceFeedback.textContent = "";
+  radioChoiceFeedback.textContent = t("");
   radioChoiceAnswerButton.disabled = false;
   radioChoiceSilenceButton.disabled = false;
   if (journalParagraphs[2]) {
@@ -4063,7 +4075,7 @@ function showJournalPage(kind, { eyebrow, title, paragraphs, signature, status }
   pressedKeys.clear();
   journalOverlay.hidden = false;
   journalCloseButton.focus();
-  statusLabel.textContent = status;
+  statusLabel.textContent = t(status);
   if(kind==="field-recording-01"||kind==="lumen-transmission")void audioEngine.playNarration(kind);
   return true;
 }
@@ -4130,11 +4142,11 @@ function submitRadioChoice(choice) {
   const voteId = getRadioChoiceVoteId(localSlot, choice);
   if (coopConnected && coopWorldState) {
     if (!commitSharedWorldChange("area_unlocked", voteId)) {
-      radioChoiceFeedback.textContent = "VOĽBU SA NEPODARILO ODOSLAŤ. SKÚS ZNOVA.";
+      radioChoiceFeedback.textContent = t("VOĽBU SA NEPODARILO ODOSLAŤ. SKÚS ZNOVA.");
       return false;
     }
     closeJournal();
-    if(!maybeShowCampaignEnding()&&journalKind!=="ending")statusLabel.textContent = "VOĽBA ZAZNAMENANÁ / ČAKÁ SA NA DRUHÉHO HRÁČA";
+    if(!maybeShowCampaignEnding()&&journalKind!=="ending")statusLabel.textContent = t("VOĽBA ZAZNAMENANÁ / ČAKÁ SA NA DRUHÉHO HRÁČA");
     return true;
   }
   const current = persistedCoopWorldSnapshot ?? createCampaignWorldDefaults();
@@ -4185,7 +4197,7 @@ function closeJournal() {
     const site=investigationPositions.find(entry=>entry.id===journalKind);
     if(!canReadInvestigation(site))return;
     if(coopConnected&&coopWorldState){
-      if(!commitSharedWorldChange("pickup_collected",journalKind))statusLabel.textContent="STOPU SA NEPODARILO ZDIEĽAŤ. SKÚS ZNOVA.";
+      if(!commitSharedWorldChange("pickup_collected",journalKind))statusLabel.textContent=t("STOPU SA NEPODARILO ZDIEĽAŤ. SKÚS ZNOVA.");
     }else recordArchiveEvidence(journalKind);
     return;
   }
@@ -4193,7 +4205,7 @@ function closeJournal() {
   if (journalKind === "field-recording-01") {
     if (coopConnected && coopWorldState) {
       if (!commitSharedWorldChange("pickup_collected", "field-recording-01")) {
-        statusLabel.textContent = "NAHRÁVKU SA NEPODARILO ZDIEĽAŤ. SKÚS ZNOVA.";
+        statusLabel.textContent = t("NAHRÁVKU SA NEPODARILO ZDIEĽAŤ. SKÚS ZNOVA.");
       }
     } else {
       scene.remove(fieldRecording);
@@ -4203,21 +4215,21 @@ function closeJournal() {
   }
   if (journalKind === "lumen-transmission") {
     if (coopConnected && coopWorldState) {
-      if (!commitSharedWorldChange("pickup_collected", "lumen-transmission")) statusLabel.textContent = "ZÁZNAM SA NEPODARILO ZDIEĽAŤ. SKÚS ZNOVA.";
+      if (!commitSharedWorldChange("pickup_collected", "lumen-transmission")) statusLabel.textContent = t("ZÁZNAM SA NEPODARILO ZDIEĽAŤ. SKÚS ZNOVA.");
     } else {
       unlockCampaignMilestone("story-last-transmission");
-      statusLabel.textContent = "ZÁZNAM PREHRANÝ / SIGNÁL POZNÁ DVOCH OPERÁTOROV";
+      statusLabel.textContent = t("ZÁZNAM PREHRANÝ / SIGNÁL POZNÁ DVOCH OPERÁTOROV");
       recordArchiveEvidence("lumen-transmission");
     }
     return;
   }
   if (journalKind === "bunker-record") {
     if (coopConnected && coopWorldState) {
-      if (!commitSharedWorldChange("pickup_collected", "bunker-record")) statusLabel.textContent = "ZÁZNAM SA NEPODARILO ZDIEĽAŤ. SKÚS ZNOVA.";
+      if (!commitSharedWorldChange("pickup_collected", "bunker-record")) statusLabel.textContent = t("ZÁZNAM SA NEPODARILO ZDIEĽAŤ. SKÚS ZNOVA.");
     } else {
       bunkerState.markBunkerRecordRead();
       bunker.remove(bunkerRecord);
-      statusLabel.textContent = "ZÁZNAM BUNKRA ULOŽENÝ";
+      statusLabel.textContent = t("ZÁZNAM BUNKRA ULOŽENÝ");
       unlockCampaignMilestone("story-bunker-record");
       recordArchiveEvidence("bunker-record");
     }
@@ -4225,11 +4237,11 @@ function closeJournal() {
   }
   if (journalKind === "lab-report") {
     if (coopConnected && coopWorldState) {
-      if (!commitSharedWorldChange("pickup_collected", "lab-report")) statusLabel.textContent = "SPRÁVU SA NEPODARILO ZDIEĽAŤ. SKÚS ZNOVA.";
+      if (!commitSharedWorldChange("pickup_collected", "lab-report")) statusLabel.textContent = t("SPRÁVU SA NEPODARILO ZDIEĽAŤ. SKÚS ZNOVA.");
     } else {
       bunkerState.markReportRead();
       bunker.remove(labReport);
-      statusLabel.textContent = "VÝSKUMNÁ SPRÁVA PREČÍTANÁ / NAPÁJANIE ODOMKNUTÉ";
+      statusLabel.textContent = t("VÝSKUMNÁ SPRÁVA PREČÍTANÁ / NAPÁJANIE ODOMKNUTÉ");
       unlockCampaignMilestone("story-lab-report");
       recordArchiveEvidence("lab-report");
     }
@@ -4237,11 +4249,11 @@ function closeJournal() {
   }
   if (journalKind === "cave-record") {
     if (coopConnected && coopWorldState) {
-      if (!commitSharedWorldChange("pickup_collected", "cave-record")) statusLabel.textContent = "ZÁZNAM SA NEPODARILO ZDIEĽAŤ. SKÚS ZNOVA.";
+      if (!commitSharedWorldChange("pickup_collected", "cave-record")) statusLabel.textContent = t("ZÁZNAM SA NEPODARILO ZDIEĽAŤ. SKÚS ZNOVA.");
     } else {
       caveState.markRecordRead();
       cave.remove(caveRecord);
-      statusLabel.textContent = "ZÁZNAM ULOŽENÝ / BRÁNA ODOMKNUTÁ";
+      statusLabel.textContent = t("ZÁZNAM ULOŽENÝ / BRÁNA ODOMKNUTÁ");
       unlockCampaignMilestone("story-cave-record");
       recordArchiveEvidence("cave-record");
     }
@@ -4249,26 +4261,26 @@ function closeJournal() {
   }
   if (journalKind === "cabin-record") {
     if (coopConnected && coopWorldState) {
-      if (!commitSharedWorldChange("pickup_collected", "cabin-record")) statusLabel.textContent = "ZÁZNAM SA NEPODARILO ZDIEĽAŤ. SKÚS ZNOVA.";
+      if (!commitSharedWorldChange("pickup_collected", "cabin-record")) statusLabel.textContent = t("ZÁZNAM SA NEPODARILO ZDIEĽAŤ. SKÚS ZNOVA.");
     } else {
       cabinRecordRead = true;
       cabinState.markRecordRead();
       scene.remove(cabinRecord);
-      statusLabel.textContent = "ZÁZNAM ULOŽENÝ / STOPA VEDIE DO JASKYNE TIEŇOV";
+      statusLabel.textContent = t("ZÁZNAM ULOŽENÝ / STOPA VEDIE DO JASKYNE TIEŇOV");
       unlockCampaignMilestone("story-cabin-record");
       recordArchiveEvidence("cabin-record");
     }
     return;
   }
   if (coopConnected && coopWorldState) {
-    if (!commitSharedWorldChange("pickup_collected", "field-notebook")) statusLabel.textContent = "ZÁPISNÍK SA NEPODARILO ZDIEĽAŤ. SKÚS ZNOVA.";
+    if (!commitSharedWorldChange("pickup_collected", "field-notebook")) statusLabel.textContent = t("ZÁPISNÍK SA NEPODARILO ZDIEĽAŤ. SKÚS ZNOVA.");
   } else {
     notebookCollected = true;
     scene.remove(notebook);
     footprintsDiscovered = true;
     footprintsGroup.visible = true;
     questManager.setStage("main", "follow_tracks");
-    statusLabel.textContent = "NOVÁ STOPA / ODTLAČKY V BLATE";
+    statusLabel.textContent = t("NOVÁ STOPA / ODTLAČKY V BLATE");
     recordArchiveEvidence("field-notebook");
   }
 }
@@ -4366,7 +4378,7 @@ function createBatteryPickup(x, z, index, { countsForQuest = true, placement = n
       pickupState.collected = true;
       scene.remove(pickup);
       if (pickupState.countsForQuest) questManager.addProgress("side", 1);
-      statusLabel.textContent = "BATÉRIA ULOŽENÁ V BATOHU";
+      statusLabel.textContent = t("BATÉRIA ULOŽENÁ V BATOHU");
       return true;
     },
   });
@@ -4423,7 +4435,7 @@ function createFirstAidPickup(x, z, index, placement=null) {
       if (result.added !== 1) return false;
       pickupState.collected = true;
       scene.remove(pickup);
-      statusLabel.textContent = "LEKÁRNIČKA ULOŽENÁ V BATOHU";
+      statusLabel.textContent = t("LEKÁRNIČKA ULOŽENÁ V BATOHU");
       return true;
     },
   });
@@ -4855,7 +4867,7 @@ function applyCheckpoint(snapshot) {
   flashlightCharge = snapshot.player.flashlight.charge;
   setFlashlightEnabled(snapshot.player.flashlight.enabled);
   updateBatteryHud();
-  inventoryFeedback.textContent = "";
+  inventoryFeedback.textContent = t("");
   const storedStones=story.stones??{revision:0,remaining:[3,3]};
   // A guest's personal checkpoint becomes the local player when continued
   // solo. Preserve their spent stones, rather than inheriting the host count.
@@ -4878,30 +4890,30 @@ function canSaveSafely(){
 async function saveCheckpoint({automatic=false}={}) {
   if(coopSessionSuspended||new URLSearchParams(location.search).get("debug")==="entity"||checkpointWriting)return false;
   if(!sceneStarted||(!automatic&&pauseMenu.hidden)||inventoryOpen||journalOpen||entityCaught)return false;
-  if(coopSupport?.locked()){pauseCheckpointStatus.textContent="ČAKÁM NA POTVRDENIE PREVODU ZÁSOB.";return false;}
-  if(activeHiding){if(!automatic)pauseCheckpointStatus.textContent="NA ULOŽENIE NAJPRV OPUSTI ÚKRYT.";return false;}
+  if(coopSupport?.locked()){pauseCheckpointStatus.textContent=t("ČAKÁM NA POTVRDENIE PREVODU ZÁSOB.");return false;}
+  if(activeHiding){if(!automatic)pauseCheckpointStatus.textContent=t("NA ULOŽENIE NAJPRV OPUSTI ÚKRYT.");return false;}
   if(automatic&&(coopConnected||!isGrounded||isBlocked(camera.position.x,camera.position.z)||!pauseMenu.hidden))return false;
   if(isStoneGuest()&&(!guestStoneState||pendingStoneRequest)){
-    pauseCheckpointStatus.textContent="ČAKÁM NA POTVRDENIE STAVU KAMEŇOV OD HOSTITEĽA.";return false;
+    pauseCheckpointStatus.textContent=t("ČAKÁM NA POTVRDENIE STAVU KAMEŇOV OD HOSTITEĽA.");return false;
   }
   if(!canSaveSafely()){
-    if(!automatic)pauseCheckpointStatus.textContent="V BLÍZKOSTI ENTITY SA CHECKPOINT NEDÁ ULOŽIŤ.";
+    if(!automatic)pauseCheckpointStatus.textContent=t("V BLÍZKOSTI ENTITY SA CHECKPOINT NEDÁ ULOŽIŤ.");
     return false;
   }
   checkpointWriting=true;saveCheckpointButton.disabled=true;
   const key=checkpointKey();
-  if(!automatic)pauseCheckpointStatus.textContent="UKLADÁM CHECKPOINT…";
+  if(!automatic)pauseCheckpointStatus.textContent=t("UKLADÁM CHECKPOINT…");
   try{
     const snapshot={world:createWorldSaveSnapshot(),player:createPlayerSaveSnapshot()};
     if(!validateCheckpoint(snapshot))throw Error("Neplatný stav hry. Predchádzajúci checkpoint zostal zachovaný.");
     const result=await saveSystem.save(snapshot);
     lastAutosaveKey=key;
-    pauseCheckpointStatus.textContent=`${automatic?"AUTOMATICKÝ ":""}CHECKPOINT ULOŽENÝ · ${new Date(result.savedAt).toLocaleTimeString()}`;
-    checkpointStatus.textContent="CHECKPOINT JE PRIPRAVENÝ NA OBNOVENIE.";
+    pauseCheckpointStatus.textContent=t(`${automatic?"AUTOMATICKÝ ":""}CHECKPOINT ULOŽENÝ · ${new Date(result.savedAt).toLocaleTimeString()}`);
+    checkpointStatus.textContent=t("CHECKPOINT JE PRIPRAVENÝ NA OBNOVENIE.");
     continueButton.hidden=false;
     return true;
   }catch(error){
-    pauseCheckpointStatus.textContent=error?.message||"CHECKPOINT SA NEPODARILO ULOŽIŤ.";return false;
+    pauseCheckpointStatus.textContent=t(error?.message||"CHECKPOINT SA NEPODARILO ULOŽIŤ.");return false;
   }finally{checkpointWriting=false;saveCheckpointButton.disabled=coopSessionSuspended;}
 }
 function updateAutosave(delta){
@@ -4977,7 +4989,7 @@ function openEvidenceArchive() {
   evidenceArchiveOverlay.hidden = false;
   renderEvidenceArchive();
   evidenceArchiveCloseButton.focus();
-  statusLabel.textContent = "ARCHÍV DÔKAZOV / HRA POZASTAVENÁ";
+  statusLabel.textContent = t("ARCHÍV DÔKAZOV / HRA POZASTAVENÁ");
 }
 
 function closeEvidenceArchive() {
@@ -4987,21 +4999,21 @@ function closeEvidenceArchive() {
   evidenceArchiveOverlay.hidden = true;
   pauseMenu.hidden = false;
   evidenceArchiveButton.focus();
-  statusLabel.textContent = "PAUZA / LES ČAKÁ";
+  statusLabel.textContent = t("PAUZA / LES ČAKÁ");
 }
 
 const inventoryShareButton=document.createElement("button");
 inventoryShareButton.id="inventory-share-button";
 inventoryShareButton.type="button";
 inventoryShareButton.className="settings-button";
-inventoryShareButton.textContent="DAŤ SPOLUHRÁČOVI 1";
+inventoryShareButton.textContent=t("DAŤ SPOLUHRÁČOVI 1");
 inventoryShareButton.hidden=true;
 inventoryShareButton.disabled=true;
 inventoryDropButton.parentElement.append(inventoryShareButton);
 
 function renderInventory() {
   const snapshot = inventory.getSnapshot();
-  inventoryCapacityLabel.textContent = `OBSADENÉ SLOTY ${snapshot.usedSlots}/${snapshot.capacity}`;
+  inventoryCapacityLabel.textContent = t(`OBSADENÉ SLOTY ${snapshot.usedSlots}/${snapshot.capacity}`);
   if (selectedInventorySlot >= snapshot.capacity) selectedInventorySlot = 0;
   inventorySlotsElement.replaceChildren();
 
@@ -5013,16 +5025,16 @@ function renderInventory() {
     button.classList.toggle("is-selected", index === selectedInventorySlot && Boolean(slot));
     if (slot) {
       const definition = inventory.getItemDefinition(slot.itemId);
-      button.textContent = `${definition?.shortLabel ?? definition?.name ?? slot.itemId} ×${slot.quantity}`;
-      button.setAttribute("aria-label", `${definition?.name ?? slot.itemId}, počet kusov ${slot.quantity}`);
+      button.textContent = `${t(definition?.shortLabel ?? definition?.name ?? slot.itemId)} ×${slot.quantity}`;
+      button.setAttribute("aria-label", `${t(definition?.name ?? slot.itemId)}, ${t("počet kusov")} ${slot.quantity}`);
       button.setAttribute("aria-pressed", String(index === selectedInventorySlot));
       button.addEventListener("click", () => {
         selectedInventorySlot = index;
         renderInventory();
       });
     } else {
-      button.textContent = "PRÁZDNY SLOT";
-      button.setAttribute("aria-label", `Prázdny slot ${index + 1}`);
+      button.textContent = t("PRÁZDNY SLOT");
+      button.setAttribute("aria-label", `${t("Prázdny slot")} ${index + 1}`);
     }
     inventorySlotsElement.append(button);
   });
@@ -5030,8 +5042,8 @@ function renderInventory() {
   const selected = snapshot.slots[selectedInventorySlot];
   const definition = selected ? inventory.getItemDefinition(selected.itemId) : null;
   inventorySelectedDescription.textContent = selected
-    ? `${definition?.name ?? selected.itemId} · ${definition?.description ?? ""} · ${selected.quantity} ks`
-    : "Vyber predmet v batohu.";
+    ? `${t(definition?.name ?? selected.itemId)} · ${t(definition?.description ?? "")} · ${selected.quantity} ${t("ks")}`
+    : t("Vyber predmet v batohu.");
   const canUseBattery = Boolean(selected && selected.itemId === "flashlight-battery" && flashlightCharge < FLASHLIGHT_MAX_CHARGE);
   const canUseMedkit = Boolean(selected && selected.itemId === "first-aid-kit"
     && healthSystem.getSnapshot().current < healthSystem.getSnapshot().max && !consumableSystem.isActive());
@@ -5043,14 +5055,14 @@ function renderInventory() {
   inventoryDropButton.disabled = sharingLocked || coopConnected || !selected || !definition?.droppable;
   inventoryShareButton.hidden=!coopConnected||!coopSupport;
   inventoryShareButton.disabled=!selected || !SUPPLY_ITEMS.includes(selected.itemId) || sharingLocked || !canSupportTransfer();
-  inventoryShareButton.textContent=sharingLocked?"POTVRDZUJEM PREVOD…":"DAŤ SPOLUHRÁČOVI 1";
-  inventoryOverlay.querySelector(".inventory-hint").textContent=coopConnected
+  inventoryShareButton.textContent=t(sharingLocked?"POTVRDZUJEM PREVOD…":"DAŤ SPOLUHRÁČOVI 1");
+  inventoryOverlay.querySelector(".inventory-hint").textContent=t(coopConnected
     ?(coopSupport?"CO-OP / SVET POKRAČUJE, ZOSTAŇ V BEZPEČÍ":"CO-OP / NA ZDIEĽANIE ZÁSOB OBNOVTE HRU NA OBOCH TELEFÓNOCH")
-    :"HRA JE POČAS SPRÁVY BATOHA POZASTAVENÁ";
-  inventoryUseButton.textContent = selected?.itemId === "first-aid-kit"
+    :"HRA JE POČAS SPRÁVY BATOHA POZASTAVENÁ");
+  inventoryUseButton.textContent = t(selected?.itemId === "first-aid-kit"
     ? (healthSystem.getSnapshot().current >= 100 ? "ZDRAVIE JE PLNÉ" : "OŠETRIŤ SA")
-    : flashlightCharge >= FLASHLIGHT_MAX_CHARGE ? "BATERKA JE PLNÁ" : "POUŽIŤ";
-  if (!inventoryUiReady) inventoryFeedback.textContent = "";
+    : flashlightCharge >= FLASHLIGHT_MAX_CHARGE ? "BATERKA JE PLNÁ" : "POUŽIŤ");
+  if (!inventoryUiReady) inventoryFeedback.textContent = t("");
 }
 
 function openInventory() {
@@ -5060,10 +5072,10 @@ function openInventory() {
   inventoryOpen = true;audioEngine.queueCue("bag-open");
   pauseMenu.hidden = true;
   inventoryOverlay.hidden = false;
-  inventoryFeedback.textContent = "";
+  inventoryFeedback.textContent = t("");
   renderInventory();
   inventoryCloseButton.focus();
-  statusLabel.textContent = coopConnected?"INVENTÁR / SPOLOČNÝ SVET POKRAČUJE":"INVENTÁR / HRA POZASTAVENÁ";
+  statusLabel.textContent = t(coopConnected?"INVENTÁR / SPOLOČNÝ SVET POKRAČUJE":"INVENTÁR / HRA POZASTAVENÁ");
 }
 
 function closeInventory() {
@@ -5072,7 +5084,7 @@ function closeInventory() {
   inventoryOverlay.hidden = true;
   pauseMenu.hidden = false;
   inventoryButton.focus();
-  statusLabel.textContent = "PAUZA / LES ČAKÁ";
+  statusLabel.textContent = t("PAUZA / LES ČAKÁ");
 }
 
 function resumeGameplayFromInventory() {
@@ -5095,20 +5107,20 @@ function useSelectedInventoryItem() {
     const restored = Math.min(FLASHLIGHT_MAX_CHARGE - flashlightCharge, definition?.restoreAmount ?? FLASHLIGHT_BATTERY_RESTORE);
     if (restored <= 0 || inventory.removeFromSlot(selectedInventorySlot, 1) !== 1) return;
     const actualRestored = addFlashlightCharge(restored);audioEngine.queueCue("battery-use");
-    inventoryFeedback.textContent = `BATÉRIA POUŽITÁ · +${Math.round(actualRestored)} %`;
-    statusLabel.textContent = `BATERKA DOBITÁ / +${Math.round(actualRestored)} %`;
+    inventoryFeedback.textContent = t(`BATÉRIA POUŽITÁ · +${Math.round(actualRestored)} %`);
+    statusLabel.textContent = t(`BATERKA DOBITÁ / +${Math.round(actualRestored)} %`);
     renderInventory();
     return;
   }
   if (selected.itemId === "first-aid-kit") {
     if (!consumableSystem.start(selectedInventorySlot)) {
-      inventoryFeedback.textContent = "LEKÁRNIČKU MÔŽEŠ POUŽIŤ LEN PRI ZRANENÍ.";
+      inventoryFeedback.textContent = t("LEKÁRNIČKU MÔŽEŠ POUŽIŤ LEN PRI ZRANENÍ.");
       return;
     }
     resumeGameplayFromInventory();
     releaseAllTouchInputs();
     pressedKeys.clear();
-    statusLabel.textContent = "OŠETRUJEŠ SA / ZOSTAŇ NA MIESTE";
+    statusLabel.textContent = t("OŠETRUJEŠ SA / ZOSTAŇ NA MIESTE");
   }
 }
 
@@ -5122,11 +5134,11 @@ function dropSelectedInventoryItem() {
     const dropZ = camera.position.z + direction.z * 1.1;
     if (onDeck(tower,dropX,dropZ)!==onDeck(tower,camera.position.x,camera.position.z)
         || (!onDeck(tower,dropX,dropZ)&&isBlocked(dropX,dropZ))) {
-      inventoryFeedback.textContent="NA TOMTO MIESTE SA BATÉRIA NEDÁ ODLOŽIŤ";
+      inventoryFeedback.textContent=t("NA TOMTO MIESTE SA BATÉRIA NEDÁ ODLOŽIŤ");
       return;
     }
     const index=findBatteryDropSlot(batteryPickups,fixedBatteries);
-    if(index===null){inventoryFeedback.textContent="PRÍLIŠ VEĽA ODLOŽENÝCH BATÉRIÍ / NAJPRV NIEKTORÚ ZDVIHNI.";return;}
+    if(index===null){inventoryFeedback.textContent=t("PRÍLIŠ VEĽA ODLOŽENÝCH BATÉRIÍ / NAJPRV NIEKTORÚ ZDVIHNI.");return;}
     if (inventory.removeFromSlot(selectedInventorySlot, 1) !== 1) return;
     const existing=batteryPickups[index];
     if(existing){
@@ -5141,8 +5153,8 @@ function dropSelectedInventoryItem() {
     if(Array.isArray(shared?.collectedPickups)&&shared.collectedPickups.includes(`battery-${index}`))
       persistedCoopWorldSnapshot={...shared,collectedPickups:shared.collectedPickups.filter(id=>id!==`battery-${index}`)};
     audioEngine.queueCue("battery-drop");
-    inventoryFeedback.textContent = "BATÉRIA ODLOŽENÁ NA ZEM";
-    statusLabel.textContent = "PREDMET ODLOŽENÝ";
+    inventoryFeedback.textContent = t("BATÉRIA ODLOŽENÁ NA ZEM");
+    statusLabel.textContent = t("PREDMET ODLOŽENÝ");
     renderInventory();
   }
 }
@@ -5157,8 +5169,8 @@ inventoryUseButton.addEventListener("click", useSelectedInventoryItem);
 inventoryDropButton.addEventListener("click", dropSelectedInventoryItem);
 inventoryShareButton.addEventListener("click",()=>{
   const selected=inventory.getSnapshot().slots[selectedInventorySlot];
-  if(!selected||!coopSupport?.request(selected.itemId))inventoryFeedback.textContent="SPOLUHRÁČ MUSÍ BYŤ NABLÍZKU A PRI VEDOMÍ.";
-  else inventoryFeedback.textContent="ČAKÁM NA POTVRDENIE OD HOSTITEĽA…";
+  if(!selected||!coopSupport?.request(selected.itemId))inventoryFeedback.textContent=t("SPOLUHRÁČ MUSÍ BYŤ NABLÍZKU A PRI VEDOMÍ.");
+  else inventoryFeedback.textContent=t("ČAKÁM NA POTVRDENIE OD HOSTITEĽA…");
   renderInventory();
 });
 
@@ -5194,7 +5206,7 @@ function updateFlashlightBattery(delta, elapsed) {
     if (flashlightCharge === 0) {
       setFlashlightEnabled(false);
       if(beforeCharge>0&&camera.position.z>400&&!inCellar(camera.position.x,camera.position.z)&&!inAttic(camera.position.x,camera.position.z))
-        statusLabel.textContent="BATÉRIA VYBITÁ / NÚDZOVÉ ZNAČKY VEDÚ K VÝCHODU";
+        statusLabel.textContent=t("BATÉRIA VYBITÁ / NÚDZOVÉ ZNAČKY VEDÚ K VÝCHODU");
     }
   }
 
@@ -5299,7 +5311,7 @@ controls.addEventListener("lock", () => {
   intro.classList.add("is-hidden");
   pauseMenu.hidden = true;
   document.body.classList.add("is-playing");
-  statusLabel.textContent = "V LESE / PRESKÚMAVANIE";
+  statusLabel.textContent = t("V LESE / PRESKÚMAVANIE");
 });
 
 // A resumed checkpoint can complete after the original click's activation
@@ -5307,7 +5319,7 @@ controls.addEventListener("lock", () => {
 document.addEventListener("pointerlockerror",()=>{
   if(sceneStarted&&!freeControlMode()&&!controls.isLocked&&!entityCaught){
     pauseMenu.hidden=false;resumeButton.focus();void audioEngine.setPaused(true);
-    statusLabel.textContent="KLIKNUTÍM POKRAČUJ V HRE";
+    statusLabel.textContent=t("KLIKNUTÍM POKRAČUJ V HRE");
   }
 });
 
@@ -5319,7 +5331,7 @@ controls.addEventListener("unlock", () => {
 
   if (sceneStarted && !entityCaught) {
     pauseMenu.hidden = false;
-    statusLabel.textContent = "PAUZA / LES ČAKÁ";
+    statusLabel.textContent = t("PAUZA / LES ČAKÁ");
   }
 });
 
@@ -5332,7 +5344,7 @@ async function startGame({ loadSaved = false } = {}) {
   closeTitleDialog(false);
   intro.inert=true;
   const launchLabel=loadSaved?"OBNOVUJEM CHECKPOINT…":"VSTUPUJEM DO LESA…";
-  checkpointStatus.textContent=launchLabel;
+  checkpointStatus.textContent=t(launchLabel);
   if (isTouchDevice) {
     if (gameRoot.requestFullscreen && !document.fullscreenElement) {
       try { await gameRoot.requestFullscreen(); }
@@ -5355,13 +5367,13 @@ async function startGame({ loadSaved = false } = {}) {
       intro.inert=false;intro.classList.remove("is-hidden");
       menuAudioButton.setAttribute("aria-pressed","false");
       menuAudioButton.textContent="◉ ZAPNÚŤ ATMOSFÉRU";
-      checkpointStatus.textContent=error?.message||"CHECKPOINT SA NEPODARILO OBNOVIŤ.";
+      checkpointStatus.textContent=t(error?.message||"CHECKPOINT SA NEPODARILO OBNOVIŤ.");
       return;
     }
   }
   if(rendererRecovery&&!rendererRecovery.canAdvance()){
     menuLaunch.failed();intro.inert=false;void audioEngine.setPaused(true);
-    checkpointStatus.textContent="NAČÍTANIE PRERUŠILA OBNOVA GRAFIKY. SKÚS ZNOVA.";
+    checkpointStatus.textContent=t("NAČÍTANIE PRERUŠILA OBNOVA GRAFIKY. SKÚS ZNOVA.");
     return;
   }
   sceneStarted=true;
@@ -5374,10 +5386,10 @@ async function startGame({ loadSaved = false } = {}) {
   gamepadMode=!isTouchDevice&&gamepadMode&&gamepadInput.connected;
   if (freeControlMode()) {
     activateFreeControls();
-    statusLabel.textContent=controlSettings.trainingTips?"OVLÁDANIE / POD CIEĽOM OTVOR DETAILY":isTouchDevice?"V LESE / DOTYKOVÉ OVLÁDANIE":"V LESE / GAMEPAD";
+    statusLabel.textContent=t(controlSettings.trainingTips?"OVLÁDANIE / POD CIEĽOM OTVOR DETAILY":isTouchDevice?"V LESE / DOTYKOVÉ OVLÁDANIE":"V LESE / GAMEPAD");
   }else controls.lock();
   lastAutosaveKey=loadSaved?checkpointKey():null;autosaveClock=0;
-  if(loadSaved)statusLabel.textContent=restoredFromBackup?"ZÁLOHA OBNOVENÁ / V LESE":"CHECKPOINT OBNOVENÝ / V LESE";
+  if(loadSaved)statusLabel.textContent=t(restoredFromBackup?"ZÁLOHA OBNOVENÁ / V LESE":"CHECKPOINT OBNOVENÝ / V LESE");
 }
 
 async function ensureCoopController(signal) {
@@ -5496,7 +5508,7 @@ function applySharedWorldEvent(event) {
   if (event.kind === "door_state_changed" && event.targetId === "bunker-lab-door") {
     bunkerState.setLabDoorOpen(event.value);
     setBunkerLabDoorVisual(event.value);
-    if (event.actorSlot === localSlot) statusLabel.textContent = event.value ? "PRÍSTUP POVOLENÝ / LABORATÓRIUM" : "LABORATÓRIUM UZAMKNUTÉ";
+    if (event.actorSlot === localSlot) statusLabel.textContent = t(event.value ? "PRÍSTUP POVOLENÝ / LABORATÓRIUM" : "LABORATÓRIUM UZAMKNUTÉ");
   }
   if(event.kind==="door_state_changed"&&Object.values(LUMEN_FLAGS).includes(event.targetId)){
     updateLumenArt();refreshCampaignObjective();
@@ -5504,13 +5516,13 @@ function applySharedWorldEvent(event) {
   if (event.kind === "door_state_changed" && event.targetId === "bunker-power") {
     bunkerState.setPowerRestored(event.value);
     setBunkerPowerVisual(event.value);updateLumenArt();if(event.value)emitLumenStartup();
-    if (event.actorSlot === localSlot) statusLabel.textContent = "NÚDZOVÉ NAPÁJANIE OBNOVENÉ";
+    if (event.actorSlot === localSlot) statusLabel.textContent = t("NÚDZOVÉ NAPÁJANIE OBNOVENÉ");
   }
   if (event.kind === "door_state_changed" && event.targetId === COOP_PUZZLE_CONFIG.puzzleId) {
     setCoopGateOpen(event.value);
   }
   if (event.kind === "area_unlocked" && event.targetId === "deep-woods") {
-    statusLabel.textContent = "NOVÁ OBLASŤ ODOMKNUTÁ / HLBOKÝ LES";
+    statusLabel.textContent = t("NOVÁ OBLASŤ ODOMKNUTÁ / HLBOKÝ LES");
     if (!hasCampaignMilestone(coopWorldState?.getSnapshot().unlockedAreas ?? [], "story-mast-return")) {
       mastBeaconLight.intensity = 3.4;
     }
@@ -5526,14 +5538,14 @@ function applySharedWorldEvent(event) {
     setCabinRadioChoiceVisual(outcome);
     pendingCampaignEnding=outcome;
     maybeShowCampaignEnding();
-    statusLabel.textContent = outcome === "answer" ? "ODPOVEĎ VYSIELANÁ"
-      : outcome === "silence" ? "VYSIELAČKA ZOSTALA TICHÁ" : "HLASY SA ROZDELILI / SIGNÁL SA ZMENIL";
+    statusLabel.textContent = t(outcome === "answer" ? "ODPOVEĎ VYSIELANÁ"
+      : outcome === "silence" ? "VYSIELAČKA ZOSTALA TICHÁ" : "HLASY SA ROZDELILI / SIGNÁL SA ZMENIL");
   }
   if (event.kind==="area_unlocked"&&event.targetId==="story-radio-decision"&&evidenceArchiveOpen)renderEvidenceArchive();
   if (event.kind === "area_unlocked" && event.targetId.startsWith("story-")
     && !isRadioChoiceVoteId(event.targetId) && !event.targetId.startsWith("story-radio-outcome-")) {
     refreshCampaignObjective();
-    if (event.actorSlot === localSlot) statusLabel.textContent = `KAPITOLA ODOMKNUTÁ / ${getCampaignChapter(coopWorldState?.getSnapshot().unlockedAreas ?? []) ?? "PRÍBEH"}`;
+    if (event.actorSlot === localSlot) statusLabel.textContent = t(`KAPITOLA ODOMKNUTÁ / ${getCampaignChapter(coopWorldState?.getSnapshot().unlockedAreas ?? []) ?? "PRÍBEH"}`);
   }
   if (event.kind === "entity_state_changed" && coopController?.getSnapshot().role === "guest") {
     const current = entityAI.getSnapshot();
@@ -5596,7 +5608,7 @@ function applySharedWorldEvent(event) {
     restoreSharedQuestState(coopWorldState.getSnapshot());
   }
   if (event.kind === "pickup_collected" && event.actorSlot === localSlot) {
-    statusLabel.textContent = event.targetId === "field-notebook" ? "ZÁPISNÍK ZÍSKANÝ / STOPA ODOMKNUTÁ"
+    statusLabel.textContent = t(event.targetId === "field-notebook" ? "ZÁPISNÍK ZÍSKANÝ / STOPA ODOMKNUTÁ"
       : event.targetId === "cabin-tool" ? "SERVISNÝ NÁSTROJ ZÍSKANÝ"
       : event.targetId === "cabin-route-map" ? "MAPA PREČÍTANÁ / ZÁPADNÝ MOST"
       : event.targetId === "cabin-key" ? "KĽÚČ OD SKLADU ZÍSKANÝ"
@@ -5607,28 +5619,28 @@ function applySharedWorldEvent(event) {
       : event.targetId === "bunker-record" ? "ZÁZNAM BUNKRA OBJAVENÝ"
       : event.targetId === "lab-report" ? "VÝSKUMNÁ SPRÁVA OBJAVENÁ"
       : event.targetId.startsWith("battery-") ? "BATÉRIA ULOŽENÁ V BATOHU"
-      : "LEKÁRNIČKA ULOŽENÁ V BATOHU";
-    if(FIELD_PAIRED_IDS.includes(event.targetId))statusLabel.textContent="SPOLOČNÁ KONTROLA / DVE NEZÁVISLÉ OSOBY";
+      : "LEKÁRNIČKA ULOŽENÁ V BATOHU");
+    if(FIELD_PAIRED_IDS.includes(event.targetId))statusLabel.textContent=t("SPOLOČNÁ KONTROLA / DVE NEZÁVISLÉ OSOBY");
     else if(FIELD_EVIDENCE_IDS.includes(event.targetId)){
       const progress=fieldDiagnosis(fieldFound());
-      statusLabel.textContent="FYZICKÝ SIGNÁL OVERENÝ / "+progress.count+"/"+progress.total;
+      statusLabel.textContent=t("FYZICKÝ SIGNÁL OVERENÝ / "+progress.count+"/"+progress.total);
     }else if(INVESTIGATION_IDS.includes(event.targetId)){
       const file=investigationProgress(evidenceArchive.getSnapshot().discoveredEvidence);
-      statusLabel.textContent=file.complete?"PÁTRANIE / ŠTYRI ZÁZNAMY PREPOJENÉ":"PÁTRANIE / NEZÁVISLÁ STOPA "+file.count+"/"+file.total;
+      statusLabel.textContent=t(file.complete?"PÁTRANIE / ŠTYRI ZÁZNAMY PREPOJENÉ":"PÁTRANIE / NEZÁVISLÁ STOPA "+file.count+"/"+file.total);
     }else if (EVIDENCE_IDS.includes(event.targetId)) {
       const objective = evidenceArchive.getSnapshot().objectives["field-archivist"];
-      statusLabel.textContent = objective.status === "completed"
+      statusLabel.textContent = t(objective.status === "completed"
         ? objective.rewardClaimed
           ? "VOLITEĽNÝ CIEĽ SPLNENÝ / ARCHIVÁR / ODMENA V BATOHU"
           : "ARCHÍV KOMPLETNÝ / UVOĽNI MIESTO PRE ODMENU"
-        : `DÔKAZ ZAZNAMENANÝ / ARCHÍV ${objective.progress}/${objective.target}`;
+        : `DÔKAZ ZAZNAMENANÝ / ARCHÍV ${objective.progress}/${objective.target}`);
     }
   }
 }
 
 function applySharedWorldSnapshot(snapshot) {
   applyRunProfile(snapshot.profile);
-  if(coopController?.getSnapshot().role==="guest"){receivedHostProfile=true;coopStartButton.disabled=false;const label=difficultyTuning(runProfile.difficulty).label;coopStartButton.textContent="VSTÚPIŤ DO HRY · "+label;}
+  if(coopController?.getSnapshot().role==="guest"){receivedHostProfile=true;coopStartButton.disabled=false;const label=difficultyTuning(runProfile.difficulty).label;coopStartButton.textContent=t("VSTÚPIŤ DO HRY")+" · "+t(label);}
   persistedCoopWorldSnapshot = JSON.parse(JSON.stringify(snapshot));
   applyWorkshopFlags(snapshot.doors,true);
   setSignalMastResponseVisual(hasCampaignMilestone(snapshot.unlockedAreas, "story-mast-return"));
@@ -5932,9 +5944,9 @@ function applyCoopReviveSnapshot(snapshot) {
   }
   const bothUnavailable = snapshot.players.every((player) => player.status !== "active");
   if (bothUnavailable) {
-    statusLabel.textContent = snapshot.players.every((player) => player.status === "dead")
+    statusLabel.textContent = t(snapshot.players.every((player) => player.status === "dead")
       ? "OBA HRÁČI ZOMRELI / RELÁCIA UKONČENÁ"
-      : "OBAJA HRÁČI SÚ VYRADENÍ / NIKTO NEMÔŽE OŽIVOVAŤ";
+      : "OBAJA HRÁČI SÚ VYRADENÍ / NIKTO NEMÔŽE OŽIVOVAŤ");
   }
   if (local && local.status !== "active") {
     releaseAllTouchInputs();
@@ -5957,9 +5969,9 @@ function applyCoopReviveSnapshot(snapshot) {
     reviveProgress.setAttribute("aria-valuenow", "0");
     return;
   }
-  reviveHint.textContent = revive?.targetSlot === remote.slot
-    ? "PREBIEHA OŽIVOVANIE SPOLUHRÁČA" : "SPOLUHRÁČ POTREBUJE POMOC";
-  reviveButton.textContent = revive?.targetSlot === remote.slot ? "ZRUŠIŤ OŽIVOVANIE" : "OŽIVIŤ SPOLUHRÁČA";
+  reviveHint.textContent = t(revive?.targetSlot === remote.slot
+    ? "PREBIEHA OŽIVOVANIE SPOLUHRÁČA" : "SPOLUHRÁČ POTREBUJE POMOC");
+  reviveButton.textContent = t(revive?.targetSlot === remote.slot ? "ZRUŠIŤ OŽIVOVANIE" : "OŽIVIŤ SPOLUHRÁČA");
   const progress = revive?.targetSlot === remote.slot
     ? Math.max(0, Math.min(1, (now - revive.startedAt) / (revive.completesAt - revive.startedAt))) : 0;
   reviveProgressFill.style.width = `${progress * 100}%`;
@@ -5997,7 +6009,7 @@ function handleLocalReviveAction() {
   if (role === "host") {
     const result = coopReviveAuthority.handleRequest(localSlot, { action: "begin", targetSlot });
     if (result.ok) broadcastCoopReviveState(coopReviveAuthority.snapshot());
-    else statusLabel.textContent = "OŽIVENIE SA NEDÁ ZAČAŤ / SKONTROLUJ VZDIALENOSŤ";
+    else statusLabel.textContent = t("OŽIVENIE SA NEDÁ ZAČAŤ / SKONTROLUJ VZDIALENOSŤ");
   } else {
     coopController.send("revive_request", { action: "begin", targetSlot });
   }
@@ -6045,7 +6057,7 @@ function toggleCoopRadio(force){
 function sendCoopRadio(code){
   const sent=Boolean(coopSupport?.radio(code));
   toggleCoopRadio(false);
-  if(!sent){coopRadioToast.textContent="RÁDIO / POČKAJ NA VOĽNÚ FREKVENCIU";coopRadioToast.hidden=false;coopRadioUntil=Date.now()+2500;}
+  if(!sent){coopRadioToast.textContent=t("RÁDIO / POČKAJ NA VOĽNÚ FREKVENCIU");coopRadioToast.hidden=false;coopRadioUntil=Date.now()+2500;}
   return sent;
 }
 coopRadioButton.addEventListener("click",()=>toggleCoopRadio());
@@ -6069,17 +6081,17 @@ function notifySupport(event){
     const own=event.slot===coopController?.getSnapshot().localPlayerSlot;
     const distance=Math.round(Math.hypot(event.position[0]-camera.position.x,event.position[2]-camera.position.z));
     coopRadioLast=event.code;
-    coopRadioToast.textContent=`RÁDIO / ${own?"TY":"SPOLUHRÁČ"} · ${RADIO_CODES[event.code]}${own?"":` (${distance} m)`}`;
+    coopRadioToast.textContent=`${t("RÁDIO")} / ${t(own?"TY":"SPOLUHRÁČ")} · ${t(RADIO_CODES[event.code])}${own?"":` (${distance} m)`}`;
     coopRadioToast.hidden=false;coopRadioUntil=Date.now()+5500;
     audioEngine.queueCue("radio-tune");
   }else if(event.kind==="transfer-result"){
     const own=event.donor===coopController?.getSnapshot().localPlayerSlot;
-    const label=inventory.getItemDefinition(event.itemId)?.name??"Predmet";
-    const text=event.committed?`${label.toUpperCase()} / ${own?"ODOVZDANÁ":"PRIJATÁ"}`:(supportReasons[event.reason]??"PREVOD ZAMIETNUTÝ");
-    inventoryFeedback.textContent=text;statusLabel.textContent=text;
+    const label=t(inventory.getItemDefinition(event.itemId)?.name??"Predmet");
+    const text=event.committed?`${label.toUpperCase()} / ${t(own?"ODOVZDANÁ":"PRIJATÁ")}`:(supportReasons[event.reason]??"PREVOD ZAMIETNUTÝ");
+    inventoryFeedback.textContent=t(text);statusLabel.textContent=t(text);
     if(event.committed)audioEngine.queueCue("bag-close");
   }else if(event.kind==="transfer-error"){
-    inventoryFeedback.textContent="NEPODARILO SA POTVRDIŤ ZÁSOBY / NEUKLADAJ CHECKPOINT, SKONTROLUJ SPOJENIE.";
+    inventoryFeedback.textContent=t("NEPODARILO SA POTVRDIŤ ZÁSOBY / NEUKLADAJ CHECKPOINT, SKONTROLUJ SPOJENIE.");
   }
 }
 function connectCoopSupport(role){
@@ -6130,9 +6142,9 @@ function handleCoopMessage(message) {
     while (processedCombatEvents.size > 256) processedCombatEvents.delete(processedCombatEvents.values().next().value);
     healthSystem.restore({ current: message.payload.currentHealth, max: 100 });
     audioEngine.playEntityAttackImpact();audioEngine.playLanding();
-    statusLabel.textContent = message.payload.currentHealth <= 0
+    statusLabel.textContent = t(message.payload.currentHealth <= 0
       ? "ENTITA ŤA VYRADILA / ČAKAJ NA POMOC"
-      : "ZASIAHNUTÝ / USTÚP OD ENTITY";
+      : "ZASIAHNUTÝ / USTÚP OD ENTITY");
   } else if (message.type === "revive_request" && role === "host" && coopReviveAuthority) {
     const result = coopReviveAuthority.handleRequest("player-2", message.payload);
     if (result.ok) broadcastCoopReviveState(coopReviveAuthority.snapshot());
@@ -6196,14 +6208,14 @@ function renderCoopStatus(snapshot) {
     pauseGame();
     touchPlaying=false;pauseMenu.hidden=false;
     resumeButton.disabled=true;saveCheckpointButton.disabled=true;inventoryButton.disabled=true;
-    pauseCheckpointStatus.textContent=snapshot.reason==="protocol_mismatch"
+    pauseCheckpointStatus.textContent=t(snapshot.reason==="protocol_mismatch"
       ?"NEZHODNÁ VERZIA HRY · OBNOVTE STRÁNKU NA OBOCH ZARIADENIACH."
       :snapshot.state==="disconnected"?"RELÁCIA SKONČILA. VRÁŤ SA DO MENU; NEULOŽENÝ POSTUP SA NEOBNOVÍ."
-      :"CO-OP POZASTAVENÝ / OBNOVUJEM SPOJENIE…";
+      :"CO-OP POZASTAVENÝ / OBNOVUJEM SPOJENIE…");
   }else if(connected&&coopSessionSuspended){
     coopSessionSuspended=false;
     resumeButton.disabled=false;saveCheckpointButton.disabled=false;inventoryButton.disabled=false;
-    pauseCheckpointStatus.textContent="SPOJENIE OBNOVENÉ / STLAČ POKRAČOVAŤ";
+    pauseCheckpointStatus.textContent=t("SPOJENIE OBNOVENÉ / STLAČ POKRAČOVAŤ");
   }
   coopConnected = connected;
   coopStartButton.hidden=!connected||sceneStarted;
@@ -6337,7 +6349,7 @@ function renderCoopStatus(snapshot) {
     coopJoinPanel.hidden = false;
     coopCodePanel.hidden = true;
     coopCancelButton.hidden = true;
-    coopStatus.textContent = "ONLINE SPOJENIE VYŽADUJE INTERNET.";
+    coopStatus.textContent = t("ONLINE SPOJENIE VYŽADUJE INTERNET.");
     return;
   }
   if (snapshot.state === "starting") {
@@ -6345,11 +6357,11 @@ function renderCoopStatus(snapshot) {
     coopHostButton.hidden = true;
     coopJoinPanel.hidden = true;
     coopCancelButton.hidden = false;
-    coopStatus.textContent = "PRIPÁJAM SA K PEERJS SIGNALIZÁCII…" + coopIceNotice();
+    coopStatus.textContent = t("PRIPÁJAM SA K PEERJS SIGNALIZÁCII…" + coopIceNotice());
   } else if (snapshot.state === "waiting") {
-    coopStatus.textContent = snapshot.warning === "invalid_owner_credentials"
+    coopStatus.textContent = t(snapshot.warning === "invalid_owner_credentials"
       ? "POZVÁNKA VYPRŠALA. VYTVOR NOVÚ RELÁCIU."
-      : "RELÁCIA JE PRIPRAVENÁ. ČAKÁM NA DRUHÉHO HRÁČA…" + coopIceNotice();
+      : "RELÁCIA JE PRIPRAVENÁ. ČAKÁM NA DRUHÉHO HRÁČA…" + coopIceNotice());
     if (snapshot.code) {
       coopCodeValue.textContent = snapshot.code;
       coopCodePanel.hidden = false;
@@ -6359,17 +6371,17 @@ function renderCoopStatus(snapshot) {
       coopActive = true;
     }
   } else if (snapshot.state === "guest-found") {
-    coopStatus.textContent = "POZVÁNKA PRIJATÁ. ČAKÁM NA SPOJENIE…" + coopIceNotice();
+    coopStatus.textContent = t("POZVÁNKA PRIJATÁ. ČAKÁM NA SPOJENIE…" + coopIceNotice());
   } else if (snapshot.state === "connecting") {
-    coopStatus.textContent = "VYTVÁRAM SPOJENIE MEDZI HRÁČMI…" + coopIceNotice();
+    coopStatus.textContent = t("VYTVÁRAM SPOJENIE MEDZI HRÁČMI…" + coopIceNotice());
     coopHostButton.hidden = true;
     coopJoinPanel.hidden = true;
     coopCancelButton.hidden = false;
     coopActive = true;
   } else if (snapshot.state === "reconnecting") {
-    coopStatus.textContent = (snapshot.reason==="connection_timeout"
+    coopStatus.textContent = t((snapshot.reason==="connection_timeout"
       ?"SPOJENIE SA NEOTVORILO · SKÚŠAM ZNOVA."
-      :"SPOJENIE SA PRERUŠILO · OBNOVUJEM SPOJENIE…") + coopIceNotice();
+      :"SPOJENIE SA PRERUŠILO · OBNOVUJEM SPOJENIE…") + coopIceNotice());
     coopHostButton.hidden = true;
     coopJoinPanel.hidden = true;
     coopCancelButton.hidden = false;
@@ -6377,15 +6389,15 @@ function renderCoopStatus(snapshot) {
   } else if (snapshot.state === "connected") {
     const localSlot = snapshot.localPlayerSlot === "player-1" ? "HRÁČ 1" : "HRÁČ 2";
     const remoteSlot = snapshot.remotePlayerSlot === "player-1" ? "HRÁČ 1" : "HRÁČ 2";
-    coopStatus.textContent = "SPOJENIE HOTOVÉ · TY SI " + localSlot + " · DRUHÝ HRÁČ JE " + remoteSlot + ".";
-    if(snapshot.role==="host")coopStartButton.textContent="VSTÚPIŤ DO HRY · "+runTuning.label;
+    coopStatus.textContent = t("SPOJENIE HOTOVÉ · TY SI " + localSlot + " · DRUHÝ HRÁČ JE " + remoteSlot + ".");
+    if(snapshot.role==="host")coopStartButton.textContent=t("VSTÚPIŤ DO HRY")+" · "+t(runTuning.label);
     coopHostButton.hidden = true;
     coopJoinPanel.hidden = true;
     coopCodePanel.hidden = true;
     coopCancelButton.hidden = false;
     coopActive = true;
   } else if (snapshot.state === "expired") {
-    coopStatus.textContent = "POZVÁNKA VYPRŠALA. VYTVOR NOVÚ RELÁCIU.";
+    coopStatus.textContent = t("POZVÁNKA VYPRŠALA. VYTVOR NOVÚ RELÁCIU.");
     coopHostButton.hidden = false;
     coopHostButton.disabled = false;
     coopJoinPanel.hidden = false;
@@ -6393,7 +6405,7 @@ function renderCoopStatus(snapshot) {
     coopCancelButton.hidden = true;
     coopActive = false;
   } else if (snapshot.state === "disconnected") {
-    coopStatus.textContent = snapshot.reason==="protocol_mismatch"?"NEZHODNÁ VERZIA HRY · OBNOVTE STRÁNKU NA OBOCH ZARIADENIACH.":"RELÁCIA SKONČILA. ZRUŠ JU A SKÚS NOVÉ SPOJENIE." + coopIceNotice();
+    coopStatus.textContent=t(snapshot.reason==="protocol_mismatch"?"NEZHODNÁ VERZIA HRY · OBNOVTE STRÁNKU NA OBOCH ZARIADENIACH.":"RELÁCIA SKONČILA. ZRUŠ JU A SKÚS NOVÉ SPOJENIE." + coopIceNotice());
     coopHostButton.hidden = true;
     coopJoinPanel.hidden = true;
     coopCancelButton.hidden = false;
@@ -6434,7 +6446,7 @@ async function startCoopAttempt(mode, code=null) {
   coopCancelButton.hidden = false;
   coopHostButton.disabled = true;
   coopJoinButton.disabled = true;
-  coopStatus.textContent = "OVERUJEM MOŽNOSTI SPOJENIA…";
+  coopStatus.textContent = t("OVERUJEM MOŽNOSTI SPOJENIA…");
   const current = () => coopLobbyAbort === abort && !abort.signal.aborted;
   try {
     // Even an expired/idle invitation must not leave a peer alive when
@@ -6446,7 +6458,7 @@ async function startCoopAttempt(mode, code=null) {
       coopController=null;
       coopActive=true;coopHostButton.disabled=true;coopJoinButton.disabled=true;
       coopCancelButton.hidden=false;
-      coopStatus.textContent = "OVERUJEM MOŽNOSTI SPOJENIA…";
+      coopStatus.textContent = t("OVERUJEM MOŽNOSTI SPOJENIA…");
     }
     const controller = await ensureCoopController(abort.signal);
     if (!current()) return;
@@ -6457,7 +6469,7 @@ async function startCoopAttempt(mode, code=null) {
       // gets fresh credentials rather than reusing expired credentials.
       coopController = null;
       resetCoopLobbyControls();
-      coopStatus.textContent = formatLobbyError(result.error) + coopIceNotice();
+      coopStatus.textContent = t(formatLobbyError(result.error) + coopIceNotice());
     }
   } catch (error) {
     if (!current()) return;
@@ -6465,7 +6477,7 @@ async function startCoopAttempt(mode, code=null) {
     if (!current()) return;
     coopController = null;
     resetCoopLobbyControls();
-    coopStatus.textContent = formatLobbyError(error?.message) + coopIceNotice();
+    coopStatus.textContent = t(formatLobbyError(error?.message) + coopIceNotice());
   } finally {
     if (current()) coopLobbyAbort = null;
   }
@@ -6478,7 +6490,7 @@ async function startCoopHost() {
 async function joinCoopSession() {
   const code = coopCodeInput.value.trim();
   if (!code || code.length > 1024) {
-    coopStatus.textContent = "VLOŽ CELÚ POZVÁNKU, KTORÚ TI POSLAL HOSTITEĽ.";
+    coopStatus.textContent = t("VLOŽ CELÚ POZVÁNKU, KTORÚ TI POSLAL HOSTITEĽ.");
     coopCodeInput.focus();
     return;
   }
@@ -6489,7 +6501,7 @@ async function cancelCoopLobby() {
   if(coopLobbyCancelling)return;
   coopLobbyCancelling=true;
   coopCancelButton.disabled = true;
-  coopStatus.textContent = "UKONČUJEM RELÁCIU…";
+  coopStatus.textContent = t("UKONČUJEM RELÁCIU…");
   // No wait for a hung credential fetch or module import. A stale
   // continuation cannot resurrect the closed lobby.
   const abort=coopLobbyAbort;
@@ -6498,9 +6510,9 @@ async function cancelCoopLobby() {
   const controller=coopController;
   try {
     await controller?.cancel();
-    coopStatus.textContent = "ONLINE SPOJENIE VYŽADUJE INTERNET.";
+    coopStatus.textContent = t("ONLINE SPOJENIE VYŽADUJE INTERNET.");
   } catch {
-    coopStatus.textContent = "RELÁCIU SA NEPODARILO UKONČIŤ. OBNOV STRÁNKU.";
+    coopStatus.textContent = t("RELÁCIU SA NEPODARILO UKONČIŤ. OBNOV STRÁNKU.");
   } finally {
     if (coopController===controller) coopController=null;
     coopIceMode=null;
@@ -6523,10 +6535,10 @@ function openCoopLobby(){
   intro.inert=true;
   coopOverlay.hidden = false;
   if(coopConnected){
-    coopStatus.textContent="SPOJENIE HOTOVÉ / VSTÚP DO SPOLOČNEJ HRY.";
+    coopStatus.textContent=t("SPOJENIE HOTOVÉ / VSTÚP DO SPOLOČNEJ HRY.");
     coopStartButton.focus();
   }else{
-    coopStatus.textContent = "ONLINE SPOJENIE VYŽADUJE INTERNET.";
+    coopStatus.textContent = t("ONLINE SPOJENIE VYŽADUJE INTERNET.");
     coopHostButton.focus();
   }
 }
@@ -6550,9 +6562,9 @@ coopCodeInput.addEventListener("input", () => {
 coopCopyButton.addEventListener("click", async () => {
   try {
     await navigator.clipboard.writeText(coopCodeValue.textContent);
-    coopStatus.textContent = "POZÝVACÍ KÓD SKOPÍROVANÝ.";
+    coopStatus.textContent = t("POZÝVACÍ KÓD SKOPÍROVANÝ.");
   } catch {
-    coopStatus.textContent = "SKOPÍRUJ KÓD RUČNE: " + coopCodeValue.textContent;
+    coopStatus.textContent = t("SKOPÍRUJ KÓD RUČNE: " + coopCodeValue.textContent);
   }
 });
 
@@ -6620,14 +6632,14 @@ async function refreshMenuCheckpoint(){
     menuLaunch.resolveSave(details?"available":raw?"protected":"empty");
     continueButton.hidden=!details;preview.hidden=!details;
     enterButton.classList.toggle("menu-action--primary",!details);
-    checkpointStatus.textContent="";
+    checkpointStatus.textContent=t("");
     if(details){
-      const timestamp=new Intl.DateTimeFormat("sk-SK",{dateStyle:"short",timeStyle:"short"}).format(details.savedAt);
-      preview.textContent=details.location+" · "+difficultyTuning(resolveRunProfile(saved.world.profile).difficulty).label+" · "+timestamp+(saved.recovered?" · ZÁLOHA":"");
-    }else if(raw)checkpointStatus.textContent="Checkpoint sa nedá obnoviť. Pred začatím novej hry bude potrebné potvrdenie.";
+      const timestamp=new Intl.DateTimeFormat(localeStore.language==="en"?"en-GB":"sk-SK",{dateStyle:"short",timeStyle:"short"}).format(details.savedAt);
+      preview.textContent=t(details.location)+" · "+t(difficultyTuning(resolveRunProfile(saved.world.profile).difficulty).label)+" · "+timestamp+(saved.recovered?" · "+t("ZÁLOHA"):"");
+    }else if(raw)checkpointStatus.textContent=t("Checkpoint sa nedá obnoviť. Pred začatím novej hry bude potrebné potvrdenie.");
   }catch(error){
     menuLaunch.resolveSave("unknown");continueButton.hidden=true;preview.hidden=true;
-    checkpointStatus.textContent=error?.message||"LOKÁLNE UKLADANIE NIE JE DOSTUPNÉ.";
+    checkpointStatus.textContent=t(error?.message||"LOKÁLNE UKLADANIE NIE JE DOSTUPNÉ.");
   }finally{enterButton.disabled=false;menuCinematic?.invalidate();}
 }
 void refreshMenuCheckpoint();
@@ -6659,7 +6671,8 @@ const interfaceLocale=attachStaticInterfaceLocale(gameRoot,localeStore);
 const languagePicker=document.querySelector("#interface-language");
 languagePicker.value=localeStore.language;
 function applyInterfaceLocale(){
-  interfaceLocale.apply();
+  interfaceLocale.apply();soundCaptionHud.refresh();
+  fieldStationArt.setLanguage(localeStore.language);
   // Exact authored translations are used for known story passages. Newly
   // edited or untranslated passages retain their original Slovak and lang.
   document.documentElement.lang=localeStore.language;
@@ -6669,7 +6682,7 @@ function applyInterfaceLocale(){
   audioToggle.textContent=t(audioMuted?"ZVUK: VYPNUTÝ":"ZVUK: ZAPNUTÝ");
   if(menuDialogKind)menuDialogTitle.textContent=t(({settings:"NASTAVENIA",credits:"KREDITY",confirm:"NOVÁ HRA",return:"HLAVNÉ MENU"})[menuDialogKind]);
 }
-languagePicker.addEventListener("change",()=>{if(localeStore.set(languagePicker.value))applyInterfaceLocale();});
+languagePicker.addEventListener("change",()=>{if(localeStore.set(languagePicker.value)){applyInterfaceLocale();if(!sceneStarted)void refreshMenuCheckpoint();}});
 if(localeStore.language==="en")applyInterfaceLocale();
 
 const trainingNote=document.querySelector("#training-note");
@@ -6692,14 +6705,14 @@ settingsButton.addEventListener("click", () => {
 resumeButton.addEventListener("click", () => {
   if(rendererRecovery&&!rendererRecovery.canAdvance())return;
   if (coopSessionSuspended) return;
-  pauseCheckpointStatus.textContent = "";
+  pauseCheckpointStatus.textContent = t("");
   settingsPanel.hidden = true;
   settingsButton.setAttribute("aria-expanded", "false");
   audioEngine.setPaused(false);
   if(gamepadMode&&!gamepadInput.connected)gamepadMode=false;
   if (freeControlMode()) {
     activateFreeControls();
-    statusLabel.textContent = "V LESE / PRESKÚMAVANIE";
+    statusLabel.textContent = t("V LESE / PRESKÚMAVANIE");
   } else controls.lock();
 });
 
@@ -6742,7 +6755,7 @@ function pauseGame() {
     mobileControls.classList.remove("is-visible");
     document.body.classList.remove("is-playing", "is-touch-playing");
     pauseMenu.hidden = false;
-    statusLabel.textContent = "PAUZA / LES ČAKÁ";
+    statusLabel.textContent = t("PAUZA / LES ČAKÁ");
   } else if (controls.isLocked) {
     controls.unlock();
   }
@@ -6881,7 +6894,7 @@ function updateGamepad(delta){
   catch {gamepadInput=readGamepad([]);}
   const {connected,edge,look}=gamepadInput;
   if(!connected){
-    if(wasConnected&&gamepadMode&&touchPlaying){pauseGame();gamepadMode=false;statusLabel.textContent="GAMEPAD ODPOJENÝ / PAUZA";}
+    if(wasConnected&&gamepadMode&&touchPlaying){pauseGame();gamepadMode=false;statusLabel.textContent=t("GAMEPAD ODPOJENÝ / PAUZA");}
     return;
   }
   if(document.hidden)return;
@@ -7009,14 +7022,14 @@ if (entityDebug) {
   coopOpenButton.title="Testovacie scény sú izolované od reálneho CO-OP.";
   panel.append(label);
   const output = document.createElement("div");
-  output.textContent = "Spusti novú sólo hru.";
+  output.textContent = t("Spusti novú sólo hru.");
   let scenario = "";
   let observedWindup = false;
   let observedStrike = false;
   let initialDistance = 0;
   const initialLabSnapshot=structuredClone({world:createWorldSaveSnapshot(),player:createPlayerSaveSnapshot()});
   const labGuide=document.createElement("p");labGuide.style.cssText="color:#c6e7c7;line-height:1.35;margin:5px 0 9px";
-  labGuide.textContent="Izolované sólo testy. Po obnovení stránky sa RAM stav zahodí; herné uloženia ostanú nedotknuté.";
+  labGuide.textContent=t("Izolované sólo testy. Po obnovení stránky sa RAM stav zahodí; herné uloženia ostanú nedotknuté.");
   panel.append(labGuide);
   function restoreLab(snapshot){
     releaseAllTouchInputs();pressedKeys.clear();consumableSystem.cancel("debug-reset");
@@ -7034,18 +7047,18 @@ if (entityDebug) {
     verticalVelocity=0;isGrounded=true;hasPreviousSnapshotPosition=false;return true;
   }
   async function runFaultLab(id){
-    if(!sceneStarted||coopConnected||coopSessionSuspended){output.textContent="Najprv spusti izolovanú sólo hru.";return false;}
+    if(!sceneStarted||coopConnected||coopSessionSuspended){output.textContent=t("Najprv spusti izolovanú sólo hru.");return false;}
     const snapshot=()=>structuredClone({world:createWorldSaveSnapshot(),player:createPlayerSaveSnapshot()});
     if(id==="save"){
-      const state=snapshot();if(!validateCheckpoint(state)||activeHiding||entityCaught){output.textContent="Najprv opusti úkryt alebo obnov platný stav.";return false;}
+      const state=snapshot();if(!validateCheckpoint(state)||activeHiding||entityCaught){output.textContent=t("Najprv opusti úkryt alebo obnov platný stav.");return false;}
       await saveSystem.save(state);return true;
     }
     if(id==="restore"){
       const state=await saveSystem.load({validate:validateCheckpoint});
-      if(!state||!restoreLab(state)){output.textContent="Najprv ulož platný testovací stav.";return false;}return true;
+      if(!state||!restoreLab(state)){output.textContent=t("Najprv ulož platný testovací stav.");return false;}return true;
     }
     if(id==="pause") {pauseGame();return true;}
-    if(!restoreLab(initialLabSnapshot)){output.textContent="Čistý testovací stav sa nepodarilo obnoviť.";return false;}
+    if(!restoreLab(initialLabSnapshot)){output.textContent=t("Čistý testovací stav sa nepodarilo obnoviť.");return false;}
     if(id==="fresh")return true;
     if(id==="village")return labPosition(village.x,village.z+4.2,village.x,village.z);
     if(id==="lumen"){
@@ -7076,15 +7089,15 @@ if (entityDebug) {
     return false;
   }
   for(const item of LAB_SCENARIOS){
-    const button=document.createElement("button");button.type="button";button.dataset.labScenario=item.id;button.textContent=item.label;
+    const button=document.createElement("button");button.type="button";button.dataset.labScenario=item.id;button.textContent=t(item.label);
     button.style.cssText="display:block;width:100%;margin:4px 0;padding:7px;color:white;background:#253c2e;border:1px solid #769780;border-radius:4px";
     button.addEventListener("pointerdown",event=>event.stopPropagation());
     button.addEventListener("click",async event=>{
       event.stopPropagation();button.disabled=true;
-      labGuide.textContent=item.steps+" Očakávanie: "+item.expected;
-      try{if(await runFaultLab(item.id)){output.textContent="SCENÁR PRIPRAVENÝ · "+item.label;}
-      else output.textContent="SCENÁR NEDOSTUPNÝ · "+item.label+". "+output.textContent;}
-      catch{output.textContent="TESTOVACÍ SCENÁR SA NEPODARILO OBNOVIŤ.";}
+      labGuide.textContent=t(item.steps)+" "+t("Očakávanie:")+" "+t(item.expected);
+      try{if(await runFaultLab(item.id)){output.textContent=t("SCENÁR PRIPRAVENÝ")+" · "+t(item.label);}
+      else output.textContent=t("SCENÁR NEDOSTUPNÝ")+" · "+t(item.label)+". "+output.textContent;}
+      catch{output.textContent=t("TESTOVACÍ SCENÁR SA NEPODARILO OBNOVIŤ.");}
       finally{button.disabled=false;}
     });panel.append(button);
   }
@@ -7301,6 +7314,9 @@ if (entityDebug) {
     ["Zvuk: ošetrenie",()=>audioEngine.playCue("heal-start")],
     ["Zvuk: kovová brána",()=>audioEngine.playCue("metal-gate")],
     ["Zvuk: rádio",()=>audioEngine.playRadioPlayback()],
+    ["Titulky: blízke kroky vľavo",()=>{audioEngine.entityPan=-.8;const blocked=audioEngine.entityOccluded;audioEngine.entityOccluded=false;audioEngine.playEntityStep(.85,5);audioEngine.entityOccluded=blocked;}],
+    ["Titulky: tlmený rev",()=>{const blocked=audioEngine.entityOccluded;audioEngine.entityOccluded=true;audioEngine.playEntityAttackTell(5);audioEngine.entityOccluded=blocked;}],
+    ["Titulky: vzdialený nepriateľ",()=>{const blocked=audioEngine.entityOccluded;audioEngine.entityOccluded=true;audioEngine.playEntityStep(.12,23);audioEngine.entityOccluded=blocked;}],
     ["Zvuk: dych hráča",()=>audioEngine.playCue("player-breath")],
     ["Priestor: spoluhráč vľavo",()=>audioEngine.playFootstep("wood",false,false,{gain:.72,pan:-.9,cutoff:10000})],
     ["Priestor: spoluhráč vpravo",()=>audioEngine.playFootstep("wood",false,false,{gain:.72,pan:.9,cutoff:10000})]
@@ -7310,11 +7326,11 @@ if (entityDebug) {
     button.addEventListener("pointerdown",event=>event.stopPropagation());
     button.addEventListener("click",event=>{
       event.stopPropagation();
-      if(audioEngine.muted||audioEngine.volume===0){output.textContent="Zapni zvuk a hlasitosť.";return;}
-      if(audioEngine.context?.state!=="running"||!audioEngine.active){output.textContent="Najprv spusti hru.";return;}
+      if((audioEngine.muted||audioEngine.volume===0)&&!audioEngine.canCaption()){output.textContent="Zapni zvuk alebo titulky zvukov.";return;}
+      if((audioEngine.context?.state!=="running"||!audioEngine.active)&&!audioEngine.canCaption()){output.textContent="Najprv spusti hru.";return;}
       const oldPan=audioEngine.entityPan;audioEngine.entityPan=0;
       play();audioEngine.entityPan=oldPan;
-      output.textContent=name+" / "+(audioEngine.bank?.buffer?"nahrávky + foley":"procedurálna záloha");
+      output.textContent=name+" / "+(audioEngine.muted||audioEngine.volume===0?"titulky, bez zvuku":audioEngine.bank?.buffer?"nahrávky + foley":"procedurálna záloha");
     });panel.append(button);
   }
   const artHeading=document.createElement("div");
@@ -7484,7 +7500,7 @@ rendererRecovery=bindRendererRecovery(renderer.domElement,{onChange:state=>{
     hideRecoveryPanel();
     if(sceneStarted&&!entityCaught&&!coopSessionSuspended){
       pauseMenu.hidden=false;resumeButton.focus();
-      statusLabel.textContent="GRAFIKA OBNOVENÁ / POKRAČUJ V HRE";
+      statusLabel.textContent=t("GRAFIKA OBNOVENÁ / POKRAČUJ V HRE");
     }else if(!sceneStarted){
       intro.inert=!menuDialog.hidden||!coopOverlay.hidden;
       if(!menuDialog.hidden)document.querySelector("#main-menu-dialog-close").focus();
@@ -7546,7 +7562,7 @@ renderer.setAnimationLoop(() => {
         velocity: [localSnapshotVelocity.x, localSnapshotVelocity.y, localSnapshotVelocity.z],
         grounded: isGrounded,
         moving: Math.hypot(localSnapshotVelocity.x, localSnapshotVelocity.z) > 0.12,
-        sprinting: !crouching && staminaSystem.canSprint() && (pressedKeys.has("ShiftLeft") || pressedKeys.has("ShiftRight"))
+        sprinting: localSprintIntent() && staminaSystem.canSprint()
           && Math.hypot(localSnapshotVelocity.x, localSnapshotVelocity.z) > 0.12,
         crouching, flashlightOn,
       });
@@ -7729,4 +7745,4 @@ registerPassages({
   },
   move:moveBetweenLevels,
 });
-statusLabel.textContent = "ÚDOLIE SMRČINY";
+statusLabel.textContent = t("ÚDOLIE SMRČINY");

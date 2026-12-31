@@ -34,7 +34,7 @@ if (status) {
     previous = value;
     clearTimeout(timer);
     // Important warnings remain visible longer than ordinary updates.
-    const urgent = /NEBEZPEČENSTVO|ÚTOK|UHNI|UTEKAJ|VYRADEN|ZASIAHNUT|VYPÁTRALA|OBA HRÁČI|OBAJA HRÁČI/i.test(value);
+    const urgent = /NEBEZPEČENSTVO|ÚTOK|UHNI|UTEKAJ|VYRADEN|ZASIAHNUT|VYPÁTRALA|OBA HRÁČI|OBAJA HRÁČI|DANGER|ATTACK|DODGE|\bRUN\b|DOWNED|\bHIT\b|FOUND YOU|BOTH PLAYERS/i.test(value);
     status.classList.toggle("is-urgent", urgent);
     status.classList.add("is-current");
     timer = setTimeout(() => status.classList.remove("is-current"), urgent ? 9000 : 5500);

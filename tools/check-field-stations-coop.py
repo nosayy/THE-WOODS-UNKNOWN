@@ -51,6 +51,7 @@ try:
         host,guest=newpage(),newpage()
         for p in (host,guest):
             p.locator("#coop-open-button").click()
+        host.evaluate("""() => {const random=crypto.getRandomValues.bind(crypto);crypto.getRandomValues=a=>{if(a instanceof Uint32Array&&a.length===1){a[0]=4;return a;}return random(a);};}""")
         host.locator("#coop-host-button").click()
         try: host.wait_for_function("!document.querySelector('#coop-code-panel').hidden",timeout=20000)
         except Exception:
@@ -84,7 +85,9 @@ try:
         def hs(): return host.evaluate("netState()")
         def gs(): return guest.evaluate("netState()")
         until(lambda:hs()["remote"] is not None and gs()["remote"] is not None)
-        print("Bidirectional player snapshots",flush=True)
+        variants=host.evaluate("netFieldVariants()");assert all(x["swapped"] and x["seed"]==4 for x in variants),variants
+        assert guest.evaluate("netFieldVariants()")==variants
+        print("Bidirectional player snapshots; authoritative seeded plate layouts match",flush=True)
 
         stations=['field-lake-tape','field-darkwood-counter']
         def facts(page,id):return page.evaluate('netFieldFacts',id)
@@ -126,6 +129,7 @@ try:
         guest.evaluate('netBreak()')
         until(lambda:hs()['connected'] and gs()['connected'] and all(id+'-paired' in facts(guest,id)['found'] for id in stations),timeout=30)
         assert all(id+'-paired' in facts(host,id)['found'] for id in stations)
+        assert host.evaluate("netFieldVariants()")==guest.evaluate("netFieldVariants()")==variants
         assert all(p.evaluate('netCaveGateFacts()')['gate'] for p in (host,guest))
         assert not errors,errors
         print('Two independent cooperative field stations + restored evidence over local relay',flush=True)
