@@ -1,5 +1,5 @@
 """Opt-in real-render mobile title/game/pause performance regression.
-Usage: python tools/check-performance-profiler.py THREE CHROMIUM [CYCLES=5] [--gpu]
+Usage: python tools/check-performance-profiler.py THREE CHROMIUM [CYCLES=5] [--gpu] [--edge]
 Uses SwiftShader software WebGL. Numbers are diagnostic, NOT physical POCO FPS.
 """
 from pathlib import Path
@@ -13,6 +13,7 @@ three = Path(sys.argv[1]).resolve()
 chrome = sys.argv[2]
 cycles = int(sys.argv[3]) if len(sys.argv)>3 and sys.argv[3].isdigit() else 5
 gpu_diagnostics="--gpu" in sys.argv
+edge_aa="--edge" in sys.argv
 errors=[]
 
 with sync_playwright() as pw:
@@ -44,7 +45,7 @@ with sync_playwright() as pw:
     page.set_default_timeout(120000)
     page.route("**/*",serve)
     page.on("pageerror",lambda e: errors.append(str(e)))
-    page.goto("http://localhost/?debug=perf"+("&stages=1" if gpu_diagnostics else ""),wait_until="domcontentloaded")
+    page.goto("http://localhost/?debug=perf"+("&stages=1" if gpu_diagnostics else "")+("&aa=edge" if edge_aa else ""),wait_until="domcontentloaded")
     rows=[]
 
     def idle_title():
@@ -76,6 +77,8 @@ with sync_playwright() as pw:
             assert result["gpu"]["p95Ms"] is None or result["gpu"]["p95Ms"]>=0
             assert result["msaaSamples"]>=0
             assert result["stages"]["worldP95Ms"] is not None and result["stages"]["submitP95Ms"] is not None
+        if edge_aa:
+            assert result["msaaSamples"]==0 and result["edgeAA"]["frames"]>0 and result["edgeAA"]["width"]>0,result
         return result
 
     for cycle in range(cycles):

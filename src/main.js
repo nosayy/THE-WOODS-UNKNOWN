@@ -1,3 +1,4 @@
+import {createEdgeAA} from "./core/edge-aa.js";
 import {createTerritoryCircuit} from "./entities/entity-territory.js";
 import {createAttackAdvance} from "./entities/entity-attack-advance.js";
 import {LEGACY_RUN_PROFILE,createRunProfile,validRunProfile,resolveRunProfile,sameRunProfile,difficultyTuning,seededCueDwell,seededPatrolDirection} from "./core/run-profile.js";
@@ -499,7 +500,8 @@ consumableSystem = createConsumableSystem({
 const atmosphereProfile = getAtmosphereProfile(isTouchDevice ? "mobile" : "desktop");
 let renderer;
 const startupQuery=new URLSearchParams(location.search);
-const requestedSingleSample=startupQuery.get("debug")==="perf"&&startupQuery.get("aa")==="off";
+const requestedEdgeAA=startupQuery.get("debug")==="perf"&&startupQuery.get("aa")==="edge";
+const requestedSingleSample=requestedEdgeAA||startupQuery.get("debug")==="perf"&&startupQuery.get("aa")==="off";
 
 try {
   renderer = new THREE.WebGLRenderer({
@@ -519,6 +521,7 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.42;
+const edgeAA=requestedEdgeAA?createEdgeAA(renderer):null;
 const graphicsSettings=attachGraphicsSettings(renderer,isTouchDevice);
 const softSpotlight=installSoftSpotlight(THREE.ShaderChunk);
 const heightFog=installHeightFog(THREE.ShaderChunk);
@@ -7062,6 +7065,7 @@ function performanceReport(){
     build:performanceBuild,
     rendererBackend:performanceBackend,
     msaaSamples:Number.isFinite(renderSampleCount)?renderSampleCount:null,
+    edgeAA:edgeAA?.snapshot()??null,
     // This profile measures a browser only. A mobile viewport/touch profile
     // does not establish a real Android hardware run.
     deviceEvidence:navigator.webdriver===true?"browser-automation":"browser-physical-device-unverified",
@@ -7586,7 +7590,7 @@ if(isTouchDevice&&!renderer.getContext().isContextLost()){
       const y=floorAt(x,z)+PLAYER_EYE_HEIGHT;
       warmView.position.set(x,y,z);warmView.lookAt(tx,y-.6,tz);
       valley.update(x,z,0,false,graphicsSettings.get().vegetationDetail,warmView);
-      renderer.render(scene,warmView);
+      renderer.render(scene,warmView);edgeAA?.render();
       await warmFrame();
     }
   }catch(error){console.warn("Vizuálna predpríprava nedostupná",error);}
@@ -7636,7 +7640,7 @@ document.querySelector("#graphics-quality").addEventListener("change",()=>menuCi
 let suspendedRenderElapsed=0;
 rendererRecovery=bindRendererRecovery(renderer.domElement,{isContextLost:()=>renderer.getContext().isContextLost(),onChange:state=>{
   if(state==="lost"){
-    performanceGpu?.reset();
+    performanceGpu?.reset();edgeAA?.reset();
     suspendedRenderElapsed=clock.elapsedTime;
     menuSoundRequested=false;syncMenuAudio();
     pauseForAppInterruption();releaseAllTouchInputs();pressedKeys.clear();
@@ -7896,7 +7900,7 @@ renderer.setAnimationLoop(() => {
   beamMotes.update(camera,{torch:flashlightOn,practicals:practicalLights,elapsed,reducedMotion:rainReducedMotion,pixelRatio:renderer.getPixelRatio()});
   scenicFx.update(camera,{elapsed,reducedMotion:kitReducedMotion.matches,reducedFlashes:controlSettings.reducedFlashes,pixelRatio:renderer.getPixelRatio()});
   stageSubmitStarted=performanceDebug?performance.now():0;
-  if(!rendererRecovery.render(()=>cinematicVignette.render(renderer,camera))){pausePerformance();return;}
+  if(!rendererRecovery.render(()=>{cinematicVignette.render(renderer,camera);edgeAA?.render();})){pausePerformance();return;}
   }
   finally{if(measuringGameplay)performanceGpu?.end();beamMotes.hide();scenicFx.hide();}
 
