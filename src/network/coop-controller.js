@@ -472,7 +472,7 @@ export function createCoopController({
     const channel = realtimeConnection.dataChannel;
     if (Number.isFinite(channel?.bufferedAmount) && channel.bufferedAmount > 64 * 1024) return false;
     try {
-      // Old v7 clients reject unknown optional presentation keys. Keep the
+      // Peers without the optional presentation capability may reject its keys. Keep the
       // baseline fields on their realtime channel; new peers opt in at hello.
       if(type==="entity_snapshot"&&!session.getSnapshot().supportsNewPresentation){
         const {visualPhase,attackClip,attackTime,voiceCue,voiceCueSeq,...legacy}=payload;payload=legacy;

@@ -4,7 +4,7 @@ import { validSupportPayload } from "./coop-support.js";
 import { COOP_PUZZLE_IDS } from "./coop-puzzle-system.js";
 import { validEntityPresentation } from "./entity-snapshot-buffer.js";
 // Versioned, size-limited message contract shared by both co-op clients.
-export const NETWORK_PROTOCOL_VERSION = 7;
+export const NETWORK_PROTOCOL_VERSION = 8;
 export const NETWORK_MESSAGE_TYPES = Object.freeze([
   "hello",
   "hello_ack",

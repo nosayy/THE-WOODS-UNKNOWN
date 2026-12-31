@@ -59,7 +59,9 @@ try:
             p.on("console",lambda m: print("console",m.type,m.text[:350],flush=True) if m.type in ["warning","error"] else None)
             p.on("requestfailed",lambda req: print("network failure",urlparse(req.url).hostname,urlparse(req.url).path,req.failure,flush=True))
             p.route("**/*",serve);p.goto(f"http://127.0.0.1:{port}/",wait_until="domcontentloaded",timeout=120000)
-            p.wait_for_function("typeof window.netState==='function'")
+            try: p.wait_for_function("typeof window.netState==='function'",timeout=120000)
+            except Exception:
+                print("Page boot error",errors,flush=True);raise
             p.evaluate("window.renderOnce();window.netFastFrames()")
             return p
         if "--lobby-config-only" in sys.argv:
@@ -116,6 +118,10 @@ try:
         host,guest=newpage(),newpage()
         for p in (host,guest):
             p.locator("#coop-open-button").click()
+        if "--profile-only" in sys.argv:
+            host.locator("#host-difficulty").select_option("hardcore")
+            host.evaluate("""const random=crypto.getRandomValues.bind(crypto);crypto.getRandomValues=a=>{if(a instanceof Uint32Array&&a.length===1){a[0]=4;return a;}return random(a);};""")
+            guest.locator("#host-difficulty").select_option("story")
         host.locator("#coop-host-button").click()
         try: host.wait_for_function("!document.querySelector('#coop-code-panel').hidden",timeout=20000)
         except Exception:
@@ -150,6 +156,21 @@ try:
         def gs(): return guest.evaluate("netState()")
         # Snapshots can expire between browser round trips. Capture once per
         # predicate so checking a recently expired snapshot cannot throw.
+        if "--profile-only" in sys.argv:
+            profile=hs()["profile"]
+            assert profile["difficulty"]=="hardcore" and profile["seed"]==4
+            cellar=hs()["cellarSupply"];assert cellar==gs()["cellarSupply"] and cellar["battery"]["x"]>cellar["medkit"]["x"] and cellar["art"]==[cellar["battery"]["x"],cellar["medkit"]["x"]]
+            assert gs()["profile"]==profile and hs()["world"]["profile"]==gs()["world"]["profile"]==profile
+            assert hs()["tuning"]==gs()["tuning"] and hs()["tuning"]["batteryDrain"]>1
+            guest.evaluate("netBreak()")
+            guest.wait_for_function("!netState().connected && netState().paused",timeout=5000)
+            until(lambda:hs()["connected"] and gs()["connected"] and hs()["world"]==gs()["world"],timeout=20)
+            assert hs()["profile"]==gs()["profile"]==profile
+            assert hs()["cellarSupply"]==gs()["cellarSupply"]==cellar
+            assert hs()["world"]["profile"]==gs()["world"]["profile"]==profile
+            assert not errors,errors
+            print("Host Hardcore overrides guest choice; swapped cellar visual/target positions, seed and calibration agree and survive relay reconnect",profile,flush=True)
+            browser.close();sys.exit(0)
         def remote_matches(observer,other,field="latest",axes=(0,2)):
             remote=observer()[field]
             if remote is None:return False

@@ -1,3 +1,5 @@
+> Replay profiles subsequently require protocol v8 on both peers; older v7 clients must reload. The original v7 support-marker behavior below is retained for optional presentation within the current protocol.
+
 # CO-OP support / emergency relay
 
 Independent extension of the architecture review build. Existing story IDs,

@@ -90,3 +90,9 @@ window.workshopShelterJump=()=>{
  let peak=camera.position.y;pressedKeys.add('Space');for(let i=0;i<60;i++){updateMovement(1/60);peak=Math.max(peak,camera.position.y);}pressedKeys.clear();
  return {peak,grounded:isGrounded};
 };
+window.workshopCellarFacts=()=>{
+ cellarArt.update(camera.position.x,camera.position.z,workshopFlags());
+ const mesh=(m)=>({x:m.position.x+CELLAR.x,z:m.position.z+CELLAR.z,visible:m.visible});
+ return {profile:runProfile,battery:mesh(cellarArt.battery),medkit:mesh(cellarArt.medkit),batteryTarget:{...workshopLayout[INTERIOR.cellarBattery].point},medkitTarget:{...workshopLayout[INTERIOR.cellarMedkit].point},flags:workshopFlags(),inventory:inventory.getSnapshot().slots};
+};
+window.workshopSaveSeed=()=>saveSystem.save({world:createWorldSaveSnapshot(),player:createPlayerSaveSnapshot()});

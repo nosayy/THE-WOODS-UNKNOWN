@@ -22,3 +22,10 @@ test('two host/guest avatars use different stable appearance with no networking 
   assert.notEqual(researcherVariant('player-1'),researcherVariant('player-2'));
   assert.equal(researcherVariant('unknown'),researcherVariant('player-1'));
 });
+test('interaction and revive presentation is grounded in authoritative events and never overrides downed or moving',()=>{
+  assert.equal(researcherPose({grounded:true,moving:false,interacting:true}), 'Interact');
+  assert.equal(researcherPose({grounded:true,moving:false,reviving:true}), 'Revive');
+  assert.equal(researcherPose({grounded:true,moving:true,interacting:true}), 'Walk');
+  assert.equal(researcherPose({grounded:true,moving:false,reviving:true},0), 'Downed');
+  assert.equal(researcherPose({grounded:false,moving:false,reviving:true}), 'Airborne');
+});

@@ -3,38 +3,6 @@ import * as T from "three";
 import {houseSpec,roofProfile} from "./architecture-layout.js";
 export {roofProfile};
 
-export function grainTexture() {
-  const c = document.createElement("canvas");
-  c.width = 512;
-  c.height = 128;
-  const g = c.getContext("2d"),
-    im = g.createImageData(c.width, c.height);
-  let seed = 781;
-  for (let y = 0; y < 128; y++)
-    for (let x = 0; x < 512; x++) {
-      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-      const u = (x * Math.PI) / 256,
-        v = (y * Math.PI) / 64;
-      const warp =
-        2 * Math.sin(u + v) +
-        Math.sin(3 * u - v) +
-        4 * Math.exp(-((x - 169) ** 2 / 2400 + (y - 55) ** 2 / 180));
-      const a =
-        201 +
-        18 * Math.sin(v * 17 + warp) +
-        11 * Math.cos(v * 37 + warp * 2) +
-        (seed / 4294967296 - 0.5) * 53;
-      im.data.set([a, a, a, 255], (y * 512 + x) * 4);
-    }
-  g.putImageData(im, 0, 0);
-  const texture = new T.CanvasTexture(c);
-  texture.wrapS = texture.wrapT = T.RepeatWrapping;
-  const photo=new Image();
-  photo.onload=()=>{g.drawImage(photo,0,0,c.width,c.height);texture.needsUpdate=true;};
-  photo.src=new URL("../../assets/textures/dark-wood-grain.webp",import.meta.url).href;
-  return texture;
-}
-
 // Architectural kit coordinates are local to the already-existing collision hull.
 // The centre lane and every original doorway are never filled by decorative parts.
 export function buildHouse(part,x,z,kind,role=kind==="story"?"story":kind==="fishers-camp"?"fishers":"quarters"){

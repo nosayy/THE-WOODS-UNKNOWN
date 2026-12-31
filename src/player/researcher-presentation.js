@@ -2,6 +2,8 @@ const GAIT_SPEED=Object.freeze({Walk:3.65,Run:6.1,CrouchWalk:1.65});
 export function researcherPose(state={},health=100){
   if(Number.isFinite(health)&&health<=0)return 'Downed';
   if(state.grounded===false)return 'Airborne';
+  if(!state.moving&&state.reviving)return 'Revive';
+  if(!state.moving&&!state.crouching&&state.interacting)return 'Interact';
   if(state.crouching)return state.moving?'CrouchWalk':'CrouchIdle';
   return state.moving?(state.sprinting?'Run':'Walk'):'Idle';
 }

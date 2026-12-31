@@ -13,10 +13,11 @@ test('wire validation is strict while local save metadata remains compatible',()
  const s=snapshot();
  assert.equal(validSharedWorldSnapshot({...s,extra:true}),true);
  assert.equal(validSharedWorldSnapshot({...s,extra:true},{wire:true}),false);
- assert.equal(validSharedWorldSnapshot(s,{wire:true}),true);
+ assert.equal(validSharedWorldSnapshot(s,{wire:true}),false);
+ assert.equal(validSharedWorldSnapshot({...s,profile:{difficulty:"survival",seed:0}},{wire:true}),true);
  assert.equal(validSharedWorldSnapshot({...s,doors:new Date()},{wire:true}),false);
 });
-test('world changes preserve existing network v7 shape and allowed transitions',()=>{
+test('world changes preserve existing network v8 shape and allowed transitions',()=>{
  assert.equal(validWorldChange('entity_state_changed','forest-entity','chasing'),true);
  assert.equal(validWorldChange('entity_state_changed','player-1','chasing'),false);
  assert.equal(validWorldChange('door_state_changed','bunker-lab-door',true),true);

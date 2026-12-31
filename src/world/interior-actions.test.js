@@ -82,3 +82,26 @@ test('one-time shelter supplies must wait for pending inventory/world transactio
  assert.equal(canTakeInteriorSupply({pending:0,locked:true,roomInInventory:true}),false);
  assert.equal(canTakeInteriorSupply({pending:0,locked:false,roomInInventory:false}),false);
 });
+
+test('30 replay seeds swap only the two optional cellar supports, preserving IDs and legal retrieval',async()=>{
+ const {applyCellarSupplyLayout}=await import('./interior-actions.js');
+ const {CELLAR,cellarSupplyPoints}=await import('./cellar-layout.js');
+ const initial=createInteriorLayout(origin),variants=new Set();
+ const left=CELLAR.battery,right=CELLAR.medkit;
+ assert.deepEqual(cellarSupplyPoints(0),{battery:left,medkit:right});
+ for(let seed=1;seed<=30;seed++){
+  const a=createInteriorLayout(origin),b=createInteriorLayout(origin),points=applyCellarSupplyLayout(a,seed);
+  applyCellarSupplyLayout(b,JSON.parse(JSON.stringify(seed)));
+  assert.deepEqual(a,b);assert.deepEqual(Object.keys(a),Object.keys(initial));
+  for(const id of Object.keys(a))if(![flag.cellarBattery,flag.cellarMedkit].includes(id))assert.deepEqual(a[id],initial[id]);
+  variants.add(points.battery.x);assert.deepEqual([points.battery.x,points.medkit.x].sort(),[left.x,right.x].sort());
+  for(const [id,p] of [[flag.cellarBattery,points.battery],[flag.cellarMedkit,points.medkit]]){
+   assert.deepEqual(a[id].point,p);
+   const actor={x:p.x,z:p.z-.94};const command={kind:'door_state_changed',targetId:id,value:true};
+   assert.ok(canInteriorCommand(a,{},command,actor,true,[]));
+   assert.equal(canInteriorCommand(a,{[id]:true},command,actor,true,[]),false);
+  }
+  applyCellarSupplyLayout(a,0);assert.deepEqual(a,initial);
+ }
+ assert.equal(variants.size,2);
+});

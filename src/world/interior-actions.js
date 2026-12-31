@@ -1,4 +1,4 @@
-import {CELLAR,inCellar,ATTIC,inAttic} from "./cellar-layout.js";
+import {CELLAR,inCellar,ATTIC,inAttic,cellarSupplyPoints} from "./cellar-layout.js";
 // Fixed optional workshop actions use existing shared boolean mechanism flags;
 // no new save/protocol format, no extra permanent mobile buttons.
 export const INTERIOR_FLAGS=Object.freeze({
@@ -20,10 +20,18 @@ export function createInteriorLayout(origin){
   [F.note]:target(.12,.05,1.08,'ODKAZ POD PODLAHOU','PREČÍTAŤ','PREČÍTAŤ','paper'),
   [F.exit]:target(0,-2.95,1.9,'SERVISNÝ VÝCHOD','ODISTIŤ A OTVORIŤ','ZAVRIEŤ','door'),
   [F.barricade]:target(-.20,1.40,1.25,'POSUVNÝ SKLADOVACÍ VOZÍK','ZABARIKÁDOVAŤ','ODSUNÚŤ','wood-creak'),
-  [F.cellarBattery]:{point:CELLAR.battery,radius:1.55,description:'NÚDZOVÁ BATÉRIA / PIVNICA',on:'VZIAŤ',off:null,cue:'pickup-battery'},
-  [F.cellarMedkit]:{point:CELLAR.medkit,radius:1.55,description:'NÚDZOVÁ LEKÁRNIČKA / PIVNICA',on:'VZIAŤ',off:null,cue:'pickup-medical'},
+  [F.cellarBattery]:{point:{...CELLAR.battery},radius:1.55,description:'NÚDZOVÁ BATÉRIA / PIVNICA',on:'VZIAŤ',off:null,cue:'pickup-battery'},
+  [F.cellarMedkit]:{point:{...CELLAR.medkit},radius:1.55,description:'NÚDZOVÁ LEKÁRNIČKA / PIVNICA',on:'VZIAŤ',off:null,cue:'pickup-medical'},
   [F.atticNote]:{point:ATTIC.note,radius:1.35,description:'ZÁZNAM STRÁŽCU / POVALA',on:'PREČÍTAŤ',off:null,cue:'paper'}
  });
+}
+// Mutate only these private target points, which registered interactions read
+// through closures. The authored supports and all target identities stay fixed.
+export function applyCellarSupplyLayout(layout,seed){
+ const points=cellarSupplyPoints(seed);
+ Object.assign(layout[F.cellarBattery].point,points.battery);
+ Object.assign(layout[F.cellarMedkit].point,points.medkit);
+ return points;
 }
 export function interiorFlagSnapshot(flags){
  return Object.fromEntries([...ids].filter(k=>typeof flags?.[k]==='boolean').map(k=>[k,flags[k]]));

@@ -110,3 +110,17 @@ body.menu-active .hud { opacity:0; pointer-events:none; }
   .main-menu-dialog__panel .control-settings{gap:4px 12px;}
   .main-menu-dialog__panel .control-settings input[type="range"]{min-height:34px;}
 }
+
+/* New-run profile is separate from continuing an existing checkpoint. */
+.run-difficulty{display:grid;gap:3px;margin:2px 0;color:#b9b29f;font-size:9px;letter-spacing:.1em;}
+.run-difficulty select{min-width:0;width:100%;min-height:36px;border:1px solid #6d725b70;background:#142019;color:#e5e2d5;font:inherit;font-size:12px;letter-spacing:normal;padding:5px 8px;touch-action:manipulation;}
+.run-difficulty select:focus-visible{outline:2px solid #d5e4c9;}
+.run-difficulty:has(select:disabled){opacity:.6;}
+
+/* Keep the original menu height even when Continue is available. */
+.menu-actions{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);}
+.menu-actions>*{grid-column:1/-1;}
+.menu-actions>#enter-button{grid-column:1;letter-spacing:.08em;}
+.menu-actions>.run-difficulty{grid-column:2;min-width:0;margin:0;gap:2px;align-self:stretch;}
+.menu-actions>.run-difficulty select{min-height:29px;font-size:11px;padding:2px 3px;}
+@media(max-height:500px){.menu-actions>.run-difficulty{font-size:8px;}.menu-actions>.run-difficulty select{min-height:29px;font-size:10px;}.menu-actions>#enter-button{padding:7px;letter-spacing:.06em;}}

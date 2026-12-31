@@ -41,11 +41,11 @@ export function chooseTerritoryAnchor({entity,homes=[],isBlocked=()=>false,hasCl
  }
  return null;
 }
-export function chooseTerritoryPatrol({entity,home,heading=0,isBlocked=()=>false,hasClearPath=()=>true}={}){
+export function chooseTerritoryPatrol({entity,home,heading=0,direction=1,isBlocked=()=>false,hasClearPath=()=>true}={}){
  if(!validPoint(entity)||!validPoint(home)||!Number.isFinite(heading)||distance(entity,home)>12)return null;
  const radial=distance(entity,home)>.9?Math.atan2(entity.x-home.x,entity.z-home.z):heading;
  for(const angle of [.85,-.85,1.35,-1.35,2.1,-2.1]){
-   const x=home.x+Math.sin(radial+angle)*7.5,z=home.z+Math.cos(radial+angle)*7.5;
+   const x=home.x+Math.sin(radial+angle*(direction===-1?-1:1))*7.5,z=home.z+Math.cos(radial+angle*(direction===-1?-1:1))*7.5;
    if(distance(entity,{x,z})>2&&!isBlocked(x,z)&&hasClearPath(entity.x,entity.z,x,z))return {x,z};
  }
  return null;

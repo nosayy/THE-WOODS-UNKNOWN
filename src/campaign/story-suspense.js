@@ -26,7 +26,7 @@ export function createStorySuspense({dwell=1.6,cooldown=12}={}){
   let current=null,elapsed=0,waiting=null,waitTime=0,remaining=0;
   const result=(started=null,show=true)=>({started,cue:show?current:null,elapsed:show?elapsed:0,cooldown:remaining});
   function resetWaiting(){waiting=null;waitTime=0;}
-  function update(delta,{active=false,danger=false,candidate=null}={}){
+  function update(delta,{active=false,danger=false,candidate=null,cueDwell=dwell}={}){
     const dt=Number.isFinite(delta)?Math.min(.1,Math.max(0,delta)):0;
     if(!active)return result(null,false);
     if(danger){current=null;elapsed=0;remaining=cooldown;resetWaiting();return result();}
@@ -39,7 +39,7 @@ export function createStorySuspense({dwell=1.6,cooldown=12}={}){
     if(remaining>1e-9||!valid(candidate)||played.has(candidate)){resetWaiting();return result();}
     if(waiting!==candidate){waiting=candidate;waitTime=0;}
     waitTime+=dt;
-    if(waitTime+1e-9<dwell)return result();
+    if(waitTime+1e-9<(Number.isFinite(cueDwell)?Math.min(4,Math.max(.5,cueDwell)):dwell))return result();
     played.add(candidate);current=candidate;elapsed=0;remaining=cooldown;resetWaiting();
     return result(current);
   }

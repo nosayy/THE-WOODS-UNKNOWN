@@ -70,8 +70,10 @@ with sync_playwright() as pw:
     click(page,'#coop-open-button');assert page.locator('#coop-overlay').is_visible();screenshot(page,'menu-coop.png');click(page,'#coop-close-button')
     click(page,'#menu-audio-button');page.wait_for_function('menuFacts().sound')
     click(page,'#menu-audio-button');page.wait_for_function('!menuFacts().sound')
+    page.locator('#solo-difficulty').select_option('story')
     click(page,'#enter-button');page.wait_for_function('menuFacts().started && menuFacts().playing')
-    fresh=page.evaluate('menuFacts()');assert fresh['player']==initial['player'] and fresh['menu']['ended'],fresh
+    fresh=page.evaluate('menuFacts()');assert fresh['profile']['difficulty']=='story' and fresh['profile']['seed']>0 and fresh['tuning']['batteryDrain']<1
+    assert fresh['player']==initial['player'] and fresh['menu']['ended'],fresh
     saved=page.evaluate('menuStoreTestCheckpoint()')
     print('Actual solo launch and checkpoint created',saved,flush=True)
     page.reload(wait_until='domcontentloaded')
@@ -86,6 +88,7 @@ with sync_playwright() as pw:
     assert page.evaluate('menuReadTestCheckpoint()')['savedAt']==saved['savedAt']
     click(page,'#continue-button');page.wait_for_function('menuFacts().started && menuFacts().playing')
     assert page.evaluate('menuFacts().player')==saved['position'],page.evaluate('menuFacts()')
+    assert page.evaluate('menuFacts().profile')==saved['profile']
     click(page,'#pause-button');click(page,'#settings-button')
     assert page.locator('#control-settings').is_visible() and page.evaluate('menuFacts().settingsInPause')
     assert page.locator('#look-sensitivity').input_value()=='1.5'
@@ -101,7 +104,15 @@ with sync_playwright() as pw:
     page.wait_for_function('menuFacts().started && menuFacts().playing')
     assert page.evaluate('menuFacts().player')==initial['player']
     assert page.evaluate('menuReadTestCheckpoint()')['savedAt']==saved['savedAt']
-    print('Checkpoint preserved, continue restored location, shared settings, real return/new game passed',flush=True)
+    assert page.evaluate('menuFacts().profile')['difficulty']=='survival' and page.evaluate('menuFacts().profile')['seed']!=saved['profile']['seed']
+    page.evaluate('menuStoreLegacyCheckpoint()')
+    # Reload as an actual old checkpoint, not a local UI selection.
+    page.reload(wait_until='domcontentloaded');page.wait_for_function('typeof menuFacts==="function" && !document.querySelector("#enter-button").disabled')
+    assert 'Survival' in page.locator('#checkpoint-details').inner_text()
+    page.locator('#solo-difficulty').select_option('hardcore')
+    click(page,'#continue-button');page.wait_for_function('menuFacts().started && menuFacts().playing')
+    assert page.evaluate('menuFacts().profile')=={'difficulty':'survival','seed':0}
+    print('Checkpoint preserved, profile/seed restored, legacy defaults, shared settings, real return/new game passed',flush=True)
     ctx.close()
     # Desktop layout and reduced-motion behavior in a fresh profile.
     desktop=browser.new_page(viewport={'width':1280,'height':720},reduced_motion='reduce')

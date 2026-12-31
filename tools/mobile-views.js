@@ -3,6 +3,11 @@ window.measureValley = (capture = false) => {
   // Render the gameplay camera, not the independent main-menu presentation.
   sceneStarted=true;touchPlaying=false;
   const results = [];
+  // Render the same dry weather, flashlight flicker and water time on every
+  // device/CI speed; real user gameplay still uses the normal Three clock.
+  const previousDelta=clock.getDelta,previousElapsed=clock.elapsedTime;
+  clock.getDelta=()=>1/60;clock.elapsedTime=4;
+  try{
   const west=bridgePoint(bridges[0],14,0),south=bridgePoint(bridges[1],14,0);
   for (const [view, x, z, dx, dz, dy] of [
     ["trail", 0, 11, 0, -12, -1],
@@ -56,6 +61,9 @@ window.measureValley = (capture = false) => {
       image: capture ? renderer.domElement.toDataURL("image/jpeg", 0.92) : null,
     });
   }
-  setBunkerPowerVisual(bunkerState.getSnapshot().powerRestored);
+  }finally{
+    clock.getDelta=previousDelta;clock.elapsedTime=previousElapsed;
+    setBunkerPowerVisual(bunkerState.getSnapshot().powerRestored);
+  }
   return results;
 };

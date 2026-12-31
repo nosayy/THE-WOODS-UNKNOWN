@@ -6,8 +6,9 @@ const ZONE_PACING=Object.freeze({
   cave:Object.freeze({maxPressure:14,releaseSeconds:34}),
   facility:Object.freeze({maxPressure:13,releaseSeconds:36}),
 });
-export function encounterLocationProfile({cabin=false,inCave=false,inFacility=false}={}){
-  return inFacility?ZONE_PACING.facility:inCave?ZONE_PACING.cave:cabin?ZONE_PACING.cabin:ZONE_PACING.forest;
+export function encounterLocationProfile({cabin=false,inCave=false,inFacility=false}={},tuning=null){
+  const base=inFacility?ZONE_PACING.facility:inCave?ZONE_PACING.cave:cabin?ZONE_PACING.cabin:ZONE_PACING.forest;
+  return tuning?{maxPressure:base.maxPressure*tuning.pressure,releaseSeconds:base.releaseSeconds*tuning.quiet}:base;
 }
 
 // Macro pacing is independent of the entity's perception and movement.
@@ -25,13 +26,13 @@ export function createEncounterPacing({maxPressure=16,releaseSeconds=30}={}){
       if(remaining<1e-8 || (provoked&&protectedFor<1e-8&&!attackBusy)){remaining=0;protectedFor=0;}
       return snapshot();
     }
-    const limit=Number.isFinite(profile?.maxPressure)&&profile.maxPressure>0?Math.min(profile.maxPressure,maxPressure):maxPressure;
+    const limit=Number.isFinite(profile?.maxPressure)&&profile.maxPressure>0?Math.min(profile.maxPressure,maxPressure*1.25):maxPressure;
     const quiet=Number.isFinite(profile?.releaseSeconds)&&profile.releaseSeconds>0?Math.min(profile.releaseSeconds,120):releaseSeconds;
     pressure=Math.min(limit,Math.max(0,pressure+(engaged?dt:-dt*.5)));
     if(pressure>=limit-1e-8&&!attackBusy)return release(quiet);
     return snapshot();
   }
-  function validate(s){return s===undefined||Boolean(s&&Number.isFinite(s.remaining)&&s.remaining>=0&&s.remaining<=120&&Number.isFinite(s.pressure)&&s.pressure>=0&&s.pressure<=maxPressure&&(s.protectedFor===undefined||Number.isFinite(s.protectedFor)&&s.protectedFor>=0&&s.protectedFor<=Math.min(s.remaining,2.5)+1e-8));}
+  function validate(s){return s===undefined||Boolean(s&&Number.isFinite(s.remaining)&&s.remaining>=0&&s.remaining<=120&&Number.isFinite(s.pressure)&&s.pressure>=0&&s.pressure<=maxPressure*1.25&&(s.protectedFor===undefined||Number.isFinite(s.protectedFor)&&s.protectedFor>=0&&s.protectedFor<=Math.min(s.remaining,2.5)+1e-8));}
   function restore(s){if(!validate(s))return false;remaining=s?.remaining??0;pressure=s?.pressure??0;protectedFor=s?.protectedFor??Math.min(remaining,2.5);return true;}
   return Object.freeze({update,release,snapshot,validate,restore,reset:()=>restore(undefined)});
 }

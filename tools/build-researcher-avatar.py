@@ -162,7 +162,7 @@ def pose(kind,t):
         rot('Spine',-.15);rot('Thigh.L',-.4);rot('Thigh.R',-.32);rot('Shin.L',.56);rot('Shin.R',.42);rot('UpperArm.L',.38);rot('UpperArm.R',-.35);rot('Forearm.R',-.42)
         return p
     walk=kind in ('Walk','Run','CrouchWalk')
-    crouch=kind.startswith('Crouch')
+    crouch=kind.startswith('Crouch') or kind=='Revive'
     run=kind=='Run'
     amount=(.76 if run else .54 if not crouch else .13) if walk else 0
     if crouch:
@@ -181,10 +181,22 @@ def pose(kind,t):
         rot('Forearm.'+side,-.85 if side=='R' else -.19-(.21 if run else 0),0,0)
         rot('Hand.'+side,.12 if side=='R' else 0)
     rot('Head',.17 if crouch else -.02,0,.025*sin(cyc))
+    if kind=='Interact':
+        reach=sin(pi*t)**2
+        rot('Spine',-.15*reach)
+        rot('UpperArm.R',-.27-.72*reach,0,.07)
+        rot('Forearm.R',-.85+.48*reach)
+        rot('UpperArm.L',.04-.18*reach,0,-.065)
+        rot('Forearm.L',-.19-.4*reach)
+    elif kind=='Revive':
+        rot('Spine',-.65,0,.04*sin(cyc))
+        rot('UpperArm.L',-.65,0,-.03);rot('UpperArm.R',-.7,0,.03)
+        rot('Forearm.L',-.32+.08*sin(cyc));rot('Forearm.R',-.32-.08*sin(cyc))
+        rot('Head',.24)
     return p
 
 rig.animation_data_create()
-spec={'Idle':90,'Walk':28,'Run':20,'CrouchIdle':75,'CrouchWalk':34,'Airborne':25,'Downed':30}
+spec={'Idle':90,'Walk':28,'Run':20,'CrouchIdle':75,'CrouchWalk':34,'Airborne':25,'Downed':30,'Interact':23,'Revive':38}
 for kind,frames in spec.items():
     action=bpy.data.actions.new(kind);rig.animation_data.action=action
     for i in range(0,frames+1,max(1,frames//8)):

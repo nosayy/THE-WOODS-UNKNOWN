@@ -4,8 +4,8 @@ import { createCoopWorldState } from "./coop-world-state.js";
 import { createNetworkMessage, validateNetworkMessage, NETWORK_PROTOCOL_VERSION } from "./network-protocol.js";
 const host = () => createCoopWorldState({ role: "host", localPlayerSlot: "player-1" });
 const guest = () => createCoopWorldState({ role: "guest", localPlayerSlot: "player-2" });
-test("protocol v7 validates bounded world commands, events and snapshots", () => {
-  assert.equal(NETWORK_PROTOCOL_VERSION, 7);
+test("protocol v8 validates bounded world commands, events and snapshots", () => {
+  assert.equal(NETWORK_PROTOCOL_VERSION, 8);
   const base = { sessionId: "0123456789abcdef0123456789abcdef", senderId: "peer-host-123456", sequence: 0 };
   const command = createNetworkMessage({ ...base, type: "world_command",
     payload: { commandId: "player-2-1", kind: "pickup_collected", targetId: "battery-1" } });
@@ -14,7 +14,7 @@ test("protocol v7 validates bounded world commands, events and snapshots", () =>
     payload: { eventId: "1-player-2-1", revision: 1, kind: "pickup_collected", targetId: "battery-1", actorSlot: "player-2" } });
   assert.equal(validateNetworkMessage(event).ok, true);
   const snapshot = createNetworkMessage({ ...base, type: "world_snapshot",
-    payload: { revision: 0, collectedPickups: [], doors: {}, unlockedAreas: [], mainQuestStage: "find_notebook", sideQuestProgress: 0, entityState: "dormant" } });
+    payload: { revision: 0, collectedPickups: [], doors: {}, unlockedAreas: [], mainQuestStage: "find_notebook", sideQuestProgress: 0, entityState: "dormant", profile:{difficulty:"survival",seed:0} } });
   assert.equal(validateNetworkMessage(snapshot).ok, true);
   assert.equal(validateNetworkMessage({ ...command, payload: { ...command.payload, extra: true } }).ok, false);
 });

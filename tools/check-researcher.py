@@ -45,6 +45,8 @@ with sync_playwright() as pw:
  ('CrouchIdle',{'grounded':True,'crouching':True},100),
  ('CrouchWalk',{'grounded':True,'moving':True,'crouching':True,'velocity':[1.65,0,0]},100),
  ('Airborne',{'grounded':False,'moving':True},100),
+ ('Interact',{'grounded':True,'interacting':True},100),
+ ('Revive',{'grounded':True,'reviving':True},100),
  ('Downed',{'grounded':True},0),
  ('Idle',{'grounded':True},100)
  ]

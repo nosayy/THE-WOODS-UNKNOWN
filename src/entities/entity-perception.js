@@ -79,8 +79,9 @@ export function createEntityPerception(options = {}) {
     lineOfSight = () => true,
     visualLineOfSight = lineOfSight,
     hearingSourceAllowed = () => true,
-    flashlightOnTarget = false,
+    flashlightOnTarget = false, sensitivity = 1,
   } = {}) {
+    const sense=Number.isFinite(sensitivity)?Math.max(.7,Math.min(1.25,sensitivity)):1;
     const safeDelta = Number.isFinite(delta) && delta > 0 ? Math.min(delta, 0.1) : 0;
     elapsed += safeDelta;
     memoryAge += safeDelta;
@@ -113,7 +114,7 @@ export function createEntityPerception(options = {}) {
     const facingDot = facingLength > 0.001 && distance > 0.001
       ? (entity.facingX * dx + entity.facingZ * dz) / (facingLength * distance)
       : 1;
-    const sightRange = (flashlightDetected ? config.flashlightSightRange : config.sightRange)*stanceProfile(player.crouching===true,player.flashlightOn===true||flashlightDetected).sightMultiplier;
+    const sightRange = (flashlightDetected ? config.flashlightSightRange : config.sightRange)*stanceProfile(player.crouching===true,player.flashlightOn===true||flashlightDetected).sightMultiplier*sense;
     const sightHalfAngle = flashlightDetected ? config.flashlightSightHalfAngle : config.sightHalfAngle;
     const inSightCone = facingDot >= Math.cos(sightHalfAngle);
     const visibleThroughWorld = (entity.z>400)===(player.z>400)&&Boolean(visualLineOfSight(entity.x, entity.z, player.x, player.z));
@@ -134,7 +135,7 @@ export function createEntityPerception(options = {}) {
       const noiseDistance = Math.hypot(noise.x - entity.x, noise.z - entity.z);
       const unobstructed = Boolean(lineOfSight(entity.x, entity.z, noise.x, noise.z));
       const range = (config.hearingBaseRange + noise.loudness * config.hearingLoudnessRange)
-        * (unobstructed ? 1 : config.hearingOcclusionMultiplier);
+        * (unobstructed ? 1 : config.hearingOcclusionMultiplier)*sense;
       if (noiseDistance > range) continue;
       const score = noise.loudness - noiseDistance / Math.max(1, range) * 0.35;
       if (score > bestScore) {

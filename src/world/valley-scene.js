@@ -1,9 +1,10 @@
 import { createForest } from "./forest-lod.js";
 import { createWaterArt, reedGeometry } from "./water-art.js";
-import { bridgePoint, bridgeYaw, bankBlend, FISHER_PIER, onFishingPier, pierPathDistance } from "./water-layout.js";
-import { distantIndices } from "./ground-detail.js";
+import { bridgePoint, bridgeYaw, FISHER_PIER, onFishingPier, pierPathDistance } from "./water-layout.js";
+import { distantIndices, terrainLayerWeights } from "./ground-detail.js";
+import { createTerrainMaterial, createWeatheredDeckMaterial } from "./outdoor-materials.js";
 import { dressHut, hutRole } from "./hut-interiors.js";
-import { buildHouse, dressFacility, dressTower, grainTexture } from "./architecture.js";
+import { buildHouse, dressFacility, dressTower } from "./architecture.js";
 import {architectureShapes,architecturePartMaterial} from "./architecture-materials.js";
 import { caveMouth } from "./cavern.js";
 import {caveStoneMaterial,stoneMassGeometry,dripstoneGeometry} from "./cave-art.js";
@@ -23,21 +24,20 @@ import {
   createObstacles,
 } from "./valley.js";
 
-export function buildValley(scene, texture, mobile = false) {
+export function buildValley(scene, mobile = false) {
   const trees = [];
   const coarse = new T.Uint16BufferAttribute(distantIndices(), 1);
   const patches = [];
   const obstacles = createObstacles();
   let seed = 12787;
   const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
-  const ground = new T.MeshStandardMaterial({ map: texture, vertexColors: true, roughness: 1 });
-  texture.repeat.set(11, 11);
+  const ground=createTerrainMaterial();
   const wood = 0x594236,
     iron = 0x414b4a,
     slate = 0x364043;
   const solid = new T.MeshStandardMaterial({ roughness: 0.93 });
   const light = new T.MeshBasicMaterial();
-  const boards = new T.MeshStandardMaterial({ map: grainTexture(), roughness: 0.91 });
+  const boards=createWeatheredDeckMaterial();
   const wallWoodMap=new T.TextureLoader().load(new URL("../../assets/textures/dark-wooden-planks.webp",import.meta.url).href);
   wallWoodMap.colorSpace=T.SRGBColorSpace;
   const wallWood=new T.MeshStandardMaterial({map:wallWoodMap,bumpMap:wallWoodMap,bumpScale:.025,roughness:.96});
@@ -95,7 +95,7 @@ export function buildValley(scene, texture, mobile = false) {
     obstacles.add(x, z, w, d);
   }
   const chunks = [];
-  const routeColor = new T.Color(0xc1ac8e).multiplyScalar(1.7);
+  const routeColor = new T.Color(0xc1ac8e).multiplyScalar(1.18);
   const bankColor=new T.Color(0x706955),wetSoil=new T.Color(0x424e42);
   const reliefNormal = new T.Vector3();
   for (let cx = -528; cx <= 528; cx += 96)
@@ -103,7 +103,7 @@ export function buildValley(scene, texture, mobile = false) {
       const geometry = new T.PlaneGeometry(96, 96, 48, 48);
       geometry.rotateX(-Math.PI / 2);
       const p = geometry.attributes.position,
-        colors = [],
+        colors = [],layers=[],
         normals = geometry.attributes.normal;
       for (let i = 0; i < p.count; i++) {
         const x = cx + p.getX(i),
@@ -120,12 +120,13 @@ export function buildValley(scene, texture, mobile = false) {
         color.multiplyScalar(
           0.94 + 0.14 * Math.sin(x * 0.65 + z * 0.34) + 0.09 * Math.cos(x * 0.17 - z * 0.31),
         );
-        const shore=shoreDistance(x,z),bank=bankBlend(shore)*(.70+.22*Math.sin(x*1.3+z*.87)**2);
+        const shore=shoreDistance(x,z),{trail,bank}=terrainLayerWeights(trailDistance(x,z),pierPathDistance(x,z),shore,x,z);
         color.lerp(shore<.7?wetSoil:bankColor,bank);
-        color.lerp(routeColor, Math.max(0, 1 - Math.min(trailDistance(x,z),pierPathDistance(x,z)*1.25) / (2.7 + .75 * Math.sin(x*.29+z*.44)**2)));
-        colors.push(color.r, color.g, color.b);
+        color.lerp(routeColor,trail);
+        colors.push(color.r,color.g,color.b);layers.push(Math.round(trail*255),Math.round(bank*255));
       }
       geometry.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+      geometry.setAttribute("outdoorLayers",new T.Uint8BufferAttribute(layers,2,true));
       const mesh = new T.Mesh(geometry, ground);
       mesh.position.set(cx, 0, cz);
       mesh.receiveShadow = true;

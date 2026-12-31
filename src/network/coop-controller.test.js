@@ -308,7 +308,7 @@ test('unopened WebRTC channel timeout transitions even when close never emits an
  await controller.cancel();
 });
 
-test("old v7 peers receive only legacy predator fields; capable peers receive tactical support",async()=>{
+test("v8 peers without presentation capability receive only legacy predator fields; capable peers receive tactical support",async()=>{
  for(const marker of [false,true]){
   const invite=createInvitation({hostPeerId:"peer-host-123456"}),{controller}=createHarness();
   const result=await controller.join({code:invite.code});assert.equal(result.ok,true);

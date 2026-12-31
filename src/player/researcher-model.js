@@ -3,7 +3,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {loadRiggedAsset,createRiggedModelController} from '../entities/rigged-model.js';
 import {researcherPose,gaitPlayback,researcherVariant} from './researcher-presentation.js';
 export const RESEARCHER_MODEL_URL=new URL('../../assets/characters/researcher.glb',import.meta.url).href;
-export const RESEARCHER_CLIPS=Object.freeze(['Idle','Walk','Run','CrouchIdle','CrouchWalk','Airborne','Downed']);
+export const RESEARCHER_CLIPS=Object.freeze(['Idle','Walk','Run','CrouchIdle','CrouchWalk','Airborne','Downed','Interact','Revive']);
 export async function loadResearcherModel(){
   const {root,animations}=await loadRiggedAsset(new GLTFLoader(),RESEARCHER_MODEL_URL);
   const names=new Set(animations.map(clip=>clip.name));
@@ -26,7 +26,7 @@ export async function loadResearcherModel(){
     if(previousSlot!==slot){for(const material of jacket)material.color.setHex(researcherVariant(slot));previousSlot=slot;}
     const name=researcherPose(snapshot,health);
     const rate=gaitPlayback(name,snapshot?.velocity);
-    if(controller.activeName!==name)controller.play(name,{timeScale:rate,loop:name!=='Downed',clampWhenFinished:name==='Downed'});
+    if(controller.activeName!==name)controller.play(name,{timeScale:rate,loop:!['Downed','Interact'].includes(name),clampWhenFinished:['Downed','Interact'].includes(name)});
     else controller.setPlaybackRate(rate);
     holder.position.z+=( (name==="Downed"?.80:0)-holder.position.z )*Math.min(1,Math.max(0,delta)*9);
     controller.update(delta);

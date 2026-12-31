@@ -36,9 +36,9 @@ function createPair(role = "host", remoteSlot = role === "host" ? "player-2" : "
   return { connection, session, states };
 }
 
-test("protocol v7 assigns complementary player slots in the handshake", () => {
+test("protocol v8 assigns complementary player slots in the handshake", () => {
   const { connection, session, states } = createPair("host");
-  assert.equal(NETWORK_PROTOCOL_VERSION, 7);
+  assert.equal(NETWORK_PROTOCOL_VERSION, 8);
   assert.equal(connection.sent[0].type, "hello");
   assert.equal(connection.sent[0].payload.playerSlot, "player-1");
   assert.equal(connection.sent[1].type, "hello_ack");
@@ -172,7 +172,7 @@ test("hello marker negotiates optional support without changing protocol or old 
  const old=createPair("host");assert.equal(old.session.getSnapshot().supportsNewPresentation,false);
  const fresh=createPair("host","player-2","Hosť [TWU8]");
  assert.equal(fresh.session.getSnapshot().supportsNewPresentation,true);
- assert.equal(fresh.session.getSnapshot().protocolVersion,7);
+ assert.equal(fresh.session.getSnapshot().protocolVersion,8);
  fresh.connection.close();assert.equal(fresh.session.getSnapshot().supportsNewPresentation,false);
 });
 
@@ -207,4 +207,12 @@ test("handshake timeout retires an open but silent channel",()=>{
  const c=new FakeConnection();const session=createNetworkSession({sessionId:"0123456789abcdef0123456789abcdef",localPeerId:"peer-host-123456",remotePeerId:"peer-guest-123456",role:"host",now:()=>time,
  heartbeatIntervalMs:500,heartbeatTimeoutMs:1200,handshakeTimeoutMs:1000,setIntervalFn:fn=>(monitor=fn,1),clearIntervalFn:()=>{monitor=null;}});
  session.attach(c);time+=1001;monitor();assert.equal(session.getSnapshot().state,"disconnected");assert.equal(c.closeCalls,1);assert.equal(monitor,null);
+});
+
+test('v7 control handshake is rejected explicitly instead of silently accepting mismatched run profiles',()=>{
+ const {connection,session}=createPair('host');
+ const stale=createNetworkMessage({type:'hello_ack',sessionId:'0123456789abcdef0123456789abcdef',senderId:'peer-guest-123456',sequence:1,payload:{accepted:true}});
+ connection.receive({...stale,protocolVersion:7});
+ assert.equal(session.getSnapshot().state,'closed');
+ assert.equal(session.getSnapshot().closeReason,'protocol_mismatch');
 });

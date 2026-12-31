@@ -1,3 +1,4 @@
+import {seededUnit} from "../core/run-profile.js";
 // A physically walkable, human-only shelter on a separate underground island.
 // It has no navigation link to the campaign tunnels or to the predator.
 export const CELLAR=Object.freeze({
@@ -7,6 +8,11 @@ export const CELLAR=Object.freeze({
  battery:Object.freeze({x:-95.55,z:487.10}),
  medkit:Object.freeze({x:-92.45,z:487.10})
 });
+// Two already-authored identical crate supports; IDs remain attached to items.
+export function cellarSupplyPoints(seed=0){
+ const swap=seed!==0&&seededUnit(seed,'cellar-supply-side')>=.5;
+ return {battery:{...(swap?CELLAR.medkit:CELLAR.battery)},medkit:{...(swap?CELLAR.battery:CELLAR.medkit)}};
+}
 export function inCellar(x,z){
  return Number.isFinite(x)&&Number.isFinite(z)&&Math.abs(x-CELLAR.x)<CELLAR.halfX-.38&&Math.abs(z-CELLAR.z)<CELLAR.halfZ-.38;
 }

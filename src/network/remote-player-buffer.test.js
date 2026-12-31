@@ -9,10 +9,10 @@ function snapshot(tick, x, yaw = 0, velocity = [1, 0, 0]) {
   return { tick, position: [x, 1.68, 0], rotation: [yaw, 0], velocity,
     grounded: true, moving: true, sprinting: false };
 }
-test("protocol v7 accepts bounded player snapshots and rejects malformed state", () => {
+test("protocol v8 accepts bounded player snapshots and rejects malformed state", () => {
   const message = createNetworkMessage({ type: "player_snapshot", sessionId, senderId, sequence: 0,
     payload: snapshot(1, 2) });
-  assert.equal(NETWORK_PROTOCOL_VERSION, 7);
+  assert.equal(NETWORK_PROTOCOL_VERSION, 8);
   assert.equal(validateNetworkMessage(message).ok, true);
   assert.equal(validateNetworkMessage({ ...message, payload: { ...message.payload, position: [Infinity, 0, 0] } }).ok, false);
   assert.equal(validateNetworkMessage({ ...message, payload: { ...message.payload, velocity: [99, 0, 0] } }).ok, false);

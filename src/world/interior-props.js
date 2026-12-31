@@ -170,9 +170,12 @@ export function createCellarArt(scene,origin,layout){
   hatchRoot.visible=Math.hypot(x-origin.x,z-origin.z)<11;
   battery.visible=!flags[F.cellarBattery];medkit.visible=!flags[F.cellarMedkit];
  }
+ function placeSupplies(points){
+  for(const [mesh,p] of [[battery,points.battery],[medkit,points.medkit]]){mesh.position.x=p.x-layout.x;mesh.position.z=p.z-layout.z;}
+ }
  batchRoomGeometry(group,new Set([battery]));
  group.visible=false;
- return {group,crates,battery,medkit,hatchRoot,update};
+ return {group,crates,battery,medkit,hatchRoot,update,placeSupplies};
 }
 
 export function createAtticArt(scene,ranger,layout){

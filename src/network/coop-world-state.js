@@ -1,4 +1,5 @@
 import { QUEST_STAGE_IDS as QUEST_STAGES, WORLD_LIMITS, validWorldChange, validSharedWorldSnapshot, createEmptySharedWorldSnapshot } from "./world-contract.js";
+import {sameRunProfile} from "../core/run-profile.js";
 const {maxWorldItems:MAX_PICKUPS,maxWorldDoors:MAX_DOORS,maxUnlockedAreas:MAX_UNLOCKED_AREAS}=WORLD_LIMITS;
 function cloneState(state) {
   return {
@@ -9,6 +10,7 @@ function cloneState(state) {
     mainQuestStage: state.mainQuestStage,
     sideQuestProgress: state.sideQuestProgress,
     entityState: state.entityState,
+    ...(state.profile===undefined?{}:{profile:{...state.profile}}),
   };
 }
 export function createCoopWorldState({ role, localPlayerSlot, initialSnapshot, onChange = () => {} } = {}) {
@@ -104,7 +106,8 @@ export function createCoopWorldState({ role, localPlayerSlot, initialSnapshot, o
     return { ok: true, snapshot: cloneState(state) };
   }
   function restoreSnapshot(snapshot) {
-    if (!validSharedWorldSnapshot(snapshot) || snapshot.revision < state.revision) return false;
+    if (!validSharedWorldSnapshot(snapshot) || snapshot.revision < state.revision
+      || (state.profile!==undefined&&!sameRunProfile(state.profile,snapshot.profile))) return false;
     state = cloneState(snapshot);
     processedEvents.clear();
     return true;

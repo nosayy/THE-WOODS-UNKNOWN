@@ -1,3 +1,4 @@
+import {LEGACY_RUN_PROFILE,createRunProfile,validRunProfile,resolveRunProfile,sameRunProfile,difficultyTuning,seededCueDwell,seededPatrolDirection} from "./core/run-profile.js";
 import {LUMEN_ACTIONS,LUMEN_FLAGS,circuitFrom,canOperateCircuit,circuitEffects,circuitGuidance,lumenRoomLayout} from "./world/lumen-circuit.js";
 import {buildLumenCircuitArt} from "./world/lumen-circuit-art.js";
 import { attachGraphicsSettings } from "./ui/graphics-settings.js";
@@ -20,7 +21,6 @@ import {INTRO_STATIONS,introStationCollider,createIntroStation,notebookPageTextu
 import {createIntroCamp} from "./world/intro-camp.js";
 import {INTRO_CAMP,campColliders,campRecoveryCandidates} from "./world/intro-camp-layout.js";
 import { mobileLighting } from "./world/mobile-lighting.js";
-import { soilCanvas } from "./world/ground-detail.js";
 import {subterraneanDetails} from "./world/cavern.js";
 import { emergencyRouteArt } from "./world/emergency-route-art.js";
 import { drainCharge, emergencyRouteVisible } from "./world/emergency-route.js";
@@ -51,7 +51,7 @@ import { createInventory, ITEM_DEFINITIONS } from "./player/inventory-system.js"
 import { createSaveSystem } from "./persistence/save-system.js";
 import { createCabinState,validCabinSnapshot,CABIN_PUZZLE_TARGETS,canCabinPuzzleAction,cabinPuzzleGuidance,cabinStateFromWorld } from "./campaign/cabin-state.js";
 import { createCabinPuzzleArt } from "./world/cabin-puzzle-art.js";
-import {INTERIOR_FLAGS as INTERIOR,createInteriorLayout,interiorIntent,canInteriorCommand,interiorCollider,interiorCartSweep,isInteriorFlag,interiorFlagSnapshot,interiorNoise,canTakeInteriorSupply} from "./world/interior-actions.js";
+import {INTERIOR_FLAGS as INTERIOR,createInteriorLayout,applyCellarSupplyLayout,interiorIntent,canInteriorCommand,interiorCollider,interiorCartSweep,isInteriorFlag,interiorFlagSnapshot,interiorNoise,canTakeInteriorSupply} from "./world/interior-actions.js";
 import {createWorkshopProps,createCellarArt,createAtticArt} from "./world/interior-props.js";
 import {CELLAR,inCellar,ATTIC,inAttic} from "./world/cellar-layout.js";
 import { createCaveState, CAVE_GATE_CONTROLS, canOpenCaveGate } from "./campaign/cave-state.js";
@@ -257,7 +257,7 @@ let entitySnapshotTick = 0;
 let entitySnapshotClock = 0;
 let remotePlayerRoot = null;
 let remoteBody = null;
-let remoteResearcher=null,remoteResearcherLoading=false;
+let remoteResearcher=null,remoteResearcherLoading=false,remoteInteractionRemaining=0;
 const entityLabMode=new URLSearchParams(location.search).get("debug")==="entity";
 const saveSystem = entityLabMode?createLabSaveSystem():createSaveSystem();
 const cabinState = createCabinState();
@@ -728,13 +728,8 @@ const materials = {
   rock: new THREE.MeshStandardMaterial({ color: 0x30372f, roughness: 1 }),
 };
 
-// Procedural forest-floor texture: deterministic noise avoids external assets.
-const floorCanvas = soilCanvas();
-const floorTexture = new THREE.CanvasTexture(floorCanvas);
-floorTexture.wrapS = THREE.RepeatWrapping;
-floorTexture.wrapT = THREE.RepeatWrapping;
-floorTexture.colorSpace = THREE.SRGBColorSpace;
-const valley = buildValley(scene, floorTexture, isTouchDevice);
+// Shared original terrain/bridge shading is composed inside the valley.
+const valley = buildValley(scene,isTouchDevice);
 const atmosphericRooms=acousticRooms(sites,villageOffsets);
 const interiorAtmosphere=createInteriorAtmosphere(scene,atmosphericRooms,{mobile:isTouchDevice});
 interiorAtmosphere.register(interactionSystem,{
@@ -3168,6 +3163,10 @@ const entityAttackSequence = createEntityAttack({
   hitHalfAngle: GAME_CONFIG.ENTITY_ATTACK_HALF_ANGLE,
   damage: GAME_CONFIG.ENTITY_ATTACK_DAMAGE,
 });
+let runProfile=LEGACY_RUN_PROFILE;
+let runTuning=difficultyTuning(runProfile.difficulty);
+const soloDifficulty=document.querySelector("#solo-difficulty"),hostDifficulty=document.querySelector("#host-difficulty");
+let receivedHostProfile=false;
 const entityDirector = createEntityDirector();
 const encounterPacing=createEncounterPacing();
 const predatorBehavior=createPredatorBehavior();
@@ -3208,6 +3207,13 @@ function playPredatorSpatialCue(cue,listenerDistance){
 }
 const storySuspense = createStorySuspense();
 const forestMisdirection = createForestMisdirection();
+function applyRunProfile(profile){
+  const next=resolveRunProfile(profile);
+  if(!sameRunProfile(next,runProfile))forestMisdirection.reset(next.seed);
+  runProfile=next;runTuning=difficultyTuning(runProfile.difficulty);
+  cellarArt.placeSupplies(applyCellarSupplyLayout(workshopLayout,next.seed));
+  if(hostDifficulty)hostDifficulty.value=runProfile.difficulty;
+}
 const entityAI = createEntityAI({
   onTransition: ({ state }) => {
     if (coopConnected && coopController?.getSnapshot().role === "host" && coopWorldState) {
@@ -3241,7 +3247,7 @@ function patrolWithoutReachablePlayers(delta,elapsed){
   if(roamWaypoint&&Math.hypot(roamWaypoint.x-entityGroup.position.x,roamWaypoint.z-entityGroup.position.z)<.7)roamWaypoint=null;
   if(!roamWaypoint&&roamRetry<=0){
     const home=chooseTerritoryAnchor({entity:entityGroup.position,homes:territoryHomes,isBlocked:isEntityBlocked,hasClearPath:entityNavigator.hasClearPath});
-    roamWaypoint=home?chooseTerritoryPatrol({entity:entityGroup.position,home,heading:entityGroup.rotation.y,isBlocked:isEntityBlocked,hasClearPath:entityNavigator.hasClearPath}):null;
+    roamWaypoint=home?chooseTerritoryPatrol({entity:entityGroup.position,home,heading:entityGroup.rotation.y,direction:seededPatrolDirection(runProfile.seed,home.id),isBlocked:isEntityBlocked,hasClearPath:entityNavigator.hasClearPath}):null;
     if(!roamWaypoint)roamWaypoint=chooseRoamWaypoint({x:entityGroup.position.x,z:entityGroup.position.z,heading:entityGroup.rotation.y,
       isBlocked:isEntityBlocked,hasClearPath:entityNavigator.hasClearPath});
     if(!roamWaypoint)roamRetry=.6;
@@ -3504,7 +3510,7 @@ function updateEntity(delta, elapsed) {
     lineOfSight,
     visualLineOfSight:(a,b,c,d)=>hasEntityVisualSight(a,b,c,d,targetCrouching),
     hearingSourceAllowed:(x,z)=>!isHumanShelter(x,z),
-    flashlightOnTarget: flashlightIlluminatesEntity,
+    flashlightOnTarget: flashlightIlluminatesEntity,sensitivity:runTuning.sense,
   });
   const hasCover = !lineOfSight(
     targetX, targetZ,
@@ -3520,7 +3526,7 @@ function updateEntity(delta, elapsed) {
     approachSpeed:towardSpeed,crouching:targetCrouching,cornered:retreatBlockedSeconds>.8});
   const observed=perception.canSeePlayer?targetPosition:perception.lastKnownPosition;
   const observedDistance=observed?Math.hypot(entityGroup.position.x-observed.x,entityGroup.position.z-observed.z):Infinity;
-  const locationPacing=encounterLocationProfile(soundSurface(targetX,targetZ));
+  const locationPacing=encounterLocationProfile(soundSurface(targetX,targetZ),runTuning);
   const pace=encounterPacing.update(delta,{
     profile:locationPacing,active:true,engaged:observedDistance<=18&&(priorState==="chasing"||priorState==="investigating"),
     attackBusy:priorState==="attacking",provoked,
@@ -3627,7 +3633,7 @@ function updateEntity(delta, elapsed) {
       // edges instead of walking forever in a straight line.
       const homeHeading=home&&Math.hypot(home.x-entityGroup.position.x,home.z-entityGroup.position.z)>8
         ?Math.atan2(home.x-entityGroup.position.x,home.z-entityGroup.position.z):entityGroup.rotation.y;
-      roamWaypoint=home?chooseTerritoryPatrol({entity:entityGroup.position,home,heading:homeHeading,isBlocked:isEntityBlocked,hasClearPath:entityNavigator.hasClearPath}):null;
+      roamWaypoint=home?chooseTerritoryPatrol({entity:entityGroup.position,home,heading:homeHeading,direction:seededPatrolDirection(runProfile.seed,home.id),isBlocked:isEntityBlocked,hasClearPath:entityNavigator.hasClearPath}):null;
       if(!roamWaypoint)roamWaypoint=chooseRoamWaypoint({
         x:entityGroup.position.x,z:entityGroup.position.z,heading:homeHeading,
         awayFrom:flee?retreatAnchor:null,
@@ -3963,7 +3969,7 @@ function updateStorySuspense(delta,elapsed=0) {
       preview.started=true;
       preview.elapsed+=Math.min(.1,Math.max(0,delta));
     }
-  }else frame=storySuspense.update(delta,{active,danger,candidate});
+  }else frame=storySuspense.update(delta,{active,danger,candidate,cueDwell:seededCueDwell(runProfile.seed,candidate)});
   if(frame.started){
     const source=storyCueSource(frame.started);
     const forward=camera.getWorldDirection(new THREE.Vector3()).setY(0);
@@ -4430,6 +4436,7 @@ function createWorldSaveSnapshot() {
   return {
     worldId: "forest-prototype",
     layoutVersion: 2,
+    profile:{...runProfile},
     quests: questManager.getSnapshot(),
     story: {
       notebookCollected,
@@ -4489,6 +4496,7 @@ function createPlayerSaveSnapshot() {
     },
     health: healthSystem.getSnapshot(),
     suspense: storySuspense.snapshot(),
+    misdirection:forestMisdirection.getSnapshot(),
     exploration: explorationJournal.snapshot(),
     stamina: staminaSystem.getSnapshot(),
     inventory: inventory.getSnapshot(),
@@ -4505,6 +4513,8 @@ function validateCheckpoint(snapshot) {
   const player = snapshot.player;
   const story = world.story;
   if (world.worldId !== "forest-prototype" || !story || !world.quests) return false;
+  if(world.profile!==undefined&&!validRunProfile(world.profile))return false;
+  if(story.coopWorldSnapshot?.profile!==undefined&&!sameRunProfile(resolveRunProfile(world.profile),story.coopWorldSnapshot.profile))return false;
   if (!["notebookCollected", "footprintsDiscovered", "tracksFollowed", "entitySeen", "entityGone", "stalkStarted", "stalkFinished", "stalkSpawned", "entityFeintUsed", "entityHiddenForReposition", "entityVisible"].every((key) => typeof story[key] === "boolean")) return false;
   if (!["stalkDelay", "entitySwayTime", "entityAwareness", "entityMoveSide", "entitySideClock", "entityReappearDelay", "entityRotationY"].every((key) => Number.isFinite(story[key]))) return false;
   if (story.entityAI !== undefined && !entityAI.validateSnapshot(story.entityAI)) return false;
@@ -4531,7 +4541,7 @@ function validateCheckpoint(snapshot) {
     || typeof player.flashlight.enabled !== "boolean" || !player.inventory) return false;
   if (player.health && (player.health.max !== 100 || !Number.isFinite(player.health.current)
     || player.health.current <= 0 || player.health.current > player.health.max)) return false;
-  if (!storySuspense.validate(player.suspense)) return false;
+  if (!storySuspense.validate(player.suspense)||!forestMisdirection.validate(player.misdirection)) return false;
   if (player.stamina && (player.stamina.max !== GAME_CONFIG.MAX_STAMINA || !Number.isFinite(player.stamina.current)
     || player.stamina.current < 0 || player.stamina.current > player.stamina.max)) return false;
   return true;
@@ -4570,6 +4580,8 @@ function applyCheckpoint(snapshot) {
     return false;
   }
 
+  applyRunProfile(snapshot.world.profile);
+  forestMisdirection.restore(snapshot.player.misdirection);
   storySuspense.restore(snapshot.player.suspense);
   explorationJournal.restore(snapshot.player.exploration);
   previousStoryVisual=null;storyPreview=null;
@@ -5177,7 +5189,7 @@ function updateFlashlightBattery(delta, elapsed) {
     const inSporePocket = camera.position.x > -26.6 && camera.position.x < -21.8
       && camera.position.z > UNDERGROUND_Z-36.2 && camera.position.z < UNDERGROUND_Z-32.2;
     const beforeCharge=flashlightCharge;
-    flashlightCharge=drainCharge(flashlightCharge,delta,{active:gameIsActive,on:flashlightOn,inPocket:inSporePocket,rate:FLASHLIGHT_DRAIN_PER_SECOND});
+    flashlightCharge=drainCharge(flashlightCharge,delta,{active:gameIsActive,on:flashlightOn,inPocket:inSporePocket,rate:FLASHLIGHT_DRAIN_PER_SECOND*runTuning.batteryDrain});
     if((beforeCharge>FLASHLIGHT_LOW_THRESHOLD&&flashlightCharge<=FLASHLIGHT_LOW_THRESHOLD)||(beforeCharge>FLASHLIGHT_CRITICAL_THRESHOLD&&flashlightCharge<=FLASHLIGHT_CRITICAL_THRESHOLD)||(beforeCharge>0&&flashlightCharge===0))audioEngine.playCue("battery-low");
     if (flashlightCharge === 0) {
       setFlashlightEnabled(false);
@@ -5332,6 +5344,7 @@ async function startGame({ loadSaved = false } = {}) {
     }
   }
   let restoredFromBackup=false;
+  if(!loadSaved&&!coopConnected&&!entityLabMode)applyRunProfile(createRunProfile(soloDifficulty?.value??"survival"));
   if(loadSaved){
     try{
       const saved=await saveSystem.load({validate: candidate=>validateCheckpoint(normalizeOversizedBatteryCheckpoint(candidate,fixedBatteries))});
@@ -5388,7 +5401,7 @@ async function ensureCoopController(signal) {
     onRealtimeMessage: handleRealtimeMessage,
     // PeerJS errors may include details of RTC configuration; only log
     // locally-defined diagnostic codes, never a provider response or URL.
-    onError: (event) => console.warn("CO-OP lobby:", event.code),
+    onError: (event) => {console.warn("CO-OP lobby:", event.code);if(event.reason==="protocol_mismatch")coopStatus.textContent="NEZHODNÁ VERZIA HRY · OBNOVTE STRÁNKU NA OBOCH ZARIADENIACH.";},
   });
   return coopController;
 }
@@ -5396,7 +5409,7 @@ async function ensureCoopController(signal) {
 function createCampaignWorldDefaults(entityState=entityAI.getSnapshot().state){
   const quests=questManager.getSnapshot();
   return createEmptySharedWorldSnapshot({unlockedAreas:["forest-trail"],mainQuestStage:quests.main.stageId,
-    sideQuestProgress:quests.side.progress,entityState});
+    sideQuestProgress:quests.side.progress,entityState,profile:runProfile});
 }
 function createCurrentCoopWorldSnapshot() {
   const quests = questManager.getSnapshot();
@@ -5421,6 +5434,7 @@ function createCurrentCoopWorldSnapshot() {
   firstAidPickups.forEach((pickup, index) => { if (pickup.collected) collectedPickups.push(`first-aid-${index}`); });
   return {
     revision: persistedCoopWorldSnapshot?.revision ?? 0,
+    profile:{...runProfile},
     collectedPickups,
     doors: { ...(persistedCoopWorldSnapshot?.doors ?? {}),
       "cabin-entry-door": cabinState.getSnapshot().entryDoorOpen,
@@ -5450,6 +5464,9 @@ function restoreSharedQuestState(snapshot) {
 }
 
 function applySharedWorldEvent(event) {
+  const actorSlot=coopController?.getSnapshot().localPlayerSlot;
+  if(actorSlot&&event.actorSlot&&event.actorSlot!==actorSlot&&
+    ["pickup_collected","door_state_changed"].includes(event.kind))remoteInteractionRemaining=.76;
   if (coopWorldState) persistedCoopWorldSnapshot = coopWorldState.getSnapshot();
   pendingWorldTargets.delete(event.targetId);
   const localSlot = coopController?.getSnapshot().localPlayerSlot;
@@ -5610,6 +5627,8 @@ function applySharedWorldEvent(event) {
 }
 
 function applySharedWorldSnapshot(snapshot) {
+  applyRunProfile(snapshot.profile);
+  if(coopController?.getSnapshot().role==="guest"){receivedHostProfile=true;coopStartButton.disabled=false;const label=difficultyTuning(runProfile.difficulty).label;coopStartButton.textContent="VSTÚPIŤ DO HRY · "+label;}
   persistedCoopWorldSnapshot = JSON.parse(JSON.stringify(snapshot));
   applyWorkshopFlags(snapshot.doors,true);
   setSignalMastResponseVisual(hasCampaignMilestone(snapshot.unlockedAreas, "story-mast-return"));
@@ -6177,8 +6196,9 @@ function renderCoopStatus(snapshot) {
     pauseGame();
     touchPlaying=false;pauseMenu.hidden=false;
     resumeButton.disabled=true;saveCheckpointButton.disabled=true;inventoryButton.disabled=true;
-    pauseCheckpointStatus.textContent=snapshot.state==="disconnected"
-      ?"RELÁCIA SKONČILA. VRÁŤ SA DO MENU; NEULOŽENÝ POSTUP SA NEOBNOVÍ."
+    pauseCheckpointStatus.textContent=snapshot.reason==="protocol_mismatch"
+      ?"NEZHODNÁ VERZIA HRY · OBNOVTE STRÁNKU NA OBOCH ZARIADENIACH."
+      :snapshot.state==="disconnected"?"RELÁCIA SKONČILA. VRÁŤ SA DO MENU; NEULOŽENÝ POSTUP SA NEOBNOVÍ."
       :"CO-OP POZASTAVENÝ / OBNOVUJEM SPOJENIE…";
   }else if(connected&&coopSessionSuspended){
     coopSessionSuspended=false;
@@ -6187,14 +6207,17 @@ function renderCoopStatus(snapshot) {
   }
   coopConnected = connected;
   coopStartButton.hidden=!connected||sceneStarted;
+  coopStartButton.disabled=connected&&snapshot.role==="guest"&&!receivedHostProfile;
+  if(hostDifficulty)hostDifficulty.disabled=connected||coopActive;
   coopLeaveGameButton.hidden=!sceneStarted||!(connected||coopSessionSuspended);
   returnMenuButton.hidden=connected||coopSessionSuspended;
   if (!coopConnected) {
+    if(!sceneStarted)receivedHostProfile=false;
     if (coopPuzzleSystem && snapshot.role === "host") coopPuzzleSystem.disconnect("player-2");
     if(coopRelaySystem&&snapshot.role==="host")coopRelaySystem.disconnect("player-2");
     remoteSnapshotBuffer.reset();
     remoteEntityBuffer.reset();
-    remotePlayerRoot.visible = false;
+    remotePlayerRoot.visible = false;remoteInteractionRemaining=0;
     hasPreviousSnapshotPosition = false;
     snapshotSendClock = 0;
     if (snapshot.state === "idle" || snapshot.state === "closed") {
@@ -6355,6 +6378,7 @@ function renderCoopStatus(snapshot) {
     const localSlot = snapshot.localPlayerSlot === "player-1" ? "HRÁČ 1" : "HRÁČ 2";
     const remoteSlot = snapshot.remotePlayerSlot === "player-1" ? "HRÁČ 1" : "HRÁČ 2";
     coopStatus.textContent = "SPOJENIE HOTOVÉ · TY SI " + localSlot + " · DRUHÝ HRÁČ JE " + remoteSlot + ".";
+    if(snapshot.role==="host")coopStartButton.textContent="VSTÚPIŤ DO HRY · "+runTuning.label;
     coopHostButton.hidden = true;
     coopJoinPanel.hidden = true;
     coopCodePanel.hidden = true;
@@ -6369,7 +6393,7 @@ function renderCoopStatus(snapshot) {
     coopCancelButton.hidden = true;
     coopActive = false;
   } else if (snapshot.state === "disconnected") {
-    coopStatus.textContent = "RELÁCIA SKONČILA. ZRUŠ JU A SKÚS NOVÉ SPOJENIE." + coopIceNotice();
+    coopStatus.textContent = snapshot.reason==="protocol_mismatch"?"NEZHODNÁ VERZIA HRY · OBNOVTE STRÁNKU NA OBOCH ZARIADENIACH.":"RELÁCIA SKONČILA. ZRUŠ JU A SKÚS NOVÉ SPOJENIE." + coopIceNotice();
     coopHostButton.hidden = true;
     coopJoinPanel.hidden = true;
     coopCancelButton.hidden = false;
@@ -6390,6 +6414,7 @@ function formatLobbyError(error) {
 
 function resetCoopLobbyControls() {
   coopActive = false;
+  receivedHostProfile=false;if(hostDifficulty)hostDifficulty.disabled=false;
   coopCancelButton.hidden = true;
   coopHostButton.hidden = false;
   coopJoinPanel.hidden = false;
@@ -6400,6 +6425,8 @@ function resetCoopLobbyControls() {
 
 async function startCoopAttempt(mode, code=null) {
   if(coopActive||coopConnected||coopLobbyAbort||coopLobbyCancelling||sceneStarted)return;
+  if(mode==="host")applyRunProfile(createRunProfile(hostDifficulty?.value??"survival"));
+  receivedHostProfile=false;if(hostDifficulty)hostDifficulty.disabled=true;
   const abort = new AbortController();
   coopLobbyAbort = abort;
   coopIceMode = null;
@@ -6507,7 +6534,7 @@ coopOpenButton.addEventListener("click",openCoopLobby);
 coopCloseButton.addEventListener("click", closeCoopLobby);
 coopHostButton.addEventListener("click", startCoopHost);
 coopStartButton.addEventListener("click",()=>{
-  if(!coopConnected||sceneStarted||menuLaunch.request("coop",true)!=="launch")return;
+  if(!coopConnected||sceneStarted||(coopController?.getSnapshot().role==="guest"&&!receivedHostProfile)||menuLaunch.request("coop",true)!=="launch")return;
   coopOverlay.hidden=true;coopStartButton.hidden=true;coopLeaveGameButton.hidden=false;
   void startGame();
 });
@@ -6596,7 +6623,7 @@ async function refreshMenuCheckpoint(){
     checkpointStatus.textContent="";
     if(details){
       const timestamp=new Intl.DateTimeFormat("sk-SK",{dateStyle:"short",timeStyle:"short"}).format(details.savedAt);
-      preview.textContent=details.location+" · "+timestamp+(saved.recovered?" · ZÁLOHA":"");
+      preview.textContent=details.location+" · "+difficultyTuning(resolveRunProfile(saved.world.profile).difficulty).label+" · "+timestamp+(saved.recovered?" · ZÁLOHA":"");
     }else if(raw)checkpointStatus.textContent="Checkpoint sa nedá obnoviť. Pred začatím novej hry bude potrebné potvrdenie.";
   }catch(error){
     menuLaunch.resolveSave("unknown");continueButton.hidden=true;preview.hidden=true;
@@ -7545,6 +7572,7 @@ renderer.setAnimationLoop(() => {
       activateFreeControls();
     }
   }
+  remoteInteractionRemaining=Math.max(0,remoteInteractionRemaining-delta);
   if (remoteState) {
     ensureRemoteResearcher();
     remotePlayerRoot.visible = !hidingSpotAt(hideSpots,{x:remoteState.position[0],z:remoteState.position[2]},remoteState.crouching);
@@ -7557,7 +7585,10 @@ renderer.setAnimationLoop(() => {
     if(remoteResearcher){
       remotePlayerRoot.scale.setScalar(1);
       const remoteSlot=coopController?.getSnapshot().localPlayerSlot==="player-1"?"player-2":"player-1";
-      remoteResearcher.update(remoteState,remotePlayerHealth,remoteSlot,delta);
+      remoteResearcher.update({...remoteState,
+        interacting:remoteInteractionRemaining>0,
+        reviving:latestCoopReviveSnapshot?.revive?.reviverSlot===remoteSlot
+      },remotePlayerHealth,remoteSlot,delta);
     }else{
       remotePlayerRoot.scale.y=remoteState.crouching?.64:1;
       remoteBody.scale.y=remoteState.moving?(remoteState.sprinting?1.04:1.015):1;

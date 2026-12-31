@@ -22,6 +22,8 @@ with sync_playwright() as pw:
    return r.fulfill(content_type='application/javascript',body=code)
   return r.fulfill(path=path,headers={'Access-Control-Allow-Origin':'*'})
  p.route('**/*',serve)
+ if "--seed-only" in sys.argv:
+  p.add_init_script("""const random=crypto.getRandomValues.bind(crypto);crypto.getRandomValues=a=>{if(a instanceof Uint32Array&&a.length===1){a[0]=4;return a;}return random(a);};""")
  p.goto('http://localhost/')
  p.wait_for_function('typeof window.workshopPlace==="function"',timeout=120000)
  p.locator('#enter-button').tap()
@@ -33,6 +35,22 @@ with sync_playwright() as pw:
   facts=p.evaluate('workshopRefresh()')
   print(name,at,facts,flush=True)
   return facts
+ if "--seed-only" in sys.argv:
+  assert use('floorboard')['note'];assert use('note')['journal'];p.locator('#journal-close-button').tap()
+  assert use('workshop-cellar-in',exact=True)['cellar']
+  first=p.evaluate('workshopCellarFacts()')
+  assert first['profile']['seed']==4 and first['batteryTarget']['x']>first['medkitTarget']['x'],first
+  for kind in ['battery','medkit']:
+   assert first[kind]['visible'] and abs(first[kind]['x']-first[kind+'Target']['x'])<1e-8 and abs(first[kind]['z']-first[kind+'Target']['z'])<1e-8,first
+  for kind in ['battery','medkit']:assert use('interior-cellar-'+kind,exact=True)['state']['interior-cellar-'+kind]
+  collected=p.evaluate('workshopCellarFacts()');assert not collected['battery']['visible'] and not collected['medkit']['visible'] and collected['inventory']!=first['inventory'],collected
+  assert not use('workshop-cellar-out',exact=True)['cellar'];assert use('workshop-cellar-in',exact=True)['cellar']
+  reentered=p.evaluate('workshopCellarFacts()');assert reentered==collected,(collected,reentered)
+  p.evaluate('workshopSaveSeed()');p.reload(wait_until='domcontentloaded');p.wait_for_function('typeof window.workshopCellarFacts==="function" && !document.querySelector("#enter-button").disabled',timeout=120000)
+  p.locator('#continue-button').tap();p.wait_for_function('workshopFacts().cellar',timeout=120000)
+  restored=p.evaluate('workshopCellarFacts()');assert restored==collected,(restored,collected)
+  print('Seed 4 swapped visible supplies and exact targets, both collected once, backtracking and actual IndexedDB Continue preserved profile/flags/inventory',flush=True)
+  assert not errors,errors;b.close();sys.exit(0)
  assert use('power',False)['lamp']==0
  assert use('barricade',False)['rear']
  assert use('cupboard')['cupboard']>.2

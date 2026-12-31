@@ -1,6 +1,6 @@
 // Exposed only by the two-browser harness (never loaded by the normal index).
 window.netState=()=>({
-  connected:coopConnected,started:sceneStarted,playing:touchPlaying,paused:!pauseMenu.hidden,
+  profile:runProfile,tuning:runTuning,cellarSupply:{battery:{...workshopLayout[INTERIOR.cellarBattery].point},medkit:{...workshopLayout[INTERIOR.cellarMedkit].point},art:[cellarArt.battery.position.x+CELLAR.x,cellarArt.medkit.position.x+CELLAR.x]},connected:coopConnected,started:sceneStarted,playing:touchPlaying,paused:!pauseMenu.hidden,
   role:coopController?.getSnapshot().role,session:coopController?.getSnapshot().session?.state,
   world:coopWorldState?.getSnapshot(),pending:[...pendingWorldTargets],remote:remoteSnapshotBuffer.sample(),latest:remoteSnapshotBuffer.latest(),
   cabin:cabinState.getSnapshot(),caseLidReady:cabinPuzzleArt.lidReady(),stones:getStoneState(),stoneSynced:!isStoneGuest()||guestStoneState!==null,stoneGuestFlight:stoneFlights[1].flight,remoteVisible:remotePlayerRoot.visible,puzzle:latestCoopPuzzleSnapshot,revive:latestCoopReviveSnapshot,
