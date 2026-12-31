@@ -2,8 +2,8 @@
 // Local shape dimensions are metres; instance scale never changes the grain size.
 const family=(directional,repeat,size=256)=>Object.freeze({directional,repeat:Object.freeze(repeat),size});
 export const STRUCTURAL_MATERIALS=Object.freeze({
- timber:family(true,[.72,2.4],512),boards:family(true,[.82,1.8],512),floor:family(true,[.88,2.0],256),painted:family(true,[.80,2.2],256),
- roof:family(false,[1.45,1.45]),steel:family(false,[1.25,1.25]),stone:family(false,[.85,.85]),concrete:family(false,[.70,.70]),
+ timber:family(true,[.52,.88],512),boards:family(true,[.50,.50],512),floor:family(true,[.66,.66],256),painted:family(true,[.42,.65],256),
+ roof:family(false,[.7,.7]),roofMetal:family(false,[.85,.85]),steel:family(false,[.88,.88]),stone:family(false,[.85,.85]),concrete:family(false,[.6,.6]),
  plaster:family(false,[.82,.82]),moss:family(false,[2.1,2.1]),canvas:family(false,[1.6,1.6],512),linen:family(false,[2.0,2.0]),
 });
 export function metricSurfaceUV(position,normal,scale,directional=false){

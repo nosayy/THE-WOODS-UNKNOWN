@@ -1,0 +1,895 @@
+{
+  "field-table-a": {
+    "asset": "wooden_table_02",
+    "page": "https://polyhaven.com/a/wooden_table_02",
+    "license": "CC0-1.0",
+    "source": {
+      "asset": "wooden_table_02",
+      "info": {
+        "donated": true,
+        "type": 2,
+        "tags": [
+          "wooden",
+          "worn",
+          "village",
+          "rural",
+          "natural",
+          "simple"
+        ],
+        "name": "Wooden Table 02",
+        "categories": [
+          "furniture",
+          "table"
+        ],
+        "authors": {
+          "Serhii Khromov": "All"
+        },
+        "staging": null,
+        "date_published": 1630540800,
+        "sponsors": [
+          "3267566"
+        ],
+        "max_resolution": [
+          4096,
+          4096
+        ],
+        "polycount": 196,
+        "texel_density": 2299.708768124882,
+        "dimensions": [
+          1134.41663980484,
+          706.0248255729675,
+          799.5428870490286
+        ],
+        "files_hash": "5d6fb15377acb8e23175454e33d2d38bd3a340d2",
+        "description": "Free 4K model. Simple wooden table with warm brown grain, worn edges, light scuffs and varnished sheen - rectangular top on four straight legs.",
+        "category_id": "dfe0e21f-ebb5-57e6-b76e-1b2c58bae1a3",
+        "category": "Furniture/Tables/Dining Tables",
+        "attributes": {
+          "condition": [
+            "worn"
+          ],
+          "material": [
+            "wood"
+          ]
+        },
+        "img_version": "005eb841",
+        "download_count": 65562,
+        "thumbnail_url": "https://cdn.polyhaven.com/asset_img/thumbs/wooden_table_02.png?width=256&height=256&format=webp&v=005eb841"
+      },
+      "gltf": {
+        "include": {
+          "textures/wooden_table_02_diff_1k.jpg": {
+            "size": 178379,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_table_02/wooden_table_02_diff_1k.jpg",
+            "md5": "07075a87918208594260c86c727e4396"
+          },
+          "textures/wooden_table_02_nor_gl_1k.jpg": {
+            "size": 122129,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_table_02/wooden_table_02_nor_gl_1k.jpg",
+            "md5": "63ac7819b624149e77ae9459472ded6d"
+          },
+          "wooden_table_02.bin": {
+            "size": 7576,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/wooden_table_02/wooden_table_02.bin",
+            "md5": "a17c24e5366a0f7ad5522b88a4a9ea85"
+          },
+          "textures/wooden_table_02_arm_1k.jpg": {
+            "size": 174545,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_table_02/wooden_table_02_arm_1k.jpg",
+            "md5": "8ee06c71a226e7f53b2ba53da79a55be"
+          }
+        },
+        "size": 2687,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/wooden_table_02/wooden_table_02_1k.gltf",
+        "md5": "957c5d94784eed976cb4c6f0256a85e7"
+      }
+    },
+    "triangles": 196,
+    "dimensions_m": [
+      1.1344165802001953,
+      0.7060248255729675,
+      0.7995429039001465
+    ],
+    "bytes": 485100
+  },
+  "field-table-b": {
+    "asset": "small_wooden_table_01",
+    "page": "https://polyhaven.com/a/small_wooden_table_01",
+    "license": "CC0-1.0",
+    "source": {
+      "asset": "small_wooden_table_01",
+      "info": {
+        "donated": true,
+        "date_published": 1625732159,
+        "sponsors": [
+          "44302755"
+        ],
+        "name": "Small Wooden Table 01",
+        "categories": [
+          "furniture",
+          "table"
+        ],
+        "type": 2,
+        "staging": null,
+        "tags": [
+          "vintage",
+          "wood",
+          "small",
+          "table",
+          "wooden"
+        ],
+        "authors": {
+          "Ulan Cabanilla": "All"
+        },
+        "max_resolution": [
+          4096,
+          4096
+        ],
+        "polycount": 3410,
+        "texel_density": 2749.6376212525606,
+        "dimensions": [
+          916.1878228187561,
+          439.96262550354004,
+          533.0857671797276
+        ],
+        "files_hash": "5fbce37ee9fc4cf557bc03d18b61acfe3d852ec0",
+        "description": "Free 4K model of a small vintage wooden table with rounded legs, double stretchers and a worn warm-brown finish, showing subtle scratches and aged varnish.",
+        "category_id": "7d0d2d4a-62ed-5630-b9aa-a300ea86c609",
+        "category": "Furniture/Tables/Side & End Tables",
+        "attributes": {
+          "condition": [
+            "worn"
+          ],
+          "material": [
+            "wood"
+          ]
+        },
+        "img_version": "c73228fc",
+        "download_count": 15182,
+        "thumbnail_url": "https://cdn.polyhaven.com/asset_img/thumbs/small_wooden_table_01.png?width=256&height=256&format=webp&v=c73228fc"
+      },
+      "gltf": {
+        "include": {
+          "textures/small_wooden_table_01_arm_1k.jpg": {
+            "size": 154335,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/small_wooden_table_01/small_wooden_table_01_arm_1k.jpg",
+            "md5": "a208088048520cc6d774316c3b49cd53"
+          },
+          "small_wooden_table_01.bin": {
+            "size": 92428,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/small_wooden_table_01/small_wooden_table_01.bin",
+            "md5": "d4384b662a532853084edd70adb16ed5"
+          },
+          "textures/small_wooden_table_01_diff_1k.jpg": {
+            "size": 138301,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/small_wooden_table_01/small_wooden_table_01_diff_1k.jpg",
+            "md5": "cc2a3aad1992a1cb09dd407def42d102"
+          },
+          "textures/small_wooden_table_01_nor_gl_1k.jpg": {
+            "size": 26935,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/small_wooden_table_01/small_wooden_table_01_nor_gl_1k.jpg",
+            "md5": "f0165b5497307f371746815d7bd5d526"
+          }
+        },
+        "size": 2764,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/small_wooden_table_01/small_wooden_table_01_1k.gltf",
+        "md5": "716b66952dc473d09a3ac5f48ef50a68"
+      }
+    },
+    "triangles": 1099,
+    "dimensions_m": [
+      0.9161878824234009,
+      0.43996262550354004,
+      0.5331359505653381
+    ],
+    "bytes": 98340
+  },
+  "crate-a": {
+    "asset": "wooden_crate_01",
+    "page": "https://polyhaven.com/a/wooden_crate_01",
+    "license": "CC0-1.0",
+    "source": {
+      "asset": "wooden_crate_01",
+      "info": {
+        "date_published": 1645747200,
+        "name": "Wooden Crate 01",
+        "type": 2,
+        "staging": null,
+        "authors": {
+          "James Ray Cock": "All"
+        },
+        "categories": [
+          "containers",
+          "collection: smugglers_cove"
+        ],
+        "tags": [
+          "vintage",
+          "wood",
+          "old",
+          "wooden",
+          "fancy",
+          "colonial",
+          "chest",
+          "box",
+          "prop",
+          "antique",
+          "farmhouse",
+          "crate",
+          "maritime",
+          "commercial",
+          "container"
+        ],
+        "max_resolution": [
+          8192,
+          8192
+        ],
+        "polycount": 6576,
+        "texel_density": 4578.689151712849,
+        "dimensions": [
+          825.2729177474976,
+          408.9537411928177,
+          349.6182831004262
+        ],
+        "files_hash": "1ac5d053ce4c72e3fbb4c3065e7979522bf1908e",
+        "description": "Free 8K model of a vintage wooden crate - weathered colonial chest with rope handles, metal rivets and latch; ideal as maritime, farmhouse or prop container.",
+        "category_id": "7db08e6b-4676-50ac-8387-ecec2d7ffeb2",
+        "category": "Containers & Storage/Boxes & Crates/Wooden Crates",
+        "sponsors": [
+          "7934315"
+        ],
+        "collections": [
+          "smugglers_cove"
+        ],
+        "attributes": {
+          "condition": [
+            "worn"
+          ],
+          "material": [
+            "wood",
+            "metal"
+          ]
+        },
+        "img_version": "3b8df674",
+        "download_count": 28997,
+        "thumbnail_url": "https://cdn.polyhaven.com/asset_img/thumbs/wooden_crate_01.png?width=256&height=256&format=webp&v=3b8df674"
+      },
+      "gltf": {
+        "include": {
+          "textures/wooden_crate_01_diff_1k.jpg": {
+            "size": 711292,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_crate_01/wooden_crate_01_diff_1k.jpg",
+            "md5": "266e0462d06e77c5745f66e89820544f"
+          },
+          "textures/wooden_crate_01_nor_gl_1k.jpg": {
+            "size": 594076,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_crate_01/wooden_crate_01_nor_gl_1k.jpg",
+            "md5": "e31626a1fcf6f7062c2ffd9fc982b942"
+          },
+          "wooden_crate_01.bin": {
+            "size": 189408,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/wooden_crate_01/wooden_crate_01.bin",
+            "md5": "8318f76b0c24b5538ce23051dbcb79a0"
+          },
+          "textures/wooden_crate_01_arm_1k.jpg": {
+            "size": 776699,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_crate_01/wooden_crate_01_arm_1k.jpg",
+            "md5": "67c4aeb1154af98f95516b21ef62291c"
+          }
+        },
+        "size": 5612,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/wooden_crate_01/wooden_crate_01_1k.gltf",
+        "md5": "33df4d2ae00186d4b64e878466c9e22e"
+      }
+    },
+    "triangles": 1246,
+    "dimensions_m": [
+      0.8202432990074158,
+      0.4076000452041626,
+      0.3500242233276367
+    ],
+    "bytes": 159144
+  },
+  "crate-b": {
+    "asset": "wooden_crate_02",
+    "page": "https://polyhaven.com/a/wooden_crate_02",
+    "license": "CC0-1.0",
+    "source": {
+      "asset": "wooden_crate_02",
+      "info": {
+        "date_published": 1646179200,
+        "name": "Wooden Crate 02",
+        "type": 2,
+        "staging": null,
+        "sponsors": [
+          "26820710"
+        ],
+        "categories": [
+          "containers",
+          "props",
+          "collection: smugglers_cove"
+        ],
+        "tags": [
+          "vintage",
+          "wood",
+          "old",
+          "wooden",
+          "worn",
+          "colonial",
+          "commercial",
+          "maritime",
+          "chest",
+          "box",
+          "container",
+          "prop",
+          "farmhouse",
+          "crate",
+          "farm"
+        ],
+        "max_resolution": [
+          8192,
+          8192
+        ],
+        "polycount": 5176,
+        "texel_density": 3166.7987598321547,
+        "dimensions": [
+          1166.325867176056,
+          529.1010439395905,
+          463.95453810691833
+        ],
+        "files_hash": "2733eca1a1c1aaa3b4be262939692a4c02a9315a",
+        "description": "Free 8K model of a vintage wooden crate with worn planks, dovetail joins, brass corner plates and rope handles - ideal for maritime, colonial or farmhouse props.",
+        "authors": {
+          "James Ray Cock": "modeling",
+          "Jurita Burger": "graphic design"
+        },
+        "category_id": "7db08e6b-4676-50ac-8387-ecec2d7ffeb2",
+        "category": "Containers & Storage/Boxes & Crates/Wooden Crates",
+        "collections": [
+          "smugglers_cove"
+        ],
+        "attributes": {
+          "condition": [
+            "worn"
+          ],
+          "material": [
+            "wood",
+            "brass",
+            "metal"
+          ]
+        },
+        "img_version": "067477fc",
+        "download_count": 14327,
+        "thumbnail_url": "https://cdn.polyhaven.com/asset_img/thumbs/wooden_crate_02.png?width=256&height=256&format=webp&v=067477fc"
+      },
+      "gltf": {
+        "include": {
+          "textures/wooden_crate_02_diff_1k.jpg": {
+            "size": 716110,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_crate_02/wooden_crate_02_diff_1k.jpg",
+            "md5": "45bca8f49da9d541e06bc926ab001c81"
+          },
+          "textures/wooden_crate_02_arm_1k.jpg": {
+            "size": 819577,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_crate_02/wooden_crate_02_arm_1k.jpg",
+            "md5": "a7537612dbfb7fd25e756074eec5624e"
+          },
+          "wooden_crate_02.bin": {
+            "size": 150064,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/wooden_crate_02/wooden_crate_02.bin",
+            "md5": "08d98507231cdeda1070d1a2d0646254"
+          },
+          "textures/wooden_crate_02_nor_gl_1k.jpg": {
+            "size": 546319,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_crate_02/wooden_crate_02_nor_gl_1k.jpg",
+            "md5": "314226b31765168cd8070898f8a7e18e"
+          }
+        },
+        "size": 4150,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/wooden_crate_02/wooden_crate_02_1k.gltf",
+        "md5": "a69eb62fd20e6badb6bb56f052930e06"
+      }
+    },
+    "triangles": 1248,
+    "dimensions_m": [
+      1.1670750379562378,
+      0.5291010141372681,
+      0.46414461731910706
+    ],
+    "bytes": 164560
+  },
+  "folding-stool": {
+    "asset": "folding_wooden_stool",
+    "page": "https://polyhaven.com/a/folding_wooden_stool",
+    "license": "CC0-1.0",
+    "source": {
+      "asset": "folding_wooden_stool",
+      "info": {
+        "donated": true,
+        "name": "Folding Wooden Stool",
+        "categories": [
+          "seating",
+          "furniture"
+        ],
+        "type": 2,
+        "tags": [
+          "workshop",
+          "garage",
+          "woodwork",
+          "camping",
+          "folding stool",
+          "portable",
+          "compact",
+          "outdoor",
+          "garden"
+        ],
+        "authors": {
+          "Ulan Cabanilla": "All"
+        },
+        "info": null,
+        "date_published": 1713139200,
+        "staging": null,
+        "max_resolution": [
+          4096,
+          4096
+        ],
+        "polycount": 6324,
+        "texel_density": 2534.0743853509653,
+        "dimensions": [
+          527.8338193893433,
+          547.0837950706482,
+          441.96850061416626
+        ],
+        "sponsors": [
+          "82322099"
+        ],
+        "files_hash": "3892e7a739a932db568f2493f78dabfd162416c3",
+        "description": "Free 4K model of a folding wooden stool with X-frame legs, slatted top, visible hardware and weathered, hand-finished wood textures; compact and portable.",
+        "category_id": "302a40f3-e544-5721-b63b-ca3574e9975a",
+        "category": "Furniture/Seating/Stools & Bar Seating",
+        "attributes": {
+          "condition": [
+            "weathered"
+          ],
+          "material": [
+            "wood",
+            "metal"
+          ]
+        },
+        "img_version": "1215f1ef",
+        "download_count": 13265,
+        "thumbnail_url": "https://cdn.polyhaven.com/asset_img/thumbs/folding_wooden_stool.png?width=256&height=256&format=webp&v=1215f1ef"
+      },
+      "gltf": {
+        "include": {
+          "textures/folding_wooden_stool_nor_gl_1k.jpg": {
+            "size": 726559,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/folding_wooden_stool/folding_wooden_stool_nor_gl_1k.jpg",
+            "md5": "599b7f28e1f37de954e103deb03bca88"
+          },
+          "folding_wooden_stool.bin": {
+            "size": 193016,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/folding_wooden_stool/folding_wooden_stool.bin",
+            "md5": "d80f2c158986ebd3f343e19156d691fb"
+          },
+          "textures/folding_wooden_stool_diff_1k.jpg": {
+            "size": 661939,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/folding_wooden_stool/folding_wooden_stool_diff_1k.jpg",
+            "md5": "d3810ba0c43af48a0fb0039a52f28ca8"
+          },
+          "textures/folding_wooden_stool_arm_1k.jpg": {
+            "size": 683576,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/folding_wooden_stool/folding_wooden_stool_arm_1k.jpg",
+            "md5": "2251302db3afb4b81293e593f1feb4ae"
+          }
+        },
+        "size": 2842,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/folding_wooden_stool/folding_wooden_stool_1k.gltf",
+        "md5": "a19174156f8a643c4f2cb14345beb204"
+      }
+    },
+    "triangles": 1250,
+    "dimensions_m": [
+      0.5267742872238159,
+      0.5461186170578003,
+      0.4410899579524994
+    ],
+    "bytes": 171860
+  },
+  "hurricane-lantern": {
+    "asset": "Lantern_01",
+    "page": "https://polyhaven.com/a/Lantern_01",
+    "license": "CC0-1.0",
+    "source": {
+      "asset": "Lantern_01",
+      "info": {
+        "date_published": 1590680464,
+        "name": "Lantern 01",
+        "old_id": 43,
+        "categories": [
+          "props",
+          "lighting"
+        ],
+        "type": 2,
+        "tags": [
+          "prop",
+          "metal",
+          "glass",
+          "lantern",
+          "antique",
+          "vintage",
+          "hurricane",
+          "lamp",
+          "bronze",
+          "oldfashioned",
+          "brass",
+          "copper"
+        ],
+        "authors": {
+          "Rajil Jose Macatangay": "All"
+        },
+        "max_resolution": [
+          4096,
+          4096
+        ],
+        "polycount": 33902,
+        "texel_density": 10425.298212954804,
+        "dimensions": [
+          122.08568677306175,
+          97.18310832977295,
+          294.2466139793396
+        ],
+        "files_hash": "e8a56bd66bee21140aa3272268bd207bac37a7e1",
+        "description": "Free 4K model of an antique brass/bronze hurricane lantern with textured glass globe, worn patina, metal handle and detailed rivets for vintage character.",
+        "sponsors": [
+          "11109006",
+          "84390067"
+        ],
+        "category_id": "96b36a4f-e094-52da-912e-e51ca9eb7aa0",
+        "category": "Lighting/Portable/Lanterns",
+        "attributes": {
+          "condition": [
+            "worn"
+          ],
+          "material": [
+            "brass",
+            "glass"
+          ]
+        },
+        "img_version": "0b1827f5",
+        "download_count": 68621,
+        "thumbnail_url": "https://cdn.polyhaven.com/asset_img/thumbs/Lantern_01.png?width=256&height=256&format=webp&v=0b1827f5"
+      },
+      "gltf": {
+        "include": {
+          "textures/Lantern_01_brass_arm_1k.jpg": {
+            "size": 229054,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/Lantern_01/Lantern_01_brass_arm_1k.jpg",
+            "md5": "cad411a300663678f546ed8b1c9b97f1"
+          },
+          "Lantern_01.bin": {
+            "size": 864852,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/Lantern_01/Lantern_01.bin",
+            "md5": "857a868798e7e5f40d78c2d09e6f8ea0"
+          },
+          "textures/Lantern_01_brass_nor_gl_1k.jpg": {
+            "size": 180646,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/Lantern_01/Lantern_01_brass_nor_gl_1k.jpg",
+            "md5": "6d6805ac7932d9927f7ec817db77b5d5"
+          },
+          "textures/Lantern_01_brass_diff_1k.jpg": {
+            "size": 140998,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/Lantern_01/Lantern_01_brass_diff_1k.jpg",
+            "md5": "e8abf88b7ac60649c54c8d0a639f0713"
+          }
+        },
+        "size": 4866,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/Lantern_01/Lantern_01_1k.gltf",
+        "md5": "61fbf9f6e215ab4ff1123d6cbfd337a6"
+      }
+    },
+    "triangles": 1798,
+    "dimensions_m": [
+      0.12256605923175812,
+      0.0978715792298317,
+      0.29403114318847656
+    ],
+    "bytes": 500164
+  },
+  "open-toolbox": {
+    "asset": "metal_toolbox",
+    "page": "https://polyhaven.com/a/metal_toolbox",
+    "license": "CC0-1.0",
+    "source": {
+      "asset": "metal_toolbox",
+      "info": {
+        "type": 2,
+        "name": "Metal Toolbox",
+        "categories": [
+          "collection: project_lighthouse",
+          "containers",
+          "tools",
+          "industrial"
+        ],
+        "tags": [
+          "vintage",
+          "rustic",
+          "garage",
+          "workshop",
+          "metal",
+          "storage",
+          "shed",
+          "construction",
+          "carpentry",
+          "tool chest"
+        ],
+        "description": "Free 4K model of a vintage metal toolbox with chipped olive paint, brass latches, a wood handle with red band, rusted edges and a round badge.",
+        "authors": {
+          "Mateusz Sadek": "All"
+        },
+        "donated": true,
+        "max_resolution": [
+          4096,
+          4096
+        ],
+        "polycount": 14228,
+        "date_published": 1776330926,
+        "staging": null,
+        "social_post_pending": false,
+        "texel_density": 3692.8859841447725,
+        "dimensions": [
+          400.0099003314972,
+          292.32875257730484,
+          347.10586071014404
+        ],
+        "category_id": "c7d5a298-97b0-5709-918e-e87832bf31a4",
+        "category": "Tools & Equipment/Workshop Equipment/Tool Chests",
+        "collections": [
+          "project_lighthouse"
+        ],
+        "attributes": {
+          "condition": [
+            "worn"
+          ],
+          "material": [
+            "metal",
+            "brass",
+            "wood"
+          ]
+        },
+        "img_version": "a19ffa89",
+        "files_hash": "b5c79432ee933722ed8082b6990c32be47f63af4",
+        "download_count": 2735,
+        "thumbnail_url": "https://cdn.polyhaven.com/asset_img/thumbs/metal_toolbox.png?width=256&height=256&format=webp&v=a19ffa89"
+      },
+      "gltf": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/metal_toolbox/metal_toolbox_1k.gltf",
+        "md5": "bffa3fc13c4599e731df432257f11e3a",
+        "size": 10717,
+        "include": {
+          "textures/metal_toolbox_nor_gl_1k.jpg": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/metal_toolbox/metal_toolbox_nor_gl_1k.jpg",
+            "md5": "3e06f4331bd197819713b359af2b3eec",
+            "size": 572273
+          },
+          "textures/metal_toolbox_diff_1k.jpg": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/metal_toolbox/metal_toolbox_diff_1k.jpg",
+            "md5": "63f1832b685c2e55594b6bb82739dacb",
+            "size": 661804
+          },
+          "textures/metal_toolbox_arm_1k.jpg": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/metal_toolbox/metal_toolbox_arm_1k.jpg",
+            "md5": "56cabca578fbafd172ab31b8f0a67a49",
+            "size": 1033149
+          },
+          "metal_toolbox.bin": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/metal_toolbox/metal_toolbox.bin",
+            "md5": "0a7b37a276056e8c1c714dd4af0351f9",
+            "size": 468892
+          }
+        }
+      }
+    },
+    "triangles": 1941,
+    "dimensions_m": [
+      0.4000099301338196,
+      0.27119094133377075,
+      0.3051258325576782
+    ],
+    "bytes": 217640
+  },
+  "enamel-pot": {
+    "asset": "pot_enamel_01",
+    "page": "https://polyhaven.com/a/pot_enamel_01",
+    "license": "CC0-1.0",
+    "source": {
+      "asset": "pot_enamel_01",
+      "info": {
+        "donated": true,
+        "date_published": 1662681600,
+        "name": "Pot Enamel 01",
+        "categories": [
+          "props",
+          "decorative",
+          "dishes"
+        ],
+        "type": 2,
+        "staging": null,
+        "authors": {
+          "Kuutti Siitonen": "All"
+        },
+        "tags": [
+          "pot",
+          "container",
+          "cooking",
+          "cookware",
+          "kitchen",
+          "enamel",
+          "crockery",
+          "cuisine"
+        ],
+        "max_resolution": [
+          8192,
+          8192
+        ],
+        "sponsors": [
+          "77433244"
+        ],
+        "polycount": 11416,
+        "texel_density": 14474.246184477663,
+        "dimensions": [
+          262.93012499809265,
+          180.4744154214859,
+          178.26278507709503
+        ],
+        "files_hash": "2332da616c0701d4556f6e272426f8459611c7f3",
+        "description": "Free 8K enamel pot model, dark brown with worn scuffs, lid and rounded handles, decorated with bold red-orange flame-like pattern around the base.",
+        "category_id": "e6058a1a-0864-52d4-a70b-596d5f08ce64",
+        "category": "Food & Kitchen/Cookware/Pots & Pans",
+        "attributes": {
+          "condition": [
+            "worn"
+          ],
+          "material": [
+            "metal"
+          ]
+        },
+        "img_version": "159e0103",
+        "download_count": 5556,
+        "thumbnail_url": "https://cdn.polyhaven.com/asset_img/thumbs/pot_enamel_01.png?width=256&height=256&format=webp&v=159e0103"
+      },
+      "gltf": {
+        "include": {
+          "textures/pot_enamel_01_arm_1k.jpg": {
+            "size": 497109,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pot_enamel_01/pot_enamel_01_arm_1k.jpg",
+            "md5": "be7b3e6c51ac6cbead2496bd0db41d00"
+          },
+          "textures/pot_enamel_01_diff_1k.jpg": {
+            "size": 538938,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pot_enamel_01/pot_enamel_01_diff_1k.jpg",
+            "md5": "e530e70fc13aef9c595162b293b049a0"
+          },
+          "textures/pot_enamel_01_nor_gl_1k.jpg": {
+            "size": 434214,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pot_enamel_01/pot_enamel_01_nor_gl_1k.jpg",
+            "md5": "8fc58dc6caa2036f83fed505acd66534"
+          },
+          "pot_enamel_01.bin": {
+            "size": 270448,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/pot_enamel_01/pot_enamel_01.bin",
+            "md5": "d8845287663697c274192b8ba35cb7a1"
+          }
+        },
+        "size": 4018,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/pot_enamel_01/pot_enamel_01_1k.gltf",
+        "md5": "84ddd8d2e210d11788dbcb1670b0e530"
+      }
+    },
+    "triangles": 998,
+    "dimensions_m": [
+      0.26312753558158875,
+      0.18227927386760712,
+      0.17761380970478058
+    ],
+    "bytes": 99272
+  },
+  "field-thermos": {
+    "asset": "modified_thermos",
+    "page": "https://polyhaven.com/a/modified_thermos",
+    "license": "CC0-1.0",
+    "source": {
+      "asset": "modified_thermos",
+      "info": {
+        "type": 2,
+        "name": "Modified Thermos",
+        "categories": [
+          "collection: project_lighthouse",
+          "props",
+          "containers"
+        ],
+        "tags": [
+          "insulated flask",
+          "thermos jug",
+          "survival gear",
+          "camping flask",
+          "vintage thermos",
+          "used condition"
+        ],
+        "description": "Free 8K model of a vintage thermos: mint-green cracked enamel, heavy steel bands, dented cap, scuffed base, and improvised handle with screws. Rich detail and grime.",
+        "authors": {
+          "Alex Weber": "All"
+        },
+        "donated": true,
+        "max_resolution": [
+          8192,
+          8192
+        ],
+        "polycount": 11576,
+        "texel_density": 19002.182963238218,
+        "dimensions": [
+          142.67507940530777,
+          101.07244178652763,
+          306.22418313578237
+        ],
+        "date_published": 1776329345,
+        "staging": null,
+        "social_post_pending": false,
+        "sponsors": [
+          "121968951"
+        ],
+        "category_id": "4f5e1efe-4f1d-59b0-a8ec-0ce2e9250c4d",
+        "category": "Food & Kitchen/Drinks/Flasks & Thermoses",
+        "collections": [
+          "project_lighthouse"
+        ],
+        "attributes": {
+          "condition": [
+            "worn"
+          ],
+          "material": [
+            "metal",
+            "ceramic"
+          ]
+        },
+        "img_version": "2e85cc2e",
+        "files_hash": "edb3de233eb1810874d78131858cfb0e423543ae",
+        "download_count": 1864,
+        "thumbnail_url": "https://cdn.polyhaven.com/asset_img/thumbs/modified_thermos.png?width=256&height=256&format=webp&v=2e85cc2e"
+      },
+      "gltf": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/modified_thermos/modified_thermos_1k.gltf",
+        "md5": "cc5db1dadb04f002ee383bd9c93cbd8d",
+        "size": 2810,
+        "include": {
+          "textures/modified_thermos_nor_gl_1k.jpg": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modified_thermos/modified_thermos_nor_gl_1k.jpg",
+            "md5": "ca6ef62721bf7aad7f7fe81b51faf80b",
+            "size": 521345
+          },
+          "textures/modified_thermos_diff_1k.jpg": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modified_thermos/modified_thermos_diff_1k.jpg",
+            "md5": "aac59f0fde251a9c866e0db10bc88d44",
+            "size": 672156
+          },
+          "textures/modified_thermos_arm_1k.jpg": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modified_thermos/modified_thermos_arm_1k.jpg",
+            "md5": "f6141b028431d6ec254193157c23a386",
+            "size": 762713
+          },
+          "modified_thermos.bin": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/modified_thermos/modified_thermos.bin",
+            "md5": "f3c8a57cd3c65f1510e107e2b7968afe",
+            "size": 370512
+          }
+        }
+      }
+    },
+    "triangles": 749,
+    "dimensions_m": [
+      0.14247822761535645,
+      0.10216188430786133,
+      0.3090088665485382
+    ],
+    "bytes": 149360
+  }
+}

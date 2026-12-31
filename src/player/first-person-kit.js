@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
+import {torchVertexData} from './scanned-torch-data.js';
 import {createKitPoseMotion} from './kit-pose-motion.js';
 import {getViewmodelMaterial,remapViewmodelUV} from './viewmodel-material.js';
 
@@ -111,30 +112,21 @@ export function createFirstPersonKit(){
   finger([[.040,.033,.026],[.036,.051,.017],[.024,.063,.008],[.006,.065,-.004],[-.010,.055,-.018],[-.013,.048,-.029]],[.015,.015,.013,.011,.008,.0028]);
   part(ell(8,4),'pad',[.020,.069,.004],[0,.2,-.3],[.008,.004,.014],.84);
 
-  // The actual SR-04 torch is a compact 26cm field torch with a 5cm handle
-  // and a wider 8cm front bezel, distinct material islands, raised grip and
-  // machined tailcap. Lathe +Y maps forward to -Z.
-  const torchPos=[0,.036,-.048],torchRot=[-Math.PI/2,0,0];
-  const ring=(profile,surface,radial=14)=>part(lathe(profile,radial),surface,torchPos,torchRot);
-  ring([[0,-.143],[.024,-.143],[.029,-.140],[.031,-.135],[.031,-.124],[.027,-.121]],'body');
-  ring([[.027,-.140],[.031,-.139],[.032,-.135],[.032,-.131],[.029,-.130]],'bezel');
-  ring([[.027,-.121],[.027,-.111],[.026,-.10],[.026,.028],[.027,.035]],'body');
-  ring([[.027,-.103],[.030,-.101],[.030,-.094],[.028,-.091],[.028,.005],[.030,.009],[.030,.018],[.027,.021]],'rubber');
-  // Fine stepped neck and head, with a bright machined ring that catches
-  // oblique local light without a second emissive mesh.
-  ring([[.027,.035],[.030,.044],[.033,.051],[.034,.059],[.039,.084],[.039,.112],[.037,.119]],'body');
-  ring([[.033,.052],[.036,.054],[.036,.059],[.033,.062]],'bezel');
-  ring([[.039,.101],[.041,.103],[.041,.121],[.039,.125],[.032,.128],[.030,.122]],'bezel',20);
-  ring([[.031,.123],[.026,.118],[.011,.106],[.007,.106],[0,.107]],'glass',20);
-  // Reflector lip and lens surface are inset, distinct from the bezel.
-  ring([[.030,.122],[.031,.125],[.029,.126],[.028,.122]],'body',20);
-  // Textured recessed on/off switch with metal surround and rubber top.
-  part(ell(8,4),'bezel',[0,.064,-.010],[0,0,0],[.019,.005,.024]);
-  part(ell(8,4),'rubber',[0,.068,-.010],[0,0,0],[.013,.005,.017]);
-  // Pocket clip physically follows the side of the front housing, with
-  // separate fastening plate. All these pieces are one final mesh.
-  part(new THREE.BoxGeometry(.010,.012,.066),'bezel',[-.030,.034,-.064],[0,0,.04]);
-  part(new THREE.BoxGeometry(.014,.019,.016),'body',[-.030,.034,-.091],[0,0,.04]);
+  // CC0 Poly Haven Small Plastic Torch: actual original UVs, sculpted
+  // switch/reflector/tail and worn material. Offline aligned to the same grip;
+  // no new runtime model load, extra draw, camera/light or motion change.
+  const source=Uint8Array.from(atob(torchVertexData),c=>c.charCodeAt(0));
+  const floats=new Float32Array(source.buffer),pos=[],normal=[],uv=[],color=[];
+  for(let i=0;i<floats.length;i+=8){
+    pos.push(floats[i],floats[i+1],floats[i+2]);normal.push(floats[i+3],floats[i+4],floats[i+5]);
+    uv.push(floats[i+6],floats[i+7]);color.push(.93,.93,.93);
+  }
+  const torchGeo=new THREE.BufferGeometry();
+  torchGeo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  torchGeo.setAttribute('normal',new THREE.Float32BufferAttribute(normal,3));
+  torchGeo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  torchGeo.setAttribute('color',new THREE.Float32BufferAttribute(color,3));
+  parts.push(torchGeo);
   const combined=mergeGeometries(parts,false);
   for(const p of parts)p.dispose();
   const geometry=mergeVertices(combined,1e-5);combined.dispose();

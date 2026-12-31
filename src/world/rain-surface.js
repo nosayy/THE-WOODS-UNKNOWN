@@ -1,4 +1,5 @@
 import * as T from "three";
+import { waterReflectionGLSL } from "./water-reflection.js";
 import { INTRO_CAMP } from "./intro-camp-layout.js";
 import { puddleSurfaceTexels, PUDDLE_TILE_METRES, rainSurfaceAmount, rainVisualDetail, nearestRainCovers } from "./rain-surface-data.js";
 
@@ -8,6 +9,7 @@ const TENT_COVER=Object.freeze({
 });
 const vertexVaryings=`
   varying vec2 vRainWorldXZ;
+  varying float vRainWorldY;
   varying float vRainUp;`;
 const fragmentUniforms=`
   uniform float rainWet;
@@ -16,6 +18,7 @@ const fragmentUniforms=`
   uniform float rainRingLayers;
   uniform vec4 rainCover[4];
   varying vec2 vRainWorldXZ;
+  varying float vRainWorldY;
   varying float vRainUp;
   float rainExposed(vec2 p){
     float exposure=1.0;
@@ -40,9 +43,9 @@ const ringFunctions=`
     float radius=.035+.39*phase;
     float diff=d-radius;
     // The local normal tilts either side of the expanding wave crest.
-    float ring=(1.0-smoothstep(.011,.037,abs(diff)))*(1.0-phase)*(1.0-phase)*smoothstep(0.0,.07,phase);
+    float ring=(1.0-smoothstep(.010,.036,abs(diff)))*(1.0-phase)*smoothstep(0.0,.08,phase);
     vec2 dir=delta/max(d,.01);
-    return vec3(dir*ring*sign(diff),ring);
+    return vec3(dir*ring*sin(clamp(diff/.027,-1.0,1.0)*3.14159265),ring);
   }
 `;
 
@@ -53,7 +56,9 @@ function attachShared(shader,uniforms,instanced=false,extra=""){
       vec4 rainWorld=vec4(transformed,1.0);
       vec3 rainWorldNormal=normal;
       ${instanced?'#ifdef USE_INSTANCING\n rainWorld=instanceMatrix*rainWorld; rainWorldNormal=mat3(instanceMatrix)*rainWorldNormal;\n #endif':''}
-      vRainWorldXZ=(modelMatrix*rainWorld).xz;
+      vec3 rainWorldPos=(modelMatrix*rainWorld).xyz;
+      vRainWorldXZ=rainWorldPos.xz;
+      vRainWorldY=rainWorldPos.y;
       vRainUp=normalize(mat3(modelMatrix)*rainWorldNormal).y;
     `);
   shader.fragmentShader=shader.fragmentShader.replace("#include <common>","#include <common>"+fragmentUniforms+extra);
@@ -61,13 +66,14 @@ function attachShared(shader,uniforms,instanced=false,extra=""){
 
 // Lightweight visual state driven exclusively by the existing weatherAt result.
 // The independent water/terrain collision and gameplay systems never read it.
-export function createRainSurface(){
+export function createRainSurface(reflection=null){
   const size=256,map=new T.DataTexture(puddleSurfaceTexels(size),size,size,T.RGBAFormat);
   map.name="woods-rain-micro-basins";
   map.wrapS=map.wrapT=T.RepeatWrapping;
   map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;map.generateMipmaps=true;map.anisotropy=2;map.needsUpdate=true;
   const covers=Array.from({length:MAX_COVERS},()=>new T.Vector4(1e6,1e6,0,0));
   const uniforms={rainWet:{value:0},rainPool:{value:0},rainTime:{value:0},rainRingLayers:{value:1},rainCover:{value:covers}};
+  const reflectUniforms=reflection?.uniforms??{localWaterReflection:{value:map},localWaterReflectionMatrix:{value:new T.Matrix4()},localWaterReflectionInfo:{value:new T.Vector4()}};
   let lastX=Infinity,lastZ=Infinity,lastRooms=null,coverCount=0,detailLevel=1;
 
   function set({intensity=0,elapsed=0,cameraX=0,cameraZ=0,rooms=[],detail=1,reducedMotion=false}={}){
@@ -87,9 +93,9 @@ export function createRainSurface(){
   }
 
   function applyTerrain(shader){
-    attachShared(shader,{...uniforms,rainPuddleMap:{value:map}},false,ringFunctions);
+    attachShared(shader,{...uniforms,...reflectUniforms,rainPuddleMap:{value:map}},false,ringFunctions+waterReflectionGLSL);
     shader.fragmentShader=shader.fragmentShader.replace("#include <color_fragment>",`#include <color_fragment>
-        float rainSoilWet=0.0,rainPuddle=0.0,rainHalo=0.0;
+        float rainSoilWet=0.0,rainPuddle=0.0,rainHalo=0.0,rainDepth=0.0;
         vec3 rainRipple=vec3(0.0);
         // Uniform dry branch skips every extra data texture/ring operation.
         if(rainWet>.001){
@@ -100,38 +106,66 @@ export function createRainSurface(){
           float shore=clamp(vOutdoorLayers.y,0.0,1.0);
           // Pools grow only inside irregular micro-basins of flat terrain.
           // Steep banks and sheltered ground remain mud rather than water.
-          float threshold=mix(.81,.51,path)-.035*micro.b;
+          // Retain the established irregular mask, but let small gravel tops
+          // emerge at the banks. Wider, continuously filtered coverage
+          // removes bright cutout rims and grazing-angle stipple.
+          float threshold=mix(.81,.51,path)-.035*micro.b+.045*(outdoorSample.a-.5);
           rainHalo=exposed*rainWet*micro.g*flatness;
-          rainSoilWet=exposed*rainWet*(.62+.38*micro.g);
+          rainSoilWet=exposed*rainWet*(.34+.42*micro.g+.24*(1.0-outdoorSample.a));
+          float edgeWidth=clamp(1.3*fwidth(micro.r),.085,.14);
           rainPuddle=exposed*rainPool*flatness*(1.0-.70*shore)*
-             smoothstep(threshold-.075,threshold+.045,micro.r);
-          vec3 soaked=diffuseColor.rgb*mix(1.0,.62,rainSoilWet);
-          float depthTint=smoothstep(threshold,1.0,micro.r);
-          vec3 sediment=soaked*mix(.36,.14,depthTint)+vec3(.004,.008,.009);
-          diffuseColor.rgb=mix(soaked,sediment,rainPuddle*.96);
+             smoothstep(threshold-edgeWidth,threshold+edgeWidth*.74,micro.r);
+          rainDepth=smoothstep(threshold-.035,1.0,micro.r)*rainPuddle;
+          vec3 soaked=diffuseColor.rgb*mix(1.0,.57,rainSoilWet);
+          // Shallow rainwater reveals the actual underlying sediment; deeper
+          // centres attenuate that same colour, never paint a uniform blue.
+          vec3 sediment=soaked*exp(-rainDepth*vec3(.88,.81,.76));
+          diffuseColor.rgb=mix(soaked,sediment,rainPuddle);
           if(rainPuddle>.08&&rainRingLayers>.5){
             rainRipple=rainRing(vRainWorldXZ,1.14,0.0);
             if(rainRingLayers>1.5)rainRipple+=rainRing(vRainWorldXZ,1.63,9.24)*.67;
           }
         }
       `).replace("#include <metalnessmap_fragment>",`
-        roughnessFactor=mix(roughnessFactor,.64,rainSoilWet*(.62+.38*rainHalo));
-        roughnessFactor=mix(roughnessFactor,.19,rainPuddle);
+        float mudRoughness=mix(.51,.83,clamp(outdoorSample.a,0.0,1.0));
+        roughnessFactor=mix(roughnessFactor,mudRoughness,rainSoilWet);
+        // Keep feathered edges rougher to suppress the old specular
+        // stipple and preserve small gravel. Only the water centre is smooth.
+        float waterCore=smoothstep(.025,.40,rainPuddle);
+        float poolRoughness=.19;
+        // The entire contiguous water film uses one dielectric lobe, then
+        // coverage blends it into mud. Avoid roughness bands that outline
+        // every basin with a manufactured bright/dark ring.
+        roughnessFactor=mix(roughnessFactor,poolRoughness,waterCore);
         #include <metalnessmap_fragment>
       `).replace("#include <clearcoat_normal_fragment_begin>",`
+        if(rainSoilWet>.001)normal=normalize(mix(normal,nonPerturbedNormal,rainHalo*.48));
         if(rainPuddle>.015){
-          vec3 surfaceNormal=normalize(mat3(viewMatrix)*vec3(rainRipple.x*.21,1.0,rainRipple.y*.21));
-          normal=normalize(mix(normal,surfaceNormal,rainPuddle*.95));
+          vec2 ripple=rainRipple.xy*.12;
+          vec3 surfaceNormal=normalize(mat3(viewMatrix)*vec3(ripple.x,1.0,ripple.y));
+          normal=normalize(mix(normal,surfaceNormal,waterCore*.98));
         }
         #include <clearcoat_normal_fragment_begin>
       `).replace("#include <lights_fragment_end>",`#include <lights_fragment_end>
         if(rainPuddle>.001){
-          // Low diffuse sky approximation, stronger at glancing angle.
-          // Existing flashlight/moon still supply genuine dynamic specular.
-          float grazing=pow(1.0-clamp(dot(normal,normalize(vViewPosition)),0.0,1.0),3.0);
-          vec3 sky=vec3(.010,.018,.022)*(.38+.62*grazing);
-          float distanceFade=1.0-.52*smoothstep(12.0,38.0,length(vViewPosition));
-          reflectedLight.indirectSpecular+=rainPuddle*(sky*distanceFade+rainRipple.z*vec3(.006,.011,.012));
+          float ndv=clamp(dot(normal,normalize(vViewPosition)),0.0,1.0);
+          float fresnel=waterDielectricFresnel(ndv);
+          vec3 world=vec3(vRainWorldXZ.x,vRainWorldY,vRainWorldXZ.y);
+          vec3 worldNormal=inverseTransformDirection(normal,viewMatrix);
+          float planarWeight;
+          vec3 local=waterProjectedReflection(world,worldNormal,poolRoughness,1.0,planarWeight);
+          // Coverage-weight the water lobe; avoid contrast mouldings at
+          // banks rather than introducing a second outline/suppression band.
+          reflectedLight.directSpecular*=mix(1.0,rainPuddle,waterCore);
+          // Neutral reflected sky in true dielectric proportion. Existing
+          // environment PBR and local lights continue to supply highlights.
+          #ifndef USE_ENVMAP
+            reflectedLight.indirectSpecular+=rainPuddle*vec3(.059,.064,.061)*fresnel;
+          #endif
+          reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular,local*fresnel,rainPuddle*planarWeight*.63);
+          // Water loses diffuse light at glancing angle as reflection grows.
+          reflectedLight.directDiffuse*=1.0-rainPuddle*fresnel*.87;
+          reflectedLight.indirectDiffuse*=1.0-rainPuddle*fresnel*.87;
         }
       `);
   }

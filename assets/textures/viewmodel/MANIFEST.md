@@ -1,2 +1,4 @@
 # Smrčina SR-04 first-person viewmodel, close-view atlas
 Original seeded texture authoring (tools/make-viewmodel-atlas.py). Eight 240×240 surface tiles in one 1024×512 atlas, 8-pixel extruded gutters. Three shared maps: sRGB albedo, linear tangent normal, linear packed RGB AO/roughness/metalness. Material families: woven sleeve and cuff, pebble glove, molded knuckle protection, anodised SR-04 body, machined steel bezel, diamond rubber knurl, opaque optical glass. Approx. 6 MiB uncompressed RGBA before mipmaps; no extra lights or draw passes. No imported assets or branding.
+
+Lower half: derivative of [Small Plastic Torch](https://polyhaven.com/a/small_plastic_torch) by Abiyyu Panggalih (Abiyyu_xyz), Poly Haven CC0-1.0. Original UVs, albedo, normal and packed ORM are retained and resampled; albedo has a muted field-equipment tint. See `assets/models/viewmodel/TORCH-SOURCE.json` for hashes and source URLs. Upper half remains original authored kit atlas.

@@ -1,10 +1,18 @@
 import * as T from "three";
-import { facilityPbrTexels,facilityLighting,FACILITY_MARKINGS } from "./lumen-art-data.js";
-import {structuralPbrTextures,applyMetricTrim} from "./architecture-materials.js";
+import { facilityPbrTexels,facilityLighting,FACILITY_MARKINGS,combineFacilityScan } from "./lumen-art-data.js";
+import {structuralPbrTextures,applyMetricTrim,architectureSurface} from "./architecture-materials.js";
 import {applyMatteHighlights} from "./matte-material.js";
 const tiles=new Map();
+function photographedConcrete(kind){
+  const base=facilityPbrTexels(kind,256),scan=architectureSurface("concrete");
+  // The earlier stark macro weathering is intentional. Preserve it and the
+  // separate worn floor family rather than spraying one flat photo everywhere.
+  const raw=(t)=>{const image=t.image;if(!image?.width||image.data)return null;const c=document.createElement("canvas");c.width=c.height=256;const ctx=c.getContext("2d");ctx.drawImage(image,0,0,256,256);return ctx.getImageData(0,0,256,256).data;};
+  try{const albedo=raw(scan.map),normal=raw(scan.normalMap),orm=raw(scan.roughnessMap);if(albedo&&normal&&orm)return structuralPbrTextures(combineFacilityScan(base,{albedo,normal,orm},kind),.65);}catch{}
+  return structuralPbrTextures(base,.53);
+}
 export function facilityMaterial(kind,color=0xffffff,options={}){
-  if(!tiles.has(kind))tiles.set(kind,structuralPbrTextures(facilityPbrTexels(kind,256),.53));
+  if(!tiles.has(kind))tiles.set(kind,kind==="steel"?architectureSurface("steel"):photographedConcrete(kind));
   return new T.MeshStandardMaterial({...tiles.get(kind),color,
     roughness:1,metalness:kind==="steel"?.33:.035,...options});
 }

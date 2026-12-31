@@ -78,3 +78,20 @@ export function lumenHardwareVisual(state){
     brightLamp:state.route==='bright'?0x6dbd86:0x8e5032,
   };
 }
+
+// Keep the deliberate old damp/porous cast-concrete macro character while
+// layering physically photographed micro-aggregate. This is not a colour-only
+// replacement: the normal and roughness/occlusion fields agree with the scan.
+export function combineFacilityScan(base,scan,kind){
+ const size=base.size,n=size*size,albedo=new Uint8Array(base.albedo),normal=new Uint8Array(base.normal),roughness=new Uint8Array(base.roughness),ao=new Uint8Array(base.ao);
+ let mean=0;for(let i=0;i<n;i++){const j=i*4;mean+=scan.albedo[j]*.2126+scan.albedo[j+1]*.7152+scan.albedo[j+2]*.0722;}mean=Math.max(1,mean/n);
+ const strength=kind==='floor'?.30:.52;
+ for(let i=0;i<n;i++){
+  const j=i*4,light=scan.albedo[j]*.2126+scan.albedo[j+1]*.7152+scan.albedo[j+2]*.0722,factor=1+strength*(light/mean-1);
+  for(let k=0;k<3;k++)albedo[j+k]=clamp(base.albedo[j+k]*factor+(scan.albedo[j+k]-light)*.12);
+  const x=(base.normal[j]-128)*.86+(scan.normal[j]-128)*.52,y=(base.normal[j+1]-128)*.86+(scan.normal[j+1]-128)*.52,z=127;
+  const len=Math.hypot(x,y,z);normal[j]=clamp(128+x/len*127);normal[j+1]=clamp(128+y/len*127);normal[j+2]=clamp(128+z/len*127);
+  for(let k=0;k<3;k++){roughness[j+k]=clamp(base.roughness[j+k]*.75+scan.orm[j+1]*.25);ao[j+k]=clamp(base.ao[j+k]*.76+scan.orm[j]*.24);}
+ }
+ return {size,albedo,normal,roughness,ao};
+}

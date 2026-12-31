@@ -1,4 +1,6 @@
 import * as T from "three";
+import {lapBoardGeometry,standingSeamGeometry,splitStoneGeometry} from "./built-architecture.js";
+import {scannedArchitectureSurface} from "./scanned-architecture.js";
 import { ConvexGeometry } from "three/addons/geometries/ConvexGeometry.js";
 import { architectureTexels, mapsFromHeight } from "./architecture-texture-data.js";
 import {applyMatteHighlights} from "./matte-material.js";
@@ -23,11 +25,11 @@ export function structuralPbrTextures(a,normal=.54){
  return {map:tex(a.albedo,a.size,true),normalMap:tex(a.normal,a.size),roughnessMap:orm,aoMap:orm,aoMapIntensity:.7,normalScale:new T.Vector2(normal,normal)};
 }
 export function architectureSurface(kind){
- if(!textures.has(kind))textures.set(kind,structuralPbrTextures(architectureTexels(kind,touchTextures?256:(STRUCTURAL_MATERIALS[kind]?.size??256))));
+ if(!textures.has(kind))textures.set(kind,scannedArchitectureSurface(kind)??structuralPbrTextures(architectureTexels(kind,touchTextures?256:(STRUCTURAL_MATERIALS[kind]?.size??256))));
  return textures.get(kind);
 }
 export function architectureMaterial(kind,tint=0xffffff,opts={}){
- const material=new T.MeshStandardMaterial({...architectureSurface(kind),color:tint,roughness:1,metalness:kind==="steel"?.36:kind==="roof"?.06:0,...opts});
+ const material=new T.MeshStandardMaterial({...architectureSurface(kind),color:tint,roughness:1,metalness:(kind==="steel"||kind==="roofMetal")?.72:kind==="roof"?.06:0,...opts});
  return ["timber","boards","floor","plaster","painted","linen","canvas"].includes(kind)?applyMatteHighlights(material):material;
 }
 // Only structural batched geometry consumes projected metric trim. Bespoke
@@ -93,15 +95,15 @@ const shapeCache=new Map();
 export function architectureShapes(mobile=false){
  if(shapeCache.has(Boolean(mobile)))return shapeCache.get(Boolean(mobile));
  const wood=chamfer(.04,.008,mobile),beam=chamfer(.075,.006,mobile),tile=chamfer(.07,.012,mobile),stone=mobile?new T.IcosahedronGeometry(.61,0):chamfer(.15,.024);
- const log=new T.CylinderGeometry(.5,.48,1,mobile?6:8,1,false);log.rotateZ(Math.PI/2);
+ const log=new T.CylinderGeometry(.5,.48,1,mobile?10:14,1,false);log.rotateZ(Math.PI/2);
  // Roots are the same low-triangle lean tapered cylinder, scaled/rotated by the caller.
  const root=new T.CylinderGeometry(.32,.54,1,6,1,false);
  const shapes={'arch-wood':wood,'arch-beam':beam,'arch-log':log,'arch-stone':stone,'arch-roof':tile,'arch-roof-metal':tile,'arch-roof-base':wood,'arch-roof-base-metal':wood,'arch-metal':beam,'arch-concrete':wood,'arch-plaster':wood,'arch-moss':stone,'arch-root':root,'arch-stack':new T.CylinderGeometry(.5,.5,1,12),
-  'arch-painted':wood,'arch-floor':wood,'arch-padded':fabricCushionGeometry(mobile?12:16),'arch-drape':hangingClothGeometry(),
+  'arch-lapboard':lapBoardGeometry(),'arch-lap-painted':lapBoardGeometry(),'arch-standing-seam':standingSeamGeometry(),'arch-rubble':splitStoneGeometry(),'arch-painted':wood,'arch-floor':wood,'arch-padded':fabricCushionGeometry(mobile?12:16),'arch-drape':hangingClothGeometry(),
   'arch-gutter':gutterGeometry(),'arch-vault-rib':vaultRibGeometry(),'arch-net':fishingNetGeometry(),'arch-shadow':new T.PlaneGeometry().rotateX(-Math.PI/2),
   'arch-stud':new T.CylinderGeometry(.5,.5,1,6,1,false).rotateX(Math.PI/2)};
  shapeCache.set(Boolean(mobile),Object.freeze(shapes));return shapes;
 }
-const mapKind={'arch-wood':'timber','arch-beam':'timber','arch-log':'timber','arch-stone':'stone','arch-roof':'roof','arch-roof-metal':'steel','arch-roof-base':'roof','arch-roof-base-metal':'steel','arch-metal':'steel','arch-concrete':'concrete','arch-plaster':'plaster','arch-moss':'moss','arch-root':'timber','arch-stack':'steel',
- 'arch-painted':'painted','arch-floor':'floor','arch-padded':'linen','arch-drape':'linen','arch-net':'linen','arch-gutter':'gutter','arch-vault-rib':'steel','arch-shadow':'contact','arch-stud':'steel'};
+const mapKind={'arch-wood':'timber','arch-beam':'timber','arch-log':'timber','arch-stone':'stone','arch-roof':'roof','arch-roof-metal':'roofMetal','arch-roof-base':'roof','arch-roof-base-metal':'roofMetal','arch-metal':'steel','arch-concrete':'concrete','arch-plaster':'plaster','arch-moss':'moss','arch-root':'timber','arch-stack':'steel',
+ 'arch-lapboard':'timber','arch-lap-painted':'painted','arch-standing-seam':'roofMetal','arch-rubble':'stone','arch-painted':'painted','arch-floor':'floor','arch-padded':'linen','arch-drape':'linen','arch-net':'linen','arch-gutter':'gutter','arch-vault-rib':'steel','arch-shadow':'contact','arch-stud':'steel'};
 export function architecturePartMaterial(type){return mapKind[type]?sharedArchitectureMaterial(mapKind[type]):null;}

@@ -1,5 +1,7 @@
 import * as T from "three";
 import {dripstoneGeometry} from "./cave-art.js";
+import {scanRockRelief} from "./rock-scan-layout.js";
+import {scannedRockMaterial} from "./rock-scan.js";
 import {geologicalSection} from "./structural-art-data.js";
 import {strataMaterial,createPortalMass,sedimentChipGeometry,dampPatchGeometry} from "./cave-strata-art.js";
 import {metricBoxGeometry} from "./structural-geometry.js";
@@ -11,14 +13,16 @@ export function vault(length,radius,height,enclosed=false,style="cave") {
     colors = [],
     uv = [],
     indices = [];
-  const count = Math.ceil(length / 0.52),
-    sides = 28;
+  const count = Math.ceil(length / 0.36),
+    sides = 40;
   for (let i = 0; i <= count; i++) {
     const depth = (length * i) / count;
     for (let j = 0; j <= sides; j++) {
       const a=j*Math.PI/sides,[x,y,z]=geologicalSection(depth,a,radius,height,enclosed,style);
-      vertices.push(x,y,z);
-      uv.push(depth/2.55,a*(radius+height)*.5/2.25);
+      const u=depth/2.55,v=a*(radius+height)*.5/2.25;
+      const relief=(.025+.17*scanRockRelief(u,v))*Math.sin(Math.PI*i/count);
+      vertices.push(x+Math.cos(a)*relief,y+Math.sin(a)*relief,z);
+      uv.push(u,v);
       const tone=(.90+.06*Math.sin(depth*2.1+j*.73))*(y<.8?.76:1);
       const dry=style==="mine"?1:enclosed?Math.max(0,Math.min(1,(depth-19)/6)):0;
       colors.push(tone*(.87+.13*dry),tone*(.96+.01*dry),tone*(.92-.10*dry));
@@ -144,7 +148,7 @@ export function caveMouth(scene, part, obstacles, x, z, id) {
     for(let i=0;i<8;i++)part("beam",x-1.6+i*.46,1.6,z-10.87,.22,.19,.04,0xc0a063,0,-.4);
   }
   part("lamp", x - 1.6, 2.5, z, 0.18, 0.38, 0.18, mine ? 0xff9a32 : 0x68aca1);
-  return {root:portalRoot,x,z};
+  return {root:portalRoot,x,z,updateRockDetail:cliff.userData.updateRockDetail};
 }
 
 export function subterraneanDetails(cave,bunker) {
@@ -197,7 +201,7 @@ export function subterraneanDetails(cave,bunker) {
   const wet=strataMaterial("sediment",{color:0x344c42,roughness:.32,metalness:.03,normalScale:new T.Vector2(.18,.18)});
   batch(cave,dampPatchGeometry(),wet,water);
   const basalt=strataMaterial("cave",{color:0x92968d});
-  batch(cave,sedimentChipGeometry(),basalt,gravel);
+  batch(cave,sedimentChipGeometry(),scannedRockMaterial({color:0xadb3a7}),gravel);
   batch(cave,dripstoneGeometry().rotateX(Math.PI),basalt,teeth);
   // Worn mine sleepers and low profile rails through the existing chamber.
   const railMaterial=architectureMaterial("steel",0x625e51),sleepers=architectureMaterial("timber",0x67513a);

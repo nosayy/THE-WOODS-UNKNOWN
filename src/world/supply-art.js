@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {createEnvironmentalProp} from './environmental-props.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { cabinBoardTexture } from './cabin-art.js';
 let materials;
@@ -28,8 +29,10 @@ export function createSupplyCrate(p,floor){
     for(const z of [-d/2-.014,d/2+.014])box(iron,.075,.09,.019,x,h-.115,z);
   }
   box(iron,.16,.075,.032,0,h-.12,d/2+.018);
-  for(const [g,mat] of [[wood,m.wood],[iron,m.iron]]){root.add(new T.Mesh(mergeGeometries(g),mat));g.forEach(x=>x.dispose());}
-  const mark=new T.Mesh(new T.PlaneGeometry(w*.55,.16),p.kind==='battery'?m.battery:m.medical);
-  mark.position.set(0,h*.45,d/2+.004);root.add(mark);
+  const fallback=new T.Group();
+  for(const [g,mat] of [[wood,m.wood],[iron,m.iron]]){fallback.add(new T.Mesh(mergeGeometries(g),mat));g.forEach(x=>x.dispose());}
+  root.add(createEnvironmentalProp(p.kind==='battery'?'crate-a':'crate-b',{width:w,height:h,depth:d},fallback));
+  const mark=new T.Mesh(new T.PlaneGeometry(w*.38,.10),p.kind==='battery'?m.battery:m.medical);
+  mark.rotation.x=-Math.PI/2;mark.position.set(-w*.24,h+.005,d*.26);root.add(mark);
   return root;
 }

@@ -10,7 +10,7 @@ export function graphicsProfile(settings={},devicePixelRatio=1,mobile=true){
  const raw=Number(settings.brightness);
  const brightness=Number.isFinite(raw)?Math.max(.8,Math.min(1.25,raw)):1;
  const artKey=quality==='auto'?(mobile?'balanced':'high'):quality;
- return {quality,brightness,...ART[artKey],artKey,shadowMap:!mobile&&artKey==='high',pixelRatio:Math.min(Math.max(.5,Number(devicePixelRatio)||1),cap),exposure:1.42*brightness};
+ return {quality,brightness,...ART[artKey],artKey,cinematicLighting:artKey==='high',shadowMap:artKey==='high',pixelRatio:Math.min(Math.max(.5,Number(devicePixelRatio)||1),cap),exposure:1.42*brightness};
 }
 export function textureFilterBudget(profile,deviceMax){
  return Math.max(1,Math.min(profile.textureAnisotropy||1,Math.floor(deviceMax)||1));

@@ -54,3 +54,12 @@ test('module visual state never duplicates a cartridge and indicates mounted sep
  assert.equal(inserted.quietLamp,powered.quietLamp);
  assert.notEqual(inserted.quietLamp,inserted.brightLamp);
 });
+
+test('photographed aggregate retains the authored facility macro contrast and contributes physical relief',async()=>{
+ const {facilityPbrTexels,combineFacilityScan}=await import('./lumen-art-data.js');
+ const size=32,base=facilityPbrTexels('concrete',size),a=new Uint8Array(size*size*4),n=new Uint8Array(a.length),orm=new Uint8Array(a.length);
+ for(let i=0;i<a.length;i+=4){const v=i%20?160:65;a.set([v,v,v,255],i);n.set([i%16?135:96,120,254,255],i);orm.set([170,210,0,255],i);}
+ const result=combineFacilityScan(base,{albedo:a,normal:n,orm},'concrete');
+ assert.notDeepEqual(result.albedo,base.albedo);assert.notDeepEqual(result.normal,base.normal);assert.ok(result.normal.every((x,i)=>i%4!==2||x>=128));
+ assert.ok(new Set(result.albedo.filter((_,i)=>i%4===0)).size>40);
+});

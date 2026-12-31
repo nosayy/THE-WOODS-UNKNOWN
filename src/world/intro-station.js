@@ -1,4 +1,5 @@
 import * as T from "three";
+import {createEnvironmentalProp} from "./environmental-props.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { cabinBoardTexture } from "./cabin-art.js";
 import {applyMatteHighlights} from "./matte-material.js";
@@ -67,31 +68,27 @@ export function createIntroStation(s,floor){
   box(woods,s.width*.92,.25,s.depth*.78,0,s.top-.23,0);
   box(irons,.17,.05,.024,0,s.top-.19,s.depth*.395);
   box(woods,s.width*.83,.09,.08,0,.33,-s.depth*.36);
-  if(s.id==="notebook"){
-    // Inclined writing board: the journal is presented toward the entrance.
-    const board=new T.BoxGeometry(.74,.035,.45);board.rotateX(.30);board.translate(0,s.top+.074,.02);woods.push(board);
-    // Small rear rest raises the notebook without a floating paper plane.
-    box(woods,.62,.067,.065,0,s.top+.055,-.14);
-  }
-  // Ordinary camp worktables. The tiny identity plate is a drawer label,
-  // not a tall freestanding billboard or a fake tutorial marker.
-  const label=new T.Mesh(new T.PlaneGeometry(s.width*.59,.145),new T.MeshStandardMaterial({
-    map:labelTexture(s),color:0x9b947e,roughness:.98
-  }));
-  label.position.set(0,s.top-.225,s.depth*.396+.014);root.add(label);
-  const lampX=-s.width*.40,lampY=s.top+.19,backZ=-s.depth*.34;
-  box(irons,.135,.035,.13,lampX,lampY-.11,backZ);
-  box(irons,.135,.035,.13,lampX,lampY+.12,backZ);
-  for(const side of [-1,1])box(irons,.016,.205,.12,lampX+side*.055,lampY,backZ);
-  const lamp=new T.Mesh(new T.BoxGeometry(.091,.15,.082),new T.MeshBasicMaterial({color:0xc2a36e}));
-  lamp.position.set(lampX,lampY,backZ);root.add(lamp);
-  const light=new T.PointLight(0xffcb83,2.1,5,2);light.position.set(lampX,lampY+.03,backZ+.08);root.add(light);
-  // A rear rail and a thin lower brace reveal these as actual furnishings.
-  box(woods,s.width*.84,.055,.07,0,s.top+.027,-s.depth*.45);
+  const fallback=new T.Group();
   for(const [list,material] of [[woods,woodMaterial],[irons,ironMaterial]]){
-    const merged=mergeGeometries(list);
-    const mesh=new T.Mesh(merged,material);mesh.receiveShadow=true;root.add(mesh);
+    const mesh=new T.Mesh(mergeGeometries(list),material);mesh.receiveShadow=true;fallback.add(mesh);
     list.forEach(geo=>geo.dispose());
   }
+  root.add(createEnvironmentalProp(s.id==="notebook"?"field-table-a":"field-table-b",{width:s.width,height:s.top,depth:s.depth},fallback));
+  if(s.id==="notebook"){
+    const board=new T.BoxGeometry(.74,.035,.45);board.rotateX(.30);board.translate(0,s.top+.074,.02);
+    const rest=new T.BoxGeometry(.62,.067,.065);rest.translate(0,s.top+.055,-.14);
+    root.add(new T.Mesh(mergeGeometries([board,rest]),woodMaterial));board.dispose();rest.dispose();
+  }
+  const label=new T.Mesh(new T.PlaneGeometry(s.width*.32,.115),new T.MeshStandardMaterial({map:labelTexture(s),roughness:.98}));
+  label.rotation.x=-Math.PI/2;label.position.set(s.width*.28,s.top+.006,-s.depth*.34);root.add(label);
+  const lampX=-s.width*.40,lampY=s.top+.19,backZ=-s.depth*.34;
+  const oldLamp=new T.Mesh(new T.CylinderGeometry(.065,.065,.25,8),ironMaterial);
+  oldLamp.position.y=.125;
+  const lampFallback=new T.Group();lampFallback.add(oldLamp);
+  const lampArt=createEnvironmentalProp("hurricane-lantern",{width:.13,height:.33,depth:.11},lampFallback);
+  lampArt.position.set(lampX,s.top,backZ);root.add(lampArt);
+  const glow=new T.Mesh(new T.SphereGeometry(.037,8,6),new T.MeshBasicMaterial({color:0xc2a36e}));
+  glow.scale.y=1.5;glow.position.set(lampX,s.top+.14,backZ);root.add(glow);
+  const light=new T.PointLight(0xffcb83,2.1,5,2);light.position.set(lampX,lampY+.03,backZ+.08);root.add(light);
   return root;
 }

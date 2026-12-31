@@ -53,6 +53,7 @@ with sync_playwright() as pw:
  print('initialized',flush=True)
  page.locator('#enter-button').tap();page.wait_for_function("document.body.classList.contains('is-touch-playing')")
  print('entered',flush=True)
+ page.wait_for_timeout(1200)
  rows=page.evaluate('artSmoke()')
  for row in rows:
   f=out/(row['tier']+'-'+row['id']+'.jpg');f.write_bytes(base64.b64decode(row.pop('image').split(',')[1]));row['file']=f.name

@@ -31,12 +31,13 @@ import {installSoftSpotlight,installHeightFog,zoneAtmosphere} from "./world/visu
 import {createActorContactShadows} from "./world/contact-shadows.js";
 import {applyMaterialQuality} from "./world/material-quality.js";
 import {createNightSky} from "./world/night-sky.js";
+import {createCinematicLighting} from "./world/cinematic-lighting.js";
 import {subterraneanDetails} from "./world/cavern.js";
 import { emergencyRouteArt } from "./world/emergency-route-art.js";
 import { drainCharge, emergencyRouteVisible } from "./world/emergency-route.js";
 import {facilityMaterial,facilityBox,facilityPaper,facilityScreen,decorateFacility} from "./world/lumen-art.js";
 import {facilityLighting,torchNearFactor} from "./world/lumen-art-data.js";
-import {caveStoneMaterial,stoneMassGeometry,dripstoneGeometry,addMineralDeposit,miningLogTexture} from "./world/cave-art.js";
+import {caveStoneMaterial,caveRockScanMaterial,stoneMassGeometry,dripstoneGeometry,addMineralDeposit,miningLogTexture} from "./world/cave-art.js";
 import {onDeck, registerLadder, DECK_Y} from "./world/lookout.js";
 import { createPassageLinks, registerPassages } from "./world/passages.js";
 import { witnessedPassage,advancePassage } from "./entities/entity-passage.js";
@@ -619,6 +620,7 @@ function ensureRemoteResearcher(){
     remoteResearcher=model;remotePlayerRoot.add(model.holder);
     if(model.spot)model.spot.layers.disable(0);
     applyMaterialQuality(model.holder,renderer,graphicsSettings.get());
+    cinematicLighting.markRoot(model.holder);
     remoteBody.visible=false;remoteHead.visible=false;
   }).catch(error=>console.warn("Model spoluhráča sa nenačítal; zobrazená záložná silueta.",error));
 }
@@ -844,6 +846,7 @@ moonLight.shadow.camera.near = 1;
 moonLight.shadow.camera.far = 100;
 const lightOffset=moonLight.position.clone();
 scene.add(moonLight,moonLight.target);
+const cinematicLighting=createCinematicLighting({scene,renderer,flashlight,moonLight});
 
 const moon = new THREE.Mesh(
   new THREE.SphereGeometry(3.2, 24, 16),
@@ -1005,7 +1008,7 @@ scene.add(cabin);
 // Block 47 — a walkable side-cave, built from shared low-poly geometry.
 const tunnelStart = colliders.length;
 const cave = new THREE.Group();
-const caveRockMaterial = caveStoneMaterial({color:0x9ca39a,roughness:.88});
+const caveRockMaterial = caveRockScanMaterial({color:0xb2b8ab,roughness:.88});
 const caveFloorMaterial = caveStoneMaterial({color:0x858d83,roughness:.90});
 function caveFloorGeometry(w,d){
   const geo=new THREE.BoxGeometry(w,.22,d),uv=geo.attributes.uv;
@@ -1048,7 +1051,7 @@ cave.add(caveRockInstances);
 
 // A handful of stalagmites frame the narrow route.
 const caveSpikeGeometry = dripstoneGeometry().scale(.73,.82,.73);
-const caveSpikeInstances = new THREE.InstancedMesh(caveSpikeGeometry, caveRockMaterial, 6);
+const caveSpikeInstances = new THREE.InstancedMesh(caveSpikeGeometry, caveWallMaterial, 6);
 const caveSpikeDummy = new THREE.Object3D();
 const caveSpikePositions = [
   [-19.4, 0.42, -31.9, 0], [-27.8, 0.42, -36.6, 0],
@@ -1067,7 +1070,7 @@ cave.add(caveSpikeInstances);
 // Natural entrance rim: broken rock masses replace the hard rectangular silhouette.
 // The central opening stays clear so the existing tunnel and its gameplay route remain intact.
 const caveEntranceGeometry = stoneMassGeometry();
-const caveEntranceMaterial = caveStoneMaterial({color:0x939b91,roughness:.93});
+const caveEntranceMaterial = caveRockScanMaterial({color:0xafb6ab,roughness:.93});
 const caveEntranceInstances = new THREE.InstancedMesh(caveEntranceGeometry, caveEntranceMaterial, 14);
 const caveEntranceDummy = new THREE.Object3D();
 const caveEntranceRim = [
@@ -2914,6 +2917,7 @@ predatorAssetGate.result.then(result=>{
   if(result.state==="ready"){
     importedEntity=result.asset;
     applyMaterialQuality(importedEntity.holder,renderer,graphicsSettings.get());
+    cinematicLighting.markRoot(importedEntity.holder);
     importedEntity.holder.visible=false;
     entityGroup.add(importedEntity.holder);
     entityAnimationBridge.setController(importedEntity.controller);
@@ -4054,7 +4058,7 @@ function updateNearbyInteraction(elapsed,delta=1/60) {
   cellarArt.update(camera.position.x,camera.position.z,workshopFlags());
   atticArt.update(camera.position.x,camera.position.z);
   workshopStep(delta);
-  introCampArt.update(camera.position.x,camera.position.z);
+  introCampArt.update(camera.position.x,camera.position.z,graphicsSettings.get().vegetationDetail);
   // Keep the camp silhouette at a longer range than small evidence details.
   for(let i=0;i<INTRO_STATIONS.length;i++){
     const s=INTRO_STATIONS[i],near=Math.hypot(camera.position.x-s.x,camera.position.z-s.z)<34;
@@ -7014,7 +7018,7 @@ const performanceDebug = new URLSearchParams(window.location.search).get("debug"
 const performanceProfiler=performanceDebug?createPerformanceProfiler():null;
 const performanceBackend=performanceDebug?renderBackendEvidence(renderer.getContext()):null;
 const performanceBuild=buildLabel(intro?.querySelector(".intro__note")?.textContent);
-let performancePixelRatio=null,performanceViewport=null;
+let performancePixelRatio=null,performanceViewport=null,performanceCinematic=null;
 let performanceLastUiAt=-Infinity,performanceLastHeapAt=-Infinity;
 function performanceReport(){
   return {
@@ -7025,7 +7029,7 @@ function performanceReport(){
     deviceEvidence:navigator.webdriver===true?"browser-automation":"browser-physical-device-unverified",
     touchProfile:isTouchDevice,
     viewport:performanceViewport,pixelRatio:performancePixelRatio,
-    graphics:graphicsSettings.get(),softSpotlight,heightFog,
+    graphics:graphicsSettings.get(),softSpotlight,heightFog,cinematic:performanceCinematic,
     ...performanceProfiler.snapshot(),
   };
 }
@@ -7500,6 +7504,7 @@ function updateMaterialQuality(){
 const updateLighting = mobileLighting(scene, flashlightFill);
 const updateContactShadows=createActorContactShadows(scene,floorAt,[{actor:entityGroup,width:1.55,length:2.6},{actor:remotePlayerRoot,width:.95,length:1.25}]);
 updateOpticalSlots();
+cinematicLighting.update({profile:graphicsSettings.get(),outside:true,torch:true});
 // Compile static shader variants once during startup rather than on the
 // first hut/shore camera turn. Do not pre-upload every texture or add a pass.
 if(typeof renderer.compileAsync==='function')renderer.compileAsync(scene,camera).catch(error=>console.warn('Príprava grafiky:',error));
@@ -7513,7 +7518,7 @@ menuCinematic=createMenuScene({
       updateMaterialQuality();
       valley.update(p.x,p.z,elapsed,false,graphicsSettings.get().vegetationDetail);
       valley.setRainVisual({intensity:0,elapsed,cameraX:p.x,cameraZ:p.z});
-      introCampArt.update(p.x,p.z);
+      introCampArt.update(p.x,p.z,graphicsSettings.get().vegetationDetail);
       for(let i=0;i<INTRO_STATIONS.length;i++){
         const s=INTRO_STATIONS[i],near=Math.hypot(p.x-s.x,p.z-s.z)<34;
         introStationArt[i].visible=near;(i===0?notebook:fieldRecording).visible=near;
@@ -7543,6 +7548,7 @@ rendererRecovery=bindRendererRecovery(renderer.domElement,{isContextLost:()=>ren
     void audioEngine.setPaused(true);
     showRecoveryPanel("lost");
   }else if(state==="restored"){
+    cinematicLighting.resetEnvironment();
     showRecoveryPanel("restored",{onAcknowledge:()=>rendererRecovery.acknowledge()});
   }else{
     // Do not feed lost-context wall-clock time into the gameplay simulation.
@@ -7562,6 +7568,7 @@ rendererRecovery=bindRendererRecovery(renderer.domElement,{isContextLost:()=>ren
 }});
 renderer.setAnimationLoop(() => {
   if(!rendererRecovery.canAdvance()){pausePerformance();updateGamepad(0);return;}
+  if(performanceDebug)renderer.info.reset();
   const inputDelta=Math.min(clock.getDelta(),.05);
   updateGamepad(inputDelta);
   if(!sceneStarted){
@@ -7570,6 +7577,7 @@ renderer.setAnimationLoop(() => {
     // Never simulate AI, pickups, quest, network world or player in the menu.
     const light=flashlight.visible,fill=flashlightFill.visible;
     flashlight.visible=flashlightFill.visible=false;updateOpticalSlots();
+    cinematicLighting.update({profile:graphicsSettings.get(),outside:true,torch:false,menu:true});
     try{rendererRecovery.render(()=>menuCinematic.frame(performance.now()));}finally{flashlight.visible=light;flashlightFill.visible=fill;updateOpticalSlots();}
     return;
   }
@@ -7746,6 +7754,7 @@ renderer.setAnimationLoop(() => {
   updateLighting(camera.position,graphicsSettings.get().localLights);
   updateContactShadows(camera.position,graphicsSettings.get().contactShadows);
   updateOpticalSlots();
+  performanceCinematic=cinematicLighting.update({profile:graphicsSettings.get(),outside:!belowGround,torch:flashlightOn});
   const weatherDetail=graphicsSettings.get().weatherDetail;
   const rainReducedMotion=kitReducedMotion.matches||controlSettings.reducedFlashes;
   const localAtmosphere=interiorAtmosphere.update(camera,sceneStarted?elapsed:0,
@@ -7753,6 +7762,7 @@ renderer.setAnimationLoop(() => {
     {detail:weatherDetail,reducedMotion:rainReducedMotion});
   valley.setRainVisual({intensity:localAtmosphere.rain,elapsed,cameraX:camera.position.x,cameraZ:camera.position.z,rooms:atmosphericRooms,detail:weatherDetail,reducedMotion:rainReducedMotion});
   nightSky.update({position:camera.position,elapsed,rain:localAtmosphere.rain,detail:weatherDetail,reducedMotion:rainReducedMotion,visible:!belowGround,fogColor:scene.fog.color,moon,stars});
+  valley.updateWaterReflection(renderer,scene,camera,elapsed,weatherDetail);
   if(sceneStarted)audioEngine.updateInteriorAcoustics(localAtmosphere.room,localAtmosphere.rain);
   firstPersonKit.update(delta,{active:measuringGameplay&&!activeHiding,flashlight:flashlightOn,speed:Math.hypot(localSnapshotVelocity.x,localSnapshotVelocity.z),crouching,reducedMotion:kitReducedMotion.matches,aspect:camera.aspect,usingItem:consumableSystem.isActive()});
   // Change only the imported skinned mesh draw topology/visibility. The
@@ -7761,7 +7771,6 @@ renderer.setAnimationLoop(() => {
   if(remotePlayerRoot.visible)remoteResearcher?.updateRenderDetail?.(camera,{
     low:graphicsSettings.get().artKey==='low',limitedVisibility:localAtmosphere.rain>.55||scene.fog.density>=.037
   });
-  if(performanceDebug)renderer.info.reset();
   if(!rendererRecovery.render(()=>renderer.render(scene, camera))){pausePerformance();return;}
 
   if(performanceDebug){

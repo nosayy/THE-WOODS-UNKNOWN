@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {waterReflectionGLSL} from './water-reflection.js';
 import {waterNormalTexel} from './water-surface.js';
 import { WATER_Y, bridgePoint } from './water-layout.js';
 import {createShoreField,shoreMeshCells,shoreWaterHeight,SHORE_MIN_X,SHORE_MIN_Z,SHORE_STEP,SHORE_WIDTH,SHORE_HEIGHT,SHORE_WET_LIMIT} from './shore-render.js';
@@ -38,7 +39,7 @@ function supportFlowField(bridges){
 
 // Organic visual channel with its own narrow tessellated shallows. Collision,
 // bridges, floor, water audio and map trace remain owned by valley.js.
-export function createWaterArt(scene,terrain,flowAt,shoreDistance,ground,bridges=[]){
+export function createWaterArt(scene,terrain,flowAt,shoreDistance,ground,bridges=[],reflection=null){
   const field=createShoreField(shoreDistance);
   const shoreTexture=new T.DataTexture(field.data,field.width,field.height,T.RedFormat,T.UnsignedByteType);
   shoreTexture.name='woods-wet-contour';shoreTexture.minFilter=shoreTexture.magFilter=T.LinearFilter;shoreTexture.unpackAlignment=1;shoreTexture.needsUpdate=true;
@@ -54,12 +55,14 @@ export function createWaterArt(scene,terrain,flowAt,shoreDistance,ground,bridges
   const normals=new T.DataTexture(data,128,128);normals.wrapS=normals.wrapT=T.RepeatWrapping;
   normals.repeat.set(90,60);normals.magFilter=T.LinearFilter;normals.minFilter=T.LinearMipmapLinearFilter;normals.generateMipmaps=true;normals.needsUpdate=true;
   const time={value:0};
-  const material=new T.MeshStandardMaterial({color:0xffffff,normalMap:normals,normalScale:new T.Vector2(.34,.34),roughness:.48,metalness:.065,emissive:0x030907});
-  material.name='woods-watershed-flow';material.customProgramCacheKey=()=> 'woods-water-contour-flow-v5';
+  const material=new T.MeshStandardMaterial({color:0xffffff,normalMap:normals,normalScale:new T.Vector2(.31,.31),roughness:.26,metalness:0,emissive:0x010101});
+  material.name='woods-watershed-flow';material.customProgramCacheKey=()=> 'woods-water-contour-flow-v6';
+  const reflectUniforms=reflection?.uniforms??{localWaterReflection:{value:depth},localWaterReflectionMatrix:{value:new T.Matrix4()},localWaterReflectionInfo:{value:new T.Vector4()}};
   material.onBeforeCompile=shader=>{
+    Object.assign(shader.uniforms,reflectUniforms);
     shader.uniforms.woodsShoreMap={value:shoreTexture};shader.uniforms.waterDepthMap={value:depth};shader.uniforms.waterTime=time;
-    shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vWaterXZ;').replace('#include <project_vertex>','#include <project_vertex>\nvWaterXZ=(modelMatrix*vec4(transformed,1.0)).xz;');
-    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D waterDepthMap;\nuniform float waterTime;\nvarying vec2 vWaterXZ;\n'+SHOREFIELD).replace('#include <color_fragment>',`#include <color_fragment>
+    shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWaterWorld;\nvarying vec2 vWaterXZ;').replace('#include <project_vertex>','#include <project_vertex>\nvWaterWorld=(modelMatrix*vec4(transformed,1.0)).xyz; vWaterXZ=vWaterWorld.xz;');
+    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D waterDepthMap;\nuniform float waterTime;\nvarying vec3 vWaterWorld;\nvarying vec2 vWaterXZ;\n'+SHOREFIELD+waterReflectionGLSL).replace('#include <color_fragment>',`#include <color_fragment>
       float shore=woodsShoreDistance(vWaterXZ);
       if(shore>=${SHORE_WET_LIMIT.toFixed(2)}) discard;
       float d=clamp(-shore/2.0,0.0,1.0);
@@ -78,15 +81,31 @@ export function createWaterArt(scene,terrain,flowAt,shoreDistance,ground,bridges
       float grit=smoothstep(.32,.82,shingle)*shallow;
       float wetLip=(1.0-smoothstep(.06,.33,d));
       float foam=field.a*smoothstep(.70,.96,wave)*(.35+silver*.65);
-      float grazing=pow(1.0-abs(normalize(vec3(cameraPosition.x-vWaterXZ.x,cameraPosition.y+.25,cameraPosition.z-vWaterXZ.y)).y),3.0);
-      vec3 deep=vec3(.010,.022,.021),mud=vec3(.071,.061,.042),damp=vec3(.036,.039,.025);
-      diffuseColor.rgb=mix(deep,mud,shallow)+grit*vec3(.032,.030,.023);
+      // View-dependent reflectance belongs to dielectric specular, not a
+      // permanent blue colour in diffuse/albedo. At the banks real sediment
+      // remains visible; the deep channel is neutral, dark forest water.
+      vec3 deep=vec3(.005,.010,.008),mud=vec3(.071,.057,.037),damp=vec3(.035,.032,.024);
+      diffuseColor.rgb=mix(deep,mud,shallow)+grit*vec3(.030,.024,.016);
       diffuseColor.rgb=mix(diffuseColor.rgb,damp,wetLip*.55);
-      diffuseColor.rgb+=vec3(.022,.035,.038)*grazing*(1.0-wetLip*.6)+silver*vec3(.024,.033,.036)*(.15+.65*grazing+.12*current)+foam*vec3(.12,.14,.12);
+      diffuseColor.rgb+=foam*vec3(.10,.105,.093);
       vec2 warp=vec2(sin(detail.x*.43+detail.y*.27),sin(detail.y*.31-detail.x*.25))*.09;
       vec2 waterNormalUV=vWaterXZ*vec2(.078125,.078125)+warp-flow*waterTime*.072-vec2(.003,-.004)*waterTime;
       vec2 waterCrossUV=mat2(.71,-.71,.71,.71)*waterNormalUV*1.73+vec2(.13,.41)-warp*.75;
-    `).replace('#include <normal_fragment_maps>',T.ShaderChunk.normal_fragment_maps.replaceAll('vNormalMapUv','waterNormalUV').replace('vec3 mapN = texture2D( normalMap, waterNormalUV ).xyz * 2.0 - 1.0;','vec3 mapN = mix(texture2D(normalMap,waterNormalUV).xyz,texture2D(normalMap,waterCrossUV).xyz,.43)*2.0-1.0;')).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.88,wetLip*.75+shallow*.18);`);
+    `).replace('#include <normal_fragment_maps>',T.ShaderChunk.normal_fragment_maps.replaceAll('vNormalMapUv','waterNormalUV').replace('vec3 mapN = texture2D( normalMap, waterNormalUV ).xyz * 2.0 - 1.0;','vec3 mapN = mix(texture2D(normalMap,waterNormalUV).xyz,texture2D(normalMap,waterCrossUV).xyz,.43)*2.0-1.0;')).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+      roughnessFactor=mix(mix(.16,.29,current),.84,wetLip*.78+shallow*.15);
+    `).replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+      float fresnel=waterDielectricFresnel(dot(normal,normalize(vViewPosition)));
+      vec3 worldNormal=inverseTransformDirection(normal,viewMatrix);
+      float planarWeight;
+      vec3 local=waterProjectedReflection(vWaterWorld,worldNormal,roughnessFactor,2.0,planarWeight);
+      float waterCoverage=1.0-.76*wetLip;
+      #ifndef USE_ENVMAP
+        reflectedLight.indirectSpecular+=vec3(.041,.045,.043)*fresnel*waterCoverage;
+      #endif
+      reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular,local*fresnel,planarWeight*waterCoverage*.72);
+      reflectedLight.directDiffuse*=1.0-fresnel*waterCoverage*.87;
+      reflectedLight.indirectDiffuse*=1.0-fresnel*waterCoverage*.87;
+    `);
   };
   const meshes=[];
   for(const patch of field.patches){

@@ -1,0 +1,532 @@
+[
+  {
+    "material": "boards",
+    "asset": "old_planks_02",
+    "license": "CC0-1.0",
+    "page": "https://polyhaven.com/a/old_planks_02",
+    "maps": [
+      {
+        "file": "boards-color.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/old_planks_02/old_planks_02_diff_1k.jpg",
+        "md5": "c3f0cbe96566c8c0001e325475065fd4",
+        "bytes": 334200,
+        "derivative": {
+          "size": [
+            512,
+            512
+          ],
+          "processing": "Lanczos downsample of verified 1K JPG; re-encoded RGB JPEG with no chroma subsampling; rotated grain 90\u00b0 CCW along U; tangent XY rotated likewise on normals",
+          "sha256": "66567156644415d06295410a7a8bc393f201e29a6ab7cef4b93e60e655ad9011",
+          "bytes": 75937
+        }
+      },
+      {
+        "file": "boards-normal.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/old_planks_02/old_planks_02_nor_gl_1k.jpg",
+        "md5": "1b410991d4a8c427fd7141a2f2ee2283",
+        "bytes": 557304,
+        "derivative": {
+          "size": [
+            512,
+            512
+          ],
+          "processing": "Lanczos downsample of verified 1K JPG; re-encoded RGB JPEG with no chroma subsampling; rotated grain 90\u00b0 CCW along U; tangent XY rotated likewise on normals",
+          "sha256": "6836f28b3e3cb0956271852fa3cc559e7f04389c1549ca8a7a95562d0b268f62",
+          "bytes": 150465
+        }
+      },
+      {
+        "file": "boards-orm.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/old_planks_02/old_planks_02_arm_1k.jpg",
+        "md5": "8323709ed272d42277c55d70a014a243",
+        "bytes": 127959,
+        "derivative": {
+          "size": [
+            512,
+            512
+          ],
+          "processing": "Lanczos downsample of verified 1K JPG; re-encoded RGB JPEG with no chroma subsampling; rotated grain 90\u00b0 CCW along U; tangent XY rotated likewise on normals",
+          "sha256": "ed73af02881c3d68f1b063161f02322a84fa9b4751e9f33bc4542adb8f5a6be5",
+          "bytes": 96705
+        }
+      }
+    ]
+  },
+  {
+    "material": "timber",
+    "asset": "rough_wood",
+    "license": "CC0-1.0",
+    "page": "https://polyhaven.com/a/rough_wood",
+    "maps": [
+      {
+        "file": "timber-color.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_wood/rough_wood_diff_1k.jpg",
+        "md5": "92d4b3dd46bab95248f5a7680b7882e7",
+        "bytes": 567074,
+        "derivative": {
+          "size": [
+            512,
+            512
+          ],
+          "processing": "Lanczos downsample of verified 1K JPG; re-encoded RGB JPEG with no chroma subsampling; rotated grain 90\u00b0 CCW along U; tangent XY rotated likewise on normals",
+          "sha256": "8e053c9e9e892ed4f3c537d0c22505e4de2d171ac1d408ea6cd150a6c2f865c9",
+          "bytes": 119870
+        }
+      },
+      {
+        "file": "timber-normal.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_wood/rough_wood_nor_gl_1k.jpg",
+        "md5": "1c9829c9023f74c74eaeba28e56e5144",
+        "bytes": 790334,
+        "derivative": {
+          "size": [
+            512,
+            512
+          ],
+          "processing": "Lanczos downsample of verified 1K JPG; re-encoded RGB JPEG with no chroma subsampling; rotated grain 90\u00b0 CCW along U; tangent XY rotated likewise on normals",
+          "sha256": "eed989af91ca2a054889c5a6dde2abdc8852f78778a4252e573b01d6ab81609d",
+          "bytes": 195057
+        }
+      },
+      {
+        "file": "timber-orm.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_wood/rough_wood_arm_1k.jpg",
+        "md5": "3879ef7144ffa11e43e504e590ccf1d7",
+        "bytes": 137749,
+        "derivative": {
+          "size": [
+            512,
+            512
+          ],
+          "processing": "Lanczos downsample of verified 1K JPG; re-encoded RGB JPEG with no chroma subsampling; rotated grain 90\u00b0 CCW along U; tangent XY rotated likewise on normals",
+          "sha256": "fea7e1fc9f52e4d03a1fbbcd7836f21a54bc38408c4565424fec0670e0fc6530",
+          "bytes": 97487
+        }
+      }
+    ]
+  },
+  {
+    "material": "painted",
+    "asset": "weathered_peeling_timber",
+    "license": "CC0-1.0",
+    "page": "https://polyhaven.com/a/weathered_peeling_timber",
+    "maps": [
+      {
+        "file": "painted-color.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/weathered_peeling_timber/weathered_peeling_timber_diff_1k.jpg",
+        "md5": "f121813ceb13db1627db54793221dabc",
+        "bytes": 912734,
+        "derivative": {
+          "size": [
+            512,
+            512
+          ],
+          "processing": "Lanczos downsample of verified 1K JPG; re-encoded RGB JPEG with no chroma subsampling; rotated grain 90\u00b0 CCW along U; tangent XY rotated likewise on normals",
+          "sha256": "45d76d879a8c66e2b3a4db2732f6e59c8de7ae7367e576dff85dd364b7c34a73",
+          "bytes": 153757
+        }
+      },
+      {
+        "file": "painted-normal.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/weathered_peeling_timber/weathered_peeling_timber_nor_gl_1k.jpg",
+        "md5": "18b15e1ef41f4b3c49440d68d42f68af",
+        "bytes": 708398,
+        "derivative": {
+          "size": [
+            512,
+            512
+          ],
+          "processing": "Lanczos downsample of verified 1K JPG; re-encoded RGB JPEG with no chroma subsampling; rotated grain 90\u00b0 CCW along U; tangent XY rotated likewise on normals",
+          "sha256": "959237245ac63c5d94d440c18b3e94043bfe9634f196be556933099c5acc7c23",
+          "bytes": 107017
+        }
+      },
+      {
+        "file": "painted-orm.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/weathered_peeling_timber/weathered_peeling_timber_arm_1k.jpg",
+        "md5": "b8085917a9af4b682a4f21471bc90b9e",
+        "bytes": 709855,
+        "derivative": {
+          "size": [
+            512,
+            512
+          ],
+          "processing": "Lanczos downsample of verified 1K JPG; re-encoded RGB JPEG with no chroma subsampling; rotated grain 90\u00b0 CCW along U; tangent XY rotated likewise on normals",
+          "sha256": "57215419c3e7bf0eea4f72b6758aa395d4cc45fcc4571ea34dc0b69fb1214c29",
+          "bytes": 140139
+        }
+      }
+    ]
+  },
+  {
+    "material": "roof",
+    "asset": "roof_slates_02",
+    "license": "CC0-1.0",
+    "page": "https://polyhaven.com/a/roof_slates_02",
+    "maps": [
+      {
+        "file": "roof-color.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/roof_slates_02/roof_slates_02_diff_1k.jpg",
+        "md5": "d7683ac63f6d46159790186f2e19919f",
+        "bytes": 515626,
+        "derivative": {
+          "size": [
+            512,
+            512
+          ],
+          "processing": "Lanczos downsample of verified 1K JPG; re-encoded RGB JPEG with no chroma subsampling",
+          "sha256": "a1d5abe835832629ac9df5efa3592f1b5044747d26d27ed062b0782ae7649213",
+          "bytes": 115384
+        }
+      },
+      {
+        "file": "roof-normal.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/roof_slates_02/roof_slates_02_nor_gl_1k.jpg",
+        "md5": "e661093ac3305df7de9159ad07ef5f75",
+        "bytes": 763206,
+        "derivative": {
+          "size": [
+            512,
+            512
+          ],
+          "processing": "Lanczos downsample of verified 1K JPG; re-encoded RGB JPEG with no chroma subsampling",
+          "sha256": "ad1b5310b0b201d3b1fd996c4996c41d11d8d204efd0bb7a6c5bababb4598dc9",
+          "bytes": 227083
+        }
+      },
+      {
+        "file": "roof-orm.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/roof_slates_02/roof_slates_02_arm_1k.jpg",
+        "md5": "2727e9ad576a3d22c90a6936346161c0",
+        "bytes": 224234,
+        "derivative": {
+          "size": [
+            512,
+            512
+          ],
+          "processing": "Lanczos downsample of verified 1K JPG; re-encoded RGB JPEG with no chroma subsampling",
+          "sha256": "77123fb6c99b1d5093a070cef1f2ed9fd2340ada1a783e4e50b68bd9cba7d313",
+          "bytes": 177136
+        }
+      }
+    ]
+  },
+  {
+    "material": "roofMetal",
+    "asset": "rusty_corrugated_iron",
+    "license": "CC0-1.0",
+    "page": "https://polyhaven.com/a/rusty_corrugated_iron",
+    "maps": [
+      {
+        "file": "roofMetal-color.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_corrugated_iron/rusty_corrugated_iron_diff_1k.jpg",
+        "md5": "6e30158f4ff9f8492cfc800803b484dd",
+        "bytes": 619706,
+        "derivative": {
+          "size": [
+            512,
+            512
+          ],
+          "processing": "Lanczos downsample of verified 1K JPG; re-encoded RGB JPEG with no chroma subsampling",
+          "sha256": "b287f4c4bc09e2befd3980867b851c4e49a0f3afae683200ad5fc2e9a29e71a0",
+          "bytes": 76610
+        }
+      },
+      {
+        "file": "roofMetal-normal.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_corrugated_iron/rusty_corrugated_iron_nor_gl_1k.jpg",
+        "md5": "b4effdfcd2ec71faa91bb6c92f531f48",
+        "bytes": 631058,
+        "derivative": {
+          "size": [
+            512,
+            512
+          ],
+          "processing": "Lanczos downsample of verified 1K JPG; re-encoded RGB JPEG with no chroma subsampling",
+          "sha256": "7f3c6f83d4f5f7ee00f8c9f448732156636ddf1d035a8a3bbfcb02ccf3afcc10",
+          "bytes": 101154
+        }
+      },
+      {
+        "file": "roofMetal-orm.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_corrugated_iron/rusty_corrugated_iron_arm_1k.jpg",
+        "md5": "9d24b3fa4c2abf82d262f18ee58e57e1",
+        "bytes": 427876,
+        "derivative": {
+          "size": [
+            512,
+            512
+          ],
+          "processing": "Lanczos downsample of verified 1K JPG; re-encoded RGB JPEG with no chroma subsampling",
+          "sha256": "c5c29cd52972f5afe8f7abe5383e911bc3c990db8aab0f7e639501813f58b1de",
+          "bytes": 87543
+        }
+      }
+    ]
+  },
+  {
+    "material": "stone",
+    "asset": "stone_wall_03",
+    "license": "CC0-1.0",
+    "page": "https://polyhaven.com/a/stone_wall_03",
+    "maps": [
+      {
+        "file": "stone-color.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stone_wall_03/stone_wall_03_diff_1k.jpg",
+        "md5": "893c6460b40af126daaa206bc48a6034",
+        "bytes": 1134947,
+        "derivative": {
+          "size": [
+            512,
+            512
+          ],
+          "processing": "Lanczos downsample of verified 1K JPG; re-encoded RGB JPEG with no chroma subsampling",
+          "sha256": "36f460e49b86f67b3aafdf57ea8c6c698b056b626ec5f69c628477777efd02b8",
+          "bytes": 155390
+        }
+      },
+      {
+        "file": "stone-normal.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stone_wall_03/stone_wall_03_nor_gl_1k.jpg",
+        "md5": "cfbb5fb1396d10ba148966e80aad7e9d",
+        "bytes": 1357117,
+        "derivative": {
+          "size": [
+            512,
+            512
+          ],
+          "processing": "Lanczos downsample of verified 1K JPG; re-encoded RGB JPEG with no chroma subsampling",
+          "sha256": "a4207a17ed6e6d721ca6dcaa557ad2eeeee4221900318c98b875d85f619cc84c",
+          "bytes": 327098
+        }
+      },
+      {
+        "file": "stone-orm.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stone_wall_03/stone_wall_03_arm_1k.jpg",
+        "md5": "8e68ce8c302c76b1aa744c349460e5fa",
+        "bytes": 741545,
+        "derivative": {
+          "size": [
+            512,
+            512
+          ],
+          "processing": "Lanczos downsample of verified 1K JPG; re-encoded RGB JPEG with no chroma subsampling",
+          "sha256": "300a51fc59dfce02b5f1828be25b12ab3945dec2cbef65148f1329ff03bab03a",
+          "bytes": 151619
+        }
+      }
+    ]
+  },
+  {
+    "material": "concrete",
+    "asset": "concrete_wall_007",
+    "license": "CC0-1.0",
+    "page": "https://polyhaven.com/a/concrete_wall_007",
+    "maps": [
+      {
+        "file": "concrete-color.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_007/concrete_wall_007_diff_1k.jpg",
+        "md5": "f8a951200ebe1a42ba57ef331d94f8e2",
+        "bytes": 654485,
+        "derivative": {
+          "size": [
+            512,
+            512
+          ],
+          "processing": "Lanczos downsample of verified 1K JPG; re-encoded RGB JPEG with no chroma subsampling",
+          "sha256": "f8db11c21a9b8dc2f9cffb06316f0dbf064b1c578ac0b95d3e815ca2a19d1416",
+          "bytes": 56347
+        }
+      },
+      {
+        "file": "concrete-normal.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_007/concrete_wall_007_nor_gl_1k.jpg",
+        "md5": "7d62088fb4f40833226cdb2a09476a58",
+        "bytes": 602349,
+        "derivative": {
+          "size": [
+            512,
+            512
+          ],
+          "processing": "Lanczos downsample of verified 1K JPG; re-encoded RGB JPEG with no chroma subsampling",
+          "sha256": "0dff5934bed9ba1ed71b621efe454f603b3a06bd0e3eff5de31831c658cbe8d6",
+          "bytes": 64280
+        }
+      },
+      {
+        "file": "concrete-orm.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_007/concrete_wall_007_arm_1k.jpg",
+        "md5": "ca6aa7493f967746b2e74461d4bf14c3",
+        "bytes": 657491,
+        "derivative": {
+          "size": [
+            512,
+            512
+          ],
+          "processing": "Lanczos downsample of verified 1K JPG; re-encoded RGB JPEG with no chroma subsampling",
+          "sha256": "22db84e776d63f203cfdca3e3d43ab9f530877832cb9ccb2ff94057a9d917a6b",
+          "bytes": 98100
+        }
+      }
+    ]
+  },
+  {
+    "material": "canvas",
+    "asset": "hessian_230",
+    "license": "CC0-1.0",
+    "page": "https://polyhaven.com/a/hessian_230",
+    "maps": [
+      {
+        "file": "canvas-color.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/hessian_230/hessian_230_diff_1k.jpg",
+        "md5": "6d2cee5fb9e5584b7a202ab27e1a6dcc",
+        "bytes": 1062404,
+        "derivative": {
+          "size": [
+            512,
+            512
+          ],
+          "processing": "Lanczos downsample of verified 1K JPG; re-encoded RGB JPEG with no chroma subsampling; desaturated cold field canvas colour grade",
+          "sha256": "59d78e771bfa8a174c881e8b8be73703c2a4f7182ad2daa09f0e1d624fb2f1e1",
+          "bytes": 134797
+        }
+      },
+      {
+        "file": "canvas-normal.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/hessian_230/hessian_230_nor_gl_1k.jpg",
+        "md5": "468a884ffa63d912053840b110674c0a",
+        "bytes": 1030521,
+        "derivative": {
+          "size": [
+            512,
+            512
+          ],
+          "processing": "Lanczos downsample of verified 1K JPG; re-encoded RGB JPEG with no chroma subsampling",
+          "sha256": "a15b25c724618bf6383c7fa35d94a6258f3329920d67700233b7afb6ec5a6b15",
+          "bytes": 224252
+        }
+      },
+      {
+        "file": "canvas-orm.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/hessian_230/hessian_230_arm_1k.jpg",
+        "md5": "e9fc979421ed612efc90a26f7bc15e31",
+        "bytes": 1139496,
+        "derivative": {
+          "size": [
+            512,
+            512
+          ],
+          "processing": "Lanczos downsample of verified 1K JPG; re-encoded RGB JPEG with no chroma subsampling",
+          "sha256": "89475d1ea6efd8d874ddbbd3262663f66e15422fe98c7741c11cf8d75ca5e621",
+          "bytes": 243428
+        }
+      }
+    ]
+  },
+  {
+    "material": "floor",
+    "asset": "wood_floor_worn",
+    "license": "CC0-1.0",
+    "page": "https://polyhaven.com/a/wood_floor_worn",
+    "maps": [
+      {
+        "file": "floor-color.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_floor_worn/wood_floor_worn_diff_1k.jpg",
+        "md5": "160b2c683907f592dee214a23d8dfa1e",
+        "bytes": 629271,
+        "derivative": {
+          "size": [
+            512,
+            512
+          ],
+          "processing": "Lanczos downsample of verified 1K JPG; re-encoded RGB JPEG with no chroma subsampling",
+          "sha256": "b18a34ec2bcc1d8dab545d6c90fa14d557b09076f8e2a516d3d63c0c47fb7768",
+          "bytes": 69588
+        }
+      },
+      {
+        "file": "floor-normal.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_floor_worn/wood_floor_worn_nor_gl_1k.jpg",
+        "md5": "b273afec89ec38d3b8e9f9790635f3eb",
+        "bytes": 636603,
+        "derivative": {
+          "size": [
+            512,
+            512
+          ],
+          "processing": "Lanczos downsample of verified 1K JPG; re-encoded RGB JPEG with no chroma subsampling",
+          "sha256": "128a58c154e81278da574a7a188046d03b09650b29cde2eade1813e444eb9ebe",
+          "bytes": 74114
+        }
+      },
+      {
+        "file": "floor-orm.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_floor_worn/wood_floor_worn_arm_1k.jpg",
+        "md5": "bd33ebe5d18422d19af388b5a9f84f2b",
+        "bytes": 671349,
+        "derivative": {
+          "size": [
+            512,
+            512
+          ],
+          "processing": "Lanczos downsample of verified 1K JPG; re-encoded RGB JPEG with no chroma subsampling",
+          "sha256": "9498a3d4998ab966f49137ed39a7ee13e812751f53d47c4e26e837bf8bf73124",
+          "bytes": 102390
+        }
+      }
+    ]
+  },
+  {
+    "material": "steel",
+    "asset": "rusty_metal_sheet",
+    "license": "CC0-1.0",
+    "page": "https://polyhaven.com/a/rusty_metal_sheet",
+    "maps": [
+      {
+        "file": "steel-color.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_metal_sheet/rusty_metal_sheet_diff_1k.jpg",
+        "md5": "ccbfebdd62b6d021d1b3f890ab0e5a6d",
+        "bytes": 793031,
+        "derivative": {
+          "size": [
+            512,
+            512
+          ],
+          "processing": "Lanczos downsample of verified 1K JPG; re-encoded RGB JPEG with no chroma subsampling",
+          "sha256": "2270b1417d1b96ddb845e75b47c897f584d571159720f8530f1192cb7ede92b3",
+          "bytes": 135119
+        }
+      },
+      {
+        "file": "steel-normal.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_metal_sheet/rusty_metal_sheet_nor_gl_1k.jpg",
+        "md5": "ace5dbc3f612ed8f46e70a0bef3c162e",
+        "bytes": 409291,
+        "derivative": {
+          "size": [
+            512,
+            512
+          ],
+          "processing": "Lanczos downsample of verified 1K JPG; re-encoded RGB JPEG with no chroma subsampling",
+          "sha256": "81b74d338f633e106ae29c3c6fbeff4aa67002c4fe6decb933a763fb13b62b09",
+          "bytes": 22853
+        }
+      },
+      {
+        "file": "steel-orm.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_metal_sheet/rusty_metal_sheet_arm_1k.jpg",
+        "md5": "a91f97aaae115b5c3e86a17f9ffbd45b",
+        "bytes": 732574,
+        "derivative": {
+          "size": [
+            512,
+            512
+          ],
+          "processing": "Lanczos downsample of verified 1K JPG; re-encoded RGB JPEG with no chroma subsampling",
+          "sha256": "9931b3ecb53dbd78ccccc154407d449fb4a7cb64b25d7c1a9d3d2866cb33c660",
+          "bytes": 130338
+        }
+      }
+    ]
+  }
+]

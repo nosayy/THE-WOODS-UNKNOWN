@@ -1,0 +1,448 @@
+{
+  "license": "CC0 1.0",
+  "licenseUrl": "https://polyhaven.com/license",
+  "assetDescription": "Actual Poly Haven author geometry (trunks and limbs) reduced offline in Blender; spatial crown clusters derived from authored source vertex arrays; source twig alpha atlas crops and source-shaped distance silhouettes. Includes source-derived bare trunks for High near/mid. No copyrighted game assets.",
+  "sources": [
+    {
+      "assetId": "fir_tree_01",
+      "assetPage": "https://polyhaven.com/a/fir_tree_01",
+      "apiUrl": "https://api.polyhaven.com/files/fir_tree_01",
+      "gltf": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/fir_tree_01/fir_tree_01_1k.gltf",
+        "md5": "0a184431efdba9e4bf76900d8d56504d",
+        "size": 30279
+      },
+      "binary": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/fir_tree_01/fir_tree_01.bin",
+        "md5": "26d2bf6d4d2e32d3524e8fa3760f643f",
+        "size": 478462204
+      },
+      "ranges": [
+        {
+          "file": "fir_tree_01-2-0-POSITION.bin",
+          "start": 445212268,
+          "endInclusive": 445281267,
+          "sha256": "824834f88018c7646398ca092f7e8a678afaa514aff671a2423ab73455687d30",
+          "purpose": "source wood mesh"
+        },
+        {
+          "file": "fir_tree_01-2-0-indices.bin",
+          "start": 445465268,
+          "endInclusive": 445522483,
+          "sha256": "ecf4f25b37f1a31d30f3f6c777dbd0b4e7bb5e0c59ddbb80b6460762d4481867",
+          "purpose": "source wood mesh"
+        },
+        {
+          "file": "fir_tree_01-2-3-POSITION.bin",
+          "start": 477186668,
+          "endInclusive": 477215695,
+          "sha256": "1035ded93a9b456a637bcb75746a434f1d1315395b8fde1c42f336605912ff01",
+          "purpose": "source wood mesh"
+        },
+        {
+          "file": "fir_tree_01-2-3-indices.bin",
+          "start": 477293104,
+          "endInclusive": 477314799,
+          "sha256": "efd0474a9d192eab603ff945deab725f010a0d811f4bcdaf7452c07ad64c3ca5",
+          "purpose": "source wood mesh"
+        },
+        {
+          "file": "fir_tree_01-2-5-POSITION.bin",
+          "start": 477314800,
+          "endInclusive": 477604731,
+          "sha256": "57ad4213ee379b848ce0ddbefaf1c29b61df50fdb857ea8635c98a8b91fd83d6",
+          "purpose": "source wood mesh"
+        },
+        {
+          "file": "fir_tree_01-2-5-indices.bin",
+          "start": 478184596,
+          "endInclusive": 478462203,
+          "sha256": "5d62da9026cddca74dc374098734436ea101a4f24110d7d040cf512c06f6f57a",
+          "purpose": "source wood mesh"
+        },
+        {
+          "file": "fir_tree_01-2-2-POSITION.bin",
+          "start": 445522484,
+          "endInclusive": 452698291,
+          "sha256": "1739f35c31179ef73a6b0afb4a58fa1bb3693d14fc179bf121df72aab919cfd9",
+          "purpose": "source crown points"
+        }
+      ],
+      "textures": [
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fir_tree_01/fir_tree_01_twig_diff_1k.jpg",
+          "md5": "d267b1117a5d6dbbbd620bd997fb498e",
+          "size": 371741,
+          "file": "fir_tree_01-twig_diff.jpg",
+          "sha256": "8c0833a10e4fd44498d848cf9e659fe250a3813984cbd679f42430eb98c61fb8"
+        },
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fir_tree_01/fir_tree_01_twig_alpha_1k.jpg",
+          "md5": "9a681881886a9889f662bcfc2db42a97",
+          "size": 274407,
+          "file": "fir_tree_01-twig_alpha.jpg",
+          "sha256": "1f0607dd457c32406717daffe5049b1d2248c497589c83795c623c5e8b03e542"
+        }
+      ]
+    },
+    {
+      "assetId": "pine_tree_01",
+      "assetPage": "https://polyhaven.com/a/pine_tree_01",
+      "apiUrl": "https://api.polyhaven.com/files/pine_tree_01",
+      "gltf": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/pine_tree_01/pine_tree_01_1k.gltf",
+        "md5": "9bc0153071011411957a74e473d24858",
+        "size": 30596
+      },
+      "binary": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/pine_tree_01/pine_tree_01.bin",
+        "md5": "3079e56cc48c57d8ba530d005e86bae6",
+        "size": 948849556
+      },
+      "ranges": [
+        {
+          "file": "pine_tree_01-1-0-POSITION.bin",
+          "start": 383935936,
+          "endInclusive": 384030003,
+          "sha256": "897e6a55fd72e5714ec0e8bef00c2dc2df0dd9546803672dfdfbee01974484a3",
+          "purpose": "source wood mesh"
+        },
+        {
+          "file": "pine_tree_01-1-0-indices.bin",
+          "start": 384280852,
+          "endInclusive": 384365127,
+          "sha256": "e20099601c4df1c87f27da91754fe24cb65379ee7e7c390ce4cd1358fcdbb3e9",
+          "purpose": "source wood mesh"
+        },
+        {
+          "file": "pine_tree_01-1-3-POSITION.bin",
+          "start": 616860568,
+          "endInclusive": 616898043,
+          "sha256": "5ad05b0bd052220c684379b6c496073b5cc49e2b17828cb59085a19b8b7971a9",
+          "purpose": "source wood mesh"
+        },
+        {
+          "file": "pine_tree_01-1-3-indices.bin",
+          "start": 383907976,
+          "endInclusive": 383935935,
+          "sha256": "98dab378086b8f138d9862873f0a8cf9adf755484ef608974b8e6a22edf28a4e",
+          "purpose": "source wood mesh"
+        },
+        {
+          "file": "pine_tree_01-1-4-POSITION.bin",
+          "start": 384365128,
+          "endInclusive": 384857739,
+          "sha256": "a0278a639ed9b2d1bf08441a23b36821028a3c1707dbde651a0816131e9b984a",
+          "purpose": "source wood mesh"
+        },
+        {
+          "file": "pine_tree_01-1-4-indices.bin",
+          "start": 386171372,
+          "endInclusive": 386644027,
+          "sha256": "e112f9c09a8819f008404de88d414e1e90cbd94f3aceda0256de8eec2124fa29",
+          "purpose": "source wood mesh"
+        },
+        {
+          "file": "pine-sample-0.bin",
+          "start": 386644028,
+          "endInclusive": 386884027,
+          "sha256": "7523415106f4620b747af9e031811d6425708c386087ca98d9a69c0c04aafdc9",
+          "purpose": "sampled source crown placement"
+        },
+        {
+          "file": "pine-sample-1.bin",
+          "start": 389379980,
+          "endInclusive": 389619979,
+          "sha256": "8758d5afeab3458ebe958eef7d727a74110be6ae204fa06afbe0ca340ce15439",
+          "purpose": "sampled source crown placement"
+        },
+        {
+          "file": "pine-sample-2.bin",
+          "start": 392115932,
+          "endInclusive": 392355931,
+          "sha256": "708037302231509b98cf9830b3724768bfbe558ed5cb12aa0161eb1755264c37",
+          "purpose": "sampled source crown placement"
+        },
+        {
+          "file": "pine-sample-3.bin",
+          "start": 394851896,
+          "endInclusive": 395091895,
+          "sha256": "cd16d9ca57ce2b8a1fb6a43b4ca3440b43742932210c88c23f583d60a3639ffa",
+          "purpose": "sampled source crown placement"
+        },
+        {
+          "file": "pine-sample-4.bin",
+          "start": 397587848,
+          "endInclusive": 397827847,
+          "sha256": "97d70cc060257a9c5f4cb68b71a9783da542c671aff7cab052bfdbb7c8314a9e",
+          "purpose": "sampled source crown placement"
+        },
+        {
+          "file": "pine-sample-5.bin",
+          "start": 400323800,
+          "endInclusive": 400563799,
+          "sha256": "eb812b4592c5131e1508df57f0fbf8ece8a936a6e2ad063c18047c5309795ea8",
+          "purpose": "sampled source crown placement"
+        },
+        {
+          "file": "pine-sample-6.bin",
+          "start": 403059764,
+          "endInclusive": 403299763,
+          "sha256": "8d92d53a3b7c93076a4bcc38ce8ab396d25477cf6020da1fcd16a250d435cb4e",
+          "purpose": "sampled source crown placement"
+        },
+        {
+          "file": "pine-sample-7.bin",
+          "start": 405795716,
+          "endInclusive": 406035715,
+          "sha256": "d925dc126d045a865458d23e807d344ec1027dc43750724ec08e59d02d4ba401",
+          "purpose": "sampled source crown placement"
+        },
+        {
+          "file": "pine-sample-8.bin",
+          "start": 408531680,
+          "endInclusive": 408771679,
+          "sha256": "368e10e5e0dac612a96ba0211f0fdde487ab613c90d57b8f33bab702f5367db0",
+          "purpose": "sampled source crown placement"
+        },
+        {
+          "file": "pine-sample-9.bin",
+          "start": 411267632,
+          "endInclusive": 411507631,
+          "sha256": "d3304f04e910b622edaaff3f90a7e04599e96b3ae93b9b7d793e30d42612eebd",
+          "purpose": "sampled source crown placement"
+        },
+        {
+          "file": "pine-sample-10.bin",
+          "start": 414003584,
+          "endInclusive": 414243583,
+          "sha256": "c281c7c2ba45c3afb7e33f3318b627a51cd4f2dd8137940372962ed0eb82c03a",
+          "purpose": "sampled source crown placement"
+        },
+        {
+          "file": "pine-sample-11.bin",
+          "start": 416739548,
+          "endInclusive": 416979547,
+          "sha256": "2da71edcad8e78ad8742738abd892d3ac2ed215f75fdae21943ab34992e4a670",
+          "purpose": "sampled source crown placement"
+        },
+        {
+          "file": "pine-sample-12.bin",
+          "start": 419475500,
+          "endInclusive": 419715499,
+          "sha256": "0df50001662df2ad61398e6c49c9150eb1a88c7e12002fa6387939daf40ccbbe",
+          "purpose": "sampled source crown placement"
+        },
+        {
+          "file": "pine-sample-13.bin",
+          "start": 422211464,
+          "endInclusive": 422451463,
+          "sha256": "6430182e45d1f3d68ce53ac6bfea7222ecfad45ead54534397210f1cb8f8cc23",
+          "purpose": "sampled source crown placement"
+        },
+        {
+          "file": "pine-sample-14.bin",
+          "start": 424947416,
+          "endInclusive": 425187415,
+          "sha256": "755195de56550f15ae5b1a3332a015b520577a71885618c0092d949375a185f8",
+          "purpose": "sampled source crown placement"
+        },
+        {
+          "file": "pine-sample-15.bin",
+          "start": 427683368,
+          "endInclusive": 427923367,
+          "sha256": "f8e5c040ac43508d92b9cb93db57e04e9dbbeb3a3f8fd24251f2fd5bbcf70a5d",
+          "purpose": "sampled source crown placement"
+        },
+        {
+          "file": "pine-sample-16.bin",
+          "start": 430419332,
+          "endInclusive": 430659331,
+          "sha256": "24e9ed9bf7968f05644f3908069547f182d2b612a4ddcf432638b447c48a4af5",
+          "purpose": "sampled source crown placement"
+        },
+        {
+          "file": "pine-sample-17.bin",
+          "start": 433155284,
+          "endInclusive": 433395283,
+          "sha256": "888605d95ec8ef22daa68acf0b6feec7ee1f7d51ed2857d2533001ab9b4f0ab4",
+          "purpose": "sampled source crown placement"
+        }
+      ],
+      "textures": [
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pine_tree_01/pine_tree_01_twig_diff_1k.jpg",
+          "md5": "b6e5f4e8c228c275e5ff75cb165c2e1f",
+          "size": 510932,
+          "file": "pine_tree_01-twig_diff.jpg",
+          "sha256": "e649f0f9bc74d1af5f1a45eaf2fe7a29adaaddfab251f746b983da301e4b80e1"
+        },
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pine_tree_01/pine_tree_01_twig_alpha_1k.jpg",
+          "md5": "e9a69633f4c1d9b8a460c3f05fc8d75e",
+          "size": 195206,
+          "file": "pine_tree_01-twig_alpha.jpg",
+          "sha256": "bee10734c529a874570da6e4091758de5cc7dee17a359eeacd9c67fde1cb0947"
+        }
+      ]
+    },
+    {
+      "assetId": "tree_small_02",
+      "assetPage": "https://polyhaven.com/a/tree_small_02",
+      "apiUrl": "https://api.polyhaven.com/files/tree_small_02",
+      "gltf": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/tree_small_02/tree_small_02_1k.gltf",
+        "md5": "63f42b19687332f7b3a5c8b531734d8e",
+        "size": 9075
+      },
+      "binary": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/tree_small_02/tree_small_02.bin",
+        "md5": "7a7019a87e6fe0d7475c0fa2e08d8962",
+        "size": 95102324
+      },
+      "ranges": [
+        {
+          "file": "tree_small_02-0-0-POSITION.bin",
+          "start": 0,
+          "endInclusive": 753263,
+          "sha256": "0b8f47eb0cb85985783c2bfd913bd3e0c694f3c76a0b5a85150462d4d2679c86",
+          "purpose": "source wood mesh"
+        },
+        {
+          "file": "tree_small_02-0-0-indices.bin",
+          "start": 2510880,
+          "endInclusive": 3079763,
+          "sha256": "14e272ef2c03ced183b9382404b0173222a024bd3ec8d2fcb2696becef49933e",
+          "purpose": "source wood mesh"
+        },
+        {
+          "file": "tree_small_02-0-2-POSITION.bin",
+          "start": 94295084,
+          "endInclusive": 94486327,
+          "sha256": "ccac534c2e60e46f261cd6e2f46f5679ad14994fe8a921f4610ad57f811cc7a3",
+          "purpose": "source wood mesh"
+        },
+        {
+          "file": "tree_small_02-0-2-indices.bin",
+          "start": 94932564,
+          "endInclusive": 95102321,
+          "sha256": "009554e6dac064133aa9ef7d2ae1353802498dbb070b666f43f5d2cb83c45b73",
+          "purpose": "source wood mesh"
+        },
+        {
+          "file": "leaf-sample-0.bin",
+          "start": 3079764,
+          "endInclusive": 3319763,
+          "sha256": "3143eb0ad91f75c7c2e3f687b7f80d7ef396f76d3acccbcaf2f8976213f06849",
+          "purpose": "sampled source crown placement"
+        },
+        {
+          "file": "leaf-sample-1.bin",
+          "start": 4778328,
+          "endInclusive": 5018327,
+          "sha256": "47079cf41388d3f8aae39d035123462c8a4993d9b6f28d39c80169e890459328",
+          "purpose": "sampled source crown placement"
+        },
+        {
+          "file": "leaf-sample-2.bin",
+          "start": 6476892,
+          "endInclusive": 6716891,
+          "sha256": "a491bb4a489db5eafeed00a3719e79cc973d6f87faacf04da68a62400036a37a",
+          "purpose": "sampled source crown placement"
+        },
+        {
+          "file": "leaf-sample-3.bin",
+          "start": 8175468,
+          "endInclusive": 8415467,
+          "sha256": "9a8119c1e311e0070de7a8f1b6adfbe2109f755b38305d68abc5d262ba19147c",
+          "purpose": "sampled source crown placement"
+        },
+        {
+          "file": "leaf-sample-4.bin",
+          "start": 9874032,
+          "endInclusive": 10114031,
+          "sha256": "cfc330bb27eb897fa9661b5d28da32138a8944022e6ac554c0f7d9d3dd60a39b",
+          "purpose": "sampled source crown placement"
+        },
+        {
+          "file": "leaf-sample-5.bin",
+          "start": 11572608,
+          "endInclusive": 11812607,
+          "sha256": "2b0a346e08cd9d1336f6ce0701a1737d93b2f0c52f2ac461e1a3d19c5917ad6b",
+          "purpose": "sampled source crown placement"
+        },
+        {
+          "file": "leaf-sample-6.bin",
+          "start": 13271172,
+          "endInclusive": 13511171,
+          "sha256": "c7d6c5bed684982760c8ed322af5982f89c4ebd03cbbe0d607b3515eb6647776",
+          "purpose": "sampled source crown placement"
+        },
+        {
+          "file": "leaf-sample-7.bin",
+          "start": 14969736,
+          "endInclusive": 15209735,
+          "sha256": "ce30e4c50f7d0a6740d0157790103bbf40b882473ef0c872e65b596b562cfb15",
+          "purpose": "sampled source crown placement"
+        },
+        {
+          "file": "leaf-sample-8.bin",
+          "start": 16668312,
+          "endInclusive": 16908311,
+          "sha256": "5eef5721342d130d7da7a32c0d1c9309c6f5aed508d6fcd3cb47e4e6cd140be2",
+          "purpose": "sampled source crown placement"
+        },
+        {
+          "file": "leaf-sample-9.bin",
+          "start": 18366876,
+          "endInclusive": 18606875,
+          "sha256": "3d05eaeb7405f80eacee59df4d9970d898f4a4b833482bae3c9511c75181bebf",
+          "purpose": "sampled source crown placement"
+        },
+        {
+          "file": "leaf-sample-10.bin",
+          "start": 20065452,
+          "endInclusive": 20305451,
+          "sha256": "1dbe0462338658ba6dfb38d34b4567493cc834b725dfe2b72f12ac95a5b50dd3",
+          "purpose": "sampled source crown placement"
+        },
+        {
+          "file": "leaf-sample-11.bin",
+          "start": 21764016,
+          "endInclusive": 22004015,
+          "sha256": "106e9ce9a48146c40d51fd9c83722564e096760392776df7a4c495c7270b3985",
+          "purpose": "sampled source crown placement"
+        }
+      ],
+      "textures": [
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/tree_small_02/tree_small_02_leaves_diff_1k.jpg",
+          "md5": "315cbc2cebfb399e649ccd39112c109a",
+          "size": 340003,
+          "file": "tree_small_02-leaves_diff.jpg",
+          "sha256": "261e7d7a5ac7d2e16ea8823ff8510be8f3f615999724232994039ad2885e5c36"
+        },
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/tree_small_02/tree_small_02_leaves_alpha_1k.jpg",
+          "md5": "d36f9fbfa91af8dc1bca0cbafee70070",
+          "size": 245083,
+          "file": "tree_small_02-leaves_alpha.jpg",
+          "sha256": "66d49e18d043c483d0f4a8638f379ec164e30a61e9c10e60384e72815ca0bb40"
+        }
+      ]
+    }
+  ],
+  "derivatives": [
+    {
+      "file": "forest-meshes.bin",
+      "bytes": 1499564,
+      "sha256": "8ad94a6cbfb1075305b54450abe0205097b2e661177013cc4b83b9300e15db8b"
+    },
+    {
+      "file": "foliage-atlas.webp",
+      "bytes": 471172,
+      "sha256": "d1f65e07574db07d048db7351223ff1acbad077e3bc09754866abc65bff357c9"
+    }
+  ],
+  "buildNotes": "Local deterministic source preprocessing; exact subset requests validated HTTP 206 and Content-Range, source JSON and image files verified against official API MD5. Full large .bin not downloaded so full-file MD5 is provider metadata, exact downloaded ranges have SHA256. Source arrays normalized to original tree positions and height. Existing CC0 bark texture reused (assets/textures/cc0-landscape-sources.json). The High hero mesh is used only around the camera (5\u20138m); source-derived mid and far LODs preserve actual asymmetrical crowns. Alpha-cutout crops isolate individual original UV islands. Trunk atlas repeating UV/relief is shading-only. Source trunk scan ground skirts removed; low root tips buried into existing terrain; rare broad quadric wedges culled. Collision positions and extents unchanged."
+}

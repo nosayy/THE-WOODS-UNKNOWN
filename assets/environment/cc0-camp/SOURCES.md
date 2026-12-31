@@ -1,0 +1,4 @@
+# Camp furnishings – provenance
+All nine derived GLBs are from [Poly Haven's CC0 collection](https://polyhaven.com/license) (CC0 1.0 Universal). No commercial game assets are used. See `manifest.json` for the individual asset page, original author metadata, download sources and MD5, and derived file dimensions/triangle counts. The source photo textures and geometry have been resized/simplified for mobile using Blender 4.3 by `tools/build-cc0-camp-props.py`; the original textures are preserved on the original UVs. These are furnishings only, not new pickups or collision objects. Local assets remain on the existing static site; load failures keep the existing procedural camp props.
+
+The scene positions and original widths/depths are retained. The model mesh is fitted to the envelope, based on a bottom-centred pivot, and reused between instances. No new point lights, controls, quest identifiers or doors are introduced.

@@ -1,33 +1,18 @@
 import * as T from "three";
-import {rockTexels,mineralLayout} from "./cave-art-data.js";
+import {mineralLayout} from "./cave-art-data.js";
+import {scannedRockGeometries,scannedRockMaterial,scannedStrataTextures} from "./rock-scan.js";
 import {applyMatteHighlights} from "./matte-material.js";
-let tiles;
-function rockTiles(){
-  if(!tiles){
-    const size=256,{color,normal}=rockTexels(size);
-    const texture=(data,srgb=false)=>{
-      const t=new T.DataTexture(data,size,size);
-      t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;
-      t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;
-      if(srgb)t.colorSpace=T.SRGBColorSpace;
-      t.needsUpdate=true;return t;
-    };
-    tiles={map:texture(color,true),normalMap:texture(normal)};
-  }
-  return tiles;
-}
 export function caveStoneMaterial(options={}){
-  return applyMatteHighlights(new T.MeshStandardMaterial({...rockTiles(),color:0xbcbab1,roughness:.83,normalScale:new T.Vector2(.75,.75),...options}));
+  return applyMatteHighlights(new T.MeshStandardMaterial({...scannedStrataTextures(),color:0xbcbab1,roughness:.92,normalScale:new T.Vector2(.80,.80),...options}));
+}
+// Actual scan UVs select the corresponding source atlas, unlike the cave
+// wall/floor's repeatable seamless strata texture.
+export function caveRockScanMaterial(options={}){
+  return scannedRockMaterial({color:0xc2c5bd,normalScale:new T.Vector2(.83,.83),...options});
 }
 // Broad broken strata rather than regular gem-like polyhedra.
 export function stoneMassGeometry(){
-  const geo=new T.IcosahedronGeometry(1,1),p=geo.attributes.position;
-  for(let i=0;i<p.count;i++){
-    const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
-    const r=1+.09*Math.sin(x*11+y*7-z*6)+.06*Math.cos(z*17+x*4);
-    p.setXYZ(i,x*r+.085*Math.sin(y*5),y*r*.91,z*r);
-  }
-  p.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingSphere();return geo;
+  return scannedRockGeometries("stone2")[1];
 }
 // Ring profile with irregular bends and a blunt tip; dimensions stay within
 // the previous 1m unit envelope so existing scaled placements remain safe.
@@ -44,7 +29,7 @@ export function dripstoneGeometry(){
 }
 export function addMineralDeposit(parent,kind){
   const spore=kind==="spore",layout=mineralLayout(kind);
-  const rock=caveStoneMaterial({color:spore?0x777e65:0x788b8d,roughness:.91});
+  const rock=scannedRockMaterial({color:spore?0x959b7f:0x9cadad,roughness:.91});
   const dummy=new T.Object3D();
   const base=new T.InstancedMesh(stoneMassGeometry(),rock,spore?8:3);
   // Mineral grows in fractured scree at ground level, not on a uniform token.

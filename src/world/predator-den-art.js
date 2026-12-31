@@ -1,11 +1,12 @@
 import * as T from 'three';
+import {scannedRockGeometries,scannedRockMaterial} from './rock-scan.js';
 // The predator's recognizable shallow root-bed. Low, non-solid details live
 // off the existing route and do not claim new collision or traversable space.
 export function createPredatorDenArt(anchors,floorAt){
  const root=new T.Group();root.name='predator-nests';
  let keys=new Map();const tmp=new T.Object3D(),color=new T.Color();
- const shapes={root:new T.CylinderGeometry(.41,.6,1,6),stone:new T.IcosahedronGeometry(.5,0)};
- const mat=new T.MeshStandardMaterial({roughness:.96,color:0xffffff,flatShading:true});
+ const shapes={root:new T.CylinderGeometry(.41,.6,1,6),stone:scannedRockGeometries('stone4')[2].clone().scale(.5,.5,.5)};
+ const mat=new T.MeshStandardMaterial({roughness:.96,color:0xffffff,flatShading:true}),stoneMat=scannedRockMaterial({color:0xd9dcd2});
  function push(type,x,y,z,w,h,d,c,yaw=0,tilt=0){
   if(!keys.has(type))keys.set(type,[]);
   tmp.position.set(x,y,z);tmp.rotation.set(0,yaw,tilt,'YXZ');tmp.scale.set(w,h,d);tmp.updateMatrix();
@@ -29,8 +30,8 @@ export function createPredatorDenArt(anchors,floorAt){
   // Old scraped slivers signal the animal's habitat without graphic gore.
   for(let i=0;i<3;i++)push('root',a.x-.9+i*.16,y+.075,a.z-.64,.028,.48,.03,0x93806a,.4,Math.PI/2);
   for(const [kind,rows] of keys){
-  const m=new T.InstancedMesh(shapes[kind],mat,rows.length);
-  rows.forEach(([mx,c],i)=>{m.setMatrixAt(i,mx);m.setColorAt(i,color.set(c));});
+  const m=new T.InstancedMesh(shapes[kind],kind==='stone'?stoneMat:mat,rows.length);
+  rows.forEach(([mx,c],i)=>{m.setMatrixAt(i,mx);color.set(c);if(kind==='stone'){color.r=.74+.26*color.r;color.g=.74+.26*color.g;color.b=.74+.26*color.b;}m.setColorAt(i,color);});
   m.instanceMatrix.needsUpdate=true;m.computeBoundingSphere();m.receiveShadow=true;root.add(m);
   }
  }

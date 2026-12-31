@@ -7,13 +7,16 @@ export {roofProfile};
 // The centre lane and every original doorway are never filled by decorative parts.
 export function buildHouse(part,x,z,kind,role=kind==="story"?"story":kind==="fishers-camp"?"fishers":"quarters"){
  const s=houseSpec(role),story=role==="story",half=s.half,depth=s.depth,top=s.height,gap=s.opening;
- const timber=s.wood,trim=s.trim,roofTint=s.slate;
+ // Source scan has calibrated real surface colour: use gentle role tint,
+ // not a second near-black multiplier that hides the photographed grain.
+ const soften=(hex,amount)=>new T.Color(hex).lerp(new T.Color(0xffffff),amount).getHex();
+ const timber=soften(s.wood,.42),trim=soften(s.trim,.28),roofTint=soften(s.slate,.36);
  let seed=(Math.abs(Math.round(x*193+z*131))|0)+179;
  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  const shade=(c,f)=>new T.Color(c).multiplyScalar(f).getHex();
  const p=(type,u,y,v,w,h,d,c=timber,yaw=0,tilt=0)=>part(type,x+u,y,z+v,w,h,d,c,yaw,tilt);
  const beam=(u,y,v,w,h,d,c=trim,yaw=0,tilt=0)=>p("arch-beam",u,y,v,w,h,d,c,yaw,tilt);
- const stone=(u,y,v,w,h,d,c=0x6d7161,yaw=0)=>p("arch-stone",u,y,v,w,h,d,c,yaw);
+ const stone=(u,y,v,w,h,d,c=0x6d7161,yaw=0)=>p("arch-rubble",u,y,v,w,h,d,c,yaw);
  const roof=(u,y,v,w,h,d,c=roofTint,yaw=0,tilt=0,type="arch-roof")=>p(type,u,y,v,w,h,d,c,yaw,tilt);
  const root=(a,b,r,c)=>{const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],len=Math.hypot(dx,dy,dz);
   p("arch-root",(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,r,len,r,c,Math.atan2(-dz,dx),-Math.atan2(Math.hypot(dx,dz),dy));};
@@ -60,7 +63,7 @@ export function buildHouse(part,x,z,kind,role=kind==="story"?"story":kind==="fis
      // Stagger the seam between individual boards/logs. Plank seams are actual bevels.
      let u=u0;while(u<u1-.02){
       const w=Math.min(u1-u,1.35+random()*1.25);
-      put(logs?"arch-log":painted,u+w/2,y,w+.011,(y1-y0)/n+.013,logs?.23:.12,c,0,logs?.00:.009);
+      put(logs?"arch-log":painted==="arch-painted"?"arch-lap-painted":"arch-lapboard",u+w/2,y,w+.011,(y1-y0)/n+.019,logs?.23:.17,c,0,logs?.00:.009);
       u+=w;
      }
    }
@@ -100,6 +103,13 @@ export function buildHouse(part,x,z,kind,role=kind==="story"?"story":kind==="fis
    beam(side*(half-.01),.31,end*(depth-.015),.29,.19,.29,shade(trim,.81));
    beam(side*(half-.01),top-.15,end*(depth-.015),.29,.17,.29,shade(trim,.93));
   }
+  // Alternating exposed, notched log ends at the original wall corners.
+  // The interlocking tails are short and contained in the corner-post margin.
+  if(s.style==="logs")for(const end of [-1,1])for(let i=0;i<10;i++){
+   const y=.38+i*.255;
+   if(i%2===0)p("arch-log",side*(half-.06),y,end*(depth-.015),.35,.20,.20,shade(timber,.92));
+   else p("arch-log",side*(half-.02),y,end*(depth-.045),.35,.20,.20,shade(timber,1.04),Math.PI/2);
+  }
   beam(side*(half-.01),top-.13,0,.24,.21,2*depth+.18,trim);
   beam(side*(half-.025),.30,0,.21,.17,2*depth+.12,trim);
   // Ashlar base flush with side/front colliders and no stone in centre opening.
@@ -137,15 +147,22 @@ export function buildHouse(part,x,z,kind,role=kind==="story"?"story":kind==="fis
  // pitches have the same continuous ridge and flush weatherproof backing.
  const span=half+.38,pitch=s.pitch,eave=top-.12,{ridge,center,length}=roofProfile(span,eave,pitch);
  for(const side of [-1,1]){
-  roof(side*span*.5,center,0,length+.035,.15,depth*2+.92,roofTint,0,-side*pitch,s.roof==="rust"?"arch-roof-base-metal":"arch-roof-base");
-  const rows=5,cols=role==="workshop"||role==="boat-repair"?7:9;
+  roof(side*span*.5,center,0,length+.035,.15,depth*2+.92,roofTint,0,-side*pitch,s.roof==="rust"||role==="workshop"?"arch-roof-base-metal":"arch-roof-base");
+  // Long standing-seam sheets on working sheds, smaller layered slate
+  // courses on dwellings. Underlay retains complete silhouette at low LOD.
+  const sheet=s.roof==="rust"||role==="workshop";
+  if(sheet){
+    const cols=9,step=(depth*2+.90)/cols;
+    for(let j=0;j<cols;j++)roof(side*span*.50,center+.12,-depth-.45+(j+.50)*step,length+.10,.12,step+.025,shade(roofTint,.90+random()*.18),0,-side*pitch,"arch-standing-seam");
+  }
+  const rows=sheet?0:3,cols=17;
   for(let i=0;i<rows;i++){
-   const f=(i+.5)/rows,u=side*span*f,y=ridge-span*f*Math.tan(pitch)+.10,ld=length/rows+.115;
+   const f=.77+(i+.5)*.23/rows,u=side*span*f,y=ridge-span*f*Math.tan(pitch)+.105,ld=length*.23/rows+.13;
    const step=(2*depth+.86)/cols;
    for(let j=0;j<cols+1;j++){
     const v=-depth-.44+(j+.50-.5*(i%2))*step;
     if(v<-depth-.53||v>depth+.53)continue;
-    roof(u,y+.012*Math.sin(j*13+i),v,ld,.065+random()*.024,step+.06,shade(roofTint,.70+random()*.44),0,-side*pitch,s.roof==="rust"?"arch-roof-metal":"arch-roof");
+    roof(u,y+.015*Math.sin(j*13+i),v,ld,.040+random()*.02,step+.026,shade(roofTint,.84+random()*.26),0,-side*pitch,"arch-roof");
    }
   }
   // Exposed rafter ends and heavy barge boards frame the pitched silhouette.
@@ -182,6 +199,27 @@ export function buildHouse(part,x,z,kind,role=kind==="story"?"story":kind==="fis
    const cx=half*.54,cy=eave+(span-cx)*Math.tan(pitch)+.13;
    p("arch-metal",cx,cy,-depth*.34,.57,.17,.68,0x4d5650,0,-pitch);
    for(let j=0;j<4;j++)p("arch-metal",cx,cy+.11+j*.105,-depth*.34,.47,.055,.59,0x454c46);
+ }
+ // Genuine shallow porch hood and corbel joinery above the established
+ // entrance: no ground posts or false new blocked lane. Role-specific depth
+ // changes facade silhouette while retaining the collision footprint.
+ const porchW=Math.min(half*2-.5,2*gap+1.05),porchDepth=story?.90:role==="fishers"||role==="boat-repair"?1.06:.72;
+ const porchBack=top-.12,porchFront=Math.max(2.30,porchBack-.26),porchAngle=Math.atan2(porchBack-porchFront,porchDepth);
+ const canopyZ=depth+porchDepth*.48,canopyY=(porchBack+porchFront)*.5;
+ p(s.roof==="rust"?"arch-standing-seam":"arch-roof-base",0,canopyY,canopyZ,porchW,.12,porchDepth+.15,roofTint,Math.PI/2,porchAngle);
+ for(const side of [-1,1]){
+  const u=side*(porchW*.5-.16);
+  // The triangular wall corbel starts at the jamb and ends overhead, outside the aperture.
+  beam(u,porchBack-.22,depth+.045,.16,.48,.18,trim);
+  beam(u,porchFront-.12,canopyZ,.15,.13,porchDepth+.10,trim);
+  const length=Math.hypot(porchDepth*.73,.47);
+  beam(u,porchFront-.31,depth+porchDepth*.37,length,.105,.11,trim,Math.PI/2,-Math.atan2(.47,porchDepth*.73));
+ }
+ beam(0,porchFront-.06,depth+porchDepth,porchW+.09,.15,.13,trim);
+ // Recessed plinth apron under each solid jamb creates a built foundation.
+ for(const side of [-1,1]){
+  const width=half-gap-.15;
+  stone(side*(gap+.12+width*.50),.06,depth+.05,width,.12,.41,0x93918a);
  }
  // Interior floor: individual staggered planks sit at the existing level.
  if(!story){

@@ -18,6 +18,6 @@ export function getViewmodelMaterial(){
 export function remapViewmodelUV(g,surface){
  const attr=g.getAttribute('uv');
  if(!attr)throw Error('Missing UV '+surface);
- for(let i=0;i<attr.count;i++){const [u,v]=viewmodelUV(surface,attr.getX(i),attr.getY(i));attr.setXY(i,u,v);}
+ for(let i=0;i<attr.count;i++){const [u,v]=viewmodelUV(surface,attr.getX(i),attr.getY(i));attr.setXY(i,u,v*.5+.5);}
  attr.needsUpdate=true;return g;
 }

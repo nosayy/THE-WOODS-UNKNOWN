@@ -1,0 +1,46 @@
+{
+  "license": "CC0 1.0",
+  "licenseUrl": "https://polyhaven.com/license",
+  "sources": [
+    {
+      "assetId": "fern_02",
+      "assetPage": "https://polyhaven.com/a/fern_02",
+      "apiUrl": "https://api.polyhaven.com/files/fern_02",
+      "maps": [
+        {
+          "size": 315705,
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fern_02/fern_02_diff_1k.jpg",
+          "md5": "82c18a6cfd5ae91c37c0e078f591181c"
+        },
+        {
+          "size": 246038,
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fern_02/fern_02_alpha_1k.jpg",
+          "md5": "f2f725efc89ed87132c8706ca3ad223e"
+        }
+      ]
+    },
+    {
+      "assetId": "grass_medium_02",
+      "assetPage": "https://polyhaven.com/a/grass_medium_02",
+      "apiUrl": "https://api.polyhaven.com/files/grass_medium_02",
+      "maps": [
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/grass_medium_02/grass_medium_02_diff_1k.jpg",
+          "md5": "4bb5230e09358d60dd767331685b2d36",
+          "size": 161235
+        },
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/grass_medium_02/grass_medium_02_alpha_1k.jpg",
+          "md5": "12c2de4a6c317080a151b2933a5fca5e",
+          "size": 114863
+        }
+      ]
+    }
+  ],
+  "derivative": {
+    "file": "understory.webp",
+    "bytes": 101778,
+    "sha256": "5a2fabf72c2f0aa35930714e1cd7353857f105a4e83e9544c76609c83271eaba",
+    "recipe": "Source-authored isolated fern fronds and grass blades from diffuse/alpha atlas, 1K source MD5 verified, unwanted UV islands removed, desaturated night palette, packed into 1024x512 alpha WebP; independent render-only rooted frond meshes."
+  }
+}

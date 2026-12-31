@@ -1,4 +1,5 @@
 import * as T from "three";
+import {loadSourceForest} from "./forest-source.js";
 import { branchLayout, forestVariant, forestLodBands, forestLodLevels, forestViewCone, forestViewChanged, forestViewContains, spruceBoughStrokes } from "./forest-art.js";
 
 // Original, locally generated bark/needle atlas. Cutout cards use depth writes,
@@ -175,9 +176,9 @@ export function createForest(scene, trees, mobile) {
   // both LODs preserve depth writes, and the distant forest also fades out.
   // Distance comes from the actual camera each frame rather than the CPU's
   // 2m spatial refresh, so walking slowly cannot cause a delayed model swap.
-  const materials=Array.from({length:3},(_,level)=>{
-    const material=baseMaterial.clone();
-    material.customProgramCacheKey=()=> "forest-continuous-lod-"+level+(mobile?"-mobile":"-desktop");
+  const createLodMaterials=(base,source=false)=>Array.from({length:3},(_,level)=>{
+    const material=base.clone();
+    material.customProgramCacheKey=()=> "forest-continuous-lod-"+level+(mobile?"-mobile":"-desktop")+(source?"-source":"");
     material.onBeforeCompile=shader=>{
       shader.uniforms.forestRange=rangeUniform;shader.uniforms.forestBands=bandsUniform;
       shader.vertexShader=shader.vertexShader.replace("#include <common>","#include <common>\nvarying float vForestDistance;")
@@ -194,9 +195,24 @@ export function createForest(scene, trees, mobile) {
           float rank=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(0.06711056,0.00583715))));
           ${level===0?'if (rank < nearFade) discard;':level===1?'if (rank >= nearFade || rank < farFade) discard;':'if (rank >= farFade || rank < edgeFade) discard;'}
         `);
+      if(source){
+        shader.fragmentShader=shader.fragmentShader.replace("#include <map_fragment>",`
+          bool forestBark=vMapUv.x>.75&&vMapUv.y>.5;
+          vec2 forestUv=vMapUv;
+          if(forestBark)forestUv.y=.506+fract((vMapUv.y-.506)*12.0)*.482;
+          ${T.ShaderChunk.map_fragment.replaceAll("vMapUv","forestUv")}
+          float barkRelief=dot(sampledDiffuseColor.rgb,vec3(.30,.59,.11));`)
+          .replace("#include <normal_fragment_maps>",`#include <normal_fragment_maps>
+            if(forestBark){
+              vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition),sx=cross(dy,normal),sy=cross(normal,dx);
+              float determinant=dot(dx,sx)*faceDirection;
+              if(abs(determinant)>.0000001)normal=normalize(abs(determinant)*normal-sign(determinant)*(dFdx(barkRelief)*sx+dFdy(barkRelief)*sy)*.014);
+            }`);
+      }
     };
     return material;
   });
+  const materials=createLodMaterials(baseMaterial);
   const dummy = new T.Object3D();
   const cells = new Map();
   const key = (a, b) => a * 1000 + b;
@@ -223,8 +239,20 @@ export function createForest(scene, trees, mobile) {
   let lastX = Infinity,
     lastZ = Infinity,
     lastDeck,lastLimit,lastDetail,lastView=null;
+  let sourceMaterials=null,sourceLoading=false;
   const forward=new T.Vector3();
   return (x, z, deck, limit, detail=1, camera=null) => {
+    if(detail===2&&!sourceLoading){
+      sourceLoading=true;
+      loadSourceForest().then(({atlas,geometries})=>{
+        const material=new T.MeshStandardMaterial({vertexColors:true,map:atlas,alphaTest:.28,
+          alphaToCoverage:true,side:T.DoubleSide,roughness:.96});
+        sourceMaterials=createLodMaterials(material,true);
+        for(let i=0;i<geometries.length;i++)pools.push({geometry:geometries[i],level:i<9?i%3:i-9,items:[],mesh:null,source:true});
+        lastDetail=undefined; // refresh even when the camera is stationary
+      }).catch(error=>console.warn("Optional source forest unavailable; using fallback",error));
+    }
+    const source=detail===2&&!!sourceMaterials;
     let view=null;
     if(camera?.isPerspectiveCamera){
       camera.getWorldDirection(forward);
@@ -233,7 +261,7 @@ export function createForest(scene, trees, mobile) {
     if (lastDeck === deck && lastLimit===limit && lastDetail===detail && !forestViewChanged(lastView,view) && (lastX - x) ** 2 + (lastZ - z) ** 2 < 4) return;
     lastX = x;
     lastZ = z;
-    lastDeck = deck;lastLimit=limit;lastDetail=detail;lastView=view;rangeUniform.value=limit;const active=forestLodBands(mobile,detail);bandsUniform.value.set(...active.near,...active.far);
+    lastDeck = deck;lastLimit=limit;lastDetail=detail;lastView=view;rangeUniform.value=limit;const active=forestLodBands(mobile,detail,source);bandsUniform.value.set(...active.near,...active.far);
     const scanRange=limit+2.01;
 
     for (const pool of pools) pool.items.length = 0;
@@ -243,9 +271,9 @@ export function createForest(scene, trees, mobile) {
         if (!cell) continue;
         for (const tree of cell) {
           const dx=tree.x-x,dz=tree.z-z,distance=Math.hypot(dx,dz);
-          if(distance>scanRange||!forestViewContains(view,dx,dz,distance,tree.h))continue;
-          for(const level of forestLodLevels(distance,mobile,limit,detail))
-            pools[level+(tree.dead?9:tree.variant*3)].items.push(tree);
+          if(distance>scanRange||!forestViewContains(view,dx,dz,distance,tree.h,source ? .46 : .40))continue;
+          for(const level of forestLodLevels(distance,mobile,limit,detail,source))
+            pools[level+(tree.dead?(source&&level<2?21:9):tree.variant*3+(source?12:0))].items.push(tree);
         }
       }
     for (const pool of pools) {
@@ -260,7 +288,10 @@ export function createForest(scene, trees, mobile) {
           scene.remove(mesh);
           mesh.dispose();
         }
-        mesh = pool.mesh = new T.InstancedMesh(geometry, materials[pool.level], T.MathUtils.ceilPowerOfTwo(items.length));
+        mesh = pool.mesh = new T.InstancedMesh(geometry, (pool.source?sourceMaterials:materials)[pool.level], T.MathUtils.ceilPowerOfTwo(items.length));
+        mesh.name=pool.source?"forest-authored-source":"forest-fallback";
+        mesh.castShadow=!!pool.source&&pool.level===0;
+        mesh.receiveShadow=!!pool.source;
         mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
         scene.add(mesh);
       }

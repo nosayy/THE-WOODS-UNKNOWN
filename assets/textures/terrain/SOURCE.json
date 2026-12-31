@@ -1,0 +1,50 @@
+[
+  {
+    "asset": "forrest_ground_03",
+    "kind": "colour",
+    "file": "soil-colour.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forrest_ground_03/forrest_ground_03_diff_1k.jpg",
+    "md5": "0a63f012ae0e3663451b5a0e5049975a",
+    "size": 821191
+  },
+  {
+    "asset": "forrest_ground_03",
+    "kind": "normal",
+    "file": "soil-normal.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forrest_ground_03/forrest_ground_03_nor_gl_1k.jpg",
+    "md5": "9f44096b43a0f796ae6f52d7fe784698",
+    "size": 1587102
+  },
+  {
+    "asset": "forrest_ground_03",
+    "kind": "arm",
+    "file": "soil-arm.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forrest_ground_03/forrest_ground_03_arm_1k.jpg",
+    "md5": "6f166341687a85219ad54e22aabd2547",
+    "size": 272025
+  },
+  {
+    "asset": "stony_dirt_path",
+    "kind": "colour",
+    "file": "trail-colour.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stony_dirt_path/stony_dirt_path_diff_1k.jpg",
+    "md5": "8fd2cfd0f6498288510429bd5a0bf0a1",
+    "size": 1234067
+  },
+  {
+    "asset": "stony_dirt_path",
+    "kind": "normal",
+    "file": "trail-normal.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stony_dirt_path/stony_dirt_path_nor_gl_1k.jpg",
+    "md5": "4a7c5fc32e1a057bd54507212554114b",
+    "size": 1416394
+  },
+  {
+    "asset": "stony_dirt_path",
+    "kind": "arm",
+    "file": "trail-arm.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stony_dirt_path/stony_dirt_path_arm_1k.jpg",
+    "md5": "aa4afa93d80b336bd8ca2c8aaaf54110",
+    "size": 848546
+  }
+]

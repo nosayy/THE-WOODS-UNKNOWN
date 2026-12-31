@@ -50,7 +50,7 @@ test('quality controls real art tiers even at DPR 1',()=>{
  assert.deepEqual([low.weatherDetail,balanced.weatherDetail,high.weatherDetail],[0,1,2]);
  assert.deepEqual([low.vegetationDetail,balanced.vegetationDetail,high.vegetationDetail],[0,1,2]);
  assert.deepEqual([low.localLights,balanced.localLights,high.localLights],[2,4,5]);
- assert.equal(high.shadowMap,false);
+ assert.equal(high.shadowMap,true);
  assert.equal(graphicsProfile({quality:'high'},1,false).shadowMap,true);
  assert.equal(graphicsProfile({quality:'low'},1,false).shadowMap,false);
  assert.equal(graphicsProfile({quality:'auto'},1,true).weatherDetail,1);
@@ -62,4 +62,13 @@ test('material texture filtering has distinct budgets and respects hardware capa
  assert.equal(textureFilterBudget(graphicsProfile({quality:'high'}),16),8);
  assert.equal(textureFilterBudget(graphicsProfile({quality:'high'}),4),4);
  assert.equal(textureFilterBudget(graphicsProfile({quality:'high'}),0),1);
+});
+test('mobile High enables a single cinematic shadow path and HDR material reflection budget, not Low/Balanced',()=>{
+ const low=graphicsProfile({quality:'low'},3,true),mid=graphicsProfile({quality:'balanced'},3,true),high=graphicsProfile({quality:'high'},3,true);
+ assert.equal(low.cinematicLighting,false);
+ assert.equal(mid.cinematicLighting,false);
+ assert.equal(high.cinematicLighting,true);
+ assert.equal(high.shadowMap,true);
+ assert.equal(low.shadowMap,false);
+ assert.equal(mid.shadowMap,false);
 });

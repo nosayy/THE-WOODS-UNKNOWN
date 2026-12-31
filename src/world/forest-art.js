@@ -27,15 +27,15 @@ export function branchLayout(lod, variant) {
 
 // Smooth transitions centered on the previous distances. The 2m guard
 // keeps both representations available between spatial pool updates.
-export const forestLodBands=(mobile,detail=1)=>{const a=mobile?[9,17,24,34]:[18,30,45,65], shift=detail===0?(mobile?-3:-5):detail===2?(mobile?1:2):0;return {near:[a[0]+shift,a[1]+shift],far:[a[2]+shift,a[3]+shift]};};
+export const forestLodBands=(mobile,detail=1,source=false)=>{if(detail===2&&source)return mobile?{near:[5,8],far:[23,27]}:{near:[8,13],far:[42,52]};if(detail===2)return mobile?{near:[15,18],far:[31,35]}:{near:[27,32],far:[60,67]};const a=mobile?[9,17,24,34]:[18,30,45,65], shift=detail===0?(mobile?-3:-5):0;return {near:[a[0]+shift,a[1]+shift],far:[a[2]+shift,a[3]+shift]};};
 const blend=(a,b,d)=>{const t=Math.max(0,Math.min(1,(d-a)/(b-a)));return t*t*(3-2*t);};
-export function forestLodWeights(distance,mobile,range,detail=1){
-  const {near,far}=forestLodBands(mobile,detail);
+export function forestLodWeights(distance,mobile,range,detail=1,source=false){
+  const {near,far}=forestLodBands(mobile,detail,source);
   const a=blend(...near,distance),b=blend(...far,distance),edge=1-blend(range-10,range,distance);
   return [1-a,a*(1-b),b*edge];
 }
-export function forestLodLevels(distance,mobile,range,detail=1){
-  const {near,far}=forestLodBands(mobile,detail),guard=2.01;
+export function forestLodLevels(distance,mobile,range,detail=1,source=false){
+  const {near,far}=forestLodBands(mobile,detail,source),guard=2.01;
   if(distance>range+guard)return [];
   const levels=[];
   if(distance<=near[1]+guard)levels.push(0);
@@ -108,11 +108,11 @@ export function forestViewChanged(previous,next){
  return Math.abs(d)>VIEW_YAW_GUARD||Math.abs(previous.pitch-next.pitch)>VIEW_PITCH_GUARD||
    previous.vfov!==next.vfov||previous.aspect!==next.aspect;
 }
-export function forestViewContains(view,dx,dz,distance,height){
+export function forestViewContains(view,dx,dz,distance,height,padding=.40){
  if(!view||view.half>=Math.PI||distance<=20)return true;
  // .40h is wider than every live/dead tree including root, tilted crown,
  // and instance scale. Add 2.01m movement before the next refresh.
- const allowance=Math.asin(Math.min(1,(height*.40+2.01)/distance));
+ const allowance=Math.asin(Math.min(1,(height*padding+2.01)/distance));
  const limit=Math.min(Math.PI,view.half+allowance);
  return (dx*view.dx+dz*view.dz)>=distance*Math.cos(limit);
 }

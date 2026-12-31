@@ -39,36 +39,76 @@ function addRelief(shader,scale){
     }
   `);
 }
+// Two real CC0 photogrammetric material layers. Keep the 20.0 procedural
+// material as a resilient loading/failure fallback; switch all maps atomically.
+function loadTerrainScan(label){
+  const loader=new T.TextureLoader();
+  const url=part=>new URL('../../assets/textures/terrain/'+label+'-'+part,import.meta.url).href;
+  return Promise.all([loader.loadAsync(url('albedo.jpg')),loader.loadAsync(url('normal-rough-ao.webp'))]).then(([color,detail])=>{
+    for(const map of [color,detail]){
+      map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(48,48);
+      map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;map.generateMipmaps=true;
+      map.anisotropy=4;map.needsUpdate=true;
+    }
+    color.colorSpace=T.SRGBColorSpace;detail.colorSpace=T.NoColorSpace;
+    return {color,detail};
+  });
+}
 export function createTerrainMaterial(rainVisual=null){
-  // Integer repetitions over a 96 m terrain chunk preserve continuity at LOD
-  // borders; 3.4 m texture tile gives centimetre-scale visible stones/litter.
-  const soil=surface('forest',28),trail=surface('trail',28);
-  const material=new T.MeshStandardMaterial({map:soil,vertexColors:true,roughness:.96});
-  material.name='woods-ground-litter-gravel';material.customProgramCacheKey=()=> 'woods-ground-litter-gravel-v1'+(rainVisual?'-rain-v1':'');
+  // Physically-scaled ~2 m scans, seamless across the original 96 m chunks.
+  const soil=surface('forest',48),trail=surface('trail',48);
+  const placeholder=new T.DataTexture(new Uint8Array([128,128,255,255]),1,1,T.RGBAFormat);
+  placeholder.repeat.set(48,48);placeholder.wrapS=placeholder.wrapT=T.RepeatWrapping;placeholder.needsUpdate=true;
+  const material=new T.MeshStandardMaterial({map:soil,normalMap:placeholder,vertexColors:true,color:0xd7d8cb,roughness:.96});
+  const ready={value:0},trailMap={value:trail},trailDetail={value:placeholder};
+  material.name='woods-ground-photogrammetry';material.customProgramCacheKey=()=> 'woods-ground-scans-v21'+(rainVisual?'-rain-v2':'');
+  Promise.all([loadTerrainScan('soil'),loadTerrainScan('trail')]).then(([a,b])=>{
+    material.map=a.color;material.normalMap=a.detail;trailMap.value=b.color;trailDetail.value=b.detail;
+    ready.value=1;material.needsUpdate=true;
+    soil.dispose();trail.dispose();placeholder.dispose();
+  }).catch(error=>console.warn('Optional terrain scans unavailable; using older surface',error));
   material.onBeforeCompile=shader=>{
-    shader.uniforms.outdoorTrailMap={value:trail};
+    shader.uniforms.outdoorTrailMap=trailMap;
+    shader.uniforms.outdoorTrailDetail=trailDetail;
+    shader.uniforms.outdoorScanReady=ready;
     shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 outdoorLayers;varying vec2 vOutdoorLayers;').replace('#include <begin_vertex>','#include <begin_vertex>\nvOutdoorLayers=outdoorLayers;');
-    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D outdoorTrailMap;varying vec2 vOutdoorLayers;').replace('#include <map_fragment>',`
+    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D outdoorTrailMap;uniform sampler2D outdoorTrailDetail;uniform float outdoorScanReady;varying vec2 vOutdoorLayers;').replace('#include <map_fragment>',`
       vec4 soilSample=texture2D(map,vMapUv),trailSample=texture2D(outdoorTrailMap,vMapUv);
       float trailWeight=clamp(vOutdoorLayers.x,0.0,1.0);
-      // Small soil-litter variation softens the interpolated terrain border
-      // without changing the route itself or causing a dithering silhouette.
-      float pathBlend=clamp(trailWeight+(soilSample.a-.5)*.18*4.0*trailWeight*(1.0-trailWeight),0.0,1.0);
+      vec4 soilDetail=vec4(.5,.5,.96,1.),pathDetail=soilDetail;
+      if(outdoorScanReady>.5){
+        soilDetail=texture2D(normalMap,vNormalMapUv);
+        pathDetail=texture2D(outdoorTrailDetail,vMapUv);
+      }
+      float edgeVariation=outdoorScanReady>.5?(soilDetail.a-.75)*.22:(soilSample.a-.5)*.18;
+      float pathBlend=clamp(trailWeight+edgeVariation*4.0*trailWeight*(1.0-trailWeight),0.0,1.0);
       vec4 outdoorSample=mix(soilSample,trailSample,pathBlend);
+      vec4 outdoorDetail=mix(soilDetail,pathDetail,pathBlend);
       diffuseColor.rgb*=outdoorSample.rgb;
     `).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
-      // Damp shoreline darkening is preserved in the vertex tint; the roughness
-      // variation catches small highlights without reflective puddle geometry.
+      if(outdoorScanReady>.5)roughnessFactor=clamp(outdoorDetail.b,.58,.98);
       roughnessFactor=mix(roughnessFactor,.73,clamp(vOutdoorLayers.y,0.0,1.0));
+    `).replace('#include <normal_fragment_maps>',`
+      if(outdoorScanReady>.5){
+        vec2 scannedXY=(outdoorDetail.rg*2.0-1.0)*.70;
+        normal=normalize(tbn*vec3(scannedXY,sqrt(max(.05,1.0-dot(scannedXY,scannedXY)))));
+      }else{
+        vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);
+        vec3 sideDx=cross(dy,normal),sideDy=cross(normal,dx);
+        float det=dot(dx,sideDx)*faceDirection;
+        vec2 grad=vec2(dFdx(outdoorSample.a),dFdy(outdoorSample.a))*.010;
+        if(abs(det)>0.0000001)normal=normalize(abs(det)*normal-sign(det)*(grad.x*sideDx+grad.y*sideDy));
+      }
+    `).replace('#include <aomap_fragment>',`#include <aomap_fragment>
+      if(outdoorScanReady>.5)reflectedLight.indirectDiffuse*=mix(1.0,outdoorDetail.a,.65);
     `);
-    addRelief(shader,.038);
     rainVisual?.applyTerrain(shader);
   };
   return material;
 }
 export function createWeatheredDeckMaterial(rainVisual=null){
   const material=new T.MeshStandardMaterial({map:surface('deck'),roughness:.86});
-  material.name='woods-weathered-deck';material.customProgramCacheKey=()=> 'woods-weathered-deck-v1'+(rainVisual?'-rain-v1':'');
+  material.name='woods-weathered-deck';material.customProgramCacheKey=()=> 'woods-weathered-deck-v1'+(rainVisual?'-rain-v2':'');
   material.onBeforeCompile=shader=>{
     // Real instanced beams have wildly different aspect ratios. Keep the grain
     // along the longest *physical* face axis (including the rotated pier deck),

@@ -27,10 +27,18 @@ export function decorateStoryCabin(parent){
  for(const side of [-1,1]){
   for(let i=0;i<11;i++){
    const y=.16+i*.274;
-   p("arch-wood",side*2.445,y,0,.026,.267,4.76,i%4?0x9b8b73:0x87785f);
+   // Stagger plank butt joints, rather than one five-metre strip. The
+   // profile has a tapered overlap and real relief at its lower edge.
+   const cut=.55*Math.sin(i*2.63),left=cut+2.38,right=2.38-cut;
+   p("arch-lapboard",side*2.44,y,-2.38+left*.5,left-.008,.27,.055,i%4?0xc1b49c:0xa99c86,Math.PI/2);
+   p("arch-lapboard",side*2.44,y,cut+right*.5,right-.008,.27,.055,i%3?0xbaaa92:0xa99b86,Math.PI/2);
   }
  }
- for(let i=0;i<11;i++)p("arch-wood",0,.16+i*.274,-2.245,4.91,.267,.026,i%3?0x99876e:0x83745e);
+ for(let i=0;i<11;i++){
+  const y=.16+i*.274,cut=.72*Math.sin(i*3.1),a=cut+2.455,b=2.455-cut;
+  p("arch-lapboard",-2.455+a*.5,y,-2.24,a-.008,.27,.052,0xbcae96);
+  p("arch-lapboard",cut+b*.5,y,-2.24,b-.008,.27,.052,i%3?0xb7aa93:0x9f907b);
+ }
  // Interior wall lining and shallow braces, always on the existing wall plane.
  for(const side of [-1,1]){
   for(const z of [-2.12,-.87,.79,2.1])p("arch-beam",side*2.445,1.56,z,.105,3.10,.115,beam);
@@ -79,6 +87,25 @@ export function decorateStoryCabin(parent){
  // Broken masonry chimney replaces a uniform upright block; all above old roof.
  for(let j=0;j<7;j++)for(const side of [-1,1])p("arch-stone",-1.72+side*.17,3.42+j*.20,-1.45,.36,.225,.75,j%2?0x77796b:0x626858,0,(j%2-.5)*.045);
  p("arch-stone",-1.72,4.84,-1.45,.94,.20,.97,0x727467);
+ // Both real hinged doors retain original pivots, interaction targets, and
+ // collision state. Build the actual door skins around the unchanged slab
+ // with recessed board joints, transverse battens and forged hinge straps.
+ for(const pivot of parent.children.filter(o=>o.isGroup)){
+  const slab=pivot.children.find(o=>o.isMesh&&o.geometry?.parameters?.width===1.12&&[2.15,2.08].includes(o.geometry?.parameters?.height));
+  if(!slab)continue;
+  const {height,depth}=slab.geometry.parameters,{part:q,finish:done}=kit(pivot);
+  for(const face of [-1,1]){
+   const z=face*(depth*.5+.013);
+   for(let i=0;i<6;i++)q("arch-wood",.095+i*.186,height*.5,z,.179,height-.035,.026,i%3?0xb7a58d:0x9b8a73);
+   for(const y of [.23,height-.24]){
+    q("arch-beam",.56,y,z+face*.028,1.10,.13,.048,0x897761);
+    q("arch-metal",.20,y,z+face*.060,.34,.071,.016,0x777e70);
+    for(const x of [.08,.32])q("arch-stud",x,y,z+face*.075,.030,.030,.016,0x9b9e91);
+   }
+   if(face<0)q("arch-beam",.56,height*.50,z+face*.030,Math.hypot(.87,height-.56),.087,.050,0x9b886e,0,Math.atan2(height-.56,.87));
+  }
+  done();
+ }
  const count=finish();
  function update(position){
   const d=Math.hypot(position.x-parent.position.x,position.z-parent.position.z),surface=position.z<400;
@@ -99,8 +126,11 @@ export function decorateBunkerArchitecture(parent){
   const z=-34.2+side*4.02;
   for(let i=0;i<13;i++){
    const x=-45.1-i*2.57;
-   p("arch-concrete",x,.68,z,2.46,1.23,.12,i%3?concrete:0x879286);
-   p("arch-concrete",x,2.13,z,2.46,1.63,.105,i%2?0x8c9789:concrete);
+   p("arch-concrete",x,.68,z,2.46,1.23,.14,i%3?0xb7bcb1:0x9ea69a);
+   p("arch-concrete",x,2.13,z-side*.018,2.46,1.63,.17,i%2?0xa9b2a7:0xb8bdb2);
+   // Recessed horizontal construction seam: dark gasket at formwork joint.
+   p("arch-metal",x,1.30,z-side*.09,2.44,.028,.022,0x69716a);
+   for(const yy of [.58,2.38])for(const dx of [-.85,.85])p("arch-stud",x+dx,yy,z-side*.102,.036,.036,.023,0x8c9288);
    p("arch-metal",x-1.23,1.68,z-side*.025,.10,3.17,.145,steel);
    p("arch-metal",x-1.23,.22,z-side*.035,.22,.28,.18,rust);
    for(const y of [.42,2.88]){
