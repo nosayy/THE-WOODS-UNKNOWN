@@ -312,11 +312,11 @@ Na načítanie Three.js z CDN je potrebné internetové pripojenie.
 ## Blok 22 — výkonový baseline
 
 - Diagnostika je zámerne vypnutá v bežnom hraní; zapína sa parametrom `?debug=perf` v URL.
-- Každých 5 sekúnd vypíše do konzoly FPS, priemerný a maximálny čas vykresľovacieho frame, draw calls, trojuholníky, počet geometrií a textúr.
+- Každých 5 sekúnd aktívneho hrania ukáže kompaktné FPS, draw calls, tris a reálne rozlíšenie priamo na obrazovke; podrobný čas vykreslenia, počet geometrií a textúr vypíše do konzoly. Automatické mobilné rozlíšenie má hysteréziu a nemení geometriu ani manuálne nastavenie.
 - Ak prehliadač sprístupní `performance.memory`, vypíše aj približnú veľkosť JS heapu; inak uvedie, že údaj nie je dostupný.
 - Výstup obsahuje pixel ratio, rozlíšenie viewportu a informáciu o dotykovom zariadení.
 - Tieto údaje sú diagnostický baseline, nie automatické meranie GPU teploty ani celkovej spotreby pamäte. Skutočné referenčné hodnoty sa musia zaznamenať na fyzických Android zariadeniach a v cieľových prehliadačoch.
-- Zatiaľ nebol vykonaný runtime ani fyzický Android test.
+- Chromium mobilný profil a adaptívne rozlíšenie boli overené, fyzický Android výkon zatiaľ nie.
 
 
 ## Blok 23 — mobilné ovládanie a kamera

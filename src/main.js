@@ -5783,6 +5783,13 @@ window.addEventListener("resize", onResize);
 
 // Block 22 — opt-in performance baseline. Enable with ?debug=perf.
 const performanceDebug = new URLSearchParams(window.location.search).get("debug") === "perf";
+const performanceOverlay=performanceDebug?document.createElement("output"):null;
+if(performanceOverlay){
+ performanceOverlay.id="performance-overlay";
+ performanceOverlay.style.cssText="position:fixed;bottom:max(5px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:8000;max-width:95vw;padding:4px 8px;border-radius:4px;background:#06110de0;color:#d7e8d8;font:10px/1.1 monospace;white-space:nowrap;pointer-events:none";
+ performanceOverlay.textContent="FPS: meriam…";performanceOverlay.hidden=true;gameRoot.append(performanceOverlay);
+}
+
 
 const entityDebug = new URLSearchParams(window.location.search).get("debug") === "entity";
 if (entityDebug) {
@@ -6081,6 +6088,9 @@ let performanceFrameTimeMax = 0;
 const updateLighting = isTouchDevice ? mobileLighting(scene, flashlightFill) : null;
 renderer.setAnimationLoop(() => {
   const frameStarted = performanceDebug ? performance.now() : 0;
+  const measuringGameplay=sceneStarted&&(touchPlaying||controls.isLocked)&&!document.hidden&&!entityCaught&&pauseMenu.hidden&&!journalOpen&&!inventoryOpen&&!evidenceArchiveOpen;
+  graphicsSettings.frame(performance.now(),measuringGameplay);
+  if(performanceOverlay)performanceOverlay.hidden=!measuringGameplay;
   const delta = Math.min(clock.getDelta(), 0.05);
   const elapsed = clock.elapsedTime;
   if(pendingCampaignEnding&&sceneStarted)maybeShowCampaignEnding();
@@ -6224,7 +6234,7 @@ renderer.setAnimationLoop(() => {
   updateLighting?.(camera.position);
   renderer.render(scene, camera);
 
-  if (performanceDebug) {
+  if (performanceDebug && measuringGameplay) {
     const frameTime = performance.now() - frameStarted;
     performanceFrameCount += 1;
     performanceFrameTimeTotal += frameTime;
@@ -6245,11 +6255,14 @@ renderer.setAnimationLoop(() => {
         touchDevice: isTouchDevice,
       };
       console.info("[THE WOODS performance baseline]", report);
+      performanceOverlay.textContent=report.fps+" FPS · "+report.drawCalls+" DC · "+Math.round(report.triangles/1000)+"k tris · "+report.pixelRatio.toFixed(2)+"×";
       performanceSampleStarted = performance.now();
       performanceFrameCount = 0;
       performanceFrameTimeTotal = 0;
       performanceFrameTimeMax = 0;
     }
+  }else if(performanceDebug){
+    performanceSampleStarted=performance.now();performanceFrameCount=0;performanceFrameTimeTotal=0;performanceFrameTimeMax=0;
   }
 });
 

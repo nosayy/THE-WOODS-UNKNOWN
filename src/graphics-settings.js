@@ -6,18 +6,52 @@ export function graphicsProfile(settings={},devicePixelRatio=1,mobile=true){
  const brightness=Number.isFinite(raw)?Math.max(.8,Math.min(1.25,raw)):1;
  return {quality,brightness,pixelRatio:Math.min(Math.max(.5,Number(devicePixelRatio)||1),cap),exposure:1.42*brightness};
 }
+// Only automatic mobile resolution is adaptive. Hysteresis avoids visible
+// quality oscillation and resizing during pause/menus. Geometry/physics stay fixed.
+export function createAdaptiveResolution(profile,mobile=true){
+ const multipliers=[1,.85,.72,.6];
+ let base=profile.pixelRatio,quality=profile.quality,level=0,slow=0,fast=0;
+ const resetEvidence=()=>{slow=fast=0;};
+ const current=()=>Math.round(base*multipliers[level]*100)/100;
+ function setProfile(next){
+  if(next.quality!==quality||next.pixelRatio!==base){
+    quality=next.quality;base=next.pixelRatio;level=0;resetEvidence();
+  }
+  return current();
+ }
+ function sample(ms,active=true){
+  if(!active||!mobile||quality!=='auto'||!Number.isFinite(ms)||ms>250){resetEvidence();return current();}
+  // Manual/debug frames and invalid clocks must not affect display quality.
+  if(ms<4)return current();
+  if(ms>24){slow+=ms;fast=0;}else if(ms<17.5){fast+=ms;slow=0;}else resetEvidence();
+  if(slow>=2200&&level<multipliers.length-1){level++;resetEvidence();}
+  else if(fast>=5500&&level>0){level--;resetEvidence();}
+  return current();
+ }
+ return {current,setProfile,sample};
+}
 export function attachGraphicsSettings(renderer,mobile){
  const quality=document.querySelector('#graphics-quality'),brightness=document.querySelector('#graphics-brightness'),output=document.querySelector('#graphics-brightness-value');
  let saved={};try{saved=JSON.parse(localStorage.getItem('woods-graphics-v1')??'{}')??{};}catch{}
  let settings=graphicsProfile(saved,window.devicePixelRatio,mobile);
+ const adaptive=createAdaptiveResolution(settings,mobile);
+ let frameTimestamp=null;
  const apply=(persist=false)=>{
   settings=graphicsProfile(settings,window.devicePixelRatio,mobile);
   quality.value=settings.quality;brightness.value=String(settings.brightness);output.textContent=Math.round(settings.brightness*100)+' %';
-  renderer.setPixelRatio(settings.pixelRatio);renderer.toneMappingExposure=settings.exposure;
+  adaptive.setProfile(settings);renderer.setPixelRatio(adaptive.current());renderer.toneMappingExposure=settings.exposure;
+  frameTimestamp=null;
   if(persist)try{localStorage.setItem('woods-graphics-v1',JSON.stringify({quality:settings.quality,brightness:settings.brightness}));}catch{}
   return settings;
  };
  quality.addEventListener('change',()=>{settings.quality=quality.value;apply(true);});
  brightness.addEventListener('input',()=>{settings.brightness=Number(brightness.value);apply(true);});
- apply();return {apply,get:()=>({...settings})};
+ apply();
+ function frame(now,active){
+  const elapsed=frameTimestamp===null?0:now-frameTimestamp;
+  frameTimestamp=active?now:null;
+  const ratio=adaptive.sample(elapsed,active);
+  if(ratio!==renderer.getPixelRatio())renderer.setPixelRatio(ratio);
+ }
+ return {apply,frame,get:()=>({...settings,pixelRatio:adaptive.current()})};
 }
