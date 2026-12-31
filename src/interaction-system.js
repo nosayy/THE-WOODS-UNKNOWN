@@ -1,5 +1,5 @@
 // Shared proximity-based interaction registry. UI remains a single contextual prompt.
-export function createInteractionSystem({ onTargetChange = () => {} } = {}) {
+export function createInteractionSystem({ onTargetChange = () => {}, onInteracted = () => {} } = {}) {
   const targets = new Map();
   let current = null;
   let currentPromptSignature = null;
@@ -77,12 +77,15 @@ export function createInteractionSystem({ onTargetChange = () => {} } = {}) {
     if (distance > current.radius) return false;
     if (current.getPrompt().disabled) return false;
     // Re-check visibility and range at activation time to reject stale taps.
-    return current.action() !== false;
+    const id=current.id, point={x:position.x,z:position.z};
+    if(current.action()===false)return false;
+    onInteracted({id,position:point});
+    return true;
   }
 
   function getCurrent() {
     return current;
   }
 
-  return Object.freeze({ register, update, interact, getCurrent });
+  return Object.freeze({ register, update, interact, getCurrent, positionOf: id=>targets.get(id)?.getPosition()??null });
 }

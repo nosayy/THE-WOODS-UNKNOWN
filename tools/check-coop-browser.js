@@ -57,3 +57,5 @@ window.netBreak=()=>{
   if(!conn)throw Error("No control channel");
   conn.close();
 };
+window.netAudio=()=>({ready:!!audioEngine.bank?.buffer,plays:audioEngine.bank?.plays??0,...structuredClone(audioEngine.soundStats)});
+window.netMove=enabled=>{if(enabled)pressedKeys.add('KeyW');else pressedKeys.delete('KeyW');};

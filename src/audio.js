@@ -1,3 +1,5 @@
+import {FoleyBank} from "./foley-bank.js";
+import {SAMPLE_CUES,FALLBACK_CUES,spatialCue,ambienceDuck,stressLevel} from "./sound-cues.js";
 import { createValleyAudio, relativePan } from "./valley-audio.js";
 import {DEFAULT_VOLUME,mixVolume,entityAudibility,entityVoiceInterval} from "./audio-mix.js";
 // Block 5 — lightweight procedural forest ambience (no external audio assets).
@@ -26,6 +28,7 @@ export class ForestAudio {
     this.entityThreat = 0;
     this.entityPan = 0;
     this.zone = "forest";
+    this.remoteStepClock=0;this.breathClock=0;this.entityOccluded=false;this.windTarget=null;this.duckTarget=null;this.soundStats={cues:0,footsteps:0,remoteSteps:0,threat:0,kinds:{}};this.pendingLocalCue=null;
   }
 
   async start() {
@@ -34,6 +37,7 @@ export class ForestAudio {
       if (this.context.state !== "running") await this.context.resume();
       this.active = true;
       if (!this.muted) this.scheduleBranch();
+      const pending=this.pendingLocalCue;this.pendingLocalCue=null;if(pending)this.playCue(pending);
       return true;
     } catch (error) {
       console.info("Zvuk lesa nie je v tomto prehliadači dostupný.", error);
@@ -79,7 +83,11 @@ export class ForestAudio {
     ceiling.curve=curve;
     this.master=ctx.createGain();this.master.gain.value=this.muted?0:this.volume;
     this.mix.connect(highpass).connect(presence).connect(compressor).connect(ceiling).connect(this.master).connect(ctx.destination);
-    this.foley=createValleyAudio(ctx,this.mix,this.effectNoiseBuffer);
+    this.worldBus=ctx.createGain();this.threatBus=ctx.createGain();this.ambienceBus=ctx.createGain();
+    this.worldBus.gain.value=.88;this.threatBus.gain.value=1;this.ambienceBus.gain.value=.86;
+    for(const bus of [this.worldBus,this.threatBus,this.ambienceBus])bus.connect(this.mix);
+    this.foley=createValleyAudio(ctx,this.worldBus,this.effectNoiseBuffer,{threatBus:this.threatBus,ambienceBus:this.ambienceBus});
+    this.bank=new FoleyBank(ctx);
 
     this.windSource = this.context.createBufferSource();
     this.windSource.buffer = this.noiseBuffer;
@@ -92,7 +100,7 @@ export class ForestAudio {
     this.windGain.gain.value = 0.30;
     this.windSource.connect(this.windFilter);
     this.windFilter.connect(this.windGain);
-    this.windGain.connect(this.mix);
+    this.windGain.connect(this.ambienceBus);
     this.windSource.start();
 
     // Non-musical running-water noise, controlled independently of the
@@ -101,7 +109,7 @@ export class ForestAudio {
     waterSource.buffer=this.effectNoiseBuffer;waterSource.loop=true;waterSource.playbackRate.value=.83;
     waterFilter.type="bandpass";waterFilter.frequency.value=1040;waterFilter.Q.value=.72;
     this.waterGain=ctx.createGain();this.waterGain.gain.value=0;this.waterTarget=0;
-    waterSource.connect(waterFilter).connect(this.waterGain).connect(this.mix);waterSource.start();
+    waterSource.connect(waterFilter).connect(this.waterGain).connect(this.ambienceBus);waterSource.start();
     const currentLfo=ctx.createOscillator(),currentMod=ctx.createGain();
     currentLfo.frequency.value=.24;currentMod.gain.value=220;currentLfo.connect(currentMod).connect(waterFilter.frequency);currentLfo.start();
 
@@ -120,7 +128,7 @@ export class ForestAudio {
     nightTone.frequency.value = 176;
     nightGain.gain.value = 0.009;
     nightTone.connect(nightGain);
-    nightGain.connect(this.mix);
+    nightGain.connect(this.ambienceBus);
     nightTone.start();
 
     this.caveDrone = this.context.createOscillator();
@@ -130,12 +138,44 @@ export class ForestAudio {
     this.caveDroneGain.gain.value = this.environment === "cave" ? 0.016
       : this.environment === "facility" ? (this.facilityPowered ? 0.034 : 0.022) : 0.0001;
     this.caveDrone.connect(this.caveDroneGain);
-    this.caveDroneGain.connect(this.mix);
+    this.caveDroneGain.connect(this.ambienceBus);
     this.caveDrone.start();
+    this.recordedWindGain=ctx.createGain();this.recordedWindGain.gain.value=0;this.recordedWindGain.connect(this.ambienceBus);
+    this.recordedWaterGain=ctx.createGain();this.recordedWaterGain.gain.value=0;this.recordedWaterGain.connect(this.ambienceBus);
+    this.bank.load().then(ok=>{if(!ok)return;
+      this.recordedWind=this.bank.loop('wind-loop',this.recordedWindGain);this.recordedWater=this.bank.loop('water-loop',this.recordedWaterGain);
+      this.windTarget=null;this.waterTarget=NaN;
+    });
     if (this.environment === "cave" || this.environment === "facility") {
       this.windFilter.frequency.value = this.environment === "cave" ? 220 : 310;
       this.windGain.gain.value = this.environment === "cave" ? 0.12 : 0.075;
     }
+  }
+
+  queueCue(kind){if(this.muted)return false;if(this.canPlay())return this.playCue(kind);if(!this.pendingLocalCue||!kind.startsWith("bag-"))this.pendingLocalCue=kind;return true;}
+  canPlay(){return this.active&&!this.muted&&this.context?.state==='running';}
+  playCue(kind,{gain=1,pan=0,cutoff=10000}={}){
+    const recipe=SAMPLE_CUES[kind];if(!recipe||!this.canPlay()||gain<=0)return false;
+    const [sample,level]=recipe;this.soundStats.cues++;this.soundStats.kinds[kind]=(this.soundStats.kinds[kind]??0)+1;
+    const played=this.bank?.play(sample,this.worldBus,{gain:level*gain,pan,cutoff,rate:.94+Math.random()*.12});
+    if(!played&&this.bank?.lastDrop)return false;
+    if(!played)this.foley.effect(FALLBACK_CUES[kind],pan,level*gain,cutoff<9000);
+    // Electrical/large mechanical elements retain their procedural contact or
+    // resonance layer, so a recorded switch is not just a generic click.
+    if(played&&['power','terminal','radio-tune','stone-gate','metal-gate'].includes(kind))this.foley.effect(FALLBACK_CUES[kind],pan,.30*gain,cutoff<9000);
+    return true;
+  }
+  playSpatialCue(kind,dx,dz,fx,fz,occluded=false,maxDistance=24){return this.playCue(kind,spatialCue(dx,dz,fx,fz,occluded,maxDistance));}
+  updatePlayerStress(delta,stamina,health,sprinting){
+    if(!this.canPlay()){this.breathClock=0;return;}
+    const level=stressLevel(stamina,health,sprinting);if(level<.20){this.breathClock=0;return;}
+    this.breathClock+=delta;if(this.breathClock>=4.2-2.0*level){this.breathClock=0;this.playCue('player-breath',{gain:level});}
+  }
+  updateRemoteFootsteps(moving,sprinting,grounded,delta,surface,quiet,dx,dz,fx,fz,occluded=false){
+    const spatial=spatialCue(dx,dz,fx,fz,occluded,16);
+    if(!this.canPlay()||!moving||!grounded||spatial.gain<.03){this.remoteStepClock=0;return;}
+    this.remoteStepClock+=delta;const interval=quiet?.82:sprinting?.34:.52;
+    if(this.remoteStepClock>=interval){this.remoteStepClock%=interval;this.soundStats.remoteSteps++;this.playFootstep(surface,sprinting,quiet,spatial);}
   }
 
   playEffect(kind) {
@@ -163,14 +203,17 @@ export class ForestAudio {
     if(!this.waterGain||!this.context)return;
     const target=this.active&&!this.muted&&this.context.state==='running'?Math.max(0,Math.min(.19,gain)):0;
     if(Math.abs(target-this.waterTarget)<.003)return;
-    this.waterTarget=target;this.waterGain.gain.setTargetAtTime(target,this.context.currentTime,.25);
+    this.waterTarget=target;const now=this.context.currentTime;
+    this.waterGain.gain.setTargetAtTime(target*(this.recordedWater?.20:1),now,.25);
+    this.recordedWaterGain?.gain.setTargetAtTime(this.recordedWater?target*1.6:0,now,.25);
   }
 
   updateSoundscape(zone, dx, dz, fx, fz) {
+    if(this.zone!==zone)this.windTarget=null;
     this.zone = zone;
     this.entityPan = relativePan(dx, dz, fx, fz);
-    if (this.active && !this.muted && this.context?.state === "running")
-      this.foley.update(zone, this.entityThreat, this.entityPan, this.facilityPowered);
+    if (this.active && !this.muted && this.context?.state === "running") {
+      this.updateAmbientMix();this.foley.update(zone, this.entityThreat, this.entityPan, this.facilityPowered);}
   }
 
   scheduleBranch() {
@@ -201,7 +244,7 @@ export class ForestAudio {
     envelope.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
     source.connect(filter);
     filter.connect(envelope);
-    envelope.connect(this.mix);
+    envelope.connect(this.ambienceBus);
     source.start(now, Math.random() * 1.8, 0.24);
     source.stop(now + 0.25);
   }
@@ -248,7 +291,7 @@ export class ForestAudio {
       source.stop(now + (kind === "rustle" ? 0.51 : 0.27));
     }
 
-    panner.connect(this.mix);
+    panner.connect(this.ambienceBus);
     return true;
   }
 
@@ -265,13 +308,18 @@ export class ForestAudio {
     }
   }
 
-  playFootstep(surface = "forest", sprinting = false,quiet=false) {
+  playFootstep(surface = "forest", sprinting = false,quiet=false,spatial={gain:1,pan:0,cutoff:10000}) {
     if (!this.context || this.context.state !== "running" || this.muted) return;
+    const level=(quiet?.30:sprinting?1.18:.86)*spatial.gain;this.soundStats.footsteps++;
+    if(this.bank?.play('step-'+surface,this.worldBus,{gain:level,pan:spatial.pan,cutoff:spatial.cutoff,rate:(sprinting?1.12:1)*(.93+Math.random()*.14)})){
+      if(surface==='wood'&&!quiet&&Math.random()<.14)this.bank.play('wood-creak',this.worldBus,{gain:.26*spatial.gain,pan:spatial.pan,cutoff:spatial.cutoff});return;
+    }
+    if(this.bank?.lastDrop)return;
     const now = this.context.currentTime;
     const source = this.context.createBufferSource();
     const filter = this.context.createBiquadFilter();
     const envelope = this.context.createGain();
-    if (surface === "wood") return this.foley.effect("timber", 0, quiet?.33:sprinting ? 1.3 : 1);
+    if (surface === "wood") return this.foley.effect("timber", spatial.pan, level,spatial.cutoff<9000);
     const onTrail = surface === "trail";
     const inCave = surface === "cave";
     const onMetal = surface === "metal";
@@ -283,16 +331,16 @@ export class ForestAudio {
       : onTrail ? 460 + Math.random() * 160 : 740 + Math.random() * 340;
     filter.Q.value = inCave ? 1.05 : onMetal ? 1.2 : onTrail ? 0.7 : 0.48;
     envelope.gain.setValueAtTime(0.0001, now);
-    envelope.gain.exponentialRampToValueAtTime((quiet?.30:1)*(inCave ? (sprinting ? 0.39 : 0.27)
+    envelope.gain.exponentialRampToValueAtTime(spatial.gain*(quiet?.30:1)*(inCave ? (sprinting ? 0.39 : 0.27)
       : onMetal ? (sprinting ? 0.41 : 0.29) : sprinting ? 0.36 : 0.25), now + 0.012);
     envelope.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
     source.connect(filter);
     filter.connect(envelope);
-    this.foley.route(envelope);
+    this.foley.route(envelope,spatial.pan,this.worldBus,spatial.cutoff<9000);
     source.start(now, Math.random() * 2.5, 0.18);
     source.stop(now + 0.19);
 
-    if (!quiet && !onTrail && !inCave && !onMetal && Math.random() < 0.72) this.playFoliageRustle();
+    if (spatial.gain===1&&!quiet && !onTrail && !inCave && !onMetal && Math.random() < 0.72) this.playFoliageRustle();
   }
 
   playFoliageRustle() {
@@ -316,6 +364,19 @@ export class ForestAudio {
   }
 
 
+  updateAmbientMix(){
+    if(!this.context||!this.windGain)return;const now=this.context.currentTime;
+    const environmentGain = this.environment === "cave" ? 0.12 : this.environment === "facility" ? 0.075 : this.zone === "cabin" ? 0.085 : this.zone === "tower" ? 0.34 : 0.24;
+    const target=environmentGain+this.entityThreat*.015;
+    if(this.windTarget===null||Math.abs(this.windTarget-target)>.003){this.windTarget=target;
+      this.windGain.gain.setTargetAtTime(target*(this.recordedWind?.40:1),now,.18);
+      this.recordedWindGain?.gain.setTargetAtTime(this.recordedWind&&this.environment==='forest'&&!['cabin'].includes(this.zone)?target*.68:0,now,.35);
+    }
+    const duck=ambienceDuck(this.entityThreat)*.86;
+    if(this.duckTarget===null||Math.abs(this.duckTarget-duck)>.004){this.duckTarget=duck;this.ambienceBus?.gain.setTargetAtTime(duck,now,.18);}
+
+  }
+
   updateEntityStalking(distance, active, delta, movementSpeed=1) {
     if (!this.context || !this.master || !this.windGain) return;
     const running = active && this.active && !this.muted && this.context.state === "running";
@@ -324,8 +385,7 @@ export class ForestAudio {
       : 0;
     this.entityThreat += (targetThreat - this.entityThreat) * Math.min(1, delta * 2.4);
     const now = this.context.currentTime;
-    const environmentGain = this.environment === "cave" ? 0.12 : this.environment === "facility" ? 0.075 : this.zone === "cabin" ? 0.085 : this.zone === "tower" ? 0.34 : 0.24;
-    this.windGain.gain.setTargetAtTime(environmentGain + this.entityThreat * 0.035, now, 0.18);
+    this.updateAmbientMix();
 
     if(!running||distance>22){this.entityVoiceClock=0;}
     else if(this.entityThreat>.32){
@@ -361,6 +421,8 @@ export class ForestAudio {
     const source = this.context.createBufferSource();
     const filter = this.context.createBiquadFilter();
     const envelope = this.context.createGain();
+    this.soundStats.threat++;
+    this.bank?.play('step-forest',this.threatBus,{gain:.72*entityAudibility(threat)*(this.entityOccluded?.62:1),rate:.65+Math.random()*.13,pan:this.entityPan,cutoff:this.entityOccluded?1450:10000,priority:3});
     source.buffer = this.effectNoiseBuffer;
     source.playbackRate.value = 0.82 + Math.random() * 0.18;
     filter.type = "bandpass";
@@ -371,22 +433,28 @@ export class ForestAudio {
     envelope.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
     source.connect(filter);
     filter.connect(envelope);
-    this.foley.route(envelope, this.entityPan);
+    this.foley.route(envelope,this.entityPan,this.threatBus,this.entityOccluded);
     source.start(now, Math.random() * 2.2, 0.26);
     source.stop(now + 0.27);
   }
 
   playEntityGrowl(threat=this.entityThreat){
     if(!this.context||this.context.state!=="running"||this.muted)return;
-    this.foley.effect("entity-growl",this.entityPan,Math.max(.22,threat));
+    this.soundStats.threat++;const v=Math.max(.22,threat)*(this.entityOccluded?.62:1);
+    const played=this.bank?.play('growl',this.threatBus,{gain:Math.min(1.15,.18+.92*v),pan:this.entityPan,rate:.83+Math.random()*.15,cutoff:this.entityOccluded?1450:10000,priority:3});
+    this.foley.effect("entity-growl",this.entityPan,played?v*.34:v,this.entityOccluded);
   }
-  playEntityAttackTell() {
+  playEntityAttackTell(distance=0) {
     if(!this.context||this.context.state!=="running"||this.muted)return;
-    this.foley.effect("entity-warning",this.entityPan);
+    const audibility=Math.max(0,1-Math.max(0,distance)/18)**.65;if(audibility<=0)return;
+    this.soundStats.threat++;
+    const played=this.bank?.play('roar',this.threatBus,{gain:audibility*(this.entityOccluded?.66:1),pan:this.entityPan,rate:.94+Math.random()*.10,cutoff:this.entityOccluded?2300:10000,priority:4});
+    this.foley.effect("entity-warning",this.entityPan,audibility*(played?.42:1),this.entityOccluded);
   }
-  playEntityAttackImpact() {
+  playEntityAttackImpact(distance=0) {
     if(!this.context||this.context.state!=="running"||this.muted)return;
-    this.foley.effect("entity-impact",this.entityPan);
+    const v=Math.max(0,1-Math.max(0,distance)/18)**.65;if(v<=0)return;
+    this.soundStats.threat++;this.foley.effect("entity-impact",this.entityPan,v);
   }
 
   playRadioPlayback() {
@@ -452,14 +520,15 @@ export class ForestAudio {
     this.playBodyMotion(false);
   }
 
-  playLanding() {
+  playLanding(surface=null) {
     this.playBodyMotion(true);
+    if(surface)this.playFootstep(surface,false,false,{gain:.72,pan:0,cutoff:10000});
   }
 
   setEnvironment(environment = "forest") {
     const next = environment === "cave" ? "cave" : environment === "facility" ? "facility" : "forest";
     if (next === this.environment) return;
-    this.environment = next;
+    this.environment = next;this.windTarget=null;
     if (this.branchTimer !== null) {
       window.clearTimeout(this.branchTimer);
       this.branchTimer = null;
@@ -494,7 +563,7 @@ export class ForestAudio {
     this.master.gain.setTargetAtTime(this.muted?0:this.volume,now,.08);
   }
   setMuted(muted) {
-    this.muted = Boolean(muted);
+    this.muted = Boolean(muted);if(this.muted)this.pendingLocalCue=null;
     this.updateMasterVolume();
     if (this.branchTimer !== null) {
       window.clearTimeout(this.branchTimer);

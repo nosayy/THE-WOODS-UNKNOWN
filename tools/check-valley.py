@@ -8,7 +8,7 @@ root = Path(sys.argv[1]).resolve()
 assert (root / "build/three.module.js").exists()
 errors = []
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path=sys.argv[2] if len(sys.argv)>2 and not sys.argv[2].startswith("--") else "/usr/bin/chromium", args=["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader","--no-sandbox","--autoplay-policy=no-user-gesture-required"])
+    browser = pw.chromium.launch(executable_path=sys.argv[2] if len(sys.argv)>2 and not sys.argv[2].startswith("--") else "/usr/bin/chromium", args=["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader","--no-sandbox","--autoplay-policy=no-user-gesture-required"] if "--sound-design" not in sys.argv else ["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader","--no-sandbox"])
     page = browser.new_page(has_touch=True, viewport={"width": 640, "height": 360})
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
@@ -30,6 +30,8 @@ with sync_playwright() as pw:
             test_script=Path("tools/mobile-views.js" if "--mobile" in sys.argv else "tools/check-valley-browser.js").read_text()
             if "--forest-lod" in sys.argv:
                 test_script+="\n"+Path("tools/check-forest-lod-browser.js").read_text()
+            if "--sound-design" in sys.argv:
+                test_script+="\n"+Path("tools/check-sound-design-browser.js").read_text()
             if "--audio-mix" in sys.argv:
                 test_script+="\n"+Path("tools/check-audio-mix-browser.js").read_text()
             if "--stealth" in sys.argv:
@@ -42,7 +44,28 @@ with sync_playwright() as pw:
         route.fulfill(path=path,headers={"Access-Control-Allow-Origin":"*"})
 
     page.route("**/*",serve)
-    page.goto("http://localhost/?debug=entity" if "--debug" in sys.argv or "--stealth" in sys.argv or "--distraction" in sys.argv or "--cabin-puzzle" in sys.argv else "http://localhost/")
+    page.goto("http://localhost/?debug=entity" if "--sound-design" in sys.argv or "--debug" in sys.argv or "--stealth" in sys.argv or "--distraction" in sys.argv or "--cabin-puzzle" in sys.argv else "http://localhost/")
+    if "--sound-design" in sys.argv:
+        page.locator("#enter-button").tap()
+        page.wait_for_function("document.fullscreenElement?.id === 'game'")
+        facts=page.evaluate("window.checkSoundDesign()")
+        print(facts,flush=True)
+        page.get_by_role("button",name="DEBUG",exact=True).tap(timeout=5000)
+        before=page.evaluate("window.soundDesignFacts()")
+        for label in ["Kroky: les","Kroky: kov","Zvuk: zápisník","Zvuk: baterka","Zvuk: ošetrenie","Priestor: spoluhráč vpravo"]:
+            page.get_by_role("button",name=label,exact=True).tap(timeout=5000)
+            page.wait_for_timeout(180)
+        after=page.evaluate("window.soundDesignFacts()")
+        assert after["plays"]>before["plays"] and after["cues"]>=before["cues"]+3 and after["footsteps"]>=before["footsteps"]+3,(before,after)
+        page.get_by_role("button",name="DEBUG ×",exact=True).tap()
+        page.locator("#flashlight-button").tap(); assert page.evaluate("window.soundDesignFacts()")["cues"]>after["cues"]
+        assert page.evaluate("window.soundPlaceAtBattery()") == "battery-0"
+        before=page.evaluate("window.soundDesignFacts()")
+        page.locator("#interaction-button").tap(); after=page.evaluate("window.soundDesignFacts()")
+        assert after["cues"]==before["cues"]+1 and after["kinds"].get("pickup-battery",0)>before["kinds"].get("pickup-battery",0),(before,after)
+        print("Mobile sample playback, DEBUG, flashlight and physical pickup passed",after,flush=True)
+        assert not errors,errors
+        browser.close();sys.exit(0)
     if "--forest-lod" in sys.argv:
         rows=page.evaluate("window.checkForestLod()")
         print(rows,flush=True)

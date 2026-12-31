@@ -99,6 +99,17 @@ try:
         def gs(): return guest.evaluate("netState()")
         until(lambda:hs()["remote"] is not None and gs()["remote"] is not None)
         print("Bidirectional player snapshots",flush=True)
+        for p in (host,guest): p.wait_for_function("netAudio().ready",timeout=15000)
+        for p in (host,guest): p.evaluate("netPlace('revive')")
+        until(lambda:hs()["latest"] and abs(hs()["latest"]["position"][2]-gs()["local"][2])<.2)
+        old_steps=host.evaluate("netAudio().remoteSteps")
+        guest.evaluate("netMove(true)")
+        for _ in range(7):step(5)
+        guest.evaluate("netMove(false)")
+        until(lambda:hs()["remote"] and not hs()["remote"]["moving"])
+        assert host.evaluate("netAudio().remoteSteps")>old_steps,"No remote footsteps from real movement snapshots"
+        print("Remote player footsteps heard from synchronized movement",flush=True)
+
         guest.locator("#crouch-button").tap()
         guest.locator("#flashlight-button").tap()
         until(lambda:hs()["remote"] and hs()["remote"]["crouching"] and not hs()["remote"]["flashlightOn"])
@@ -112,8 +123,9 @@ try:
         until(lambda:hs()["stones"]["remaining"]==[3,2] and gs()["stones"]==hs()["stones"])
         assert hs()["stoneGuestFlight"] and gs()["stoneGuestFlight"] and hs()["stoneGuestFlight"]==gs()["stoneGuestFlight"],(hs(),gs())
         print("Guest throws; host validates and spends one stone, both see same flight",flush=True)
-        host.evaluate("netPlace('cabin-out')");host.evaluate("netUse('cabin-entry-door')")
+        host.evaluate("netPlace('cabin-out')");old_door=host.evaluate("netAudio().kinds.door||0");far_door=guest.evaluate("netAudio().kinds.door||0");host.evaluate("netUse('cabin-entry-door')")
         until(lambda:not hs()["doorBlocked"] and not gs()["doorBlocked"])
+        assert host.evaluate("netAudio().kinds.door||0")==old_door+1 and guest.evaluate("netAudio().kinds.door||0")==far_door,"Door cue duplicated or audible across valley"
         guest.evaluate("netPlace('cabin-record')");guest.evaluate("netUse('cabin-record')")
         until(lambda:"story-cabin-record" in hs()["world"]["unlockedAreas"] and hs()["world"]==gs()["world"])
         for p in (host,guest):

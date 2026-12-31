@@ -1,3 +1,4 @@
+import {interactionCue,sharedCue} from "./sound-cues.js";
 import { createStoneAuthority, validStoneSnapshot, stonePositionAt, STONE_COOLDOWN_MS, STONE_IMPACT_LOUDNESS } from "./distraction.js";
 import { stanceProfile, stepStanceHeight, lowCoverBlocksSight } from "./stealth.js";
 import { cabinBoardTexture } from "./world-v2/cabin-art.js";
@@ -224,6 +225,11 @@ const questManager = createQuestManager({
   onChange: renderObjectiveGuidance,
 });
 const interactionSystem = createInteractionSystem({
+  onInteracted:({id,position})=>{
+    const cue=interactionCue(id,Boolean(coopConnected&&coopWorldState));
+    if(cue==='passage')audioEngine.playCue(cue);
+    else if(cue)playWorldCue(cue,position);
+  },
   onTargetChange: (target) => {
     interactionPrompt.hidden = !target;
     if (!target) return;
@@ -341,9 +347,10 @@ consumableSystem = createConsumableSystem({
     healingOverlay.hidden = !snapshot.active;
     healingFill.style.width = `${snapshot.progress * 100}%`;
     healingTrack.setAttribute("aria-valuenow", String(Math.round(snapshot.progress * 100)));
-    if (event?.kind === "started") healingStatus.textContent = "OŠETRUJEŠ SA · ZOSTAŇ NA MIESTE";
-    if (event?.kind === "completed") statusLabel.textContent = `OŠETRENIE DOKONČENÉ / +${Math.round(event.healing)} ZDRAVIA`;
+    if (event?.kind === "started") {audioEngine.queueCue("heal-start");healingStatus.textContent = "OŠETRUJEŠ SA · ZOSTAŇ NA MIESTE";}
+    if (event?.kind === "completed") {audioEngine.queueCue("heal-end");statusLabel.textContent = `OŠETRENIE DOKONČENÉ / +${Math.round(event.healing)} ZDRAVIA`;}
     if (event?.kind === "cancelled") {
+      if(event.reason!=="paused")audioEngine.playCue("heal-cancel");
       const messages = {
         damage: "OŠETROVANIE PRERUŠENÉ / ZASIAHLA ŤA ENTITA",
         movement: "OŠETROVANIE PRERUŠENÉ / POHYB",
@@ -485,6 +492,7 @@ function playStoneFlight(flight){
   if(!item)return;
   item.flight=flight;item.elapsed=0;item.impacted=false;
   item.mesh.position.fromArray(flight.from);item.mesh.visible=true;
+  playWorldCue("throw",{x:flight.from[0],z:flight.from[2]},12);
 }
 function clearStoneFlights(){
   for(const item of stoneFlights){item.flight=null;item.mesh.visible=false;}
@@ -573,7 +581,7 @@ function setCrouching(enabled, immediate=false){
 function toggleCrouch(){
   if(!sceneStarted||coopSessionSuspended||entityCaught||journalOpen||inventoryOpen||evidenceArchiveOpen||consumableSystem.isActive()
     ||!isGrounded||(!touchPlaying&&!controls.isLocked))return;
-  setCrouching(!crouching);
+  setCrouching(!crouching);audioEngine.playCue("cloth");
 }
 crouchButton.addEventListener("pointerdown",event=>{
   event.preventDefault();event.stopPropagation();toggleCrouch();
@@ -1027,7 +1035,6 @@ function setCaveGateOpen(open) {
   persistedCoopWorldSnapshot = current;
   caveState.setGateOpen(open);
   setCaveGateVisual(open);
-  audioEngine.playEffect("gate");
   statusLabel.textContent = open ? "STAROBYLÁ BRÁNA OTVORENÁ" : "BRÁNA ZATVORENÁ";
   return true;
 }
@@ -1327,7 +1334,6 @@ function setBunkerLabDoorOpen(open) {
   if (coopConnected && coopWorldState) return commitSharedWorldChange("door_state_changed", "bunker-lab-door", open);
   bunkerState.setLabDoorOpen(open);
   setBunkerLabDoorVisual(open);
-  audioEngine.playEffect("gate");
   statusLabel.textContent = open ? "PRÍSTUP POVOLENÝ / LABORATÓRIUM" : "LABORATÓRIUM UZAMKNUTÉ";
   if (open) unlockCampaignMilestone("story-lab-access");
   return true;
@@ -1338,7 +1344,6 @@ function setBunkerPowerRestored() {
   if (coopConnected && coopWorldState) return commitSharedWorldChange("door_state_changed", "bunker-power", true);
   bunkerState.setPowerRestored(true);
   setBunkerPowerVisual(true);
-  audioEngine.playEffect("relay");
   statusLabel.textContent = "NÚDZOVÉ NAPÁJANIE OBNOVENÉ";
   unlockCampaignMilestone("story-power-restored");
   return true;
@@ -1437,7 +1442,6 @@ function setCabinDoorOpen(doorId, open) {
   cabinState.setDoor(doorId, open);
   setCabinDoorVisual(doorId, open);
   refreshCampaignObjective();
-  audioEngine.playEffect("hinge");
   statusLabel.textContent = open ? "DREVENÉ DVERE OTVORENÉ" : "DREVENÉ DVERE ZATVORENÉ";
   return true;
 }
@@ -1641,6 +1645,21 @@ function hasLineOfSightXZ(fromX, fromZ, toX, toZ, ignoreLowCover=false) {
 // Entity visual ray uses eye elevations; movement and attacks still use
 // full-width physical collision. The crate protects only while it lies
 // between the actual positions, not by a global invisibility flag.
+// Browser-native positional cues use the actual camera orientation and
+// existing wall/terrain data; no heavy per-source HRTF DSP on mobile.
+function playWorldCue(kind,position,maxDistance=24){
+  if(!position)return audioEngine.playCue(kind);
+  const dx=position.x-camera.position.x,dz=position.z-camera.position.z,d=Math.hypot(dx,dz);
+  if(d>maxDistance)return false;
+  const look=camera.getWorldDirection(new THREE.Vector3());
+  const occluded=d>3&&!hasLineOfSightXZ(camera.position.x,camera.position.z,position.x,position.z,true);
+  return audioEngine.playSpatialCue(kind,dx,dz,look.x,look.z,occluded,maxDistance);
+}
+function soundSurface(x,z){
+  const onPlatform=onDeck(tower,x,z),below=z>400,site=sites.find(p=>Math.abs(p.x-x)<(p.kind==='cave'?2:9)&&z>=p.z-11&&z<=p.z+(p.kind==='cave'?0:5));
+  const inCave=site?.kind==='cave'||below&&x>=-44,inFacility=site?.kind==='facility'||below&&x< -44,cabin=inTimberBuilding(x,z);
+  return {surface:inFacility?'metal':inCave?'cave':onPlatform||cabin||onBridge(x,z)||onFishingPier(x,z)?'wood':trailDistance(x,z)<2.1?'trail':'forest',inCave,inFacility,cabin,below,onPlatform};
+}
 function hasEntityVisualSight(fromX,fromZ,toX,toZ,targetCrouching=false){
   if(!hasLineOfSightXZ(fromX,fromZ,toX,toZ,true))return false;
   const source={x:fromX,z:fromZ,y:floorAt(fromX,fromZ)+1.72};
@@ -1760,16 +1779,8 @@ function updateMovement(delta) {
   }
   staminaSystem.update(delta, { draining: sprinting, recovering: !sprintRequested, active: true });
   updateStaminaHud();
-  const localSite = sites.find(p => Math.abs(p.x-camera.position.x)<(p.kind==="cave"?2:9)
-    && camera.position.z>=p.z-11 && camera.position.z<=p.z+(p.kind==="cave"?0:5));
-  const below = camera.position.z > 400;
-  const inCave = localSite?.kind==="cave" || below && camera.position.x>=-44;
-  const inFacility = localSite?.kind==="facility" || below && camera.position.x< -44;
-  const { x: listenerX, z: listenerZ } = camera.position;
-  const cabin = inTimberBuilding(listenerX, listenerZ);
-  const wood = onPlatform || cabin || onBridge(listenerX, listenerZ) || onFishingPier(listenerX,listenerZ);
-  const surface = inFacility ? "metal" : inCave ? "cave" : wood ? "wood"
-    : trailDistance(listenerX, listenerZ) < 2.1 ? "trail" : "forest";
+  const {x:listenerX,z:listenerZ}=camera.position;
+  const {surface,inCave,inFacility,cabin,below}=soundSurface(listenerX,listenerZ);
   const zone = inFacility ? "facility" : inCave ? "cave" : onPlatform ? "tower" : cabin ? "cabin"
     : listenerX > 145 && listenerZ < 158 ? "darkwood" : "forest";
   audioEngine.setEnvironment(inFacility ? "facility" : inCave ? "cave" : "forest");
@@ -1778,9 +1789,10 @@ function updateMovement(delta) {
   audioEngine.updateWaterAmbience(waterAmbienceGain(waterMuted?Infinity:shoreDistance(listenerX,listenerZ),waterMuted));
   audioEngine.updateSoundscape(zone, entityGroup.position.x - listenerX, entityGroup.position.z - listenerZ,
     forwardDirection.x, forwardDirection.z);
-  audioEngine.updateFootsteps(moving, sprinting, isGrounded, delta, surface, crouching);
+  audioEngine.updateFootsteps(moving,sprinting,isGrounded,delta,surface,crouching);
+  audioEngine.updatePlayerStress(delta,staminaSystem.getSnapshot().ratio,healthSystem.getSnapshot().ratio,sprinting);
   if (!wasGrounded && isGrounded) {
-    audioEngine.playLanding();
+    audioEngine.playLanding(surface);
     entityPerception.emitNoise({ x: camera.position.x, z: camera.position.z, loudness: 1.15, kind: "landing" });
   }
 }
@@ -1873,8 +1885,6 @@ function updateCabinPuzzleVisual(delta=0,snap=false){
 function cabinPuzzleLocalSound(id){
   const position=cabinPuzzlePositions[id];
   if(!position)return;
-  const near=Math.hypot(camera.position.x-position.x,camera.position.z-position.z)<9;
-  if(near&&(id==="cabin-case-latch"||id==="cabin-case-lid"))audioEngine.playEffect(id==="cabin-case-latch"?"case-latch":"hinge");
   if((!coopConnected||coopController?.getSnapshot().role==="host")&&stalkStarted&&!stalkFinished
     &&(id==="cabin-case-latch"||id==="cabin-case-lid"))entityPerception.emitNoise({x:position.x,z:position.z,loudness:.44,kind:"interaction"});
 }
@@ -2315,6 +2325,8 @@ for (const [slot, x] of [["player-1", -1.35], ["player-2", 1.35]]) {
   coopPuzzlePlates.set(slot, { group: plate, baseMaterial, activeMaterial, base, center, rim });
 }
 function renderCoopPuzzleSnapshot(snapshot) {
+  const previous=latestCoopPuzzleSnapshot;
+  if(previous&&snapshot.revision>previous.revision&&!previous.solved)for(const slot of snapshot.activeSlots)if(!previous.activeSlots.includes(slot))playWorldCue('plate',coopPuzzlePlates.get(slot)?.group.position,12);
   latestCoopPuzzleSnapshot = snapshot;
   for (const [slot, plate] of coopPuzzlePlates) {
     const active = snapshot.activeSlots.includes(slot);
@@ -2632,8 +2644,9 @@ function updateEntity(delta, elapsed) {
     entityGroup.rotation.y = remoteEntity.rotation[0];
     entityGroup.visible = remoteEntity.visible;
     entityAttackCue.visible = remoteEntity.phase === "attacking";
+    audioEngine.entityOccluded=remoteEntity.visible&&!hasLineOfSightXZ(camera.position.x,camera.position.z,entityGroup.position.x,entityGroup.position.z,true);
     const audibleAttack=remoteEntity.visible&&remoteEntity.phase==="attacking"&&Math.hypot(entityGroup.position.x-camera.position.x,entityGroup.position.z-camera.position.z)<14;
-    if(audibleAttack&&!remoteAttackAudible)audioEngine.playEntityAttackTell();
+    if(audibleAttack&&!remoteAttackAudible)audioEngine.playEntityAttackTell(Math.hypot(entityGroup.position.x-camera.position.x,entityGroup.position.z-camera.position.z));
     remoteAttackAudible=audibleAttack;
     entityEyeMaterial.color.setHex(remoteEntity.phase === "attacking" ? 0xffb36b : 0x9bafa0);
     entityEyeMaterial.opacity = remoteEntity.phase === "attacking" ? 1 : 0.72;
@@ -2663,7 +2676,7 @@ function updateEntity(delta, elapsed) {
     environment: audioEngine.environment,
   });
   if (misdirection.event) audioEngine.playDistantMisdirection(misdirection.event);
-  if (!tracksFollowed || stalkFinished) return;
+  if (!tracksFollowed || stalkFinished) {audioEngine.updateEntityStalking(22,false,delta);return;}
   if (!gameActive) {
     audioEngine.updateEntityStalking(22, false, delta);
     return;
@@ -2689,6 +2702,7 @@ function updateEntity(delta, elapsed) {
       entityGroup.visible = true;
       entityGroup.lookAt(camera.position.x, entityGroup.position.y, camera.position.z);
       statusLabel.textContent = "POHYB MEDZI STROMAMI / NIE SI SÁM";
+      if(distance<24){audioEngine.entityOccluded=false;audioEngine.playEntityGrowl(Math.max(.12,1-distance/25));}
     }
   }
 
@@ -3022,6 +3036,7 @@ function updateEntity(delta, elapsed) {
   // The world geometry and camera frustum provide occlusion. Looking away
   // does not change existence, including for the other CO-OP player.
   entityGroup.visible=true;
+  audioEngine.entityOccluded=listenerDistance<26&&!hasLineOfSightXZ(camera.position.x,camera.position.z,entityGroup.position.x,entityGroup.position.z,true);
   audioEngine.updateEntityStalking(listenerDistance+(withdrawing?5:0),true,delta,actualEntitySpeed);
   const remainingDistance = Math.hypot(
     entityGroup.position.x - targetX,
@@ -3106,8 +3121,8 @@ function updateEntity(delta, elapsed) {
         }
       }
       if (damage.applied) {
-        audioEngine.playEntityAttackImpact();
-        audioEngine.playLanding();
+        audioEngine.playEntityAttackImpact(listenerDistance);
+        if(targetSlot==="player-1")audioEngine.playLanding();
       }
       if (damage.incapacitated && targetSlot === "player-1" && !coopConnected) {
         entityCaught = true;
@@ -3348,6 +3363,7 @@ function submitRadioChoice(choice) {
   current.unlockedAreas.push(outcomeId, "story-radio-decision");
   persistedCoopWorldSnapshot = current;
   setCabinRadioChoiceVisual(outcome);
+  audioEngine.playCue(outcome==="silence"?"switch":"radio-tune");
   refreshCampaignObjective();
   closeJournal();
   statusLabel.textContent = outcome === "answer" ? "ODPOVEĎ VYSIELANÁ"
@@ -3379,6 +3395,7 @@ function closeJournal() {
   journalOpen = false;
   journalOverlay.hidden = true;
   if (journalKind === "radio-choice") return;
+  if(!["field-recording-01","lumen-transmission"].includes(journalKind))audioEngine.playCue("paper",{gain:.38});
   if(journalKind==="cabin-route-map"){performCabinPuzzleAction("cabin-route-map");return;}
   if (journalKind === "field-recording-01") {
     if (coopConnected && coopWorldState) {
@@ -4156,7 +4173,7 @@ function openInventory() {
   if (coopSessionSuspended || !sceneStarted || pauseMenu.hidden || entityCaught || journalOpen || inventoryOpen) return;
   settingsPanel.hidden = true;
   settingsButton.setAttribute("aria-expanded", "false");
-  inventoryOpen = true;
+  inventoryOpen = true;audioEngine.queueCue("bag-open");
   pauseMenu.hidden = true;
   inventoryOverlay.hidden = false;
   inventoryFeedback.textContent = "";
@@ -4167,7 +4184,7 @@ function openInventory() {
 
 function closeInventory() {
   if (!inventoryOpen) return;
-  inventoryOpen = false;
+  inventoryOpen = false;audioEngine.queueCue("bag-close");
   inventoryOverlay.hidden = true;
   pauseMenu.hidden = false;
   inventoryButton.focus();
@@ -4196,7 +4213,7 @@ function useSelectedInventoryItem() {
     const definition = inventory.getItemDefinition(selected.itemId);
     const restored = Math.min(FLASHLIGHT_MAX_CHARGE - flashlightCharge, definition?.restoreAmount ?? FLASHLIGHT_BATTERY_RESTORE);
     if (restored <= 0 || inventory.removeFromSlot(selectedInventorySlot, 1) !== 1) return;
-    const actualRestored = addFlashlightCharge(restored);
+    const actualRestored = addFlashlightCharge(restored);audioEngine.queueCue("battery-use");
     inventoryFeedback.textContent = `BATÉRIA POUŽITÁ · +${Math.round(actualRestored)} %`;
     statusLabel.textContent = `BATERKA DOBITÁ / +${Math.round(actualRestored)} %`;
     renderInventory();
@@ -4227,7 +4244,7 @@ function dropSelectedInventoryItem() {
       return;
     }
     if (inventory.removeFromSlot(selectedInventorySlot, 1) !== 1) return;
-    createBatteryPickup(dropX, dropZ, batteryPickups.length, { countsForQuest: false });
+    createBatteryPickup(dropX, dropZ, batteryPickups.length, { countsForQuest: false });audioEngine.queueCue("battery-drop");
     inventoryFeedback.textContent = "BATÉRIA ODLOŽENÁ NA ZEM";
     statusLabel.textContent = "PREDMET ODLOŽENÝ";
     renderInventory();
@@ -4270,7 +4287,9 @@ function updateFlashlightBattery(delta, elapsed) {
     const inSporePocket = camera.position.x > -26.6 && camera.position.x < -21.8
       && camera.position.z > UNDERGROUND_Z-36.2 && camera.position.z < UNDERGROUND_Z-32.2;
     const drainMultiplier = inSporePocket ? 2.15 : 1;
+    const beforeCharge=flashlightCharge;
     flashlightCharge = Math.max(0, flashlightCharge - FLASHLIGHT_DRAIN_PER_SECOND * delta * drainMultiplier);
+    if((beforeCharge>FLASHLIGHT_LOW_THRESHOLD&&flashlightCharge<=FLASHLIGHT_LOW_THRESHOLD)||(beforeCharge>FLASHLIGHT_CRITICAL_THRESHOLD&&flashlightCharge<=FLASHLIGHT_CRITICAL_THRESHOLD)||(beforeCharge>0&&flashlightCharge===0))audioEngine.playCue("battery-low");
     if (flashlightCharge === 0) setFlashlightEnabled(false);
   }
 
@@ -4291,7 +4310,7 @@ function updateFlashlightBattery(delta, elapsed) {
 
 function toggleFlashlight() {
   if (flashlightCharge <= 0) return;
-  setFlashlightEnabled(!flashlightOn);
+  setFlashlightEnabled(!flashlightOn);audioEngine.playCue("switch");
 }
 
 if (isTouchDevice) {
@@ -4512,6 +4531,8 @@ function applySharedWorldEvent(event) {
   if (coopWorldState) persistedCoopWorldSnapshot = coopWorldState.getSnapshot();
   pendingWorldTargets.delete(event.targetId);
   const localSlot = coopController?.getSnapshot().localPlayerSlot;
+  const sound=sharedCue(event,localSlot);
+  if(sound)playWorldCue(sound.cue,sound.positionId?interactionSystem.positionOf(sound.positionId):coopGate.position);
   if(event.kind==="door_state_changed"&&["cabin-case-latch","cabin-case-lid"].includes(event.targetId)&&event.value===true){
     applyCabinPuzzleAction(event.targetId);
   }
@@ -4869,6 +4890,7 @@ function advanceMainQuest(stageId) {
 
 function applyCoopReviveSnapshot(snapshot) {
   if (!snapshot?.players || snapshot.players.length !== 2) return;
+  const priorRevive=latestCoopReviveSnapshot;
   latestCoopReviveSnapshot = snapshot;
   const localSlot = coopController?.getSnapshot().localPlayerSlot;
   const local = snapshot.players.find((player) => player.slot === localSlot);
@@ -4878,6 +4900,10 @@ function applyCoopReviveSnapshot(snapshot) {
   }
   if (remote) remotePlayerHealth = remote.health;
   const revive = snapshot.revive;
+  if(priorRevive){
+    if(revive&&!priorRevive.revive)audioEngine.playCue('revive-start');
+    if(snapshot.players.some(p=>p.status==='active'&&priorRevive.players.find(q=>q.slot===p.slot)?.status==='downed'))audioEngine.playCue('revive-end');
+  }
   const bothUnavailable = snapshot.players.every((player) => player.status !== "active");
   if (bothUnavailable) {
     statusLabel.textContent = snapshot.players.every((player) => player.status === "dead")
@@ -5684,7 +5710,23 @@ if (entityDebug) {
     ["Zvuk: kroky monštra",()=>audioEngine.playEntityStep(.85)],
     ["Zvuk: vrčanie monštra",()=>audioEngine.playEntityGrowl(.85)],
     ["Zvuk: varovanie pred útokom",()=>audioEngine.playEntityAttackTell()],
-    ["Zvuk: dvere",()=>audioEngine.playEffect("hinge")]
+    ["Zvuk: dvere",()=>audioEngine.playCue("door")],
+    ["Kroky: les",()=>audioEngine.playFootstep("forest")],
+    ["Kroky: štrk",()=>audioEngine.playFootstep("trail")],
+    ["Kroky: drevo",()=>audioEngine.playFootstep("wood")],
+    ["Kroky: kameň",()=>audioEngine.playFootstep("cave")],
+    ["Kroky: kov",()=>audioEngine.playFootstep("metal")],
+    ["Kroky: skrčenie",()=>audioEngine.playFootstep("forest",false,true)],
+    ["Zvuk: zápisník",()=>audioEngine.playCue("paper")],
+    ["Zvuk: kľúče",()=>audioEngine.playCue("keys")],
+    ["Zvuk: batoh",()=>audioEngine.playCue("bag-open")],
+    ["Zvuk: baterka",()=>audioEngine.playCue("switch")],
+    ["Zvuk: ošetrenie",()=>audioEngine.playCue("heal-start")],
+    ["Zvuk: kovová brána",()=>audioEngine.playCue("metal-gate")],
+    ["Zvuk: rádio",()=>audioEngine.playRadioPlayback()],
+    ["Zvuk: dych hráča",()=>audioEngine.playCue("player-breath")],
+    ["Priestor: spoluhráč vľavo",()=>audioEngine.playFootstep("wood",false,false,{gain:.72,pan:-.9,cutoff:10000})],
+    ["Priestor: spoluhráč vpravo",()=>audioEngine.playFootstep("wood",false,false,{gain:.72,pan:.9,cutoff:10000})]
   ]){
     const button=document.createElement("button");
     button.textContent=name;button.style.cssText="display:block;width:100%;margin:4px 0;padding:7px;color:white;background:#253c2e;border:1px solid #769780;border-radius:4px";
@@ -5695,7 +5737,7 @@ if (entityDebug) {
       if(audioEngine.context?.state!=="running"||!audioEngine.active){output.textContent="Najprv spusti hru.";return;}
       const oldPan=audioEngine.entityPan;audioEngine.entityPan=0;
       play();audioEngine.entityPan=oldPan;
-      output.textContent=name+" / zvukový náhľad";
+      output.textContent=name+" / "+(audioEngine.bank?.buffer?"nahrávky + foley":"procedurálna záloha");
     });panel.append(button);
   }
   const artHeading=document.createElement("div");
@@ -5878,8 +5920,12 @@ renderer.setAnimationLoop(() => {
     remotePlayerRoot.rotation.y = remoteState.rotation[0];
     remotePlayerRoot.scale.y=remoteState.crouching?.64:1;
     remoteBody.scale.y = remoteState.moving ? (remoteState.sprinting ? 1.04 : 1.015) : 1;
+    const dx=remoteState.position[0]-camera.position.x,dz=remoteState.position[2]-camera.position.z,d=Math.hypot(dx,dz);
+    if(d<16){const look=camera.getWorldDirection(new THREE.Vector3());const occluded=d>2&&!hasLineOfSightXZ(camera.position.x,camera.position.z,remoteState.position[0],remoteState.position[2],true);
+      audioEngine.updateRemoteFootsteps(remoteState.moving&&remotePlayerHealth>0,remoteState.sprinting,remoteState.grounded,delta,soundSurface(remoteState.position[0],remoteState.position[2]).surface,remoteState.crouching,dx,dz,look.x,look.z,occluded);}
+    else audioEngine.remoteStepClock=0;
   } else {
-    remotePlayerRoot.visible = false;
+    remotePlayerRoot.visible = false;audioEngine.remoteStepClock=0;
   }
   if (coopConnected && coopPuzzleSystem && coopController?.getSnapshot().role === "host") {
     const puzzle = coopPuzzleSystem.snapshot();

@@ -6,7 +6,7 @@ export function relativePan(dx, dz, forwardX, forwardZ) {
   return size < 0.001 ? 0 : Math.max(-1, Math.min(1, (dz * forwardX - dx * forwardZ) / size));
 }
 
-export function createValleyAudio(ctx, master, noise) {
+export function createValleyAudio(ctx, master, noise, {threatBus=master,ambienceBus=master}={}) {
   const wet = ctx.createGain(),
     send = ctx.createGain();
   wet.gain.value = 0.0001;
@@ -31,13 +31,15 @@ export function createValleyAudio(ctx, master, noise) {
   let zone = "",
     next = 0,
     pulse = 0;
-  function route(node, pan = 0) {
+  function route(node, pan = 0, destination=master, occluded=false) {
     const ear = ctx.createStereoPanner();
     ear.pan.value = pan;
-    node.connect(ear).connect(master);
+    if(occluded){const low=ctx.createBiquadFilter();low.type="lowpass";low.frequency.value=1450;node.connect(low).connect(ear).connect(destination);}
+    else node.connect(ear).connect(destination);
     ear.connect(send);
   }
-  function effect(kind, pan = 0, volume = 1) {
+  function effect(kind, pan = 0, volume = 1, occluded=false) {
+    const destination=kind.startsWith("entity-")?threatBus:["drip","cable","breath","pulse","wood-creak"].includes(kind)?ambienceBus:master;
     const now = ctx.currentTime;
     const jitter = 0.92 + Math.random() * 0.16;
     function layer(start, duration, attack, peak, from, to, q = 0) {
@@ -62,7 +64,7 @@ export function createValleyAudio(ctx, master, noise) {
       gain.gain.setValueAtTime(0.00001, t);
       gain.gain.linearRampToValueAtTime(peak * volume * effectBoost(kind), t + attack);
       gain.gain.exponentialRampToValueAtTime(0.00001, t + duration);
-      route(gain, pan);
+      route(gain, pan,destination,occluded);
       if (q) source.start(t, Math.random() * 1.8);
       else source.start(t);
       // Keep the source alive at its inaudible envelope floor while the
@@ -71,6 +73,17 @@ export function createValleyAudio(ctx, master, noise) {
       source.stop(t + duration + .34);
     }
     switch (kind) {
+      case "paper":
+        layer(0,.27,.012,.16,2800,1100,.75);layer(.16,.18,.012,.10,1800,780,1.1);break;
+      case "keys":
+        for(const lag of [0,.055,.14])layer(lag,.16,.005,.12,2800-lag*1500,900,2.4);break;
+      case "switch":
+        layer(0,.065,.003,.20,1900,370,1.8);layer(.012,.08,.003,.045,230,110);break;
+      case "rustle":
+        layer(0,.36,.025,.13,1150,600,.8);layer(.13,.21,.012,.10,2400,780,1.2);break;
+      case "bandage":
+        layer(0,.42,.015,.14,2200,980,.85);layer(.45,.31,.025,.12,1450,650,.9);break;
+
       case "entity-growl":
         // Unpitched rasp and irregular throat resonance; no repeated musical motif.
         layer(0,1.08,.14,.17,530,210,1.4);
@@ -189,7 +202,7 @@ export function createValleyAudio(ctx, master, noise) {
       effect("drip", side);
       next = now + 2.6 + Math.random() * 5;
     } else if (area === "facility") effect(powered ? "relay" : "gate", side, 0.29);
-    else if (area === "cabin") effect("hinge", side, 0.48);
+    else if (area === "cabin" && threat<.2) effect("timber", side, 0.23);
     else if (area === "tower") effect("cable", side);
     else if (threat > 0.28) effect("breath", pan, threat);
     else if (area === "darkwood") effect("timber", side, 0.64);

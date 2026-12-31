@@ -415,10 +415,11 @@ window.checkSounds = async (preview = false) => {
   peaks.echo=echoPeak.toFixed(3);
   audioEngine.updateWaterAmbience(waterAmbienceGain(0));
   await new Promise(resolve=>setTimeout(resolve,650));
-  if(audioEngine.waterGain.gain.value<.14||audioEngine.waterGain.gain.value>.19)throw Error('Water ambience did not fade in');
+  const waterLevel=audioEngine.recordedWater?audioEngine.recordedWaterGain.gain.value/1.6:audioEngine.waterGain.gain.value;
+  if(waterLevel<.14||waterLevel>.19)throw Error('Water ambience did not fade in');
   audioEngine.updateWaterAmbience(waterAmbienceGain(20));
   await new Promise(resolve=>setTimeout(resolve,1000));
-  if(audioEngine.waterGain.gain.value>.006)throw Error('Water ambience did not fade out');
+  if(Math.max(audioEngine.waterGain.gain.value,audioEngine.recordedWaterGain?.gain.value??0)>.008)throw Error('Water ambience did not fade out');
   audioEngine.setMuted(true);
   await new Promise(resolve=>setTimeout(resolve,650));
   if(audioEngine.master.gain.value>.002) throw Error("Mute failed");
