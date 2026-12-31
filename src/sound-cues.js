@@ -1,7 +1,7 @@
 // Meaningful cues, never arbitrary UI beeps. Shared actions are heard on the
 // accepted event only; opening a local document is an immediate physical cue.
 const LOCAL=Object.freeze({'field-notebook':'paper','field-recording-01':'tape','cabin-record':'paper','cabin-route-map':'paper','cave-record':'paper','bunker-record':'paper','lab-report':'paper','lumen-terminal':'terminal','cabin-radio-choice':'radio-tune'});
-const SHARED=Object.freeze({'cabin-tool':'pickup-tool','cabin-case-latch':'latch','cabin-case-lid':'case-lid','cabin-key':'keys','cabin-entry-door':'door','cabin-storeroom-door':'door','cave-wheel':'stone-gate','cave-crystal':'crystal','bunker-keycard':'card','bunker-lab-door':'metal-gate','bunker-power-console':'power','cabin-radio-return':'radio-tune','signal-mast-return':'terminal'});
+const SHARED=Object.freeze({'cabin-tool':'pickup-tool','cabin-case-latch':'latch','cabin-case-lid':'case-lid','cabin-key':'keys','cabin-entry-door':'door','cabin-storeroom-door':'door','cave-wheel':'stone-gate','cave-crystal':'crystal','bunker-keycard':'card','bunker-lab-door':'metal-gate','bunker-power-console':'power','lumen-module':'pickup-tool','lumen-module-socket':'latch','lumen-route-quiet':'switch','lumen-route-bright':'switch','cabin-radio-return':'radio-tune','signal-mast-return':'terminal'});
 const TRANSITION=/(?:shadow-cave|mine-cavern|lumen-facility)-(?:in|out)$/;
 export function interactionCue(id,coop=false){
  if(LOCAL[id])return LOCAL[id];if(TRANSITION.test(id))return 'passage';
@@ -16,7 +16,7 @@ export function sharedCue(event,localSlot){
   const cue=interactionCue(id,false);return cue?{cue,positionId:id}:null;
  }
  if(event.kind==='door_state_changed'){
-  const positionId=id==='cave-stone-gate'?'cave-wheel':id==='bunker-power'?'bunker-power-console':id;
+  const positionId=id==='lumen-module-recovered'?'lumen-module':id==='lumen-module-mounted'?'lumen-module-socket':id==='lumen-route-bright'?(event.value?'lumen-route-bright':'lumen-route-quiet'):id==='cave-stone-gate'?'cave-wheel':id==='bunker-power'?'bunker-power-console':id;
   if(id==='forest-gate-01')return {cue:'metal-gate',positionId:null};
   const cue=SHARED[positionId];return cue?{cue,positionId}:null;
  }

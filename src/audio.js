@@ -22,6 +22,7 @@ export class ForestAudio {
     this.caveDroneGain = null;
     this.environment = "forest";
     this.facilityPowered = false;
+    this.facilityHum=.034;this.facilityHz=52;
     this.footstepClock = 0;
     this.entityStepClock = 0;
     this.entitySnapClock = 0;
@@ -133,10 +134,10 @@ export class ForestAudio {
 
     this.caveDrone = this.context.createOscillator();
     this.caveDrone.type = "sine";
-    this.caveDrone.frequency.value = 58;
+    this.caveDrone.frequency.value = this.environment==="facility"?(this.facilityPowered?this.facilityHz:46):58;
     this.caveDroneGain = this.context.createGain();
     this.caveDroneGain.gain.value = this.environment === "cave" ? 0.016
-      : this.environment === "facility" ? (this.facilityPowered ? 0.034 : 0.022) : 0.0001;
+      : this.environment === "facility" ? (this.facilityPowered ? this.facilityHum : 0.022) : 0.0001;
     this.caveDrone.connect(this.caveDroneGain);
     this.caveDroneGain.connect(this.ambienceBus);
     this.caveDrone.start();
@@ -544,17 +545,19 @@ export class ForestAudio {
     const now = this.context.currentTime;
     this.windFilter.frequency.setTargetAtTime(next === "cave" ? 220 : next === "facility" ? 310 : 420, now, 0.42);
     this.windGain.gain.setTargetAtTime(next === "cave" ? 0.12 : next === "facility" ? 0.075 : 0.24, now, 0.42);
-    this.caveDrone?.frequency.setTargetAtTime(next === "facility" ? (this.facilityPowered ? 52 : 46) : 58, now, 0.55);
+    this.caveDrone?.frequency.setTargetAtTime(next === "facility" ? (this.facilityPowered ? this.facilityHz : 46) : 58, now, 0.55);
     this.caveDroneGain?.gain.setTargetAtTime(next === "cave" ? 0.016
-      : next === "facility" ? (this.facilityPowered ? 0.034 : 0.022) : 0.0001, now, 0.55);
+      : next === "facility" ? (this.facilityPowered ? this.facilityHum : 0.022) : 0.0001, now, 0.55);
   }
 
-  setFacilityPower(powered) {
+  setFacilityPower(powered,profile=null) {
     this.facilityPowered = Boolean(powered);
+    this.facilityHum=Math.max(.012,Math.min(.045,Number.isFinite(profile?.hum)?profile.hum:.034));
+    this.facilityHz=Math.max(46,Math.min(125,Number.isFinite(profile?.hz)?profile.hz:52));
     if (this.environment !== "facility" || !this.context || !this.caveDroneGain || !this.caveDrone) return;
     const now = this.context.currentTime;
-    this.caveDrone.frequency.setTargetAtTime(this.facilityPowered ? 52 : 46, now, 0.7);
-    this.caveDroneGain.gain.setTargetAtTime(this.facilityPowered ? 0.034 : 0.022, now, 0.7);
+    this.caveDrone.frequency.setTargetAtTime(this.facilityPowered ? this.facilityHz : 46, now, 0.7);
+    this.caveDroneGain.gain.setTargetAtTime(this.facilityPowered ? this.facilityHum : 0.022, now, 0.7);
   }
 
   setVolume(value){

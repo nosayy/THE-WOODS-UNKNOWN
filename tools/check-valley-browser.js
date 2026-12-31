@@ -214,7 +214,7 @@ window.checkCampaign = async () => {
   }
   function use(id, x, z) {
     if (isBlocked(x, z)) throw Error(id + " standing point blocked");
-    if (z > 400 || (id.startsWith("cabin-") && id !== "cabin-entry-door")) walk(x, z);
+    if ((z > 400 && x>=-64) || (id.startsWith("cabin-") && id !== "cabin-entry-door")) walk(x, z);
     else travel(x,z);
     const target = interactionSystem.update(camera.position, true);
     if (target?.id !== id || !interactionSystem.interact())
@@ -318,14 +318,23 @@ window.checkCampaign = async () => {
   hint("Obnoviť núdzové napájanie");
   const facilityLamps=bunker.children.filter(o=>o.isPointLight);
   if(facilityLamps.length!==5||facilityLamps.some(o=>o.intensity!==facilityLighting(false).intensity)||lumenTerminalScreenMaterial.map)throw Error("LUMEN circuit lit before power");
-  below("bunker-power-console", -74, -34.2);
+  const action=id=>{const p=LUMEN_ACTIONS[id];below(id,p.x,p.z);};
+  travel(LUMEN_ACTIONS["bunker-power-console"].x,UNDERGROUND_Z+LUMEN_ACTIONS["bunker-power-console"].z);
+  if(setBunkerPowerRestored()||bunkerState.getSnapshot().powerRestored)throw Error("Power bypass accepted");
+  action("lumen-module");
+  const circuitSave=JSON.parse(JSON.stringify({world:createWorldSaveSnapshot(),player:createPlayerSaveSnapshot()}));
+  action("lumen-module-socket");action("lumen-route-quiet");action("bunker-power-console");
+  if(!bunkerState.getSnapshot().powerRestored||getLumenCircuit().route!=="quiet"||facilityLamps.some(o=>Math.abs(o.intensity-facilityLighting(true).intensity*circuitEffects("quiet").lighting)>.001))throw Error("Quiet route failed");
+  if(!applyCheckpoint(circuitSave)||!getLumenCircuit().moduleRecovered||getLumenCircuit().moduleMounted||getLumenCircuit().route!==null)throw Error("Module checkpoint restore failed");
+  action("lumen-route-bright");action("lumen-module-socket");action("bunker-power-console");
   hint("Zrekonštruovať posledný prenos");
-  if(facilityLamps.some(o=>o.intensity!==facilityLighting(true).intensity)||lumenTerminalScreenMaterial.map!==lumenScreenMap)throw Error("LUMEN restored circuit did not light");
+  const expectedLight=facilityLighting(true).intensity*circuitEffects("bright").lighting;
+  if(facilityLamps.some(o=>Math.abs(o.intensity-expectedLight)>.001)||lumenTerminalScreenMaterial.map!==lumenScreenMap)throw Error("LUMEN restored circuit did not light");
   expectCue("lumen-sag");
-  if(facilityLamps.some(o=>o.intensity!==facilityLighting(true).intensity))throw Error("LUMEN power did not restore after story cue");
-  below("lumen-terminal", -76, -34.2);
+  if(facilityLamps.some(o=>Math.abs(o.intensity-expectedLight)>.001))throw Error("LUMEN power did not restore after story cue");
+  below("lumen-terminal", -75.4, -34.2);
   hint("Overiť signál pri strážnej veži");
-  below("lumen-facility-out", -72, -36);
+  below("lumen-facility-out", -71.6, -35.6);
   if (camera.position.z > 400) throw Error("Facility transition failed");
   use("watchtower-ladder", tower.x, tower.z + 4.1);
   const deckSave = JSON.parse(

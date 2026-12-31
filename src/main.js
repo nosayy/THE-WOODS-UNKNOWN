@@ -1,3 +1,5 @@
+import {LUMEN_ACTIONS,LUMEN_FLAGS,circuitFrom,canOperateCircuit,circuitEffects,circuitGuidance,lumenRoomLayout} from "./world-v2/lumen-circuit.js";
+import {buildLumenCircuitArt} from "./world-v2/lumen-circuit-art.js";
 import { attachGraphicsSettings } from "./graphics-settings.js";
 import { CAMPAIGN_INTRO, campaignEnding } from "./campaign-ending.js";
 import {interactionCue,sharedCue} from "./sound-cues.js";
@@ -1248,7 +1250,8 @@ labReport.add(labReportPaper);
 bunker.add(labReport);
 
 const bunkerPowerConsole = new THREE.Group();
-bunkerPowerConsole.position.set(-74.7, 1.15, -34.2);
+bunkerPowerConsole.position.set(-75.45, 1.15, -37.3);
+bunkerPowerConsole.rotation.y=-Math.PI/2;
 const bunkerConsoleBody = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.1, 1.8), labBenchMaterial);
 bunkerConsoleBody.position.y = 0.25;
 bunkerPowerConsole.add(bunkerConsoleBody);
@@ -1296,6 +1299,8 @@ for (const x of [-49, -54.5, -59.0, -68.0, -73.0]) {
 subterraneanDetails(cave,bunker);
 const setFacilityLighting=decorateFacility(bunker,bunkerLabDoorPivot,bunkerPowerConsole,lumenTerminal);
 setFacilityLighting(false);
+const lumenCircuitArt=buildLumenCircuitArt(bunker);
+lumenCircuitArt.update(circuitFrom(bunkerState.getSnapshot()),0,true);
 scene.add(bunker);
 // Optical response only: no change to AI flashlight perception or battery drain.
 const bunkerTorchRay=new THREE.Raycaster(),torchDirection=new THREE.Vector3(),torchOrigin=new THREE.Vector3();
@@ -1333,9 +1338,9 @@ function setBunkerPowerVisual(restored) {
   lumenTerminalScreenMaterial.emissive.setHex(restored ? 0x7dba99 : 0x06100e);
   lumenTerminalIndicator.material.color.setHex(restored ? 0x55d78a : 0x9b302b);
   bunkerLightMaterial.color.setHex(facilityLighting(restored).panel);
-  setFacilityLighting(restored);
+  setFacilityLighting(restored,restored?circuitEffects(getLumenCircuit().route).lighting:1);
   bunkerLightPanels.forEach((panel) => { panel.material = bunkerLightMaterial; });
-  audioEngine.setFacilityPower(restored);
+  audioEngine.setFacilityPower(restored,circuitEffects(getLumenCircuit().route));
 }
 function setBunkerLabDoorOpen(open) {
   if (open && !bunkerState.getSnapshot().keycardFound) return false;
@@ -1347,12 +1352,35 @@ function setBunkerLabDoorOpen(open) {
   if (open) unlockCampaignMilestone("story-lab-access");
   return true;
 }
+function getLumenCircuit(){
+  const doors=coopWorldState?.getSnapshot().doors??persistedCoopWorldSnapshot?.doors??{};
+  return circuitFrom(bunkerState.getSnapshot(),doors);
+}
+function canUseLumenAction(id,pos=camera.position,state=getLumenCircuit()){
+  return canOperateCircuit(id,state,pos,UNDERGROUND_Z,hasLineOfSightXZ);
+}
+function updateLumenArt(delta=0,snap=false){lumenCircuitArt.update(getLumenCircuit(),delta,snap);}
+function performLumenAction(id){
+  const action=LUMEN_ACTIONS[id];
+  if(!action||!canUseLumenAction(id)||pendingWorldTargets.size>0)return false;
+  if(id==="bunker-power-console")return setBunkerPowerRestored();
+  if(coopConnected&&coopWorldState)return commitSharedWorldChange("door_state_changed",action.flag,action.value);
+  const current=persistedCoopWorldSnapshot??createCurrentCoopWorldSnapshot();
+  current.doors[action.flag]=action.value;persistedCoopWorldSnapshot=current;
+  updateLumenArt();refreshCampaignObjective();
+  statusLabel.textContent=id==="lumen-module"?"NÁHRADNÝ MODUL ZÍSKANÝ":id==="lumen-module-socket"?"MODUL ZAPOJENÝ":id==="lumen-route-quiet"?"ZVOLENÝ TICHÝ ARCHÍV":"ZVOLENÉ PLNÉ OSVETLENIE";
+  return true;
+}
+function emitLumenStartup(){
+  const p=LUMEN_ACTIONS["bunker-power-console"],effects=circuitEffects(getLumenCircuit().route);
+  if(stalkStarted&&!stalkFinished&&(!coopConnected||coopController?.getSnapshot().role==="host"))
+    entityPerception.emitNoise({x:p.x,z:p.z+UNDERGROUND_Z,loudness:effects.noise,kind:"lumen-power"});
+}
 function setBunkerPowerRestored() {
-  const state = bunkerState.getSnapshot();
-  if (!state.labDoorOpen || !state.reportRead || state.powerRestored) return false;
+  if(!canUseLumenAction("bunker-power-console"))return false;
   if (coopConnected && coopWorldState) return commitSharedWorldChange("door_state_changed", "bunker-power", true);
   bunkerState.setPowerRestored(true);
-  setBunkerPowerVisual(true);
+  setBunkerPowerVisual(true);emitLumenStartup();updateLumenArt();
   statusLabel.textContent = "NÚDZOVÉ NAPÁJANIE OBNOVENÉ";
   unlockCampaignMilestone("story-power-restored");
   return true;
@@ -1368,6 +1396,22 @@ colliders.push(
   { type: "box", minX: -57.0, maxX: -55.6, minZ: -37.62, maxZ: -36.78 },
   { type: "box", minX: -69.95, maxX: -67.45, minZ: -37.55, maxZ: -36.65 },
 );
+
+// Collision from the same layout as the new partition geometry. Every
+// physical furnishing has solid bounds; the centre remains a retreat route.
+const lumenNewColliders=[];
+function lumenSolid(x,z,w,d){
+  const c={type:"box",minX:x-w/2-PLAYER_RADIUS,maxX:x+w/2+PLAYER_RADIUS,minZ:z-d/2-PLAYER_RADIUS,maxZ:z+d/2+PLAYER_RADIUS};
+  colliders.push(c);lumenNewColliders.push(c);
+}
+for(const p of lumenRoomLayout)lumenSolid(p.x,p.z,p.w+.18,p.d+.10);
+lumenSolid(-68.7,-31.3,2.4,.78);
+for(const z of [-31.3,-37.1])lumenSolid(-73,z,1.3,1.3);
+lumenSolid(-75.4,-37.15,2.1,.75);
+lumenSolid(-76.45,-34.2,.46,1.55);
+// The socket is part of the same south-bay console footprint.
+lumenSolid(-71.6,-31.2,.88,.40);
+lumenSolid(-71.6,-37.2,.88,.40);
 
 // Keep tunnel geometry, interactables and physics on the same isolated level.
 cave.position.z = bunker.position.z = UNDERGROUND_Z;
@@ -2283,26 +2327,28 @@ interactionSystem.register({
     title: "REAKCIA NA ZVUK",
     paragraphs: [
       "Vzorka L-01 nereaguje na svetlo ani pohyb. Aktivuje sa iba pri opakovanom zvukovom impulze. Po každom teste sa jej poloha mení, hoci pozorovacia komora zostáva uzamknutá.",
-      "Núdzové napájanie bolo odpojené zámerne. Obnovenie energie spustí záznam posledného testu a otvorí prístup k hlavnému riadiacemu panelu. Ak počuješ vlastný hlas, test sa už začal.",
+      "Núdzový modul M-07 zostal na servisnom stole. Archív má dva okruhy: tichý udrží len slabé svetlo; plné osvetlenie rozsvieti chodby, ale jeho hluk môže prilákať vzorku. Záznam posledného testu sprístupní ktorýkoľvek. Ak počuješ vlastný hlas, test sa už začal.",
     ],
     signature: "— výskumný tím / projekt LUMEN",
     status: "PROJEKT LUMEN / NOVÁ STOPA",
   }),
 });
-interactionSystem.register({
-  id: "bunker-power-console", priority: 4, radius: 2.35,
-  getPosition: () => bunkerPowerConsole.getWorldPosition(new THREE.Vector3()),
-  isVisible: () => bunkerState.getSnapshot().labDoorOpen,
-  getPrompt: () => ({
-    description: "NÚDZOVÝ ROZVÁDZAČ",
-    actionLabel: bunkerState.getSnapshot().powerRestored ? "NAPÁJANIE OBNOVENÉ"
-      : bunkerState.getSnapshot().reportRead ? "OBNOVIŤ NAPÁJANIE" : "ZABLOKOVANÉ / PREČÍTAJ SPRÁVU",
-    disabled: bunkerState.getSnapshot().powerRestored || !bunkerState.getSnapshot().reportRead
-      || pendingWorldTargets.has("bunker-power"),
-    ariaLabel: "Obnoviť núdzové napájanie laboratória",
-  }),
-  action: setBunkerPowerRestored,
-});
+// Each switch is a physical, context-sensitive target. No extra permanent HUD.
+for(const [id,p] of Object.entries(LUMEN_ACTIONS)){
+  const labels={"lumen-module":["SERVISNÝ MODUL M-07","ZOBRAŤ MODUL"],"lumen-module-socket":["ZÁSUVKA ARCHÍVU","ZAPOJIŤ MODUL"],
+    "lumen-route-quiet":["TICHÝ ARCHÍV / SLABŠIE SVETLO","ZVOLIŤ TICHÝ OKRUH"],
+    "lumen-route-bright":["PLNÉ OSVETLENIE / HLUČNÝ OKRUH","ZVOLIŤ PLNÉ SVETLO"],
+    "bunker-power-console":["NÚDZOVÝ ROZVÁDZAČ","OBNOVIŤ NAPÁJANIE"]};
+  interactionSystem.register({id,priority:5,radius:p.radius,getPosition:()=>({x:p.x,y:p.y,z:p.z+UNDERGROUND_Z}),
+    isVisible:()=>{const s=getLumenCircuit();return s.access&&!s.powered&&(id!=="lumen-module"||!s.moduleRecovered);},
+    getPrompt:()=>{
+      const s=getLumenCircuit(),available=canUseLumenAction(id)&&pendingWorldTargets.size===0;
+      let reason=!s.report?"PREČÍTAJ VÝSKUMNÚ SPRÁVU":!s.moduleRecovered&&id!=="lumen-module"?"CHÝBA MODUL M-07":
+        id==="lumen-module-socket"&&s.moduleMounted?"MODUL ZAPOJENÝ":id==="lumen-route-quiet"&&s.route==="quiet"||id==="lumen-route-bright"&&s.route==="bright"?"REŽIM ZVOLENÝ":
+        id==="bunker-power-console"&&!s.moduleMounted?"ZAPOJ MODUL":id==="bunker-power-console"&&!s.route?"ZVOĽ OKRUH":"NEDOSTUPNÉ / PRÍĎ BLIŽŠIE";
+      return {description:labels[id][0],actionLabel:available?labels[id][1]:reason,disabled:!available,ariaLabel:available?labels[id][1]:reason};
+    },action:()=>performLumenAction(id)});
+}
 
 interactionSystem.register({
   id: "lumen-terminal", priority: 4, radius: 2.35,
@@ -3353,7 +3399,7 @@ function updateStorySuspense(delta,elapsed=0) {
     const powered=bunker.powerRestored||Boolean(preview&&frame.cue==="lumen-sag");
     const lampDim=frame.cue==="lumen-sag"?dim:1;
     bunkerLightMaterial.color.setHex(facilityLighting(powered).panel).multiplyScalar(lampDim);
-    setFacilityLighting(powered,lampDim);
+    setFacilityLighting(powered,lampDim*(powered?circuitEffects(getLumenCircuit().route).lighting:1));
     // Keep the player's flashlight and the real power state untouched.
     if(frame.cue==="lumen-sag") ambientLight.intensity=atmosphereProfile.ambientIntensity*.55*(.65+.35*dim);
     else if(camera.position.z>400) ambientLight.intensity=atmosphereProfile.ambientIntensity*.55;
@@ -3990,6 +4036,7 @@ function applyCheckpoint(snapshot) {
       entityState: story.entityAI?.state ?? "dormant",
     };
   }
+  setBunkerPowerVisual(restoredBunker.powerRestored);updateLumenArt(0,true);
   const legacyStoryMilestones = [
     [cabinState.getSnapshot().recordRead, "story-cabin-record"],
     [caveState.getSnapshot().recordRead, "story-cave-record"],
@@ -4184,6 +4231,15 @@ function applyCheckpoint(snapshot) {
     if(Math.hypot(pos.x-lockerSpot.x,pos.z-lockerSpot.z)<1.2&&isBlocked(pos.x,pos.z)&&!isBlocked(lockerSpot.entry.x,lockerSpot.entry.z))
       pos.set(lockerSpot.entry.x,floorAt(lockerSpot.entry.x,lockerSpot.entry.z)+(pos===camera.position?PLAYER_EYE_HEIGHT:0),lockerSpot.entry.z);
   }
+  for(const pos of [camera.position,entityGroup.position]){
+    if(pos.z<=400||!lumenNewColliders.some(c=>pos.x>c.minX&&pos.x<c.maxX&&pos.z>c.minZ&&pos.z<c.maxZ))continue;
+    let spot=null;
+    for(let r=.25;r<=2.25&&!spot;r+=.25)for(let i=0;i<32;i++){
+      const x=pos.x+Math.cos(i*Math.PI/16)*r,z=pos.z+Math.sin(i*Math.PI/16)*r;
+      if(!isBlocked(x,z)&&x<-64.4){spot=[x,z];break;}
+    }
+    if(spot)pos.set(spot[0],floorAt(...spot)+(pos===camera.position?PLAYER_EYE_HEIGHT:0),spot[1]);
+  }
   camera.quaternion.fromArray(snapshot.player.transform.quaternion);
   flashlightCharge = snapshot.player.flashlight.charge;
   setFlashlightEnabled(snapshot.player.flashlight.enabled);
@@ -4202,7 +4258,7 @@ function applyCheckpoint(snapshot) {
 
 let checkpointWriting=false,autosaveClock=0,lastAutosaveKey=null;
 function checkpointKey(){
-  return JSON.stringify([questManager.getSnapshot().main.stageId,[...getCampaignUnlockedAreas()].sort(),[...evidenceArchive.getSnapshot().discoveredEvidence].sort()]);
+  return JSON.stringify([questManager.getSnapshot().main.stageId,[...getCampaignUnlockedAreas()].sort(),[...evidenceArchive.getSnapshot().discoveredEvidence].sort(),getLumenCircuit()]);
 }
 function canSaveSafely(){
   return !(stalkStarted&&!stalkFinished&&entityGroup.visible&&Math.hypot(camera.position.x-entityGroup.position.x,camera.position.z-entityGroup.position.z)<
@@ -4732,9 +4788,12 @@ function applySharedWorldEvent(event) {
     setBunkerLabDoorVisual(event.value);
     if (event.actorSlot === localSlot) statusLabel.textContent = event.value ? "PRÍSTUP POVOLENÝ / LABORATÓRIUM" : "LABORATÓRIUM UZAMKNUTÉ";
   }
+  if(event.kind==="door_state_changed"&&Object.values(LUMEN_FLAGS).includes(event.targetId)){
+    updateLumenArt();refreshCampaignObjective();
+  }
   if (event.kind === "door_state_changed" && event.targetId === "bunker-power") {
     bunkerState.setPowerRestored(event.value);
-    setBunkerPowerVisual(event.value);
+    setBunkerPowerVisual(event.value);updateLumenArt();if(event.value)emitLumenStartup();
     if (event.actorSlot === localSlot) statusLabel.textContent = "NÚDZOVÉ NAPÁJANIE OBNOVENÉ";
   }
   if (event.kind === "door_state_changed" && event.targetId === COOP_PUZZLE_CONFIG.puzzleId) {
@@ -4875,7 +4934,7 @@ function applySharedWorldSnapshot(snapshot) {
   });
   const sharedBunker = bunkerState.getSnapshot();
   setBunkerLabDoorVisual(sharedBunker.labDoorOpen);
-  setBunkerPowerVisual(sharedBunker.powerRestored);
+  setBunkerPowerVisual(sharedBunker.powerRestored);updateLumenArt(0,true);refreshCampaignObjective();
   if (sharedBunker.keycardFound) bunker.remove(bunkerKeycard); else bunker.add(bunkerKeycard);
   if (sharedBunker.bunkerRecordRead) bunker.remove(bunkerRecord); else if (currentBunker.bunkerRecordRead) bunker.add(bunkerRecord);
   if (sharedBunker.reportRead) bunker.remove(labReport); else bunker.add(labReport);
@@ -4923,6 +4982,13 @@ function commitHostWorldCommand(command, actorSlot) {
     if(command.kind!==(mechanism?"door_state_changed":"pickup_collected")||(mechanism&&command.value!==true)
       ||(actorSlot==="player-2"?remotePlayerHealth<=0:healthSystem.getSnapshot().current<=0)
       ||!canCabinPuzzleAction(cabinState.getSnapshot(),command.targetId,pos,village))return false;
+  }
+  if(command&&(Object.values(LUMEN_FLAGS).includes(command.targetId)||command.targetId==="bunker-power")){
+    const id=Object.keys(LUMEN_ACTIONS).find(id=>LUMEN_ACTIONS[id].flag===command.targetId&&LUMEN_ACTIONS[id].value===command.value);
+    const remote=actorSlot==="player-2"?remoteSnapshotBuffer.latest():null;
+    const pos=actorSlot==="player-2"?(remote?{x:remote.position[0],z:remote.position[2]}:null):camera.position;
+    if(command.kind!=="door_state_changed"||!id||(actorSlot==="player-2"?remotePlayerHealth<=0:healthSystem.getSnapshot().current<=0)
+      ||!canUseLumenAction(id,pos))return false;
   }
   const sharedPickups = coopWorldState?.getSnapshot().collectedPickups ?? [];
   const sharedDoors = coopWorldState?.getSnapshot().doors ?? {};
@@ -5038,7 +5104,7 @@ function getCampaignUnlockedAreas() {
 
 function refreshCampaignObjective() {
   const areas=getCampaignUnlockedAreas();
-  campaignGuidanceOverride=cabinPuzzleGuidance(cabinState.getSnapshot(),areas)??getCampaignGuidance(areas);
+  campaignGuidanceOverride=cabinPuzzleGuidance(cabinState.getSnapshot(),areas)??circuitGuidance(getLumenCircuit())??getCampaignGuidance(areas);
   renderObjectiveGuidance(questManager.getSnapshot());
 }
 
@@ -5891,6 +5957,23 @@ if (entityDebug) {
     output.textContent="Nájdi poznámku pri rádiu a sprevádzkuj zaseknutý kufrík.";
   });
   panel.append(puzzleButton);
+  const lumenDebug=document.createElement("button");
+  lumenDebug.textContent="LUMEN: servisná hádanka";lumenDebug.style.cssText=puzzleButton.style.cssText;
+  lumenDebug.addEventListener("pointerdown",event=>event.stopPropagation());
+  lumenDebug.addEventListener("click",event=>{
+    event.stopPropagation();if(!sceneStarted||coopConnected||!touchPlaying&&!controls.isLocked)return;
+    activeHiding=null;lockerDoor.rotation.y=0;for(const b of [crouchButton,jumpButton,sprintButton,flashlightButton])b.disabled=false;
+    releaseAllTouchInputs();pressedKeys.clear();setCrouching(false,true);setFlashlightEnabled(true);
+    bunkerState.restore({keycardFound:true,bunkerRecordRead:true,labDoorOpen:true,reportRead:true,powerRestored:false});
+    const world=createCurrentCoopWorldSnapshot();
+    for(const flag of Object.values(LUMEN_FLAGS))delete world.doors[flag];world.doors["bunker-power"]=false;
+    world.unlockedAreas=world.unlockedAreas.filter(id=>!["story-power-restored","story-last-transmission","story-mast-return","story-cabin-response","story-radio-decision"].includes(id));
+    persistedCoopWorldSnapshot=world;setBunkerLabDoorVisual(true);setBunkerPowerVisual(false);bunker.remove(labReport);updateLumenArt(0,true);
+    camera.position.set(-66.5,PLAYER_EYE_HEIGHT,UNDERGROUND_Z-34.2);camera.lookAt(-70,camera.position.y,UNDERGROUND_Z-34.2);
+    verticalVelocity=0;isGrounded=true;hasPreviousSnapshotPosition=false;
+    stalkFinished=true;stalkStarted=stalkSpawned=false;entityGroup.visible=false;entityAttackSequence.cancel();entityAttackCue.visible=false;
+    storyPreview=null;scenario="";refreshCampaignObjective();output.textContent="Získaj modul M-07, zvoľ okruh a spusti panel.";
+  });panel.append(lumenDebug);
   const audioHeading=document.createElement("div");
   audioHeading.textContent="ZVUKOVÝ TEST";
   audioHeading.style.cssText="margin-top:8px;color:#b6c8b3;font-weight:bold";
@@ -6055,6 +6138,10 @@ renderer.setAnimationLoop(() => {
   const elapsed = clock.elapsedTime;
   if(pendingCampaignEnding&&sceneStarted)maybeShowCampaignEnding();
   updateMovement(delta);
+  // The added lab is behind the real access gate and bunker wall, outside
+  // sight of surface / native cave. Avoid rendering its subassemblies there.
+  lumenCircuitArt.setVisible(camera.position.z>400&&camera.position.x< -46);
+  if(camera.position.z>400)updateLumenArt(delta);
   updateAutosave(delta);
   if (!hasPreviousSnapshotPosition) {
     previousSnapshotPosition.copy(camera.position);

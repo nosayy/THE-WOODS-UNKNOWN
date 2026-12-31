@@ -28,6 +28,8 @@ with sync_playwright() as pw:
             # Step the actual frame callback manually on software WebGL.
             code = path.read_text().replace("renderer.setAnimationLoop(", "window.renderOnce=(")
             test_script=Path("tools/mobile-views.js" if "--mobile" in sys.argv else "tools/check-valley-browser.js").read_text()
+            if "--lumen" in sys.argv:
+                test_script+="\n"+Path("tools/check-lumen-browser.js").read_text()
             if "--hiding" in sys.argv:
                 test_script+="\n"+Path("tools/check-hiding-browser.js").read_text()
             if "--touch-save" in sys.argv:
@@ -52,7 +54,27 @@ with sync_playwright() as pw:
         route.fulfill(path=path,headers={"Access-Control-Allow-Origin":"*"})
 
     page.route("**/*",serve)
-    page.goto("http://localhost/?debug=entity" if "--sound-design" in sys.argv or "--debug" in sys.argv or "--stealth" in sys.argv or "--distraction" in sys.argv or "--cabin-puzzle" in sys.argv else "http://localhost/")
+    page.goto("http://localhost/?debug=entity" if "--lumen" in sys.argv or "--sound-design" in sys.argv or "--debug" in sys.argv or "--stealth" in sys.argv or "--distraction" in sys.argv or "--cabin-puzzle" in sys.argv else "http://localhost/")
+    if "--lumen" in sys.argv:
+        page.locator("#enter-button").tap()
+        page.get_by_role("button",name="DEBUG",exact=True).tap()
+        page.get_by_role("button",name="LUMEN: servisná hádanka",exact=True).tap()
+        page.get_by_role("button",name="DEBUG ×",exact=True).tap()
+        def action(id,allowed=True):
+            f=page.evaluate("lumenPlace",id)
+            assert f["selected"]==id and not f["blocked"] and f["disabled"]!=allowed,f
+            if allowed:page.locator("#interaction-button").tap()
+            return page.evaluate("lumenFacts()")
+        action("bunker-power-console",False)
+        action("lumen-module-socket",False)
+        assert action("lumen-module")["state"]["moduleRecovered"]
+        assert action("lumen-route-quiet")["state"]["route"]=="quiet"
+        assert action("lumen-module-socket")["state"]["moduleMounted"]
+        powered=action("bunker-power-console")
+        assert powered["state"]["powered"] and powered["archive"],powered
+        print("Actual touch interaction: rejected premature start and insertion, collected, selected quiet route, inserted, activated archive",powered,flush=True)
+        assert not errors,errors
+        browser.close();sys.exit(0)
     if "--hiding" in sys.argv:
         page.locator("#enter-button").tap()
         for id in ["hide-podhorie-bed","hide-ranger-bed","hide-lumen-locker"]:

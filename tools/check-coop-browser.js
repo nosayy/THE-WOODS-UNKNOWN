@@ -16,6 +16,7 @@ window.netPlace=(location)=>{
   let x,z;
   if(location==="cabin-out"){x=village.x;z=village.z+3.2;}
   else if(location==="cabin-record"){x=village.x+1.1;z=village.z+.75;}
+  else if(LUMEN_ACTIONS[location]){const p=LUMEN_ACTIONS[location];x=p.x;z=UNDERGROUND_Z+p.z;}
   else if(location==="radio"){x=village.x+1.1;z=village.z+1.2;}
   else if(location==="hide-bed"){const s=hideSpots.find(s=>s.id==="hide-podhorie-bed");x=s.entry.x;z=s.entry.z;}
   else if(location==="cabin-key"||location==="cabin-case"){x=village.x+1.1;z=village.z+1.7;}
@@ -65,13 +66,20 @@ window.netMove=enabled=>{if(enabled)pressedKeys.add('KeyW');else pressedKeys.del
 // The campaign route is tested on foot by check-valley-browser. Stage its
 // already validated milestones through the authoritative host for a two-player
 // vote/epilogue test; no fabricated guest state.
-window.netPrepareEnding=()=>{
+window.netStageLumen=()=>{
  for(const [kind,id,value] of [
   ["pickup_collected","cave-record"],["door_state_changed","cave-stone-gate",true],
   ["pickup_collected","bunker-record"],["pickup_collected","bunker-keycard"],
-  ["door_state_changed","bunker-lab-door",true],["pickup_collected","lab-report"],
-  ["door_state_changed","bunker-power",true],["pickup_collected","lumen-transmission"],
-  ["area_unlocked","story-mast-return"],["area_unlocked","story-cabin-response"]]){
+  ["door_state_changed","bunker-lab-door",true],["pickup_collected","lab-report"]]){
+   if(!commitHostWorldCommand(coopWorldState.createCommand(kind,id,value),"player-1"))throw Error("Stage failed "+id);
+ }
+ return true;
+};
+window.netCircuit=()=>getLumenCircuit();
+window.netCircuitInvalid=()=>commitSharedWorldChange("door_state_changed","lumen-module-recovered",true);
+window.netPrepareEnding=()=>{
+ for(const [kind,id,value] of [
+  ["pickup_collected","lumen-transmission"],["area_unlocked","story-mast-return"],["area_unlocked","story-cabin-response"]]){
    if(!commitHostWorldCommand(coopWorldState.createCommand(kind,id,value),"player-1"))throw Error("Stage failed "+id);
  }
  return true;
