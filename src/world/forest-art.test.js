@@ -106,3 +106,17 @@ test("conservative view cone never drops an on-screen tree over rapid yaw/pitch 
  assert.equal(forestViewChanged(view,forestViewCone(.26,0,65*deg,2.16)),true);
  assert.equal(forestViewChanged(view,forestViewCone(0,0,65*deg,2.2)),true);
 });
+test('mobile guard permits a larger coasting angle without dropping visible trees',async()=>{
+ const {forestViewCone,forestViewContains,forestViewChanged}=await import('./forest-art.js');
+ const deg=Math.PI/180;
+ const view=forestViewCone(0,0,65*deg,2.16,1.5);
+ assert.equal(forestViewChanged(view,forestViewCone(13*deg,0,65*deg,2.16,1.5)),false);
+ assert.equal(forestViewChanged(view,forestViewCone(16*deg,0,65*deg,2.16,1.5)),true);
+ for(const pitch of [0,.45,-.65])for(const yawDelta of [-.25,0,.25])for(const pitchDelta of [-.14,0,.14]){
+  const anchor=forestViewCone(.1,pitch,65*deg,2.16,1.5),angle=pitch+pitchDelta,v=Math.tan(65*deg/2);
+  for(const sy of [-1,0,1])for(const sx of [-1,0,1]){
+   const f=Math.cos(angle)-sy*v*Math.sin(angle),bearing=.1+yawDelta+Math.atan2(sx*v*2.16,f);
+   assert.ok(forestViewContains(anchor,Math.sin(bearing)*70,Math.cos(bearing)*70,70,10));
+  }
+ }
+});

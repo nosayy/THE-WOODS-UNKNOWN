@@ -5,6 +5,7 @@ function displayMetric(value,fallback="–"){
 // All extra controls exist only in the opt-in performance profile. The HUD
 // line never intercepts touches; copying belongs to the existing pause screen.
 export function mountPerformanceDebug({root,pausePanel,getReport,clipboard=globalThis.navigator?.clipboard}){
+  const stageDiagnostics=new URLSearchParams(globalThis.location?.search??"").get("stages")==="1";
   const overlay=document.createElement("output");
   overlay.id="performance-overlay";
   overlay.setAttribute("aria-live","off");
@@ -64,7 +65,8 @@ export function mountPerformanceDebug({root,pausePanel,getReport,clipboard=globa
     const compact=displayMetric(report.fps)+" FPS · p95 "+displayMetric(report.p95FrameMs)+" ms · "
       +displayMetric(counters.drawCalls)+" DC · "
       +(Number.isFinite(counters.triangles)?Math.round(counters.triangles/1000)+"k tris":"– tris")
-      +" · "+displayMetric(report.pixelRatio)+"× · "+(report.graphics?.runtimeRevision??"starší kód");
+      +" · "+displayMetric(report.pixelRatio)+"× · "+(report.graphics?.runtimeRevision??"starší kód")
+      +(stageDiagnostics?" · W/R "+displayMetric(report.stages?.worldP95Ms)+"/"+displayMetric(report.stages?.submitP95Ms)+" ms":"");
     if(overlay.textContent!==compact)overlay.textContent=compact;
   }
   return Object.freeze({setActive,update});

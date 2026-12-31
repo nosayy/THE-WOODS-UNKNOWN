@@ -9,7 +9,7 @@ function isSurface(material){
  return material?.isMeshStandardMaterial||material?.isMeshPhysicalMaterial;
 }
 export function createCinematicLighting({scene,renderer,flashlight,moonLight}){
- let environment=null,environmentRequest=false,lastChildren=-1,wasHigh=false,generation=0;
+ let environment=null,environmentRequest=false,lastChildren=-1,wasHigh=false,generation=0,environmentPreparation=Promise.resolve();
  const candidates=new Map(), active=new Set(), near=[];
  const center=new T.Vector3(), offset=new T.Vector3(), direction=new T.Vector3(), lastPosition=new T.Vector3(Infinity,Infinity,Infinity),lastDirection=new T.Vector3();
  let budgetClock=0,lastTorch=null;
@@ -86,10 +86,10 @@ export function createCinematicLighting({scene,renderer,flashlight,moonLight}){
   active.clear();for(const n of next)active.add(n);
  }
  function preloadEnvironment(){
-  if(environmentRequest)return;environmentRequest=true;
-  if(!renderer.extensions.has('EXT_color_buffer_float'))return;
+  if(environmentRequest)return environmentPreparation;environmentRequest=true;
+  if(!renderer.extensions.has('EXT_color_buffer_float'))return environmentPreparation;
   const attempt=generation;
-  new HDRLoader().loadAsync(ENV_URL).then(source=>{
+  environmentPreparation=new HDRLoader().loadAsync(ENV_URL).then(source=>{
    if(attempt!==generation||renderer.getContext().isContextLost()){source.dispose();return;}
    let generator;
    try{
@@ -100,6 +100,7 @@ export function createCinematicLighting({scene,renderer,flashlight,moonLight}){
    }catch(error){console.warn('Optional HDR reflection environment unavailable',error);}
    finally{generator?.dispose();source.dispose();}
   }).catch(error=>console.warn('Optional HDR reflection environment unavailable',error));
+  return environmentPreparation;
  }
  function update({profile,outside,torch,menu=false,camera=null}){
   const high=profile.cinematicLighting===true;
@@ -123,7 +124,7 @@ export function createCinematicLighting({scene,renderer,flashlight,moonLight}){
   return {...policy,hdrReady:Boolean(environment),localCasters:active.size};
  }
  function resetEnvironment(){
-  generation++;environmentRequest=false;
+  generation++;environmentRequest=false;environmentPreparation=Promise.resolve();
   if(scene.environment===environment?.texture)scene.environment=null;
   environment?.dispose();environment=null;
   // Three recreates the shadow-map target after context restoration.

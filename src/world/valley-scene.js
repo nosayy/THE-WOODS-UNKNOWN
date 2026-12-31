@@ -516,7 +516,7 @@ export function buildValley(scene, mobile = false) {
     vertexHeight:(x,z)=>{const h=terrain(x,z);return h+scenicRelief(x,z,h,siteDistance(x,z),trailDistance(x,z),pierPathDistance(x,z),shoreDistance(x,z));}
   });
   const updateUnderstory=createUnderstory(scene,{
-    trail:trailDistance,height:terrain,mounts:trees,wind:forestWind,
+    trail:trailDistance,height:terrain,mounts:trees,wind:forestWind,mobile,
     allowed:(x,z,kind)=>{
       if(x<-540||x>540||z<-328||z>328||blocked(x,z)||siteDistance(x,z)<(kind==='litter'?9:13)||shoreDistance(x,z)<.7||pierPathDistance(x,z)<2.9||onFishingPier(x,z))return false;
       if(bridges.some(b=>Math.hypot(b.x-x,b.z-z)<15))return false;
@@ -525,8 +525,10 @@ export function buildValley(scene, mobile = false) {
       return true;
     }
   });
+  let lastCullX=Infinity,lastCullZ=Infinity,lastCullDetail=-1,lastCullDeck=null;
   return {
     obstacles,
+    prepareVegetation:()=>Promise.allSettled([updateForest.ready(),updateUnderstory.ready()]),
     setRainVisual(options){
       rainVisual.set(options);
       updateForestWind(forestWind,options.elapsed,options.intensity,options.reducedMotion);
@@ -547,13 +549,19 @@ export function buildValley(scene, mobile = false) {
       updateUnderstory(x,z,vegetationDetail,deck,camera);
       updateMudTraces(x,z,rainVisual.debug().wet);
       waterArt.update(x,z,elapsed,range);
+      // Camera turns only require new forest visibility. Static world batches
+      // depend on position/detail/deck, not heading; avoid traversing them
+      // or resetting index buffers every frame while standing still.
+      if(x===lastCullX&&z===lastCullZ&&vegetationDetail===lastCullDetail&&deck===lastCullDeck)return;
+      lastCullX=x;lastCullZ=z;lastCullDetail=vegetationDetail;lastCullDeck=deck;
       shoreScene.update(x,z,vegetationDetail,deck);
       for (const { mesh, full } of patches) {
         const dx = Math.max(0, Math.abs(mesh.position.x - x) - 48);
         const dz = Math.max(0, Math.abs(mesh.position.z - z) - 48);
         const distance = dx * dx + dz * dz;
         mesh.visible = z < 400 && distance < range * range;
-        mesh.geometry.setIndex(distance > 42 * 42 ? coarse : full);
+        const nextIndex=distance > 42 * 42 ? coarse : full;
+        if(mesh.geometry.index!==nextIndex)mesh.geometry.setIndex(nextIndex);
       }
       for (const mesh of chunks) {
         const sphere = mesh.isInstancedMesh ? mesh.boundingSphere : null;

@@ -1,3 +1,4 @@
+import {syncInstanceSlots,queueInstanceUpload} from "./instance-slots.js";
 import * as T from 'three';
 import {understoryCell,UNDERSTORY_STEP,UNDERSTORY_RANGE,UNDERSTORY_GUARD} from './understory-data.js';
 import {loadSourceForestAtlas} from "./forest-source.js";
@@ -67,8 +68,9 @@ function patchGeometry(kind){
 }
 export function createUnderstory(scene,env){
  const wind=env.wind||createForestWind();
- let meshes=null,loading=false,lastX=Infinity,lastZ=Infinity,lastDetail,lastView=null;
+ let meshes=null,loading=false,lastX=Infinity,lastZ=Infinity,lastDetail,lastView=null,preparation=null;
  const dummy=new T.Object3D(),tint=new T.Color(),cells=new Map(),roots=new Map(),forward=new T.Vector3(),step=UNDERSTORY_STEP;
+ const groups=kinds.map(()=>[]),slots=kinds.map(()=>[]);
  // Deterministic near-trunk colonies tie vegetation into the mature stands;
  // placements obey original geometry/trail/water restrictions. Render only.
  for(const t of env.mounts||[]){
@@ -93,7 +95,7 @@ export function createUnderstory(scene,env){
  function prepare(){
   loading=true;
   const loader=new T.TextureLoader();
-  Promise.all([loader.loadAsync(new URL('../../assets/models/understory/understory.webp',import.meta.url).href),loadSourceForestAtlas()]).then(maps=>{
+  preparation=Promise.all([loader.loadAsync(new URL('../../assets/models/understory/understory.webp',import.meta.url).href),loadSourceForestAtlas()]).then(maps=>{
    for(const map of maps){map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;}
    const mats=[maps[0],maps[1],maps[1]].map((map,index)=>{
     const mat=new T.MeshStandardMaterial({map,alphaTest:.37,alphaToCoverage:true,side:T.DoubleSide,roughness:.88});
@@ -115,41 +117,49 @@ export function createUnderstory(scene,env){
    lastX=Infinity;
   }).catch(error=>console.warn('Optional ecological ground cover unavailable',error));
  }
- return (x,z,detail,deck=false,camera=null)=>{
+ const update=(x,z,detail,deck=false,camera=null)=>{
   if(deck||z>=400){if(meshes)for(const m of meshes)m.visible=false;lastDetail=undefined;return;}
   if(!loading)prepare();if(!meshes)return;
   let view=null;
-  if(camera?.isPerspectiveCamera){camera.getWorldDirection(forward);view=forestViewCone(Math.atan2(forward.x,forward.z),Math.asin(T.MathUtils.clamp(forward.y,-1,1)),T.MathUtils.degToRad(camera.getEffectiveFOV()),camera.aspect);}
+  if(camera?.isPerspectiveCamera){camera.getWorldDirection(forward);view=forestViewCone(Math.atan2(forward.x,forward.z),Math.asin(T.MathUtils.clamp(forward.y,-1,1)),T.MathUtils.degToRad(camera.getEffectiveFOV()),camera.aspect,env.mobile?1.5:1);}
   if(lastDetail===detail&&!forestViewChanged(lastView,view)&&Math.hypot(lastX-x,lastZ-z)<1.9)return;
   lastX=x;lastZ=z;lastDetail=detail;lastView=view;
-  const radius=[18,22,UNDERSTORY_RANGE][detail]+UNDERSTORY_GUARD,groups=kinds.map(()=>[]);
+  const radius=[18,22,UNDERSTORY_RANGE][detail]+UNDERSTORY_GUARD,radius2=radius*radius;
+  const coneCos=view?Math.cos(Math.min(Math.PI,view.half+.25)):0;
+  for(const g of groups)g.length=0;
   for(let i=Math.floor((x-radius)/step);i<=Math.floor((x+radius)/step);i++)
    for(let j=Math.floor((z-radius)/step);j<=Math.floor((z+radius)/step);j++)
     for(const plant of cell(i,j)){
-     const dx=plant.x-x,dz=plant.z-z,d=Math.hypot(dx,dz);
-     if(d>radius)continue;
+     const dx=plant.x-x,dz=plant.z-z,d2=dx*dx+dz*dz;
+     if(d2>radius2)continue;
      // Low-height cover always remains immediately around the player.
      // Distant clusters can be skipped outside a guarded camera cone.
-     if(view&&d>12&&dx*view.dx+dz*view.dz<d*Math.cos(Math.min(Math.PI,view.half+.25)))continue;
-     groups[kinds.indexOf(plant.kind)].push({...plant,d});
+     if(view&&d2>144&&dx*view.dx+dz*view.dz<Math.sqrt(d2)*coneCos)continue;
+     plant.distance2=d2;groups[kinds.indexOf(plant.kind)].push(plant);
     }
   for(let k=0;k<meshes.length;k++){
-   const m=meshes[k],cap=Math.floor(budgets[k]*[.56,.80,1][detail]),items=groups[k].sort((a,b)=>a.d-b.d).slice(0,cap);
-   m.count=items.length;m.visible=!!items.length;
-   items.forEach((v,i)=>{
-    dummy.position.set(v.x,v.y-.006,v.z);dummy.rotation.set(0,v.yaw,0);
-    dummy.scale.set(v.scale,v.scale,v.scale);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);
-    // Warm senescent foliage around rain darkened evergreen stands.
-    if(v.kind==='litter')tint.setRGB(v.tint*.83,v.tint*.39,v.tint*.13);
-    else if(v.kind==='shrub'){
-     const senescent=(Math.sin(v.x*.08+v.z*.11)+1)*.5;
-     tint.setRGB(v.tint*.88,v.tint*(v.dark?.63:.53+.18*senescent),v.tint*.35);
+   const m=meshes[k],cap=Math.floor(budgets[k]*[.56,.80,1][detail]),items=groups[k].sort((a,b)=>a.distance2-b.distance2),count=Math.min(cap,items.length);
+   m.count=count;m.visible=count>0;
+   const change=syncInstanceSlots(slots[k],items,count,(i,v)=>{
+    if(!v.renderMatrix){
+     dummy.position.set(v.x,v.y-.006,v.z);dummy.rotation.set(0,v.yaw,0);
+     dummy.scale.set(v.scale,v.scale,v.scale);dummy.updateMatrix();v.renderMatrix=dummy.matrix.clone();
+     // World-fixed tint computed once per immutable record, not every turn.
+     if(v.kind==='litter')tint.setRGB(v.tint*.83,v.tint*.39,v.tint*.13);
+     else if(v.kind==='shrub'){
+      const senescent=(Math.sin(v.x*.08+v.z*.11)+1)*.5;
+      tint.setRGB(v.tint*.88,v.tint*(v.dark?.63:.53+.18*senescent),v.tint*.35);
+     }else tint.setRGB(v.tint*(v.dark?.75:.91),v.tint*.91,v.tint*.76);
+     v.renderColor=tint.clone();
     }
-    else tint.setRGB(v.tint*(v.dark?.75:.91),v.tint*.91,v.tint*.76);
-    m.setColorAt(i,tint);
+    m.setMatrixAt(i,v.renderMatrix);m.setColorAt(i,v.renderColor);
    });
-   for(const attr of [m.instanceMatrix,m.instanceColor])if(attr){attr.clearUpdateRanges();attr.addUpdateRange(0,m.count*attr.itemSize);attr.needsUpdate=true;}
-   if(m.count)m.computeBoundingSphere();
+   if(change.changed)for(const attr of [m.instanceMatrix,m.instanceColor])if(attr){
+    queueInstanceUpload(attr,change);
+   }
+   if(count&&(change.changed||change.countChanged))m.computeBoundingSphere();
   }
  };
+ update.ready=()=>preparation??Promise.resolve();
+ return update;
 }

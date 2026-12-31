@@ -30,7 +30,7 @@ function createRing(capacity){
 
 export function createPerformanceProfiler({capacity=DEFAULT_CAPACITY}={}){
   const limit=Number.isFinite(capacity)?Math.max(1,Math.min(MAX_CAPACITY,Math.floor(capacity))):DEFAULT_CAPACITY;
-  const intervals=createRing(limit),work=createRing(limit);
+  const intervals=createRing(limit),work=createRing(limit),world=createRing(limit),submit=createRing(limit);
   // Fixed histogram adds a long-session p95 with half-millisecond resolution
   // while all individual frame samples remain bounded by the rolling ring.
   const histogram=new Uint32Array(HISTOGRAM_LAST+2);
@@ -40,7 +40,7 @@ export function createPerformanceProfiler({capacity=DEFAULT_CAPACITY}={}){
 
   function pause(){previous=pending=null;}
   function reset(){
-    pause();intervals.clear();work.clear();histogram.fill(0);
+    pause();intervals.clear();work.clear();world.clear();submit.clear();histogram.fill(0);
     gameplayFrames=frameIntervals=slowFrames=0;activeMs=0;sessionMax=null;
     first=emptyCounters();latest=emptyCounters();peak=emptyCounters();
   }
@@ -59,13 +59,15 @@ export function createPerformanceProfiler({capacity=DEFAULT_CAPACITY}={}){
       if(value!==null&&(peak[key]===null||peak[key]<value))peak[key]=value;
     }
   }
-  function endFrame(now,metrics){
+  function endFrame(now,metrics,stages={}){
     if(pending===null)return false;
     const start=pending;
     pending=null;
     if(!Number.isFinite(now)||now<start){pause();return false;}
     gameplayFrames++;
     work.add(now-start);
+    if(numberOrNull(stages.worldMs)!==null)world.add(stages.worldMs);
+    if(numberOrNull(stages.submitMs)!==null)submit.add(stages.submitMs);
     if(previous!==null&&start>previous){
       const ms=start-previous;
       intervals.add(ms);frameIntervals++;
@@ -79,7 +81,7 @@ export function createPerformanceProfiler({capacity=DEFAULT_CAPACITY}={}){
     return true;
   }
   function snapshot(){
-    const sample=intervals.summary(),cpu=work.summary();
+    const sample=intervals.summary(),cpu=work.summary(),worldStats=world.summary(),submitStats=submit.summary();
     let sessionP95FrameMs=null,sessionP95AboveMs=null;
     if(frameIntervals){
       const target=Math.ceil(frameIntervals*.95);
@@ -98,6 +100,7 @@ export function createPerformanceProfiler({capacity=DEFAULT_CAPACITY}={}){
       fps:sample.sum>0?round(sample.count*1000/sample.sum):null,
       averageFrameMs:sample.average,p95FrameMs:sample.p95,maxFrameMs:sample.max,
       cpuWorkSampleCount:cpu.count,cpuWorkAverageMs:cpu.average,cpuWorkP95Ms:cpu.p95,cpuWorkMaxMs:cpu.max,
+      stages:{worldP95Ms:worldStats.p95,worldMaxMs:worldStats.max,submitP95Ms:submitStats.p95,submitMaxMs:submitStats.max},
       sessionActiveMs:round(activeMs),sessionFps:activeMs>0?round(frameIntervals*1000/activeMs):null,
       sessionAverageFrameMs:frameIntervals?round(activeMs/frameIntervals):null,
       sessionP95FrameMs,sessionP95AboveMs,

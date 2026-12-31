@@ -95,17 +95,18 @@ export function spruceBoughStrokes(){
 // The wide guard covers CPU refresh angle, movement, and the tallest tree
 // envelope. Near instances remain submitted regardless of heading.
 const VIEW_YAW_GUARD=10*Math.PI/180,VIEW_PITCH_GUARD=6*Math.PI/180;
-export function forestViewCone(yaw,pitch,vfov,aspect){
+export function forestViewCone(yaw,pitch,vfov,aspect,guardScale=1){
  if(![yaw,pitch,vfov,aspect].every(Number.isFinite)||vfov<=0||vfov>=Math.PI||aspect<=0)return null;
- const p=Math.min(Math.PI*.5,Math.abs(pitch)+VIEW_PITCH_GUARD),v=Math.tan(vfov*.5);
- const f=Math.cos(p)-v*Math.sin(p),margin=VIEW_YAW_GUARD+.036;
+ const yawGuard=VIEW_YAW_GUARD*Math.max(1,Math.min(1.6,guardScale)),pitchGuard=VIEW_PITCH_GUARD*Math.max(1,Math.min(1.6,guardScale));
+ const p=Math.min(Math.PI*.5,Math.abs(pitch)+pitchGuard),v=Math.tan(vfov*.5);
+ const f=Math.cos(p)-v*Math.sin(p),margin=yawGuard+.036;
  const half=f<=0?Math.PI:Math.min(Math.PI,Math.atan2(v*aspect,f)+margin);
- return {yaw,pitch,vfov,aspect,half,dx:Math.sin(yaw),dz:Math.cos(yaw)};
+ return {yaw,pitch,vfov,aspect,half,yawGuard,pitchGuard,dx:Math.sin(yaw),dz:Math.cos(yaw)};
 }
 export function forestViewChanged(previous,next){
  if(!previous||!next)return previous!==next;
  const d=Math.atan2(Math.sin(previous.yaw-next.yaw),Math.cos(previous.yaw-next.yaw));
- return Math.abs(d)>VIEW_YAW_GUARD||Math.abs(previous.pitch-next.pitch)>VIEW_PITCH_GUARD||
+ return Math.abs(d)>(previous.yawGuard??VIEW_YAW_GUARD)||Math.abs(previous.pitch-next.pitch)>(previous.pitchGuard??VIEW_PITCH_GUARD)||previous.yawGuard!==next.yawGuard||previous.pitchGuard!==next.pitchGuard||
    previous.vfov!==next.vfov||previous.aspect!==next.aspect;
 }
 export function forestViewContains(view,dx,dz,distance,height,padding=.40){

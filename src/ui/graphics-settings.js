@@ -1,4 +1,4 @@
-export const GRAPHICS_RUNTIME_REVISION="22.2";
+export const GRAPHICS_RUNTIME_REVISION="22.3";
 const LEVELS=Object.freeze({low:.85,balanced:1.2,high:1.6});
 const ART=Object.freeze({
  low:Object.freeze({weatherDetail:0,vegetationDetail:0,localLights:4,textureAnisotropy:1,contactShadows:false}),

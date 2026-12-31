@@ -7532,9 +7532,59 @@ const updateLighting = mobileLighting(scene, flashlightFill);
 const updateContactShadows=createActorContactShadows(scene,floorAt,[{actor:entityGroup,width:1.55,length:2.6},{actor:remotePlayerRoot,width:.95,length:1.25}]);
 updateOpticalSlots();
 cinematicLighting.update({profile:graphicsSettings.get(),outside:true,torch:true,camera});
-// Compile static shader variants once during startup rather than on the
-// first hut/shore camera turn. Do not pre-upload every texture or add a pass.
+// Prepare the nearby authored forest and actual gameplay HDR before asking
+// the driver to compile. The old compile ran before these assets arrived,
+// warming the wrong program variants for the first gameplay camera turn.
+if(isTouchDevice&&typeof renderer.compileAsync==='function'){
+  const warm=()=>valley.update(camera.position.x,camera.position.z,0,false,graphicsSettings.get().vegetationDetail,null);
+  warm();
+  await Promise.race([Promise.allSettled([valley.prepareVegetation(),cinematicLighting.preloadEnvironment()]),new Promise(resolve=>setTimeout(resolve,2400))]);
+  warm();
+  cinematicLighting.update({profile:graphicsSettings.get(),outside:true,torch:true,camera});
+}
+// No extra full-frame draw. Drivers with asynchronous compilation can work
+// on the prewarmed programs while the title and user interaction are loading.
 if(typeof renderer.compileAsync==='function')renderer.compileAsync(scene,camera).catch(error=>console.warn('Príprava grafiky:',error));
+// Some mobile drivers finalize a shader pipeline or upload a material only
+// on its first real draw, even when compileAsync already returned. Briefly
+// draw the critical water/deck/cabin views at low loading resolution using
+// the real default framebuffer (same tone mapping, MSAA and shader keys).
+let shaderWarmCover=null;
+if(isTouchDevice&&!renderer.getContext().isContextLost()){
+  shaderWarmCover=document.createElement("div");
+  shaderWarmCover.setAttribute("role","status");shaderWarmCover.textContent=t("PRIPRAVUJEM LES…");
+  shaderWarmCover.style.cssText="position:absolute;inset:0;z-index:9000;display:grid;place-items:center;background:#060a0b;color:#dce1dc;font:600 14px sans-serif;letter-spacing:.12em";
+  gameRoot.append(shaderWarmCover);
+  const oldRatio=renderer.getPixelRatio(),warmView=camera.clone(false),bridge=bridges[0];
+  warmView.fov=90;warmView.updateProjectionMatrix();
+  const warmFrame=()=>new Promise(resolve=>{let done=false;const finish=()=>{if(done)return;done=true;clearTimeout(timer);resolve();};const timer=setTimeout(finish,120);requestAnimationFrame(finish);});
+  const riverAim=bridge?bridgePoint(bridge,0,10):null;
+  const poses=[
+    [0,-7,0,-28],
+    ...(bridge&&riverAim?[[bridge.x,bridge.z,riverAim.x,riverAim.z]]:[]),
+    [village.x+5,village.z+12,village.x,village.z-4],
+    [village.x+5,village.z+12,village.x+9,village.z-7],
+    [village.x+5,village.z+12,village.x+15,village.z+20]
+  ];
+  try{
+    // Allow the loading cover to paint; world and input simulation have not started.
+    await warmFrame();await warmFrame();
+    renderer.setPixelRatio(Math.min(oldRatio,.65));
+    for(const [x,z,tx,tz] of poses){
+      if(renderer.getContext().isContextLost())break;
+      const y=floorAt(x,z)+PLAYER_EYE_HEIGHT;
+      warmView.position.set(x,y,z);warmView.lookAt(tx,y-.6,tz);
+      valley.update(x,z,0,false,graphicsSettings.get().vegetationDetail,warmView);
+      renderer.render(scene,warmView);
+      await warmFrame();
+    }
+  }catch(error){console.warn("Vizuálna predpríprava nedostupná",error);}
+  finally{
+    renderer.setPixelRatio(oldRatio);
+    valley.update(camera.position.x,camera.position.z,0,false,graphicsSettings.get().vegetationDetail,camera);
+    if(renderer.getContext().isContextLost()){shaderWarmCover.remove();shaderWarmCover=null;throw new Error("Graphics context unavailable during warmup");}
+  }
+}
 menuCinematic=createMenuScene({
   scene,renderer,floorAt,mobile:isTouchDevice,getPredator:()=>importedEntity,
   restoreGraphics:()=>graphicsSettings.apply(),
@@ -7565,6 +7615,11 @@ menuCinematic=createMenuScene({
     stars.rotation.y=Math.sin(elapsed*.025)*.012;
   }
 });
+// Show the real menu before lifting the loading cover, without depending on
+// a later animation-loop callback (also keeps manual WebGL test harnesses usable).
+if(shaderWarmCover){
+  try{menuCinematic.frame(performance.now());}finally{shaderWarmCover.remove();shaderWarmCover=null;}
+}
 for(const id of ["graphics-quality","graphics-brightness"])document.querySelector("#"+id).addEventListener("input",()=>menuCinematic.invalidate());
 document.querySelector("#graphics-quality").addEventListener("change",()=>menuCinematic.invalidate());
 let suspendedRenderElapsed=0;
@@ -7607,7 +7662,7 @@ renderer.setAnimationLoop(() => {
     const light=flashlight.visible,fill=flashlightFill.visible;
     flashlight.visible=flashlightFill.visible=false;updateOpticalSlots();
     cinematicLighting.update({profile:graphicsSettings.get(),outside:true,torch:false,menu:true});
-    try{rendererRecovery.render(()=>menuCinematic.frame(performance.now()));}finally{flashlight.visible=light;flashlightFill.visible=fill;updateOpticalSlots();}
+    try{rendererRecovery.render(()=>menuCinematic.frame(performance.now()));if(shaderWarmCover){shaderWarmCover.remove();shaderWarmCover=null;}}finally{flashlight.visible=light;flashlightFill.visible=fill;updateOpticalSlots();}
     return;
   }
   menuCinematic.end();
@@ -7789,7 +7844,9 @@ renderer.setAnimationLoop(() => {
   updateForestSuspense(delta,storyFrame);
 
   if(onDeck(tower,camera.position.x,camera.position.z)) scene.fog.density *= .35;
+  const stageWorldStarted=performanceDebug?performance.now():0;
   valley.update(camera.position.x, camera.position.z, elapsed, onDeck(tower, camera.position.x, camera.position.z),graphicsSettings.get().vegetationDetail,camera);
+  const stageWorldMs=performanceDebug?performance.now()-stageWorldStarted:0;
   const practicalLights=updateLighting(camera.position,graphicsSettings.get().localLights);
   updateContactShadows(camera.position,graphicsSettings.get().contactShadows);
   updateOpticalSlots();
@@ -7820,6 +7877,7 @@ renderer.setAnimationLoop(() => {
   });
   beamMotes.update(camera,{torch:flashlightOn,practicals:practicalLights,elapsed,reducedMotion:rainReducedMotion,pixelRatio:renderer.getPixelRatio()});
   scenicFx.update(camera,{elapsed,reducedMotion:kitReducedMotion.matches,reducedFlashes:controlSettings.reducedFlashes,pixelRatio:renderer.getPixelRatio()});
+  const stageSubmitStarted=performanceDebug?performance.now():0;
   try{if(!rendererRecovery.render(()=>cinematicVignette.render(renderer,camera))){pausePerformance();return;}}
   finally{beamMotes.hide();scenicFx.hide();}
 
@@ -7828,7 +7886,7 @@ renderer.setAnimationLoop(() => {
       const completedAt=performance.now();
       const sampleHeap=completedAt-performanceLastHeapAt>=1000;
       if(sampleHeap)performanceLastHeapAt=completedAt;
-      if(performanceProfiler.endFrame(completedAt,captureRenderCounters(renderer,performance,{sampleHeap}))){
+      if(performanceProfiler.endFrame(completedAt,captureRenderCounters(renderer,performance,{sampleHeap}),{worldMs:stageWorldMs,submitMs:completedAt-stageSubmitStarted})){
         performancePixelRatio=Number(renderer.getPixelRatio().toFixed(2));
         performanceViewport=window.innerWidth+"x"+window.innerHeight;
         if(completedAt-performanceLastUiAt>=1000){

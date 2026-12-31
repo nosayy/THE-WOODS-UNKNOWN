@@ -1,3 +1,4 @@
+import {syncInstanceSlots,queueInstanceUpload} from "./instance-slots.js";
 import * as T from "three";
 import {loadSourceForest} from "./forest-source.js";
 import {applyForestWindShader,createForestWind} from "./forest-wind.js";
@@ -174,9 +175,11 @@ export function createForest(scene, trees, mobile, wind=createForestWind(),rainV
   });
   // Stable cutout alpha, identical art at all graphics presets. LOD exchange
   // is controlled on the CPU rather than punching holes in textured foliage.
-  const createLodMaterials=(base,source=false,animate=true)=>Array.from({length:3},(_,level)=>{
+  // The LOD switch changes only geometry; shared shader/material avoids
+  // compiling an identical shader again when the next distance band appears.
+  const createLodMaterials=(base,source=false,animate=true)=>{
     const material=base.clone();
-    material.customProgramCacheKey=()=> "forest-ecological-lod-"+level+(source?"-source":"")+(animate?"-wind":"-static")+(rainVisual&&source?"-wet":"");
+    material.customProgramCacheKey=()=> "forest-ecological-shared"+(source?"-source":"")+(animate?"-wind":"-static")+(rainVisual&&source?"-wet":"");
     material.onBeforeCompile=shader=>{
       if(animate)applyForestWindShader(shader,wind,"tree");
       if(source){
@@ -195,8 +198,8 @@ export function createForest(scene, trees, mobile, wind=createForestWind(),rainV
         rainVisual?.applyNatural(shader,"bark",{mask:"forestBark ? 1.0 : 0.0"});
       }
     };
-    return material;
-  });
+    return [material,material,material];
+  };
   const materials=createLodMaterials(baseMaterial),deadMaterials=createLodMaterials(baseMaterial,false,false);
   const dummy = new T.Object3D();
   const cells = new Map();
@@ -226,12 +229,12 @@ export function createForest(scene, trees, mobile, wind=createForestWind(),rainV
   let lastX = Infinity,
     lastZ = Infinity,
     lastDeck,lastLimit,lastDetail,lastView=null;
-  let sourceMaterials=null,sourceDeadMaterials=null,sourceWindDepth=null,sourceLoading=false;
+  let sourceMaterials=null,sourceDeadMaterials=null,sourceWindDepth=null,sourceLoading=false,sourcePreparation=null;
   const forward=new T.Vector3();
-  return (x, z, deck, limit, detail=1, camera=null) => {
+  const update=(x, z, deck, limit, detail=1, camera=null) => {
     if(!sourceLoading){
       sourceLoading=true;
-      loadSourceForest().then(({atlas,geometries})=>{
+      sourcePreparation=loadSourceForest().then(({atlas,geometries})=>{
         const material=new T.MeshStandardMaterial({vertexColors:true,map:atlas,alphaTest:.37,
           alphaToCoverage:true,side:T.DoubleSide,roughness:.96});
         sourceMaterials=createLodMaterials(material,true);
@@ -248,7 +251,7 @@ export function createForest(scene, trees, mobile, wind=createForestWind(),rainV
     let view=null;
     if(camera?.isPerspectiveCamera){
       camera.getWorldDirection(forward);
-      view=forestViewCone(Math.atan2(forward.x,forward.z),Math.asin(T.MathUtils.clamp(forward.y,-1,1)),T.MathUtils.degToRad(camera.getEffectiveFOV()),camera.aspect);
+      view=forestViewCone(Math.atan2(forward.x,forward.z),Math.asin(T.MathUtils.clamp(forward.y,-1,1)),T.MathUtils.degToRad(camera.getEffectiveFOV()),camera.aspect,mobile?1.5:1);
     }
     if (lastDeck === deck && lastLimit===limit && lastDetail===detail && !forestViewChanged(lastView,view) && (lastX - x) ** 2 + (lastZ - z) ** 2 < 4) return;
     lastX = x;
@@ -281,6 +284,7 @@ export function createForest(scene, trees, mobile, wind=createForestWind(),rainV
           scene.remove(mesh);
           mesh.dispose();
         }
+        pool.slots=[];
         mesh = pool.mesh = new T.InstancedMesh(geometry, (pool.source?(pool.dead?sourceDeadMaterials:sourceMaterials):(pool.dead?deadMaterials:materials))[pool.level], T.MathUtils.ceilPowerOfTwo(items.length));
         mesh.name=pool.source?"forest-authored-source":"forest-fallback";
         mesh.castShadow=!!pool.source&&pool.level===0;
@@ -291,16 +295,17 @@ export function createForest(scene, trees, mobile, wind=createForestWind(),rainV
       }
       mesh.visible = true;
       mesh.count = items.length;
-      for (let i = 0; i < items.length; i++) {
-        mesh.setMatrixAt(i, items[i].matrix);
-        mesh.setColorAt(i, items[i].tint);
+      const change=syncInstanceSlots(pool.slots??(pool.slots=[]),items,items.length,(i,item)=>{
+        mesh.setMatrixAt(i,item.matrix);mesh.setColorAt(i,item.tint);
+      });
+      if(change.changed){
+        for(const attr of [mesh.instanceMatrix,mesh.instanceColor]){
+          queueInstanceUpload(attr,change);
+        }
       }
-      for (const attr of [mesh.instanceMatrix, mesh.instanceColor]) {
-        attr.clearUpdateRanges();
-        attr.addUpdateRange(0, mesh.count * attr.itemSize);
-        attr.needsUpdate = true;
-      }
-      mesh.computeBoundingSphere();
+      if(change.changed||change.countChanged)mesh.computeBoundingSphere();
     }
   };
+  update.ready=()=>sourcePreparation??Promise.resolve();
+  return update;
 }

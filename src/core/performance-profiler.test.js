@@ -135,3 +135,10 @@ test("empty/reset summaries and memory limits remain valid after many frames",()
  assert.equal(empty.sessionP95FrameMs,null);
  assert.deepEqual(empty.counters.latest,{drawCalls:null,triangles:null,geometries:null,textures:null,jsHeapMiB:null});
 });
+test('opt-in stage metrics measure CPU world and submission separately without reporting GPU time',()=>{
+ const p=createPerformanceProfiler({capacity:3});
+ for(let i=0;i<4;i++){p.beginFrame(i*16,true);p.endFrame(i*16+8,stats(),{worldMs:i,submitMs:i+2});}
+ const stages=p.snapshot().stages;
+ assert.equal(stages.worldP95Ms,3);assert.equal(stages.submitP95Ms,5);
+ p.reset();assert.equal(p.snapshot().stages.worldP95Ms,null);
+});
