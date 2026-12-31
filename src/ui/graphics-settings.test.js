@@ -143,3 +143,30 @@ test('sharp preserves the measured vegetation, rain and reflection budget while 
  const profile=graphicsProfile({quality:'high'},3,true);
  for(let level=0;level<5;level++)assert.deepEqual(mobileRenderBudget(profile,level,true,{sharp:true}),{vegetationDetail:1,weatherDetail:1,reflectionDetail:1});
 });
+
+test('capped sharp High raises resolution after sustained 60fps cadence',async()=>{
+ const {createAdaptiveResolution}=await import('./graphics-settings.js');
+ const governor=createAdaptiveResolution(graphicsProfile({quality:'high'},3,true),true,{sharp:true,frameCap:60});
+ assert.equal(governor.current(),1.25);
+ for(let i=0;i<740;i++)governor.sample(1000/60,true);
+ assert.equal(governor.current(),1.44);
+ for(let i=0;i<740;i++)governor.sample(1000/60,true);
+ assert.equal(governor.current(),1.6);
+});
+test('capped sharp High retreats on misses and waits before reprobe',async()=>{
+ const {createAdaptiveResolution}=await import('./graphics-settings.js');
+ const governor=createAdaptiveResolution(graphicsProfile({quality:'high'},3,true),true,{sharp:true,frameCap:60});
+ for(let i=0;i<96;i++)governor.sample(i%8===0?33.4:16.67,true);
+ assert.equal(governor.current(),1.15);
+ for(let i=0;i<740;i++)governor.sample(16.67,true);
+ assert.equal(governor.current(),1.15);
+ for(let i=0;i<1100;i++)governor.sample(16.67,true);
+ assert.equal(governor.current(),1.25);
+});
+test('capped High preserves full foliage/weather at first, protects reflections and falls back only in overload',async()=>{
+ const {mobileRenderBudget}=await import('./graphics-settings.js');
+ const high=graphicsProfile({quality:'high'},3,true),opts={sharp:true,frameCap:60};
+ assert.deepEqual(mobileRenderBudget(high,2,true,opts),{vegetationDetail:2,weatherDetail:2,reflectionDetail:1});
+ assert.deepEqual(mobileRenderBudget(high,3,true,opts),{vegetationDetail:2,weatherDetail:1,reflectionDetail:1});
+ assert.deepEqual(mobileRenderBudget(high,4,true,opts),{vegetationDetail:1,weatherDetail:1,reflectionDetail:1});
+});

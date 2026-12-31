@@ -1,5 +1,5 @@
 """Opt-in real-render mobile title/game/pause performance regression.
-Usage: python tools/check-performance-profiler.py THREE CHROMIUM [CYCLES=5] [--gpu] [--edge] [--sharp]
+Usage: python tools/check-performance-profiler.py THREE CHROMIUM [CYCLES=5] [--gpu] [--edge] [--sharp] [--cap60]
 Uses SwiftShader software WebGL. Numbers are diagnostic, NOT physical POCO FPS.
 """
 from pathlib import Path
@@ -14,7 +14,8 @@ chrome = sys.argv[2]
 cycles = int(sys.argv[3]) if len(sys.argv)>3 and sys.argv[3].isdigit() else 5
 gpu_diagnostics="--gpu" in sys.argv
 edge_aa="--edge" in sys.argv
-sharp="--sharp" in sys.argv
+cap60="--cap60" in sys.argv
+sharp="--sharp" in sys.argv or cap60
 errors=[]
 
 with sync_playwright() as pw:
@@ -47,7 +48,7 @@ with sync_playwright() as pw:
     page.set_default_timeout(120000)
     page.route("**/*",serve)
     page.on("pageerror",lambda e: errors.append(str(e)))
-    page.goto("http://localhost/?debug=perf"+("&stages=1" if gpu_diagnostics else "")+("&aa=sharp" if sharp else "&aa=edge" if edge_aa else ""),wait_until="domcontentloaded")
+    page.goto("http://localhost/?debug=perf"+("&stages=1" if gpu_diagnostics else "")+("&aa=sharp" if sharp else "&aa=edge" if edge_aa else "")+("&fps=60" if cap60 else ""),wait_until="domcontentloaded")
     rows=[]
 
     def idle_title():
@@ -79,6 +80,8 @@ with sync_playwright() as pw:
             assert result["gpu"]["p95Ms"] is None or result["gpu"]["p95Ms"]>=0
             assert result["msaaSamples"]>=0
             assert result["stages"]["worldP95Ms"] is not None and result["stages"]["submitP95Ms"] is not None
+        if cap60:
+            assert result["frameCap"]["targetFps"]==60 and result["frameCap"]["rendered"]>0 and result["graphics"]["frameCap"]==60,result
         if sharp:
             assert result["msaaSamples"]==0 and result["edgeAA"] is None and result["graphics"]["sharp"] is True,result
         if edge_aa:

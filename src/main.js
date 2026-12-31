@@ -1,3 +1,4 @@
+import {createFrameCap} from "./core/frame-cap.js";
 import {createEdgeAA} from "./core/edge-aa.js";
 import {createTerritoryCircuit} from "./entities/entity-territory.js";
 import {createAttackAdvance} from "./entities/entity-attack-advance.js";
@@ -502,6 +503,8 @@ let renderer;
 const startupQuery=new URLSearchParams(location.search);
 const requestedEdgeAA=startupQuery.get("debug")==="perf"&&startupQuery.get("aa")==="edge";
 const requestedSharp=startupQuery.get("debug")==="perf"&&startupQuery.get("aa")==="sharp";
+const requested60=requestedSharp&&startupQuery.get("fps")==="60";
+const frameCap=createFrameCap(requested60?60:0);
 const requestedSingleSample=requestedSharp||requestedEdgeAA||startupQuery.get("debug")==="perf"&&startupQuery.get("aa")==="off";
 
 try {
@@ -523,7 +526,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.42;
 const edgeAA=requestedEdgeAA?createEdgeAA(renderer):null;
-const graphicsSettings=attachGraphicsSettings(renderer,isTouchDevice,{sharp:requestedSharp});
+const graphicsSettings=attachGraphicsSettings(renderer,isTouchDevice,{sharp:requestedSharp,frameCap:requested60?60:0});
 const softSpotlight=installSoftSpotlight(THREE.ShaderChunk);
 const heightFog=installHeightFog(THREE.ShaderChunk);
 installFilmGrain(THREE.ShaderChunk);
@@ -7067,6 +7070,7 @@ function performanceReport(){
     rendererBackend:performanceBackend,
     msaaSamples:Number.isFinite(renderSampleCount)?renderSampleCount:null,
     edgeAA:edgeAA?.snapshot()??null,
+    frameCap:frameCap.snapshot(),
     // This profile measures a browser only. A mobile viewport/touch profile
     // does not establish a real Android hardware run.
     deviceEvidence:navigator.webdriver===true?"browser-automation":"browser-physical-device-unverified",
@@ -7667,8 +7671,9 @@ rendererRecovery=bindRendererRecovery(renderer.domElement,{isContextLost:()=>ren
     }
   }
 }});
-renderer.setAnimationLoop(() => {
-  if(!rendererRecovery.canAdvance()){pausePerformance();updateGamepad(0);return;}
+renderer.setAnimationLoop((frameTime) => {
+  if(!rendererRecovery.canAdvance()){frameCap.reset();pausePerformance();updateGamepad(0);return;}
+  if(!frameCap.allow(frameTime,gameplayFrameActive()))return;
   if(performanceDebug)renderer.info.reset();
   const inputDelta=Math.min(clock.getDelta(),.05);
   updateGamepad(inputDelta);
