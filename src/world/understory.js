@@ -1,4 +1,4 @@
-import {syncInstanceSlots,queueInstanceUpload} from "./instance-slots.js";
+import {retainPlantOrder,syncInstanceSlots,queueInstanceUpload} from "./instance-slots.js";
 import * as T from 'three';
 import {understoryCell,UNDERSTORY_STEP,UNDERSTORY_RANGE,UNDERSTORY_GUARD} from './understory-data.js';
 import {loadSourceForestAtlas} from "./forest-source.js";
@@ -24,14 +24,29 @@ function patchGeometry(kind){
    }
   }
  }
- const under=(tile)=>[(tile*170+5)/1024,6/512,(tile*170+165)/1024,506/512];
+
  const twig=(species,sub)=>[(species*512+sub*256+6)/2048,.506,(species*512+sub*256+250)/2048,.994];
  if(kind==='fern'){
-  // Two overlapping crowns offset at their roots: visible low drifts,
-  // not a row of individual ferns.
-  for(let i=0;i<11;i++)ribbon(i,[.49+.14*Math.sin(i)**2,.16],[i%2*.16,.01],.105+.035*Math.cos(i)**2,under(i%3),2,.33);
+  // Seven arched fronds sharing a crown. Three segments per frond
+  // cost 42 triangles per plant vs. 44 for the old V-shaped strips.
+  for(let i=0;i<7;i++){
+   const lift=.12+.21*Math.sin(2.4*i)**2;
+   const length=.72-.56*lift;
+   const tile=i%3,half=[.146,.135,.157][tile];
+   const u=(tile*170+84)/1024;
+   // Crop the transparent sides without clipping the widest leaflets.
+   ribbon(i,[length,lift],[.026,-.028],half,[u-.047,.009,u+.047,.996],3,.23+.064*Math.cos(i));
+  }
  }else if(kind==='grass'){
-  for(let i=0;i<13;i++)ribbon(i,[.14+.14*Math.cos(i)**2,.24+.19*Math.sin(i)**2],[i%3*.09,.01],.036+.018*Math.sin(i*3)**2,under(3+i%3),1,.07);
+  // Match the 3 slender grass scans: their original 160px UV
+  // rectangles were mostly empty alpha. Follow the stem and crop to the
+  // dense middle, building a bend instead of a straight two-triangle strip.
+  for(let i=0;i<9;i++){
+   const k=i%3,mid=[.496,.416,.31][k],w=[.17,.23,.22][k];
+   const u=(3+k)*170;
+   ribbon(i,[.15+.16*Math.cos(i)**2,.17+.18*Math.sin(i)**2],[i%3*.10,-.025],
+    .052+.026*Math.sin(i*3)**2,[(u+(mid-w)*170)/1024,.025,(u+(mid+w)*170)/1024,.93],2,.105);
+  }
  }else if(kind==='shrub'){
   // Broadleaf branches and foliage in two asymmetric overlapping tiers.
   for(let i=0;i<12;i++){
@@ -70,7 +85,7 @@ export function createUnderstory(scene,env){
  const wind=env.wind||createForestWind();
  let meshes=null,loading=false,lastX=Infinity,lastZ=Infinity,lastDetail,lastView=null,preparation=null;
  const dummy=new T.Object3D(),tint=new T.Color(),cells=new Map(),roots=new Map(),forward=new T.Vector3(),step=UNDERSTORY_STEP;
- const groups=kinds.map(()=>[]),slots=kinds.map(()=>[]);
+ const groups=kinds.map(()=>[]),slots=kinds.map(()=>[]),members=kinds.map(()=>new Set());
  // Deterministic near-trunk colonies tie vegetation into the mature stands;
  // placements obey original geometry/trail/water restrictions. Render only.
  for(const t of env.mounts||[]){
@@ -101,9 +116,16 @@ export function createUnderstory(scene,env){
     const mat=new T.MeshStandardMaterial({map,alphaTest:.37,alphaToCoverage:env.alphaToCoverage!==false,side:T.DoubleSide,roughness:.88});
     // Render-only leaves may brush through the player. Fade close surfaces
     // before alpha test instead of putting a bright leaf card across the lens.
-    mat.customProgramCacheKey=()=> 'woods-ecology-near-cover-v1'+(index===2?'-static':'-wind');
+    mat.customProgramCacheKey=()=> 'woods-ecology-near-cover-v2-'+index;
     mat.onBeforeCompile=shader=>{
      if(index!==2)applyForestWindShader(shader,wind,"plant");
+     // Approximate transmitted skylight on both sides of thin ground
+     // leaves. Uses the existing hemisphere, so darkness still tracks time
+     // and location. Do not lift the litter or add any per-light passes.
+     if(index===0)shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+      #if NUM_HEMI_LIGHTS > 0
+       reflectedLight.indirectDiffuse += diffuseColor.rgb * hemisphereLights[0].skyColor * .19;
+      #endif`);
      shader.fragmentShader=shader.fragmentShader.replace('#include <alphatest_fragment>',
       'diffuseColor.a*=smoothstep(.45,1.10,length(vViewPosition));\n#include <alphatest_fragment>');
     };
@@ -138,18 +160,25 @@ export function createUnderstory(scene,env){
      plant.distance2=d2;groups[kinds.indexOf(plant.kind)].push(plant);
     }
   for(let k=0;k<meshes.length;k++){
-   const m=meshes[k],cap=Math.floor(budgets[k]*[.56,.80,1][detail]),items=groups[k].sort((a,b)=>a.distance2-b.distance2),count=Math.min(cap,items.length);
+   const m=meshes[k],cap=Math.floor(budgets[k]*[.56,.80,1][detail]),items=groups[k],count=Math.min(cap,items.length);
+   if(items.length>cap)items.sort((a,b)=>a.distance2-b.distance2);
+   // Only the nearest subset matters. Preserve its previous GPU slots
+   // across camera movement instead of reshuffling every plant by distance.
+   retainPlantOrder(slots[k],items,count,members[k]);
    m.count=count;m.visible=count>0;
    const change=syncInstanceSlots(slots[k],items,count,(i,v)=>{
     if(!v.renderMatrix){
      dummy.position.set(v.x,v.y-.006,v.z);dummy.rotation.set(0,v.yaw,0);
-     dummy.scale.set(v.scale,v.scale,v.scale);dummy.updateMatrix();v.renderMatrix=dummy.matrix.clone();
+     const width=v.kind==='fern'?1.17:v.kind==='grass'?1.36:1;
+     const height=v.kind==='fern'?.81:v.kind==='sapling'?.93:1;
+     dummy.scale.set(v.scale*width,v.scale*height,v.scale*width);dummy.updateMatrix();v.renderMatrix=dummy.matrix.clone();
      // World-fixed tint computed once per immutable record, not every turn.
      if(v.kind==='litter')tint.setRGB(v.tint*.83,v.tint*.39,v.tint*.13);
+     else if(v.kind==='grass')tint.setRGB(v.tint*.91,v.tint*.97,v.tint*.80);
      else if(v.kind==='shrub'){
       const senescent=(Math.sin(v.x*.08+v.z*.11)+1)*.5;
-      tint.setRGB(v.tint*.88,v.tint*(v.dark?.63:.53+.18*senescent),v.tint*.35);
-     }else tint.setRGB(v.tint*(v.dark?.75:.91),v.tint*.91,v.tint*.76);
+      tint.setRGB(v.tint*.68,v.tint*(v.dark?.59:.54+.15*senescent),v.tint*.49);
+     }else tint.setRGB(v.tint*(v.dark?.62:.72),v.tint*.77,v.tint*.79);
      v.renderColor=tint.clone();
     }
     m.setMatrixAt(i,v.renderMatrix);m.setColorAt(i,v.renderColor);

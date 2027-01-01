@@ -23,7 +23,7 @@ function createRing(capacity){
       const sorted=values.slice(0,length).sort();
       let sum=0;for(let i=0;i<length;i++)sum+=sorted[i];
       return {count:length,sum,average:round(sum/length),
-        p95:round(sorted[Math.ceil(.95*length)-1]),max:round(sorted[length-1])};
+        p50:round(sorted[Math.ceil(.50*length)-1]),p95:round(sorted[Math.ceil(.95*length)-1]),p99:round(sorted[Math.ceil(.99*length)-1]),max:round(sorted[length-1])};
     },
   };
 }
@@ -35,13 +35,13 @@ export function createPerformanceProfiler({capacity=DEFAULT_CAPACITY}={}){
   // while all individual frame samples remain bounded by the rolling ring.
   const histogram=new Uint32Array(HISTOGRAM_LAST+2);
   let previous=null,pending=null,gameplayFrames=0,frameIntervals=0;
-  let activeMs=0,sessionMax=null,slowFrames=0;
+  let activeMs=0,sessionMax=null,slowFrames=0,late60=0,missed60=0;
   let first=emptyCounters(),latest=emptyCounters(),peak=emptyCounters();
 
   function pause(){previous=pending=null;}
   function reset(){
     pause();intervals.clear();work.clear();world.clear();submit.clear();reflection.clear();histogram.fill(0);
-    gameplayFrames=frameIntervals=slowFrames=0;activeMs=0;sessionMax=null;
+    gameplayFrames=frameIntervals=slowFrames=late60=missed60=0;activeMs=0;sessionMax=null;
     first=emptyCounters();latest=emptyCounters();peak=emptyCounters();
   }
   function beginFrame(now,active=true){
@@ -75,6 +75,10 @@ export function createPerformanceProfiler({capacity=DEFAULT_CAPACITY}={}){
       activeMs+=ms;
       sessionMax=sessionMax===null?ms:Math.max(sessionMax,ms);
       if(ms>33.333)slowFrames++;
+      if(ms>18)late60++;
+      // Relative to the 60 Hz target only. Browser callbacks cannot tell
+      // us whether the compositor actually dropped or presented a frame.
+      missed60+=Math.max(0,Math.round(ms*60/1000)-1);
       histogram[Math.min(HISTOGRAM_LAST+1,Math.max(1,Math.ceil(ms/HISTOGRAM_STEP)))]++;
     }
     previous=start;
@@ -83,28 +87,28 @@ export function createPerformanceProfiler({capacity=DEFAULT_CAPACITY}={}){
   }
   function snapshot(){
     const sample=intervals.summary(),cpu=work.summary(),worldStats=world.summary(),submitStats=submit.summary(),reflectionStats=reflection.summary();
-    let sessionP95FrameMs=null,sessionP95AboveMs=null;
-    if(frameIntervals){
-      const target=Math.ceil(frameIntervals*.95);
+    function quantile(q){
+      if(!frameIntervals)return null;
+      const target=Math.ceil(frameIntervals*q);
       let count=0;
-      for(let index=1;index<histogram.length;index++){
+      for(let index=1;index<=HISTOGRAM_LAST;index++){
         count+=histogram[index];
-        if(count>=target){
-          if(index>HISTOGRAM_LAST)sessionP95AboveMs=HISTOGRAM_MAX_MS;
-          else sessionP95FrameMs=index*HISTOGRAM_STEP;
-          break;
-        }
+        if(count>=target)return index*HISTOGRAM_STEP;
       }
+      return null;
     }
+    const sessionP95FrameMs=quantile(.95);
+    const sessionP95AboveMs=frameIntervals&&sessionP95FrameMs===null?HISTOGRAM_MAX_MS:null;
     return {
       gameplayFrames,frameIntervals,sampleCapacity:limit,sampleCount:sample.count,
       fps:sample.sum>0?round(sample.count*1000/sample.sum):null,
-      averageFrameMs:sample.average,p95FrameMs:sample.p95,maxFrameMs:sample.max,
+      averageFrameMs:sample.average,p50FrameMs:sample.p50??null,p95FrameMs:sample.p95,p99FrameMs:sample.p99??null,maxFrameMs:sample.max,
       cpuWorkSampleCount:cpu.count,cpuWorkAverageMs:cpu.average,cpuWorkP95Ms:cpu.p95,cpuWorkMaxMs:cpu.max,
       stages:{worldP95Ms:worldStats.p95,worldMaxMs:worldStats.max,submitP95Ms:submitStats.p95,submitMaxMs:submitStats.max,reflectionP95Ms:reflectionStats.p95,reflectionMaxMs:reflectionStats.max},
       sessionActiveMs:round(activeMs),sessionFps:activeMs>0?round(frameIntervals*1000/activeMs):null,
       sessionAverageFrameMs:frameIntervals?round(activeMs/frameIntervals):null,
-      sessionP95FrameMs,sessionP95AboveMs,
+      sessionP50FrameMs:quantile(.50),sessionP95FrameMs,sessionP95AboveMs,sessionP99FrameMs:quantile(.99),
+      sessionHistogramMaxMs:HISTOGRAM_MAX_MS,intervalsOver18Ms:late60,estimatedMissed60HzSlots:missed60,
       sessionMaxFrameMs:sessionMax===null?null:round(sessionMax),slowFramesOver33Ms:slowFrames,
       counters:{first:{...first},latest:{...latest},peak:{...peak}},
     };

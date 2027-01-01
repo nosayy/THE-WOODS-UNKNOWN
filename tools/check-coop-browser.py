@@ -1,6 +1,7 @@
 """Two independent mobile Chromium contexts, real PeerJS/WebRTC, local signaling only.
 Usage: python tools/check-coop-browser.py THREE_DIR CHROMIUM NODE_MODULES_DIR
 Install peer@1.0.2 and peerjs@1.5.5 in the test dependency directory.
+--local-turn exercises real WebRTC via loopback only (also install node-turn@0.0.6).
 --relay uses aiohttp instead (no Node dependencies; use . as dependency dir).
 """
 from pathlib import Path
@@ -22,6 +23,17 @@ const peers=new Map(),wss=new WebSocketServer({{noServer:true}});
 server.on('upgrade',(req,socket,head)=>{{if(req.url==='/relay')wss.handleUpgrade(req,socket,head,ws=>wss.emit('connection',ws,req));}});
 wss.on('connection',ws=>{{let id;ws.on('message',raw=>{{const m=JSON.parse(raw.toString());if(m.kind==='register'){{id=m.id;peers.set(id,ws);return;}}if(m.from!==id)return;const target=peers.get(m.to);if(target?.readyState===1)target.send(JSON.stringify(m));}});ws.on('close',()=>peers.delete(id));}});
 """
+ice="iceServers:[]"
+if "--local-turn" in sys.argv:
+    if relay: raise ValueError("Select exactly one transport")
+    import secrets
+    secret=secrets.token_hex(16)
+    server_code+=f"""
+    const Turn=require({str(deps/'node-turn')!r});
+    new Turn({{authMech:'long-term',credentials:{{local:'{secret}'}},
+        listeningIps:['127.0.0.1'],relayIps:['127.0.0.1'],realm:'localhost'}}).start();
+    """
+    ice=f"iceTransportPolicy:'relay',iceServers:[{{urls:'turn:127.0.0.1:3478',username:'local',credential:'{secret}'}}]"
 signaling=subprocess.Popen(
     [sys.executable,str(repo/"tools/coop-relay-server.py"),str(repo),str(port)] if relay else ["node","-e",server_code],
     stdout=subprocess.DEVNULL,stderr=subprocess.PIPE)
@@ -49,7 +61,12 @@ try:
             f=(folder/rel).resolve()
             if not f.is_relative_to(folder) or not f.is_file(): return route.abort()
             if f==repo/"src/main.js":
-                source=f.read_text().replace("peerOptions: { config: { iceServers } },",f"peerOptions: {{host:'127.0.0.1',port:{port},path:'/signal/test',secure:false,config:{{iceServers:[]}} }},").replace("renderer.setAnimationLoop(","window.renderOnce=(")
+                source=f.read_text().replace("peerOptions: { config: { iceServers } },",f"peerOptions: {{host:'127.0.0.1',port:{port},path:'/signal/test',secure:false,config:{{{ice}}} }},").replace("renderer.setAnimationLoop(","window.renderOnce=(")
+                if "--snapshot-ending" in sys.argv:
+                    # Simulate the last two events being lost in transit.
+                    source=source.replace("const result = coopWorldState.applyEvent(message.payload);",
+                        "if(message.payload.targetId?.startsWith('story-radio-outcome-')||message.payload.targetId==='story-radio-decision'){window.droppedEnding=true;return;} const result = coopWorldState.applyEvent(message.payload);")
+                    source+="\nwindow.replayWorld=()=>coopController.send('world_snapshot',coopWorldState.getSnapshot());"
                 source+="\n"+(repo/"tools/check-coop-browser.js").read_text()
                 if "--avatar-only" in sys.argv:source+="\n"+(repo/"tools/check-avatar-coop.js").read_text()
                 return route.fulfill(content_type="application/javascript",body=source)
@@ -643,6 +660,12 @@ try:
         # for both the actual synchronized result AND the next local render-state update.
         until(lambda:host.evaluate("netRelayFacts().world && netRelayFacts().light") and guest.evaluate("netRelayFacts().world && netRelayFacts().light"))
         print("Optional LUMEN dual relay: bypass rejected, two separated stations hold and guide lights synchronize",flush=True)
+        # A recovered phone intentionally remains paused until a real tap.
+        for p in (host,guest):
+            if p.evaluate("netState().paused"):
+                print("Explicit resume before radio",p.evaluate("netState().role"),flush=True)
+                p.locator("#resume-button").tap()
+        until(lambda:hs()["playing"] and gs()["playing"])
         assert host.evaluate("netPrepareEnding()")
         until(lambda:"story-cabin-response" in gs()["world"]["unlockedAreas"])
         for p in (host,guest):
@@ -650,8 +673,25 @@ try:
             assert p.evaluate("netOpenEndingVote()")
         host.locator("#radio-choice-answer").tap()
         until(lambda:"story-radio-vote-player-1-answer" in gs()["world"]["unlockedAreas"])
+        if "--snapshot-ending" in sys.argv:
+            # One context may already be paused by the other window taking
+            # focus. Exercise a real app interruption if it has not happened.
+            if not hs()["paused"]:host.evaluate("window.dispatchEvent(new Event('blur'))")
+            assert hs()["paused"] and not host.evaluate("netEnding().open")
         guest.locator("#radio-choice-silence").tap()
+        if "--snapshot-ending" in sys.argv:
+            until(lambda:guest.evaluate("!!window.droppedEnding") and "story-radio-decision" in hs()["world"]["unlockedAreas"])
+            assert hs()["paused"] and not host.evaluate("netEnding().open")
+            assert not guest.evaluate("netEnding().open")
+            host.evaluate("replayWorld()")
         until(lambda:hs()["world"]==gs()["world"] and "story-radio-decision" in gs()["world"]["unlockedAreas"])
+        for p in (host,guest):
+            if p.evaluate("netState().paused && !netEnding().open"):
+                print("Resuming after interrupted vote",p.evaluate("netState().role"),flush=True)
+                p.locator("#resume-button").tap()
+        # Delivery of the outcome can precede the next frame that opens
+        # the journal. Both peers must actually present the ending.
+        until(lambda:all(p.evaluate("netEnding().open && netEnding().kind==='ending'") for p in (host,guest)))
         for p in (host,guest):
             ending=p.evaluate("netEnding()")
             assert ending["open"] and ending["kind"]=="ending" and ending["outcome"]=="discord",ending
@@ -666,6 +706,11 @@ try:
         assert hs()["cabin"]["routeRead"] and gs()["cabin"]["routeRead"]
         assert not host.locator("#resume-button").is_disabled() and not guest.locator("#resume-button").is_disabled()
         print("Control channel reconnected, world retained; explicit resume available",flush=True)
+        for p in (host,guest):p.locator("#resume-button").tap()
+        step(4)
+        assert not any(p.evaluate("netEnding().open") for p in (host,guest))
+        assert not errors,errors
+        print("No repeated ending after reconnect",flush=True)
         browser.close()
 finally:
     signaling.terminate()

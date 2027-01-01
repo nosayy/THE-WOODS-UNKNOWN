@@ -50,8 +50,23 @@ window.workshopWindowFacts=()=>{
   camera.position.set(a.x,a.y,a.z);camera.lookAt(a.x,a.y,a.z-1);window.renderOnce();
   const ray=new THREE.Raycaster(new THREE.Vector3(a.x,a.y,a.z),new THREE.Vector3(0,0,-1),0,1.15);
   scene.updateMatrixWorld(true);
-  const hits=ray.intersectObjects(scene.children,true).filter(h=>{let o=h.object;while(o){if(!o.visible)return false;o=o.parent;}return h.object.isMesh;});
-  results.push({id:a.id,collision:isBlocked(a.x,a.wall),visible:!hits.length,hits:hits.slice(0,4).map(h=>({distance:h.distance,name:h.object.name,type:h.object.type}))});
+  // Restrict the probe to visible meshes. A detached skinned actor or
+  // a sprite without a raycaster camera cannot represent the window wall.
+  const surfaces=[];
+  scene.traverseVisible(node=>{if(node.isMesh&&!node.isSkinnedMesh)surfaces.push(node);});
+  // A window now includes a dirt-mapped glass pane. Probe opacity at
+  // the ray UV. Opaque frame, plank or wall hits must still fail the test.
+  const surfacesHit=ray.intersectObjects(surfaces,false);
+  const hits=surfacesHit.filter(({object,uv,face})=>{
+    const mat=Array.isArray(object.material)?object.material[face.materialIndex]:object.material;
+    const image=mat.map?.image;
+    if(!mat.transparent||mat.depthWrite||!mat.map?.isDataTexture||!image?.data||!uv)return true;
+    const x=Math.min(image.width-1,Math.floor(uv.x*image.width));
+    const y=Math.min(image.height-1,Math.floor(uv.y*image.height));
+    const opacity=image.data[4*(x+y*image.width)+3]/255*mat.opacity;
+    return !(opacity<.15);
+  });
+  results.push({id:a.id,collision:isBlocked(a.x,a.wall),visible:!hits.length,panes:surfacesHit.length-hits.length,hits:hits.slice(0,4).map(h=>({distance:h.distance,name:h.object.name,type:h.object.type}))});
  }
  return results;
 };
