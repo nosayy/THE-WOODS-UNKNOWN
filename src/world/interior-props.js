@@ -57,6 +57,16 @@ export function createWorkshopProps(scene,origin){
  for(const y of [.42,1.80])doorPieces.push([1.08,y,.069,2.16,.16,.10,0x493a2b]);
  doorPieces.push([1.08,1.1,.08,2.55,.12,.07,0x443928,0,.62],[1.92,1.02,.15,.19,.07,.085,0x262b28]);
  assemble(exit,doorPieces);
+ // A cracked replaceable latch, in two halves held together by the socket.
+ const bars=[-1,1].map(side=>{
+  const part=pivot(side*.59,1.12,-3.11);
+  const pieces=[[0,0,0,1.02,.16,.09,0x92704d],[.39*side,0,0,.074,.23,.112,0x3d413b]];
+  for(let i=0;i<4;i++)pieces.push([-(.519+i*.011)*side,.056-i*.037,0,.09+i*.021,.035,.086,0xba9262]);
+  assemble(part,pieces);
+  return part;
+ });
+ let fracture=-1;
+ function crack(){fracture=0;}
  const cart=pivot(-2.05,0,2.35);
  assemble(cart,[[0,.20,0,2.3,.14,.54,0x514735],[0,.90,0,2.25,1.28,.5,0x6b573c],
   [0,1.58,0,2.3,.10,.55,0x564633],[0,.62,.27,2.23,.025,.045,0x3c3024],[0,1.10,.27,2.23,.025,.045,0x3c3024],
@@ -88,6 +98,17 @@ export function createWorkshopProps(scene,origin){
   const cartGoal=desired[F.barricade]?0:-2.05;
   cart.position.x=toward(cart.position.x,cartGoal);
   if(Math.abs(cart.position.x-cartGoal)<.02)cart.position.x=cartGoal;
+  if(fracture>=0)fracture+=delta;
+  if(!desired[F.exit])fracture=-1;
+  bars.forEach((bar,i)=>{
+   const side=i*2-1,dt=Math.max(0,fracture);
+   bar.visible=!desired[F.exit]||fracture>=0;
+   bar.position.y=Math.max(.06,1.12+dt*.44-4.9*dt*dt);
+   bar.position.x=side*(.59+Math.min(.7,dt)*1.23);
+   bar.position.z=-3.11-Math.min(.56,dt)*.89;
+   bar.rotation.z=side*(dt<.49?dt*1.8:Math.max(0,.88-(dt-.49)*5));
+   bar.rotation.y=side*Math.min(.81,dt)*.86;
+  });
   drawer.position.z=-1.34+drawerPos;exit.rotation.y=exitAngle;lid.rotation.z=lidAngle;
  }
  function nearby(x,z){
@@ -95,7 +116,7 @@ export function createWorkshopProps(scene,origin){
   root.visible=Math.hypot(dx,dz)<10&&(Math.abs(dx)<4.0||Math.abs(dx)<Math.max(4.0,(Math.abs(dz)-2.5)*1.6+2.2));
   lamp.intensity=root.visible&&desired[F.power]?13:0;
  }
- return {root,setFlags,update,nearby,drawer,cabinet,leaves,exit,lid,cart,note,fuse,lamp,cartMoving:()=>Math.abs(cart.position.x-(desired[F.barricade]?0:-2.05))>.019};
+ return {root,crack,bars,setFlags,update,nearby,drawer,cabinet,leaves,exit,lid,cart,note,fuse,lamp,cartMoving:()=>Math.abs(cart.position.x-(desired[F.barricade]?0:-2.05))>.019};
 }
 
 // Combine static local meshes by material without disturbing moving props,

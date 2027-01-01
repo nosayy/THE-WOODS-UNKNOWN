@@ -199,6 +199,25 @@ export function createInteriorAtmosphere(scene,rooms,{mobile=true}={}){
   // A second decal appears only after the actual creature reaches this wall.
   fresh.position.set(room.type==='story'?2.449:3.181,1.5,-.05);fresh.rotation.y=-Math.PI/2;g.add(fresh);
   if(['story','village-0','hut187'].includes(room.id))addPoster(g,room);
+  // Repaired lower wall seams, oxidized fasteners, and worn boot marks
+  // attached to the existing room envelope. No extra light or shadow.
+  const inside=room.type==='story'?2.439:3.17;
+  const seams=[];
+  for(const side of [-1,1]){
+   const x=inside*side;
+   seams.push([x,.129,0,.043,.202,(room.halfZ-.28)*2,0x493829],
+              [x-side*.016,.23,0,.063,.029,(room.halfZ-.28)*2,0x705238]);
+   for(let i=-2;i<=2;i++){
+    const z=i*.84;
+    seams.push([x-side*.027,.168,z,.021,.026,.026,0x292925,0,0,Math.PI*.5,'cylinder']);
+    if(Math.sin(room.z+z*13+side)>.18)seams.push([x-side*.034,.083,z,.032,.024,.48,0x271e18,Math.sin(i)*.08,0,0]);
+   }
+  }
+  for(let k=0;k<14;k++){
+   const x=.53*Math.sin(k*1.87+room.x)*(.55+.03*k),z=room.halfZ-.37-k*.108;
+   seams.push([x,.014,z,.056+.042*Math.abs(Math.sin(k)),.006,.112,0x3e3224,0,.74*Math.sin(k+room.z),0]);
+  }
+  g.add(meshFromParts(seams));
   const hanging=lamp(room.type==='story'?3.02:2.79);g.add(hanging);
   const p=cluePlacement(room.id);let device=null,mirror=null;
   if(p){

@@ -53,6 +53,10 @@ export function moveEntityTowardTarget({
       z: z + (directionZ * 0.35 - sideZ * 0.94) * step },
   ].filter((option) => sweptClear(option.x, option.z));
 
+  // Slide along the free axis at a convex jamb when neither diagonal fits.
+  if(!options.length)for(const option of [{x:directX,z},{x,z:directZ}]){
+    if(Math.hypot(option.x-x,option.z-z)>.0001&&sweptClear(option.x,option.z))options.push(option);
+  }
   if (!options.length) {
     return { x, z, moveSide: nextSide, sideClock: nextSideClock, moved: false };
   }

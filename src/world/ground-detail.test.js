@@ -65,3 +65,28 @@ test('terrain material follows the actual trail and bank distances, with bounded
   assert.ok(weights(90,90,.2).bank>0.5);assert.equal(weights(90,90,6).bank,0);
   for(let i=0;i<60;i++)for(const n of Object.values(weights(i/15,60-i,8-i*.15,i*1.3,-i*.36)))assert.ok(Number.isFinite(n)&&n>=0&&n<=1);
 });
+
+import {terrainMask,terrainIndices} from './ground-detail.js';
+test('mixed terrain has full shared borders, no cracks, correct winding and bounded hysteresis',()=>{
+ const mixed=terrainMask(46,-43);
+ assert.ok(mixed>0&&mixed<65535);
+ assert.equal(terrainMask(0,0),65535);
+ assert.equal(terrainMask(-93,0),0);
+ assert.ok(terrainMask(-93,0,65535)>0);
+ for(const mask of [mixed,0,0x5555,0xa5a5,0xffff]){
+  const ids=terrainIndices(mask),count=new Map();let area=0;
+  for(let i=0;i<ids.length;i+=3){
+   const a=ids[i],b=ids[i+1],c=ids[i+2];
+   const x=n=>n%49,z=n=>Math.floor(n/49);
+   const t=(z(b)-z(a))*(x(c)-x(a))-(x(b)-x(a))*(z(c)-z(a));
+   assert.ok(t>0);area+=t;
+   for(const [u,v] of [[a,b],[b,c],[c,a]]){
+    const key=Math.min(u,v)*2401+Math.max(u,v);
+    count.set(key,1+(count.get(key)??0));
+   }
+  }
+  assert.equal(area,2*48*48);
+  assert.equal([...count.values()].filter(n=>n===1).length,192);
+  assert.ok([...count.values()].every(n=>n<=2));
+ }
+});

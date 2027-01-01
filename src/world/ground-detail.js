@@ -122,3 +122,29 @@ export function terrainLayerWeights(pathDistance,pierDistance,shoreDistance,x,z)
   const bank=clamp(1-Math.max(0,shoreDistance)/4.2)*clamp(1+Math.min(0,shoreDistance)/2.5)*(.70+.22*Math.sin(x*1.3+z*.87)**2);
   return {trail,bank};
 }
+
+// A 96 m patch may touch the camera with just one corner. Select full
+// topology per 24 m quadrant of each half, retaining every shared edge.
+// Vertex data, UVs and the near 42 m of surface are unchanged.
+export function terrainMask(x,z,previous=0){
+ let mask=0;
+ for(let i=0;i<16;i++){
+  const dx=Math.max(0,Math.abs(x+36-24*(i%4))-12);
+  const dz=Math.max(0,Math.abs(z+36-24*Math.floor(i/4))-12);
+  if(dx*dx+dz*dz<((previous&(1<<i))?48:43)**2)mask|=1<<i;
+ }
+ return mask;
+}
+export function terrainIndices(mask){
+ const ids=[],coarse=distantIndices(12,4),index=(x,z)=>49*z+x;
+ for(let i=0;i<16;i++){
+  const x=i%4*12,z=Math.floor(i/4)*12;
+  if(mask&(1<<i)){
+   for(let j=z;j<z+12;j++)for(let k=x;k<x+12;k++){
+    const a=index(k,j);
+    ids.push(a,a+49,a+1,a+49,a+50,a+1);
+   }
+  }else for(const v of coarse)ids.push(index(x+v%13,z+Math.floor(v/13)));
+ }
+ return new Uint16Array(ids);
+}

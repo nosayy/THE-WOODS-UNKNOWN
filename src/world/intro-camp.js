@@ -368,7 +368,10 @@ export function createIntroCamp(floorAt){
     const d=Math.hypot(x-s.x,z-s.z);
     // Structural silhouette stays visible well before the clearing; tiny props
     // are culled only at a distance where they occupy a few pixels in the fog.
-    root.visible=d<64;details.visible=d<34;
+    root.visible=d<(root.visible?66:64);
+    // Keep the entire tent, frame and low canopy. Sewing, pegs and small
+    // table props do not need to be submitted through 30 m of valley fog.
+    details.visible=d<(details.visible?27:24);
     textileHigh.visible=tier>0&&d<27;textileLow.visible=!textileHigh.visible;
   }};
 }

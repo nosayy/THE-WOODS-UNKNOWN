@@ -103,10 +103,10 @@ export function createWaterArt(scene,terrain,flowAt,shoreDistance,ground,bridges
       // View-dependent reflectance belongs to dielectric specular, not a
       // permanent blue colour in diffuse/albedo. At the banks real sediment
       // remains visible; the deep channel is neutral, dark forest water.
-      vec3 deep=vec3(.010,.016,.012),mud=mix(vec3(.068,.056,.037),vec3(.105,.087,.055),clamp(.5+slopePatch,0.0,1.0)),damp=vec3(.047,.040,.026);
+      vec3 deep=vec3(.009,.020,.023),mud=mix(vec3(.068,.056,.037),vec3(.105,.087,.055),clamp(.5+slopePatch,0.0,1.0)),damp=vec3(.047,.040,.026);
       diffuseColor.rgb=mix(deep,mud,shallow)+grit*vec3(.010,.008,.005);
       diffuseColor.rgb=mix(diffuseColor.rgb,damp,wetLip*.55);
-      diffuseColor.rgb+=foam*vec3(.10,.105,.093)+streamRibbon*vec3(.003,.004,.003)+silver*vec3(.005,.007,.006);
+      diffuseColor.rgb+=foam*vec3(.15,.16,.15)+streamRibbon*vec3(.012,.017,.019)+silver*vec3(.012,.018,.021);
       vec2 warp=vec2(sin(detail.x*.43+detail.y*.27),sin(detail.y*.31-detail.x*.25))*.09;
       vec2 waterNormalUV=vWaterXZ*vec2(.078125,.078125)+warp-flow*waterTime*.072-vec2(.003,-.004)*waterTime;
       vec2 waterCrossUV=mat2(.71,-.71,.71,.71)*waterNormalUV*1.73+vec2(.13,.41)-warp*.75;
@@ -119,7 +119,11 @@ export function createWaterArt(scene,terrain,flowAt,shoreDistance,ground,bridges
       vec3 local=waterProjectedReflection(vWaterWorld,worldNormal,roughnessFactor,2.0,planarWeight);
       vec3 reflectedDir=reflect(-inverseTransformDirection(normalize(vViewPosition),viewMatrix),worldNormal);
       vec3 stormLight=mix(vec3(.060,.074,.079),vec3(.034,.043,.039),clamp(reflectedDir.y,0.0,1.0));
-      local=max(local,stormLight*.64);
+      // Broad moonlit streaks break up long, oblique river views. Reuse
+      // the world flow and ripple normals even when planar probes sleep.
+      float ribbonLight=pow(max(0.,dot(reflectedDir,normalize(vec3(-.43,.30,-.83)))),19.);
+      stormLight+=vec3(.115,.155,.19)*ribbonLight*(.40+.60*silver);
+      local=max(local,stormLight*.72);
       float waterCoverage=1.0-.59*wetLip;
       reflectedLight.indirectSpecular+=stormLight*fresnel*(1.0-planarWeight*.65)*.75*waterCoverage;
       reflectedLight.directSpecular*=1.0-.65*wetLip;

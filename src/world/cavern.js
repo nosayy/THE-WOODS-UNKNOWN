@@ -23,9 +23,12 @@ export function vault(length,radius,height,enclosed=false,style="cave") {
       const relief=(.025+.17*scanRockRelief(u,v))*Math.sin(Math.PI*i/count);
       vertices.push(x+Math.cos(a)*relief,y+Math.sin(a)*relief,z);
       uv.push(u,v);
-      const tone=(.90+.06*Math.sin(depth*2.1+j*.73))*(y<.8?.76:1);
+      // Ground wicking follows the local stratum, not a hard height band.
+      const seam=Math.sin(depth*1.52+.58*y+.72*Math.sin(depth*.85));
+      const stain=Math.max(0,Math.min(1,1.35+.53*seam-y*.95));
+      const tone=(.91+.067*Math.sin(depth*2.1+j*.73)+.048*seam)*(1-.34*stain);
       const dry=style==="mine"?1:enclosed?Math.max(0,Math.min(1,(depth-19)/6)):0;
-      colors.push(tone*(.87+.13*dry),tone*(.96+.01*dry),tone*(.92-.10*dry));
+      colors.push(tone*(.85+.14*dry-.08*stain),tone*(.96+.01*dry),tone*(.97-.14*dry+.045*stain));
       if (i && j) {
         const k = i * (sides + 1) + j,
           prev = k - sides - 1;

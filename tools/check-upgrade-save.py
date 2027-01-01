@@ -26,6 +26,7 @@ with sync_playwright() as pw:
         route.fulfill(path=f,headers={'Access-Control-Allow-Origin':'*','Cache-Control':'no-store'})
     page.route('**/*',serve)
     page.goto('http://localhost/',wait_until='domcontentloaded',timeout=120000)
+    page.wait_for_function('typeof window.auditCamp==="function" && !document.querySelector("#enter-button").disabled',timeout=120000)
     page.locator('#enter-button').tap()
     page.wait_for_function('document.fullscreenElement?.id==="game"')
     assert page.evaluate('auditCamp()')=='field-notebook'

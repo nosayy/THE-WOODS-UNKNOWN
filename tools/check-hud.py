@@ -57,7 +57,7 @@ window.hudFixture=(kind)=>{
 """
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=sys.argv[2],args=["--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader","--no-sandbox","--autoplay-policy=no-user-gesture-required"])
-    for w,h in [(640,360),(844,390)]:
+    for w,h in [(568,280),(794,259),(640,360),(844,390)]:
         page=browser.new_page(has_touch=True,viewport={"width":w,"height":h},device_scale_factor=1)
         errors=[]
         page.on("pageerror",lambda e: errors.append(str(e)))
@@ -79,6 +79,7 @@ with sync_playwright() as pw:
         page.goto("http://localhost/")
         page.locator("#enter-button").tap()
         page.wait_for_function("document.fullscreenElement?.id === 'game' && document.body.classList.contains('is-touch-playing')")
+        if h==259:page.add_style_tag(content="#game{--hud-left:32px!important;--hud-right:29px!important;--hud-bottom:18px!important}")
         page.evaluate("window.hudFixture('normal')")
         assert page.locator('.hud,.control-hint,.mobile-look-hint,#side-objective-text').count()==0
         # The archive has no empty placeholder cards or progress denominators.

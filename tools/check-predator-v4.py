@@ -131,6 +131,7 @@ with sync_playwright() as pw:
  # Real, running mobile game start, without injected simulation.
  live=browser.new_page(has_touch=True,is_mobile=True,viewport={'width':844,'height':390},device_scale_factor=1)
  config(live,True);live.goto('http://localhost/?debug=entity')
+ live.wait_for_function('window.predatorLoaded?.()&&!document.querySelector("#enter-button").disabled',timeout=120000)
  live.locator('#enter-button').tap();live.wait_for_function('window.predatorLoaded?.()',timeout=40000);live.evaluate('window.renderOnce()')
  assert live.locator('canvas').count()>0
  if '--skip-screenshots' not in sys.argv:live.screenshot(path=str(out/'predator-game-mobile.png'),timeout=90000)

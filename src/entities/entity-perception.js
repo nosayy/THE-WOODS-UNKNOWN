@@ -89,7 +89,7 @@ export function createEntityPerception(options = {}) {
     heardNoise = false;
     heardNoiseLoudness = 0;
     heardNoiseKind = null;
-    flashlightDetected = Boolean(flashlightOnTarget);
+    flashlightDetected = false;
 
     if (!entity || !player
       || ![entity.x, entity.z, entity.facingX, entity.facingZ, player.x, player.z].every(Number.isFinite)
@@ -114,10 +114,11 @@ export function createEntityPerception(options = {}) {
     const facingDot = facingLength > 0.001 && distance > 0.001
       ? (entity.facingX * dx + entity.facingZ * dz) / (facingLength * distance)
       : 1;
+    const visibleThroughWorld = (entity.z>400)===(player.z>400)&&Boolean(visualLineOfSight(entity.x, entity.z, player.x, player.z));
+    flashlightDetected = Boolean(flashlightOnTarget)&&visibleThroughWorld&&distance<=config.flashlightSightRange*sense;
     const sightRange = (flashlightDetected ? config.flashlightSightRange : config.sightRange)*stanceProfile(player.crouching===true,player.flashlightOn===true||flashlightDetected).sightMultiplier*sense;
     const sightHalfAngle = flashlightDetected ? config.flashlightSightHalfAngle : config.sightHalfAngle;
     const inSightCone = facingDot >= Math.cos(sightHalfAngle);
-    const visibleThroughWorld = (entity.z>400)===(player.z>400)&&Boolean(visualLineOfSight(entity.x, entity.z, player.x, player.z));
     canSeePlayer = distance <= sightRange && visibleThroughWorld
       && (inSightCone || flashlightDetected || distance<=(player.crouching?1.6:2.8));
 
@@ -137,15 +138,21 @@ export function createEntityPerception(options = {}) {
       const range = (config.hearingBaseRange + noise.loudness * config.hearingLoudnessRange)
         * (unobstructed ? 1 : config.hearingOcclusionMultiplier)*sense;
       if (noiseDistance > range) continue;
+      // Resolve this acoustic sample as a whole. A quieter simultaneous step
+      // must not become a fresh stimulus on the next sample.
+      noise.heard=true;
+      if(lastKnownSource==="impact"&&memoryAge<1.25&&noise.loudness<.48)continue;
       const score = noise.loudness - noiseDistance / Math.max(1, range) * 0.35;
-      if (score > bestScore) {
+      if (score >= bestScore) {
         bestScore = score;
         bestNoise = noise;
       }
     }
 
     if (bestNoise && !canSeePlayer) {
-      bestNoise.heard = true;
+      if(lastKnownSource==="sight"&&memoryAge<Math.min(1.4,config.sightMemory))bestNoise=null;
+    }
+    if(bestNoise&&!canSeePlayer){
       heardNoise = true;
       heardNoiseLoudness = bestNoise.loudness;
       heardNoiseKind = bestNoise.kind;

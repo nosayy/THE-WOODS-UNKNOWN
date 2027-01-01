@@ -1,4 +1,6 @@
-import {syncInstanceSlots,queueInstanceUpload} from "./instance-slots.js";
+import {crownGeometry} from './crown.js';
+import {woodlandPatch} from './woodland-data.js';
+import {syncInstanceSlots,queueInstanceUpload,retainPlantOrder} from "./instance-slots.js";
 import * as T from "three";
 import {loadSourceForest} from "./forest-source.js";
 import {applyForestWindShader,createForestWind} from "./forest-wind.js";
@@ -164,7 +166,7 @@ function treeGeometry(level, dead, variant) {
   return geometry;
 }
 
-export function createForest(scene, trees, mobile, wind=createForestWind(),rainVisual=null,alphaToCoverage=true) {
+export function createForest(scene, trees, mobile, wind=createForestWind(),rainVisual=null,alphaToCoverage=true,habitat=null) {
   const baseMaterial = new T.MeshStandardMaterial({
     vertexColors: true,
     map: forestAtlas(),
@@ -195,6 +197,17 @@ export function createForest(scene, trees, mobile, wind=createForestWind(),rainV
               float determinant=dot(dx,sx)*faceDirection;
               if(abs(determinant)>.0000001)normal=normalize(abs(determinant)*normal-sign(determinant)*(dFdx(barkRelief)*sx+dFdy(barkRelief)*sy)*.014);
             }`);
+        // Without MSAA a one-bit leaf silhouette shimmers. At partial
+        // coverage, feather the pigment towards sky scattered through leaves.
+        shader.fragmentShader=shader.fragmentShader.replace('#include <alphatest_fragment>',`
+          float woodsCoverage=diffuseColor.a;
+          #include <alphatest_fragment>`).replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+          #if NUM_HEMI_LIGHTS > 0
+           if(!forestBark){
+            float fringe=1.-smoothstep(.36,.79,woodsCoverage);
+            reflectedLight.indirectDiffuse+=hemisphereLights[0].skyColor*(diffuseColor.rgb*.24+vec3(.009,.015,.017)*fringe);
+           }
+          #endif`);
         rainVisual?.applyNatural(shader,"bark",{mask:"forestBark ? 1.0 : 0.0"});
       }
     };
@@ -212,11 +225,14 @@ export function createForest(scene, trees, mobile, wind=createForestWind(),rainV
     dummy.position.set(x, y, z);
     dummy.rotation.set(.018*Math.sin(z*1.7),x*3+z,.022*Math.cos(x*1.9));
     const ecology=forestEcology(x,z,dark);
-    tree.variant=ecology.variant;
-    dummy.scale.set(h*ecology.width,h,h*ecology.depth);
+    const patch=habitat?woodlandPatch(x,z,y,habitat.shore(x,z),habitat.shade(x,z)):null;
+    tree.variant=patch?.cohort?patch.variant:ecology.variant;
+    if(patch)dummy.rotation.z+=patch.lean;
+    const crown=patch?.width??1;
+    dummy.scale.set(h*ecology.width*crown,h*(patch?.height??1),h*ecology.depth*(.4+.6*crown));
     dummy.updateMatrix();
     tree.matrix = dummy.matrix.clone();
-    tree.tint = new T.Color(dark ? 0x9ca99e : [0xc5cdbb,0xd3cbb0,0xd9c2a4][ecology.variant]).multiplyScalar(.84+.16*ecology.age);
+    tree.tint = new T.Color(dark ? 0x9ca99e : [0xc5cdbb,0xd3cbb0,0xd9c2a4][tree.variant]).multiplyScalar(.86+.31*ecology.age);
   }
   // Grow only at a new density peak. Never allocate one GPU buffer per tree.
   const pools = Array.from({ length: 12 }, (_, i) => ({
@@ -243,7 +259,7 @@ export function createForest(scene, trees, mobile, wind=createForestWind(),rainV
         sourceWindDepth=new T.MeshDepthMaterial({map:atlas,alphaTest:.37,side:T.DoubleSide,depthPacking:T.RGBADepthPacking});
         sourceWindDepth.customProgramCacheKey=()=>"forest-canopy-depth-wind";
         sourceWindDepth.onBeforeCompile=shader=>applyForestWindShader(shader,wind,"tree");
-        for(let i=0;i<geometries.length;i++)pools.push({geometry:geometries[i],level:i<9?i%3:i-9,items:[],mesh:null,source:true,dead:i>=9});
+        for(let i=0;i<geometries.length;i++)pools.push({geometry:i<9&&i%3===2?crownGeometry(Math.floor(i/3)):geometries[i],level:i<9?i%3:i-9,items:[],mesh:null,source:true,dead:i>=9});
         lastDetail=undefined; // refresh even when the camera is stationary
       }).catch(error=>console.warn("Optional source forest unavailable; using fallback",error));
     }
@@ -295,7 +311,8 @@ export function createForest(scene, trees, mobile, wind=createForestWind(),rainV
       }
       mesh.visible = true;
       mesh.count = items.length;
-      const change=syncInstanceSlots(pool.slots??(pool.slots=[]),items,items.length,(i,item)=>{
+      retainPlantOrder(pool.slots,items,items.length,pool.members??(pool.members=new Set()));
+      const change=syncInstanceSlots(pool.slots,items,items.length,(i,item)=>{
         mesh.setMatrixAt(i,item.matrix);mesh.setColorAt(i,item.tint);
       });
       if(change.changed){

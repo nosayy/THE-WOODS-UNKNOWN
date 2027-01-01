@@ -50,8 +50,23 @@ window.workshopWindowFacts=()=>{
   camera.position.set(a.x,a.y,a.z);camera.lookAt(a.x,a.y,a.z-1);window.renderOnce();
   const ray=new THREE.Raycaster(new THREE.Vector3(a.x,a.y,a.z),new THREE.Vector3(0,0,-1),0,1.15);
   scene.updateMatrixWorld(true);
-  const hits=ray.intersectObjects(scene.children,true).filter(h=>{let o=h.object;while(o){if(!o.visible)return false;o=o.parent;}return h.object.isMesh;});
-  results.push({id:a.id,collision:isBlocked(a.x,a.wall),visible:!hits.length,hits:hits.slice(0,4).map(h=>({distance:h.distance,name:h.object.name,type:h.object.type}))});
+  // Restrict the probe to visible meshes. A detached skinned actor or
+  // a sprite without a raycaster camera cannot represent the window wall.
+  const surfaces=[];
+  scene.traverseVisible(node=>{if(node.isMesh&&!node.isSkinnedMesh)surfaces.push(node);});
+  // A window now includes a dirt-mapped glass pane. Probe opacity at
+  // the ray UV. Opaque frame, plank or wall hits must still fail the test.
+  const surfacesHit=ray.intersectObjects(surfaces,false);
+  const hits=surfacesHit.filter(({object,uv,face})=>{
+    const mat=Array.isArray(object.material)?object.material[face.materialIndex]:object.material;
+    const image=mat.map?.image;
+    if(!mat.transparent||mat.depthWrite||!mat.map?.isDataTexture||!image?.data||!uv)return true;
+    const x=Math.min(image.width-1,Math.floor(uv.x*image.width));
+    const y=Math.min(image.height-1,Math.floor(uv.y*image.height));
+    const opacity=image.data[4*(x+y*image.width)+3]/255*mat.opacity;
+    return !(opacity<.15);
+  });
+  results.push({id:a.id,collision:isBlocked(a.x,a.wall),visible:!hits.length,panes:surfacesHit.length-hits.length,hits:hits.slice(0,4).map(h=>({distance:h.distance,name:h.object.name,type:h.object.type}))});
  }
  return results;
 };
@@ -96,3 +111,74 @@ window.workshopCellarFacts=()=>{
  return {profile:runProfile,battery:mesh(cellarArt.battery),medkit:mesh(cellarArt.medkit),batteryTarget:{...workshopLayout[INTERIOR.cellarBattery].point},medkitTarget:{...workshopLayout[INTERIOR.cellarMedkit].point},flags:workshopFlags(),inventory:inventory.getSnapshot().slots};
 };
 window.workshopSaveSeed=()=>saveSystem.save({world:createWorldSaveSnapshot(),player:createPlayerSaveSnapshot()});
+window.testLatch=()=>{
+ const {x,z}=workshopOrigin;
+ camera.position.set(x,floorAt(x,z-1)+PLAYER_EYE_HEIGHT,z-1);
+ entityGroup.position.set(x,floorAt(x,z-4.1),z-4.1);
+ entityGroup.rotation.set(0,0,0);
+ stalkStarted=stalkSpawned=true;stalkFinished=false;
+ entityAI.restore({state:"investigating",stateTime:0,lostTargetTime:0});
+ entityPerception.reset();encounterPacing.reset();resetPredatorBehavior();
+ entityPerception.emitNoise({x:x-.55,z:z-2.28,...interiorNoise(INTERIOR.power)});
+ const frames=[];
+ for(let i=0;i<68;i++){
+   updateEntity(.05,i*.05);workshopStep(.05);
+   if([0,8,42,60,67].includes(i))frames.push({i,warning:serviceWarning,closed:isBlocked(x,z-3),ai:entityAI.getSnapshot().state,z:entityGroup.position.z-z,source:entityPerception.getSnapshot().lastKnownSource,bar:workshopArt.bars[0].position.y});
+ }
+ return frames;
+};
+
+window.reelCheck=(index)=>{
+ const reel=surveyReels[index];
+ for(let k=0;k<36;k++){
+  const a=k*Math.PI/18,x=reel.x+1.23*Math.sin(a),z=reel.z+1.23*Math.cos(a);
+  if(isBlocked(x,z))continue;
+  camera.position.set(x,floorAt(x,z)+PLAYER_EYE_HEIGHT,z);
+  camera.lookAt(reel.root.position);
+  updateReels(x,z);
+  if(interactionSystem.update(camera.position,true)?.id===reel.id){
+   return {id:reel.id,x,z,sideB:reel.strip.visible,visible:reel.root.visible};
+  }
+ }
+ return {id:null,blocked:isBlocked(reel.x,reel.z)};
+};
+window.reelReturn=()=>{
+ const state=persistedCoopWorldSnapshot??createCurrentCoopWorldSnapshot();
+ state.unlockedAreas=[...state.unlockedAreas,"story-mast-return"];persistedCoopWorldSnapshot=state;
+};
+window.reelThrow=()=>{
+ const reel=surveyReels[0];
+ const before=getStoneState();
+ for(let k=0;k<72;k++){
+  const a=k*Math.PI/36,x=reel.x+9*Math.sin(a),z=reel.z+9*Math.cos(a);
+  if(isBlocked(x,z))continue;
+  const dir={x:-Math.sin(a),z:-Math.cos(a)},pos={x,y:floorAt(x,z)+PLAYER_EYE_HEIGHT,z};
+  const trial=createStoneAuthority().throwStone('player-1','probe',1,pos,dir,{floorAt,isBlocked});
+  if(!trial.ok||!tapeHit(surveyReels,trial.flight.to[0],trial.flight.to[2],clearFieldReach))continue;
+  camera.position.copy(pos);camera.lookAt(reel.x,pos.y,reel.z);
+  isGrounded=true;stalkStarted=stalkSpawned=true;stalkFinished=false;
+  entityPerception.reset();refreshStoneButton();
+  if(!handleLocalStoneThrow())return {error:'throw'};
+  for(let i=0;i<20;i++)updateStoneFlights(.05);
+  const started=reel.ring,queued=entityPerception.getSnapshot().queuedNoises;
+  for(let i=0;i<60;i++)updateStoneFlights(.05);
+  return {x,z,started,queued,tail:reel.ring,final:entityPerception.getSnapshot().queuedNoises,spent:getStoneState().revision-before.revision};
+ }
+ return {error:'no throwing line'};
+};
+
+window.refugePatrol=()=>{
+ const pos=entityGroup.position;
+ roamWaypoint={x:pos.x,z:pos.z};
+ patrolWithoutReachablePlayers(.05,.05);
+ return {waiting:patrolPause>0,route:roamWaypoint,phase:entityVisualPhase};
+};
+
+window.lab24Result=tin=>{
+ let warning=false;
+ for(let i=0;i<(tin?21:63);i++){
+  if(tin)updateStoneFlights(.05);else updateEntity(.05,i*.05);
+  warning||=serviceWarning&&!latchNote.hidden;
+ }
+ return {warning,closed:workshopFacts().rear,ring:surveyReels[0].ring,spent:getStoneState().revision,pos:camera.position.toArray()};
+};

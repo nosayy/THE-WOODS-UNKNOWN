@@ -10,7 +10,7 @@
       content="THE WOODS: UNKNOWN — lesný survival horor s online kooperáciou pre dvoch hráčov."
     />
     <title>THE WOODS: UNKNOWN — test predátora V4</title>
-    <link rel="stylesheet" href="./src/ui/style.css?rev=7baada69b5c5" />
+    <link rel="stylesheet" href="./src/ui/style.css?rev=6d6f8e9c1c1a" />
     <link rel="stylesheet" href="./src/ui/main-menu.css?rev=d6c219840db2" />
     <link rel="stylesheet" href="./src/ui/runtime-recovery.css?rev=650fe4274f94" />
     <script type="importmap">
@@ -51,11 +51,12 @@
           "./src/core/game-config.js": "./src/core/game-config.js?rev=c45b068fba05",
           "./src/core/gpu-frame-timer.js": "./src/core/gpu-frame-timer.js?rev=5df00cd25152",
           "./src/core/interaction-system.js": "./src/core/interaction-system.js?rev=7027d5851dda",
-          "./src/core/performance-profiler.js": "./src/core/performance-profiler.js?rev=e0b6e4deae3e",
+          "./src/core/performance-profiler.js": "./src/core/performance-profiler.js?rev=a9223637a59b",
           "./src/core/run-profile.js": "./src/core/run-profile.js?rev=31bf3fabf23c",
           "./src/core/runtime-recovery.js": "./src/core/runtime-recovery.js?rev=3f808f92d938",
           "./src/core/sight.js": "./src/core/sight.js?rev=dded3150cad8",
           "./src/entities/actor-material-response.js": "./src/entities/actor-material-response.js?rev=9bec5a0c2485",
+          "./src/entities/door-pressure.js": "./src/entities/door-pressure.js?rev=09e2663f8622",
           "./src/entities/entity-ai.js": "./src/entities/entity-ai.js?rev=cca3b5ca2d1b",
           "./src/entities/entity-animation-bridge.js": "./src/entities/entity-animation-bridge.js?rev=002e3559595c",
           "./src/entities/entity-attack-advance.js": "./src/entities/entity-attack-advance.js?rev=f53d425b05fc",
@@ -67,10 +68,10 @@
           "./src/entities/entity-gait.js": "./src/entities/entity-gait.js?rev=53c974abd9c1",
           "./src/entities/entity-model-predator.js": "./src/entities/entity-model-predator.js?rev=16ee4d40a935",
           "./src/entities/entity-model.js": "./src/entities/entity-model-predator.js",
-          "./src/entities/entity-movement.js": "./src/entities/entity-movement.js?rev=9b3e6854177f",
+          "./src/entities/entity-movement.js": "./src/entities/entity-movement.js?rev=f36ad28a67b3",
           "./src/entities/entity-navigation.js": "./src/entities/entity-navigation.js?rev=e440f29342ed",
           "./src/entities/entity-passage.js": "./src/entities/entity-passage.js?rev=0e018482920e",
-          "./src/entities/entity-perception.js": "./src/entities/entity-perception.js?rev=8cf36623e205",
+          "./src/entities/entity-perception.js": "./src/entities/entity-perception.js?rev=87e2816e94ee",
           "./src/entities/entity-presentation.js": "./src/entities/entity-presentation.js?rev=97b3d3062d77",
           "./src/entities/entity-response.js": "./src/entities/entity-response.js?rev=b854f725a909",
           "./src/entities/entity-search.js": "./src/entities/entity-search.js?rev=62080af50f07",
@@ -80,8 +81,8 @@
           "./src/entities/predator-render-detail.js": "./src/entities/predator-render-detail.js?rev=39a83999a614",
           "./src/entities/predator-viewer.js": "./src/entities/predator-viewer.js?rev=4ba84df3a8da",
           "./src/entities/rigged-asset-contract.js": "./src/entities/rigged-asset-contract.js?rev=876315e07875",
-          "./src/entities/rigged-model.js": "./src/entities/rigged-model.js?rev=900128a5a167",
-          "./src/main.js": "./src/main.js?rev=b99d7e6c7c90",
+          "./src/entities/rigged-model.js": "./src/entities/rigged-model.js?rev=f156f45315a2",
+          "./src/main.js": "./src/main.js?rev=3ed90593a1b5",
           "./src/network/coop-controller.js": "./src/network/coop-controller.js?rev=c2938ae171fe",
           "./src/network/coop-puzzle-system.js": "./src/network/coop-puzzle-system.js?rev=53a4a65467e7",
           "./src/network/coop-revive-authority.js": "./src/network/coop-revive-authority.js?rev=a4438b974d83",
@@ -122,7 +123,7 @@
           "./src/ui/control-settings.js": "./src/ui/control-settings.js?rev=e366f55d19f9",
           "./src/ui/exploration-map.js": "./src/ui/exploration-map.js?rev=ae52d2071851",
           "./src/ui/gamepad-input.js": "./src/ui/gamepad-input.js?rev=5f1f1da263b7",
-          "./src/ui/graphics-settings.js": "./src/ui/graphics-settings.js?rev=c48f9ce6ba66",
+          "./src/ui/graphics-settings.js": "./src/ui/graphics-settings.js?rev=90876458166f",
           "./src/ui/hud-layout.js": "./src/ui/hud-layout.js?rev=c814ace6db96",
           "./src/ui/locale.js": "./src/ui/locale.js?rev=a5632562cd98",
           "./src/ui/main-menu.js": "./src/ui/main-menu.js?rev=a0fffc5c2bf8",
@@ -146,9 +147,9 @@
           "./src/world/cabin-puzzle-art.js": "./src/world/cabin-puzzle-art.js?rev=159251cfe5af",
           "./src/world/cave-art-data.js": "./src/world/cave-art-data.js?rev=c9364a66e066",
           "./src/world/cave-art.js": "./src/world/cave-art.js?rev=d6b0e636c690",
-          "./src/world/cave-strata-art.js": "./src/world/cave-strata-art.js?rev=f713d85b2c75",
+          "./src/world/cave-strata-art.js": "./src/world/cave-strata-art.js?rev=fe4e0be8e98a",
           "./src/world/cave-strata-data.js": "./src/world/cave-strata-data.js?rev=c74cce9ce82b",
-          "./src/world/cavern.js": "./src/world/cavern.js?rev=ce02eb470367",
+          "./src/world/cavern.js": "./src/world/cavern.js?rev=9f7ca017b335",
           "./src/world/cellar-layout.js": "./src/world/cellar-layout.js?rev=ad6fe36fb384",
           "./src/world/cinematic-finish-policy.js": "./src/world/cinematic-finish-policy.js?rev=4e3e29c3e0f0",
           "./src/world/cinematic-finish.js": "./src/world/cinematic-finish.js?rev=1ad5fab52ed2",
@@ -156,29 +157,30 @@
           "./src/world/cinematic-lighting.js": "./src/world/cinematic-lighting.js?rev=028807181d34",
           "./src/world/contact-shadows.js": "./src/world/contact-shadows.js?rev=61c69c7ac226",
           "./src/world/coop-relay-art.js": "./src/world/coop-relay-art.js?rev=42b5484c04c8",
+          "./src/world/crown.js": "./src/world/crown.js?rev=e850de53a661",
           "./src/world/door-occupancy.js": "./src/world/door-occupancy.js?rev=f3540ce2e71f",
           "./src/world/emergency-route-art.js": "./src/world/emergency-route-art.js?rev=bd464cd4be1d",
           "./src/world/emergency-route.js": "./src/world/emergency-route.js?rev=1a3501c3b149",
           "./src/world/environmental-props.js": "./src/world/environmental-props.js?rev=468bed151c04",
           "./src/world/field-station-art.js": "./src/world/field-station-art.js?rev=89e943e48c98",
           "./src/world/forest-art.js": "./src/world/forest-art.js?rev=a145eee1dd7b",
-          "./src/world/forest-lod.js": "./src/world/forest-lod.js?rev=21c26e18a458",
+          "./src/world/forest-lod.js": "./src/world/forest-lod.js?rev=57e7dc6b6baf",
           "./src/world/forest-source-data.js": "./src/world/forest-source-data.js?rev=00231e7fae5c",
           "./src/world/forest-source.js": "./src/world/forest-source.js?rev=457b029e1839",
           "./src/world/forest-wind.js": "./src/world/forest-wind.js?rev=3341473e0c24",
-          "./src/world/ground-detail.js": "./src/world/ground-detail.js?rev=4fdba972319b",
+          "./src/world/ground-detail.js": "./src/world/ground-detail.js?rev=507fb1d9ee68",
           "./src/world/hero-prop-layout.js": "./src/world/hero-prop-layout.js?rev=e72ba4d642dd",
           "./src/world/hero-prop-materials.js": "./src/world/hero-prop-materials.js?rev=cea4915cd600",
-          "./src/world/hero-props.js": "./src/world/hero-props.js?rev=8e04d27f8f5a",
+          "./src/world/hero-props.js": "./src/world/hero-props.js?rev=d135eb39b15a",
           "./src/world/hiding-spots.js": "./src/world/hiding-spots.js?rev=8bca479a9701",
           "./src/world/hut-interiors.js": "./src/world/hut-interiors.js?rev=e72078850b03",
-          "./src/world/instance-slots.js": "./src/world/instance-slots.js?rev=9b2436af5344",
+          "./src/world/instance-slots.js": "./src/world/instance-slots.js?rev=19a3c16fadbb",
           "./src/world/interior-actions.js": "./src/world/interior-actions.js?rev=43d6a8acf14c",
-          "./src/world/interior-atmosphere-art.js": "./src/world/interior-atmosphere-art.js?rev=22818bca74ec",
+          "./src/world/interior-atmosphere-art.js": "./src/world/interior-atmosphere-art.js?rev=329d8a17ef5e",
           "./src/world/interior-atmosphere-layout.js": "./src/world/interior-atmosphere-layout.js?rev=20a9aff167d6",
-          "./src/world/interior-props.js": "./src/world/interior-props.js?rev=c9a3824bf0b5",
+          "./src/world/interior-props.js": "./src/world/interior-props.js?rev=c9d873bac608",
           "./src/world/intro-camp-layout.js": "./src/world/intro-camp-layout.js?rev=879884c757a9",
-          "./src/world/intro-camp.js": "./src/world/intro-camp.js?rev=3c82b4364b12",
+          "./src/world/intro-camp.js": "./src/world/intro-camp.js?rev=aa236c50a273",
           "./src/world/intro-station.js": "./src/world/intro-station.js?rev=f37805cc7c12",
           "./src/world/investigation-art.js": "./src/world/investigation-art.js?rev=cd6c676dd47f",
           "./src/world/landscape-art.js": "./src/world/landscape-art.js?rev=54bb96498830",
@@ -197,8 +199,8 @@
           "./src/world/mud-trace-layout.js": "./src/world/mud-trace-layout.js?rev=77c9be97efaf",
           "./src/world/natural-surface-wetness.js": "./src/world/natural-surface-wetness.js?rev=f441f5b1b74d",
           "./src/world/night-sky-data.js": "./src/world/night-sky-data.js?rev=1be1689d1b6c",
-          "./src/world/night-sky.js": "./src/world/night-sky.js?rev=25064f2762a3",
-          "./src/world/outdoor-materials.js": "./src/world/outdoor-materials.js?rev=e1714bee1691",
+          "./src/world/night-sky.js": "./src/world/night-sky.js?rev=13bb858b88f7",
+          "./src/world/outdoor-materials.js": "./src/world/outdoor-materials.js?rev=48800688dd1c",
           "./src/world/passages.js": "./src/world/passages.js?rev=c6c2a3c92cba",
           "./src/world/predator-den-art.js": "./src/world/predator-den-art.js?rev=34d34ec76b05",
           "./src/world/rain-surface-data.js": "./src/world/rain-surface-data.js?rev=d4273dc389ea",
@@ -219,16 +221,19 @@
           "./src/world/structural-geometry.js": "./src/world/structural-geometry.js?rev=870e9a2c8597",
           "./src/world/supply-art.js": "./src/world/supply-art.js?rev=1ddf62d55c44",
           "./src/world/supply-placement.js": "./src/world/supply-placement.js?rev=d6a3f616683c",
+          "./src/world/tape-line.js": "./src/world/tape-line.js?rev=da0cab39c1f1",
           "./src/world/understory-data.js": "./src/world/understory-data.js?rev=6471c9ba75e2",
-          "./src/world/understory.js": "./src/world/understory.js?rev=90d152a8ec3e",
-          "./src/world/valley-scene.js": "./src/world/valley-scene.js?rev=5c0d106c66fc",
+          "./src/world/understory.js": "./src/world/understory.js?rev=71a3373104e4",
+          "./src/world/valley-scene.js": "./src/world/valley-scene.js?rev=90e17160e0ba",
           "./src/world/valley.js": "./src/world/valley.js?rev=dc0fcf458f7f",
           "./src/world/visual-lighting.js": "./src/world/visual-lighting.js?rev=fae58b85a193",
-          "./src/world/water-art.js": "./src/world/water-art.js?rev=08311db30b21",
+          "./src/world/water-art.js": "./src/world/water-art.js?rev=8bcdf097f83b",
           "./src/world/water-layout.js": "./src/world/water-layout.js?rev=617c4057e22a",
           "./src/world/water-reflection-data.js": "./src/world/water-reflection-data.js?rev=509b4d11ce76",
           "./src/world/water-reflection.js": "./src/world/water-reflection.js?rev=f1b2af0073fe",
           "./src/world/water-surface.js": "./src/world/water-surface.js?rev=cc8b6eadbc4e",
+          "./src/world/woodland-data.js": "./src/world/woodland-data.js?rev=5510c5a39110",
+          "./src/world/woodland-floor.js": "./src/world/woodland-floor.js?rev=2dcf7d5a6a80",
           "./src/world/world-sign-art.js": "./src/world/world-sign-art.js?rev=20fb3ac56a96"
         }
       }
@@ -381,7 +386,7 @@
         </div>
         <div class="intro__location" aria-hidden="true"><span>04 / ZÁZNAM HLIADKY</span><strong>ÚDOLIE SMRČINY</strong><span>POSLEDNÝ SIGNÁL · NEZNÁMY</span></div>
         <button id="menu-audio-button" class="menu-audio-button" type="button" aria-pressed="false">◉ ZAPNÚŤ ATMOSFÉRU</button>
-        <p class="intro__note">VÝVOJOVÁ VERZIA / HORROR UPDATE 22.8</p>
+        <p class="intro__note">VÝVOJOVÁ VERZIA / HORROR UPDATE 24.0</p>
       </section>
 
       <section id="main-menu-dialog" class="main-menu-dialog" role="dialog" aria-modal="true" aria-labelledby="main-menu-dialog-title" hidden>

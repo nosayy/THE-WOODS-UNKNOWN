@@ -99,3 +99,13 @@ test("locomotion playback rate can change without restarting the current clip",(
   assert.deepEqual(actions.get("walk").calls.at(-1),["timeScale",1.2]);
   assert.equal(controller.setPlaybackRate(NaN),false);
 });
+
+test('forward gait carries normalized stance phase but attacks start at frame zero',()=>{
+ const {controller,actions}=makeController({clips:['Walk','Run','Attack'].map(name=>({name}))});
+ for(const [name,action] of actions){
+  action.getClip=()=>({duration:name==='Walk'?1.6:.8});action.time=0;
+ }
+ controller.play('Walk');actions.get('Walk').time=.8;controller.play('Run');
+ assert.equal(actions.get('Run').time,.4);
+ controller.play('Attack');assert.equal(actions.get('Attack').time,0);
+});

@@ -21,7 +21,7 @@ function make(name,build){
   r>0&&Math.min(w,h,d)>=.022?new RoundedBoxGeometry(w,h,d,1,Math.min(r,w*.45,h*.45,d*.45)):new T.BoxGeometry(w,h,d),kind,[x,y,z],rotation);
  const plane=(kind,w,h,x,y,z,rotation=[0,0,0])=>part(new T.PlaneGeometry(w,h),kind,[x,y,z],rotation);
  const cyl=(kind,r1,r2,h,x,y,z,rotation=[0,0,0],segments=12)=>part(new T.CylinderGeometry(r1,r2,h,segments),kind,[x,y,z],rotation);
- const torus=(kind,r,t,x,y,z,rotation=[0,0,0],arc=Math.PI*2)=>part(new T.TorusGeometry(r,t,5,16,arc),kind,[x,y,z],rotation);
+ const torus=(kind,r,t,x,y,z,rotation=[0,0,0],arc=Math.PI*2)=>part(new T.TorusGeometry(r,t,r>.3?8:5,r>.3?40:16,arc),kind,[x,y,z],rotation);
  const screw=(x,y,z,rot=[0,0,0],r=.009)=>cyl('steel',r,r,.004,x,y,z,rot,8);
  // Tailored sewn pouch: shaped panel corners, compressed zipper band, raised
  // fabric folds. A low-resolution longitudinal section preserves a soft silhouette.
@@ -181,11 +181,15 @@ export function addNotebook(root,existingPageMaterial){
 }
 export function addGateWheel(root){
  return add(root,'cast gate handwheel',({box,cyl,torus,screw})=>{
-  torus('rust',.38,.043,0,0,0);torus('steel',.352,.013,0,0,.006);
+  torus('steel',.38,.043,0,0,0);torus('rust',.353,.016,0,0,-.022);
+  for(let k=0;k<8;k++){
+   const a=k*Math.PI/4+.18;
+   cyl(k%2?'brass':'steel',.022,.026,.008,.376*Math.cos(a),.376*Math.sin(a),-.042,forward,8);
+  }
   cyl('rust',.115,.105,.17,0,0,0,forward,16);
   cyl('steel',.063,.063,.20,0,0,0,forward,12);
   for(let i=0;i<4;i++){const a=i*Math.PI/2+.18;
-   box('rust',.060,.29,.055,-Math.sin(a)*.215,Math.cos(a)*.215,0,.012,[0,0,a]);
+   box('anodized',.060,.29,.055,-Math.sin(a)*.215,Math.cos(a)*.215,0,.012,[0,0,a]);
    screw(-Math.sin(a)*.08,Math.cos(a)*.08,-.095,forward,.012);
   }
   // Existing wheel's rotation remains the physical gate state. Offset crank
@@ -260,4 +264,38 @@ export function addTerminalHousing(root){
   for(let i=0;i<5;i++)for(let j=0;j<2;j++)box('rubber',.023,.048,.12,.221,-.29+j*.10,-.47+i*.18,.002);
   for(const y of [-.45,.71])for(const z of [-.69,.69])screw(.179,y,z,[0,0,-Math.PI/2],.012);
  });
+}
+
+// Salvaged open-reel survey deck with an inverted lid as a resonator.
+// One cached mesh across all four sites, plus a short strip only on return.
+export function addSurveyDeck(root){
+ const deck=add(root,'survey deck 07',({box,cyl,torus,screw})=>{
+  box('leather',.54,.136,.37,0,.076,0,.026);
+  box('anodized',.516,.02,.348,0,.15,0);
+  box('recorder-label',.184,.015,.069,.083,.162,.116,0);
+  box('leather',.52,.343,.035,0,.286,-.2,.014,[-.29,0,0]);
+  box('paper-note',.27,.205,.007,-.021,.285,-.177,0,[-.29,0,.085]);
+  for(const sign of [-1,1]){
+   const x=sign*.125;
+   cyl('rubber',.097,.097,.022,x,.181,-.039,[0,0,0],18);
+   torus('brass',.095,.008,x,.198,-.039,[Math.PI/2,0,0]);
+   cyl('steel',.022,.025,.049,x,.19,-.039);
+   for(let i=0;i<3;i++){
+    const a=sign*.47+i*2.094;
+    box('steel',.028,.009,.087,x+.051*Math.sin(a),.2,-.039+.051*Math.cos(a),0,[0,a,0]);
+   }
+   for(const z of [-.145,.145])screw(sign*.23,.161,z);
+  }
+  for(let i=0;i<4;i++)box(i?'bakelite':'rust',.027,.023,.05,-.207+i*.038,.17,.121,0);
+  cyl('steel',.165,.144,.029,.343,.018,.213,[0,0,0],16);
+  torus('rust',.164,.009,.343,.034,.213,[Math.PI/2,0,0]);
+ });
+ const strip=add(root,'leader out',({box})=>{
+  box('rust',.023,.008,.21,.128,.21,.05,0,[.01,0,-.18]);
+  box('rust',.023,.19,.008,.128,.111,.17,0,[-.18,0,0]);
+  box('rust',.023,.009,.32,.067,.018,.32,0,[0,-.42,0]);
+  box('paper',.027,.01,.081,-.012,.021,.5,0,[0,-.42,0]);
+ });
+ strip.visible=false;
+ return {deck,strip};
 }

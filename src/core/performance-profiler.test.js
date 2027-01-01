@@ -142,3 +142,15 @@ test('opt-in stage metrics measure CPU world and submission separately without r
  assert.equal(stages.worldP95Ms,3);assert.equal(stages.submitP95Ms,5);assert.equal(stages.reflectionP95Ms,3.5);
  p.reset();assert.equal(p.snapshot().stages.worldP95Ms,null);
 });
+
+test('60 Hz diagnostics retain long stalls but exclude pause gaps and clear on reset',()=>{
+ const p=createPerformanceProfiler({capacity:3});
+ frame(p,0);frame(p,16.67);frame(p,33.34);frame(p,83.34);
+ p.pause();frame(p,5000);frame(p,5017);
+ const s=p.snapshot();
+ assert.equal(s.p50FrameMs,17);assert.equal(s.p99FrameMs,50);
+ assert.equal(s.sessionP50FrameMs,17);assert.equal(s.sessionP99FrameMs,50);
+ assert.equal(s.estimatedMissed60HzSlots,2);assert.equal(s.intervalsOver18Ms,1);
+ p.reset();assert.equal(p.snapshot().sessionP99FrameMs,null);
+ assert.equal(p.snapshot().estimatedMissed60HzSlots,0);
+});

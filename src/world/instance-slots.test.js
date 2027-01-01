@@ -27,3 +27,17 @@ test('pending off-screen GPU updates are merged, never lost when a later visibil
  attr.clearUpdateRanges();queueInstanceUpload(attr,{changed:1,first:4,last:4});
  assert.deepEqual(attr.updateRanges,[{start:64,count:16}]);
 });
+
+test('plant distance reorder keeps exact nearest subset and only rewrites replaced slots',async()=>{
+ const {retainPlantOrder}=await import('./instance-slots.js');
+ const pool=Array.from({length:160},()=>({})),slots=[],work=new Set();
+ for(let frame=0;frame<100;frame++){
+  const items=pool.map((_,i)=>pool[(i*37+frame)%pool.length]);
+  const count=frame%11===0?37:80,wanted=new Set(items.slice(0,count));
+  const needed=count-slots.slice(0,count).filter(p=>wanted.has(p)).length;
+  retainPlantOrder(slots,items,count,work);
+  const changes=syncInstanceSlots(slots,items,count,()=>{});
+  assert.equal(changes.changed,needed);assert.equal(slots.length,count);
+  assert.equal(new Set(slots).size,count);assert.ok(slots.every(p=>wanted.has(p)));
+ }
+});

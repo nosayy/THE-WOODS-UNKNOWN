@@ -26,3 +26,20 @@ export function queueInstanceUpload(attribute,change){
  attribute.addUpdateRange(first,end-first);
  attribute.needsUpdate=true;
 }
+
+// Opaque alpha-tested meshes: order within the selected set is immaterial.
+// Input contains unique records. The scratch Set lives only for this pass.
+export function retainPlantOrder(previous,items,count,remaining){
+ if(!previous.length||!count)return;
+ remaining.clear();
+ for(let i=0;i<count;i++)remaining.add(items[i]);
+ for(let i=0;i<count;i++){
+  const prior=previous[i];
+  items[i]=remaining.delete(prior)?prior:null;
+ }
+ if(remaining.size){
+  const next=remaining.values();
+  for(let i=0;i<count;i++)if(items[i]===null)items[i]=next.next().value;
+ }
+ remaining.clear();
+}
