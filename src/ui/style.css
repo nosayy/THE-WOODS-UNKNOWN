@@ -2118,3 +2118,55 @@ body.is-playing #game[data-visual-reduce-motion="true"]::before,body.is-playing 
 
 /* A co-op revive/interaction target can survive the frame that opens Pause. */
 #game:has(.pause-menu:not([hidden])) .context-hud {display:none;}
+
+/* Field kit. Keep the menu's own surfaces and high contrast overrides. */
+#game:not([data-high-contrast="true"]) :is(.pause-menu__panel,.inventory-panel,.journal-page,.coop-panel) {
+  border:1px solid #aeb8ad48;
+  border-top:2px solid #c8a576;
+  background:linear-gradient(125deg,#182324fa,#0a1216fc 66%,#101b1bfc);
+  color:#e7e5d9;
+  box-shadow:0 12px 50px #010507aa;
+  border-radius:4px;
+  scrollbar-color:#c5a77f #101b1b;
+}
+#game:not([data-high-contrast="true"]) :is(.pause-menu__panel,.inventory-panel,.journal-page,.coop-panel) :is(h2,.journal-page__signature){
+  color:#f1ddba;font-family:Georgia,serif;font-weight:400;letter-spacing:.045em;
+}
+#game:not([data-high-contrast="true"]) :is(.journal-page,.inventory-panel,.pause-menu__panel) p {color:#ced6cf;}
+#game:not([data-high-contrast="true"]) :is(.journal-page__eyebrow,.pause-menu__eyebrow,.inventory-capacity,.exploration-map summary){
+  color:#ddbf95;letter-spacing:.12em;
+}
+#game:not([data-high-contrast="true"]) :is(.exploration-map,#exploration-target,.inventory-slot,.evidence-archive-entry) {
+  border-color:#87999366;background-color:#081115;color:#dfe3d9;
+}
+#game:not([data-high-contrast="true"]) .inventory-slot:is([aria-pressed=true],.is-selected) {border-color:#f1c182;background-color:#483522;}
+#game .context-hud button {touch-action:none;}
+#latch-warning {
+  position:absolute;z-index:7;inset:auto 0 29% 0;margin:auto;max-width:fit-content;
+  pointer-events:none;color:#f8deb4;background:#211510df;border-left:2px solid #cc844b;
+  padding:7px 12px;font:600 11px/1.2 system-ui;letter-spacing:.09em;
+}
+body:not(.is-playing) #latch-warning,#game:has(:is(.pause-menu,.journal-overlay,.inventory-overlay):not([hidden])) #latch-warning {display:none;}
+@media (orientation:landscape) and (max-height:335px) {
+  body.is-touch-playing #game .objective-hud {
+    max-height:calc(50dvh - var(--hud-top) - 48px);
+    overflow-y:auto;overscroll-behavior:contain;
+    touch-action:pan-y;
+  }
+  body.is-touch-playing #game .objective-details-panel {margin-top:2px;}
+  body.is-touch-playing #game .context-hud {gap:3px;}
+  body.is-touch-playing #game .context-hud :is(.interaction-prompt,.revive-prompt) {
+    padding:1px;gap:2px;align-content:end;
+  }
+  body.is-touch-playing #game .context-hud :is(.interaction-prompt,.revive-prompt) span {
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:10px;line-height:1.1;
+  }
+  body.is-touch-playing #game .context-hud .healing-overlay__panel {padding:2px 6px;font-size:10px;}
+  body.is-touch-playing #game .context-hud .healing-overlay__track {margin-top:1px;}
+  body.is-touch-playing #game .context-hud button {min-height:44px;padding:2px;}
+  #game :is(.pause-menu__panel,.inventory-panel,.journal-page,.coop-panel) {
+    max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 12px);
+    overflow-y:auto;overscroll-behavior:contain;
+  }
+  #latch-warning {bottom:46%;}
+}

@@ -102,7 +102,7 @@ with sync_playwright() as pw:
     tap('#enter-button');page.wait_for_function('controlsFacts().playing')
     page.evaluate('window.renderOnce()')
     page.evaluate('document.fullscreenElement&&document.exitFullscreen()')
-    for w,h in [(640,360),(844,390),(1280,800)]:
+    for w,h in [(568,280),(794,259),(640,360),(844,390),(1280,800)]:
         page.set_viewport_size({'width':w,'height':h});page.evaluate('layoutControls()')
         assert_layout(True)
         if shots:page.screenshot(path=str(shots/f'left-{w}x{h}.png'))
@@ -139,6 +139,16 @@ with sync_playwright() as pw:
     assert not page.evaluate('controlsFacts().crouch')
     # Real contextual interaction after selecting by gameplay camera/range.
     assert page.evaluate('controlNotebook()')=='field-notebook'
+    ix,iy,_=center('#interaction-button')
+    yaw=page.evaluate('controlsFacts().yaw')
+    send('touchStart',[point(ix,iy,12)])
+    send('touchMove',[point(ix+32,iy-29,12)])
+    send('touchEnd',[])
+    assert page.evaluate('controlsFacts().yaw')!=yaw and not page.locator('#journal-overlay').is_visible()
+    assert page.evaluate('controlNotebook()')=='field-notebook'
+    send('touchStart',[point(ix,iy,13)])
+    send('touchCancel',[])
+    assert not page.locator('#journal-overlay').is_visible()
     tap('#interaction-button');assert page.locator('#journal-overlay').is_visible()
     tap('#journal-close-button')
     tap('#pause-button');tap('#evidence-archive-button')
@@ -167,7 +177,14 @@ with sync_playwright() as pw:
     send('touchMove',[p1,point(sx-35,sy-24,9)])
     turned=page.evaluate('stepControls(8)')
     assert turned['sprint'] and turned['yaw']!=start['yaw'] and turned['pos']!=start['pos'],turned
+    page.set_viewport_size({'width':360,'height':640})
+    page.wait_for_function('!document.querySelector("#orientation-overlay").hidden')
+    assert not page.evaluate('controlsFacts().playing')
     send('touchCancel',[])
+    page.set_viewport_size({'width':640,'height':360})
+    page.wait_for_function('document.querySelector("#orientation-overlay").hidden')
+    assert not page.evaluate('controlsFacts().playing')
+    tap('#resume-button')
     assert page.evaluate('!controlsFacts().sprint && controlsFacts().move.every(n=>n===0)')
     assert not errors,errors
     # A complete tap between simulation frames must still jump once.
@@ -183,7 +200,7 @@ with sync_playwright() as pw:
     send('touchCancel',[])
     assert page.evaluate('stepControls(1).grounded')
     assert not errors,errors
-    print('Touch UX: persisted left layout, 3 viewport layouts, 4 concurrent touch owners, toggle sprint/pause reset, hold crouch, context and reset passed.',flush=True)
+    print('Touch UX: persisted left layout, 5 viewport layouts, 4 concurrent touch owners, toggle sprint/pause reset, hold crouch, context and reset passed.',flush=True)
     context.close()
     # Test the English runtime, not only the menu strings.
     english=browser.new_context(has_touch=True,is_mobile=True,viewport={'width':844,'height':390})

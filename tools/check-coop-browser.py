@@ -62,6 +62,12 @@ try:
             if not f.is_relative_to(folder) or not f.is_file(): return route.abort()
             if f==repo/"src/main.js":
                 source=f.read_text().replace("peerOptions: { config: { iceServers } },",f"peerOptions: {{host:'127.0.0.1',port:{port},path:'/signal/test',secure:false,config:{{{ice}}} }},").replace("renderer.setAnimationLoop(","window.renderOnce=(")
+                source+="\nwindow.stoneInfo=()=>({pending:pendingStoneRequest?.id,stock:getStoneState(),grounded:isGrounded,playing:touchPlaying,ready:!stoneButton.disabled,look:camera.rotation.y});\n"+(repo/"tools/check-workshop-browser.js").read_text()
+                if "--stone-loss" in sys.argv:
+                    source=source.replace('acceptStoneThrow("player-2",message.payload.requestId);',
+                      'if(!window.lostRequest){window.lostRequest=true;return;}acceptStoneThrow("player-2",message.payload.requestId);')
+                    source=source.replace('applyGuestStoneState(message.payload);',
+                      'if(message.payload.flight&&!window.lostReply){window.lostReply=true;return;}applyGuestStoneState(message.payload);')
                 if "--snapshot-ending" in sys.argv:
                     # Simulate the last two events being lost in transit.
                     source=source.replace("const result = coopWorldState.applyEvent(message.payload);",
@@ -538,7 +544,12 @@ try:
         until(lambda:hs()["remote"] and not hs()["remote"]["crouching"] and hs()["remote"]["flashlightOn"])
         print("Guest crouch and flashlight reach host via real snapshot protocol",flush=True)
         until(lambda:gs()["stoneSynced"] and hs()["stones"]["remaining"]==[3,3] and gs()["stones"]==hs()["stones"])
+
+        print("Before throw",guest.evaluate("stoneInfo()"),flush=True)
         guest.locator("#stone-button").tap()
+        if "--stone-loss" in sys.argv:
+            until(lambda:host.evaluate("!!window.lostRequest") and guest.evaluate("!!window.lostReply") and not guest.evaluate("stoneInfo()").get("pending"))
+            print("Dropped request and reply; retry acknowledged",flush=True)
         until(lambda:hs()["stones"]["remaining"]==[3,2] and gs()["stones"]==hs()["stones"])
         assert hs()["stoneGuestFlight"] and gs()["stoneGuestFlight"] and hs()["stoneGuestFlight"]==gs()["stoneGuestFlight"],(hs(),gs())
         print("Guest throws; host validates and spends one stone, both see same flight",flush=True)
@@ -697,6 +708,12 @@ try:
             assert ending["open"] and ending["kind"]=="ending" and ending["outcome"]=="discord",ending
             p.locator("#journal-close-button").tap()
         print("Different players vote separately; shared discord ending displayed on both",flush=True)
+        if "--latch" in sys.argv:
+            assert guest.evaluate("workshopFacts().rear")
+            frames=host.evaluate("testLatch()")
+            assert frames[1]["warning"] and not frames[-1]["closed"],frames
+            until(lambda: not guest.evaluate("workshopFacts().rear") and hs()["world"]==gs()["world"])
+            print("Workshop latch host breach, both colliders removed, world revisions equal",flush=True)
         guest.evaluate("netBreak()")
         guest.wait_for_function("!netState().connected && netState().paused",timeout=5000)
         assert not guest.evaluate("netState().playing")

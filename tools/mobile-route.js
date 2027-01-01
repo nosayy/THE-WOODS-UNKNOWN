@@ -29,6 +29,7 @@
       over18:v.dt.filter(t=>t>18).length,over33:v.dt.filter(t=>t>1000/30).length,
       estimatedMissed60HzSlots:v.dt.reduce((a,b)=>a+Math.max(0,Math.round(.06*b)-1),0)};
   }
+  let viewport=null;
   let ended=false,t0=null,prev=null,display=-1,frames=0;
   function abort(){
     if(ended)return;
@@ -39,20 +40,26 @@
     ended=true;
     const total=summarize(all);
     const complete=parts.every(row=>row.calls.length>0);
-    const report={type:'camera-only',smoke:shortRun,complete,secondsPerScene:shortRun?null:dwell/1000,build:performanceBuild,
+    const fraction=total.over33/Math.max(1,all.dt.length);
+    const report={viewport,isolation:window.qaOff,fixedDPR:window.qaScale,over33Percent:100*fraction,
+      timingTarget:!complete||shortRun||window.qaOff!=='none'||!total.dt?null:
+        total.dt.p95<=18&&total.dt.p99<=25&&fraction<.005&&total.dpr.p50>=1.25,
+      type:'camera-only',smoke:shortRun,complete,secondsPerScene:shortRun?null:dwell/1000,build:performanceBuild,
+      drawingBuffer:[renderer.domElement.width,renderer.domElement.height],
+      programs:renderer.info.programs?.length,textures:renderer.info.memory.textures,
       total,scenes:Object.fromEntries(scenes.map(([name],i)=>[name,summarize(parts[i])])),
       runtime:performanceReport()};
     const result=JSON.stringify(report,null,2);
     show((!complete?'NEÚPLNÉ · ':shortRun?'Krátka skúška · ':'')+performanceBuild+' · '+total.fps+' FPS · p95 '+(total.dt?.p95??'—')+' ms · p99 '+(total.dt?.p99??'—')+' ms');
     const download=document.createElement('a');
     download.href=URL.createObjectURL(new Blob([result],{type:'application/json'}));
-    download.download='woods-'+location.pathname.split('/').pop().split('.')[0]+'.json';
+    download.download='woods-'+performanceBuild+'-'+window.qaOff+'-'+(window.qaScale??'auto')+'.json';
     download.textContent='Stiahnuť JSON';panel.append(download);
     const box=document.createElement('textarea');box.readOnly=true;box.value=result;box.onclick=()=>box.select();panel.append(box);
   }
   function tick(now){
     if(ended)return;
-    if(document.hidden||innerHeight>innerWidth||!rendererRecovery.canAdvance())return abort();
+    if(document.hidden||innerHeight>=innerWidth||innerWidth!==viewport.width||innerHeight!==viewport.height||!rendererRecovery.canAdvance())return abort();
     t0??=now;
     const elapsed=shortRun?frames*dwell:now-t0;
     if(elapsed>=dwell*scenes.length)return finish();
@@ -68,6 +75,7 @@
     const cpu=performance.now()-start;
     const rendered=frameCap.snapshot().rendered;
     if(rendered!==frames){
+      if(window.qaScale!==null&&renderer.getPixelRatio()!==window.qaScale)return abort();
       frames=rendered;
       for(const row of [all,parts[i]]){
         if(prev!==null)row.dt.push(start-prev);
@@ -92,10 +100,11 @@
     }
     panel.replaceChildren();
     const start=document.createElement('button');
-    start.textContent='Spustiť '+performanceBuild+' · '+(shortRun?'krátka skúška':'180 s');
+    start.textContent='Spustiť '+performanceBuild+' · '+window.qaOff+' · DPR '+(window.qaScale??'auto')+' · '+(shortRun?'krátka skúška':'180 s');
     panel.append(start);back();
     start.onclick=()=>{
       if(innerHeight>innerWidth){start.textContent='Otoč displej na šírku a spusti znova';return;}
+      viewport={width:innerWidth,height:innerHeight,devicePixelRatio:window.devicePixelRatio};
       panel.textContent='Pripravujem meranie…';
       document.addEventListener('visibilitychange',abort,{once:true});
       sceneStarted=true;touchPlaying=false;entityGroup.visible=false;setFlashlightEnabled(true);

@@ -1,3 +1,4 @@
+import {createWoodlandFloor} from './woodland-floor.js';
 import {createForestWind,updateForestWind} from "./forest-wind.js";
 import {createMudTraces} from "./mud-trace-art.js";
 import {attachNaturalRain} from "./natural-surface-wetness.js";
@@ -10,7 +11,7 @@ import {createBridgeArt} from "./bridge-art.js";
 import {createShoreScene} from "./shore-scene-art.js";
 import { bridgePoint, bridgeYaw, FISHER_PIER, onFishingPier, pierPathDistance } from "./water-layout.js";
 import { scenicRelief,scenicBiome } from "./scenic-terrain.js";
-import { distantIndices, terrainLayerWeights } from "./ground-detail.js";
+import { distantIndices, terrainLayerWeights, terrainIndices, terrainMask } from "./ground-detail.js";
 import { createRainSurface } from "./rain-surface.js";
 import { createTerrainMaterial, createWeatheredDeckMaterial } from "./outdoor-materials.js";
 import { dressHut, hutRole } from "./hut-interiors.js";
@@ -42,6 +43,18 @@ export function buildValley(scene, mobile = false,alphaToCoverage=true) {
   const surfacePortals=[],wayfinding=[];
   const coarse = new T.Uint16BufferAttribute(distantIndices(), 1);
   const patches = [];
+  const groundLevels=new Map();
+  function patchTopology(mask,full){
+    if(!mask)return coarse;
+    if(mask===65535)return full;
+    if(!groundLevels.has(mask)){
+      // Bound resident GPU buffers even after a complete valley traversal.
+      // An uncommon footprint falls back to full geometry at the limit.
+      if(groundLevels.size>=96)return full;
+      groundLevels.set(mask,new T.BufferAttribute(terrainIndices(mask),1));
+    }
+    return groundLevels.get(mask);
+  }
   const obstacles = createObstacles();
   let seed = 12787;
   const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
@@ -127,7 +140,7 @@ export function buildValley(scene, mobile = false,alphaToCoverage=true) {
     obstacles.add(x, z, w, d);
   }
   const chunks = [];
-  const routeColor = new T.Color(0xc1ac8e).multiplyScalar(1.18);
+  const routeColor = new T.Color(0xbab5a3).multiplyScalar(1.20);
   const bankColor=new T.Color(0x706955),wetSoil=new T.Color(0x424e42);
   const reliefNormal = new T.Vector3(),litterTint=new T.Color(0x9a927a),rockTint=new T.Color(0xb2b1a3);
   const canopyShade=new Float32Array(577*385);
@@ -167,6 +180,8 @@ export function buildValley(scene, mobile = false,alphaToCoverage=true) {
       geometry.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
       geometry.setAttribute("outdoorLayers",new T.Uint8BufferAttribute(layers,2,true));
       geometry.setAttribute("outdoorBiome",new T.Uint8BufferAttribute(biomes,4,true));
+      // Fixed bounds remain valid for both index tiers.
+      geometry.computeBoundingSphere();
       const mesh = new T.Mesh(geometry, ground);
       mesh.position.set(cx, 0, cz);
       mesh.receiveShadow = true;
@@ -516,7 +531,16 @@ export function buildValley(scene, mobile = false,alphaToCoverage=true) {
     }
   }
   const forestWind=createForestWind();
-  const updateForest = createForest(scene, trees, mobile,forestWind,rainVisual,alphaToCoverage);
+  const shade=(x,z)=>Math.min(1,canopyShade[Math.round((z+384)*.5)*577+Math.round((x+576)*.5)]??0);
+  const landHeight=(x,z)=>{
+    const h=terrain(x,z);
+    return h+scenicRelief(x,z,h,siteDistance(x,z),trailDistance(x,z),pierPathDistance(x,z),shoreDistance(x,z));
+  };
+  const habitat={trail:trailDistance,shore:shoreDistance,shade,height:landHeight,
+   allowed:(x,z)=>z<329&&z > -329&&Math.abs(x)<540&&!blocked(x,z)&&!obstacles.contains(x,z)&&siteDistance(x,z)>6.6&&
+    !onFishingPier(x,z)&&pierPathDistance(x,z)>1.65&&terrain(x,z)>=0&&!bridges.some(b=>Math.hypot(b.x-x,b.z-z)<3.5)};
+  const updateFloor=createWoodlandFloor(scene,trees,habitat);
+  const updateForest = createForest(scene, trees, mobile,forestWind,rainVisual,alphaToCoverage,habitat);
   // Every item is rooted to the physical shoreline. This replaces the legacy
   // random scattered decoration without touching collision or the tree RNG.
   const shoreScene=createShoreScene(scene,{terrain,shoreDistance,trailDistance,siteDistance,pierPathDistance,onFishingPier,bridges},wallWood,rockStone);
@@ -548,7 +572,7 @@ export function buildValley(scene, mobile = false,alphaToCoverage=true) {
     vertexHeight:(x,z)=>{const h=terrain(x,z);return h+scenicRelief(x,z,h,siteDistance(x,z),trailDistance(x,z),pierPathDistance(x,z),shoreDistance(x,z));}
   });
   const updateUnderstory=createUnderstory(scene,{
-    trail:trailDistance,height:terrain,mounts:trees,wind:forestWind,mobile,alphaToCoverage,
+    ...habitat,mounts:trees,wind:forestWind,mobile,alphaToCoverage,
     allowed:(x,z,kind)=>{
       if(x<-540||x>540||z<-328||z>328||blocked(x,z)||siteDistance(x,z)<(kind==='litter'?9:13)||shoreDistance(x,z)<.7||pierPathDistance(x,z)<2.9||onFishingPier(x,z))return false;
       if(bridges.some(b=>Math.hypot(b.x-x,b.z-z)<15))return false;
@@ -578,13 +602,15 @@ export function buildValley(scene, mobile = false,alphaToCoverage=true) {
       // Whole geological silhouettes stay in range well beyond the close fog/terrain budget.
       for(const portal of surfacePortals){const distance=Math.hypot(x-portal.x,z-portal.z);portal.root.visible=z<400&&distance<range+32;if(portal.root.visible)portal.updateRockDetail?.(distance,vegetationDetail);}
       updateForest(x, z, deck, range, vegetationDetail, camera);
+      updateFloor(x,z,vegetationDetail,deck,camera);
       updateUnderstory(x,z,vegetationDetail,deck,camera);
       updateMudTraces(x,z,rainVisual.debug().wet);
       waterArt.update(x,z,elapsed,range);
       // Camera turns only require new forest visibility. Static world batches
       // depend on position/detail/deck, not heading; avoid traversing them
       // or resetting index buffers every frame while standing still.
-      if(x===lastCullX&&z===lastCullZ&&vegetationDetail===lastCullDetail&&deck===lastCullDeck)return;
+      if(vegetationDetail===lastCullDetail&&deck===lastCullDeck&&(z>400)===(lastCullZ>400)&&
+        (x-lastCullX)**2+(z-lastCullZ)**2<.16)return;
       lastCullX=x;lastCullZ=z;lastCullDetail=vegetationDetail;lastCullDeck=deck;
       // Tiny labels remain well inside the approach distance and all
       // watchtower panoramas. Cull distant signs and maps as whole groups.
@@ -595,7 +621,10 @@ export function buildValley(scene, mobile = false,alphaToCoverage=true) {
         const dz = Math.max(0, Math.abs(mesh.position.z - z) - 48);
         const distance = dx * dx + dz * dz;
         mesh.visible = z < 400 && distance < range * range;
-        const nextIndex=distance > 42 * 42 ? coarse : full;
+        if(!mesh.visible)continue;
+        const mask=terrainMask(x-mesh.position.x,z-mesh.position.z,mesh.userData.tileMask);
+        mesh.userData.tileMask=mask;
+        const nextIndex=patchTopology(mask,full);
         if(mesh.geometry.index!==nextIndex)mesh.geometry.setIndex(nextIndex);
       }
       for (const mesh of chunks) {

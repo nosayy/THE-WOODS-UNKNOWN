@@ -7,7 +7,7 @@ import {portalShoulderPoint} from './scenic-terrain.js';
 
 export function strataMaterial(kind='cave',options={}){
  const tint=kind==='mine'?0xcac0a8:kind==='sediment'?0x99978c:0xbcbeb8;
- return applyMatteHighlights(new T.MeshStandardMaterial({...scannedStrataTextures(),color:tint,roughness:1,normalScale:new T.Vector2(.90,.90),...options}));
+ return applyMatteHighlights(new T.MeshStandardMaterial({...scannedStrataTextures(),color:tint,roughness:kind==="cave"?.87:.96,normalScale:new T.Vector2(.99,.99),...options}));
 }
 function surface(rows,columns,point,texturePoint,tint){
  const p=[],uv=[],colors=[],indices=[];

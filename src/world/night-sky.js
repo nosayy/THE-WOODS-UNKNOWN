@@ -26,9 +26,10 @@ export function createNightSky(scene){
     vec2 uv=vec2(atan(dir.z,dir.x)/6.2831853+.5+offset,asin(clamp(dir.y,-1.0,1.0))/3.14159265+.5);
     float cloud=texture2D(cloudMap,uv).r;
     if(detail>1.5)cloud=cloud*.77+texture2D(cloudMap,uv*vec2(1.7,1.25)+vec2(.13,-offset*.6)).r*.23;
-    float density=smoothstep(.37,.69,cloud)*smoothstep(.035,.19,h)*cloudOpacity;
+    float density=smoothstep(.34,.68,cloud)*smoothstep(.015,.16,h)*min(1.,cloudOpacity*1.66);
+    c+=vec3(.012,.022,.038)*smoothstep(.0,.11,h)*(1.-smoothstep(.12,.59,h))*(.8+.2*glow);
     // Layering and a directional rim distinguish rain bands from plain gray.
-    vec3 silver=cloudColor*(.46+.76*glow);
+    vec3 silver=cloudColor*(.32+1.16*glow);
     c=mix(c,silver,density);
     gl_FragColor=vec4(c,1.0);
     #include <colorspace_fragment>

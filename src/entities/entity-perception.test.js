@@ -83,3 +83,14 @@ test('fresh steps after losing sight are real new evidence, not ignored forever'
  assert.deepEqual(r.lastKnownPosition,{x:4,z:5});
  assert.deepEqual(r.memoryOrigin,{x:0,z:0});
 });
+test("an impact dominates simultaneous footsteps, and cover blocks torch evidence",()=>{
+ const p=createEntityPerception({updateInterval:.05});
+ const facts={entity:{x:1,z:0,facingX:0,facingZ:1},player:{x:1,z:5},flashlightOnTarget:true,lineOfSight:()=>false};
+ p.emitNoise({x:1,z:1,loudness:.2,kind:"footstep"});
+ p.emitNoise({x:-2,z:5,loudness:1.2,kind:"impact"});
+ assert.equal(p.update(.06,facts).lastKnownSource,"impact");
+ assert.equal(p.update(.06,facts).heardNoise,false);
+ p.emitNoise({x:2,z:2,loudness:.2,kind:"footstep"});
+ const frame=p.update(.06,facts);
+ assert.equal(frame.flashlightDetected,false);assert.equal(frame.lastKnownSource,"impact");
+});

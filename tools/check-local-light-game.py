@@ -35,6 +35,23 @@ with sync_playwright() as pw:
  for mode in (['fast'] if audit else ['legacy','fast']):
   p=b.new_page(viewport={'width':640,'height':360},has_touch=True,is_mobile=True,device_scale_factor=3)
   p.add_init_script('let seed=12345678;Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);')
+  if '--trace-gl' in sys.argv:
+   p.on('console',lambda m:errors.append(m.text[:950]) if 'GL: ' in m.text or 'WebGL: INVALID' in m.text else None)
+   p.add_init_script('''{
+  const P=WebGL2RenderingContext.prototype;
+  const get=P.getError;
+  for(const name of ["texImage2D","texSubImage2D","compressedTexImage2D","compressedTexSubImage2D","texStorage2D","bufferSubData","texParameteri","generateMipmap","renderbufferStorage","vertexAttribPointer","copyTexSubImage2D","viewport","pixelStorei"]){
+    let original=P[name];
+    P[name]=function(...args){
+      let prior=get.call(this);
+      if(prior)console.warn("GL: prior",prior,name);
+      let result=original.apply(this,args);
+      let code=get.call(this);
+      if(code)console.warn("GL: during",code,name,args.map(v=>v?.width||String(v).slice(0,16)).join(' '),new Error().stack);
+      return result;
+    };
+  }
+  }''')
   p.on('pageerror',lambda e: errors.append(str(e)))
   p.on('console',lambda m:errors.append(m.text) if m.type=='error' and 'THREE' in m.text else None)
   def serve(r):
@@ -51,7 +68,7 @@ with sync_playwright() as pw:
      s=s.replace('import {mergeStaticProps} from "./world/static-prop-batch.js";','const mergeStaticProps=()=>0;')
     return r.fulfill(body=s+'\n'+helper,content_type='application/javascript')
    return r.fulfill(path=f,headers={'Access-Control-Allow-Origin':'*'})
-  p.route('**/*',serve);p.goto('http://localhost/?debug=perf&aa=sharp&fps=60',wait_until='domcontentloaded',timeout=120000)
+  p.route('**/*',serve);p.goto('http://localhost/?debug=perf&aa=sharp&fps=60',wait_until='domcontentloaded',timeout=240000)
   p.wait_for_function('typeof lightTest==="function"&&!document.querySelector("#enter-button").disabled',timeout=120000)
   rows=p.evaluate('lightTest()')
   for r in rows:

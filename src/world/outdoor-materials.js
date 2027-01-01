@@ -63,7 +63,7 @@ export function createTerrainMaterial(rainVisual=null){
   const material=new T.MeshStandardMaterial({map:soil,normalMap:placeholder,vertexColors:true,color:0xd7d8cb,roughness:.96});
   const ready={value:0},trailMap={value:trail},trailDetail={value:placeholder},litterMap={value:soil};
   const strata=scannedStrataTextures(),strataMap={value:strata.map},strataNormal={value:strata.normalMap};
-  material.name='woods-ground-photogrammetry';material.customProgramCacheKey=()=> 'woods-ground-strata-v23'+(rainVisual?'-rain-v2':'');
+  material.name='woods-ground-photogrammetry';material.customProgramCacheKey=()=> 'woods-ground-strata-v24'+(rainVisual?'-rain-v2':'');
   Promise.all([loadTerrainScan('soil'),loadTerrainScan('trail')]).then(([a,b])=>{
     material.map=a.color;material.normalMap=a.detail;trailMap.value=b.color;trailDetail.value=b.detail;
     ready.value=1;material.needsUpdate=true;
@@ -86,7 +86,8 @@ export function createTerrainMaterial(rainVisual=null){
         pathDetail=texture2D(outdoorTrailDetail,vMapUv);
       }
       float edgeVariation=outdoorScanReady>.5?(soilDetail.a-.75)*.22:(soilSample.a-.5)*.18;
-      float pathBlend=clamp(trailWeight+edgeVariation*4.0*trailWeight*(1.0-trailWeight),0.0,1.0);
+      float brokenEdge=(.48-soilDetail.b)*.38+edgeVariation*1.9;
+      float pathBlend=smoothstep(.04,.94,trailWeight+brokenEdge*4.0*trailWeight*(1.0-trailWeight));
       // Ground is a succession of decomposing litter, mineral soil and
       // exposed rock. A broad non-repeating field is broken at leaf/stone scale.
       float leafEdge=clamp(vOutdoorBiome.x+(.50-soilDetail.a)*.38,0.,1.);
@@ -109,7 +110,14 @@ export function createTerrainMaterial(rainVisual=null){
       // Albedo breakup uses existing forest-height and large biome fields.
       float moss=smoothstep(.22,.86,vOutdoorBiome.x+.56*(litter.a-.45));
       forestColour*=mix(vec3(.84,.90,.91),vec3(.49,.81,.62),moss);
-      forestColour*=.76+.55*litter.a;
+      forestColour*=.84+.60*litter.a;
+      // Use the two scanned surfaces out of phase to reveal wet packed
+      // tracks and rust-coloured leaf veins without another texture read.
+      float loam=smoothstep(.20,.84,litter.a*.52+.48*soilDetail.a);
+      forestColour*=mix(vec3(.48,.60,.59),vec3(1.32,1.15,.88),loam);
+      float leafSpeck=smoothstep(.32,.68,litter.r*1.42+soilDetail.r*.36);
+      trailSample.rgb*=mix(vec3(.66,.69,.68),vec3(1.40,1.23,.94),loam);
+      trailSample.rgb=mix(trailSample.rgb,litter.rgb*vec3(1.34,.88,.40),leafSpeck*.38);
       trailSample.rgb*=mix(vec3(.74,.80,.85),vec3(1.09,1.04,.98),vOutdoorBiome.z);
       forestColour=mix(forestColour,strata.rgb*vec3(.83,.86,.82),exposedRock);
       vec4 outdoorSample=mix(vec4(forestColour,soilSample.a),trailSample,pathBlend);
@@ -118,10 +126,10 @@ export function createTerrainMaterial(rainVisual=null){
       diffuseColor.rgb*=outdoorSample.rgb;
     `).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
       if(outdoorScanReady>.5)roughnessFactor=clamp(outdoorDetail.b,.58,.98);
-      roughnessFactor=mix(roughnessFactor,.73,clamp(vOutdoorLayers.y,0.0,1.0));
+      roughnessFactor=mix(roughnessFactor,.59,clamp(vOutdoorLayers.y,0.0,1.0));
     `).replace('#include <normal_fragment_maps>',`
       if(outdoorScanReady>.5){
-        vec2 scannedXY=(outdoorDetail.rg*2.0-1.0)*.70;
+        vec2 scannedXY=(outdoorDetail.rg*2.0-1.0)*.96;
         normal=normalize(tbn*vec3(scannedXY,sqrt(max(.05,1.0-dot(scannedXY,scannedXY)))));
       }else{
         vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);

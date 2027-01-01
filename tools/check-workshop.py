@@ -24,9 +24,40 @@ with sync_playwright() as pw:
  p.route('**/*',serve)
  if "--seed-only" in sys.argv:
   p.add_init_script("""const random=crypto.getRandomValues.bind(crypto);crypto.getRandomValues=a=>{if(a instanceof Uint32Array&&a.length===1){a[0]=4;return a;}return random(a);};""")
- p.goto('http://localhost/')
+ p.goto('http://localhost/?debug=entity' if '--lab24' in sys.argv else 'http://localhost/')
  p.wait_for_function('typeof window.workshopPlace==="function"',timeout=120000)
+ p.wait_for_function('!document.querySelector("#enter-button").disabled',timeout=120000)
  p.locator('#enter-button').tap()
+ if "--lab24" in sys.argv:
+  p.wait_for_function('document.body.classList.contains("is-touch-playing")')
+  for title in ['Páska 01 · hodiť na veko','Dielňa · skúška závory']:
+   p.get_by_role('button',name='DEBUG',exact=True).tap()
+   p.get_by_role('button',name=title,exact=True).tap()
+   assert p.get_by_role('button',name='DEBUG',exact=True).is_visible()
+   if title.startswith('Páska'):p.locator('#stone-button').tap()
+   facts=p.evaluate('lab24Result',title.startswith('Páska'));print(title,facts,flush=True)
+   if title.startswith('Páska'):assert facts['ring']>0 and facts['spent']==1
+   else:assert facts['warning'] and not facts['closed']
+  assert not errors,errors
+  b.close();sys.exit(0)
+ if "--reels" in sys.argv:
+  for round in range(2):
+   for i in [3,0,2,1]:
+    row=p.evaluate("reelCheck",i);print(row,flush=True)
+    assert row['id'] and row['visible'] and row['sideB']==bool(round)
+    p.locator('#interaction-button').tap()
+    assert p.locator('#journal-overlay').is_visible()
+    p.locator('#journal-close-button').tap()
+    assert not p.evaluate('workshopFacts().notebook')
+   if round==0:p.evaluate('reelReturn()')
+  result=p.evaluate('reelThrow()');print(result,flush=True)
+  assert result.get('started',0)>2 and result['tail']==0 and result['spent']==1 and result['queued']==1 and result['final']==2 and not errors,errors
+  b.close();sys.exit(0)
+ if "--latch" in sys.argv:
+  assert p.evaluate("refugePatrol()")==dict(waiting=True,route=None,phase="listening")
+  frames=p.evaluate("testLatch()");print(frames,flush=True)
+  assert all(f["warning"] and f["closed"] for f in frames[1:3]) and not frames[-1]["closed"] and frames[-1]["bar"]<.1 and not errors,errors
+  b.close();sys.exit(0)
  def use(name,enabled=True,exact=False):
   id=name if exact else prefix+name
   at=p.evaluate('workshopPlace',{'id':id,'enabled':enabled})

@@ -1,3 +1,4 @@
+import {woodlandPatch,seedAt} from './woodland-data.js';
 import {retainPlantOrder,syncInstanceSlots,queueInstanceUpload} from "./instance-slots.js";
 import * as T from 'three';
 import {understoryCell,UNDERSTORY_STEP,UNDERSTORY_RANGE,UNDERSTORY_GUARD} from './understory-data.js';
@@ -56,11 +57,12 @@ function patchGeometry(kind){
  }else if(kind==='sapling'){
   // Juvenile spruce profiled with needle boughs from actual source texture.
   // Three uneven radial whorls, narrower at the tip, extending from trunk.
-  // Actual source juvenile crown silhouette on crossing planes supports
+  // Use three-dimensional boughs and a small core instead of full-height cards.
+  // The compact juvenile silhouette supports
   // mid-distance coherence; the surrounding angled needles give it depth.
   // Never rely on a billboard alone for the foreground sapling.
   for(let axis=0;axis<2;axis++){
-   const a=axis*Math.PI*.5,dx=Math.sin(a),dz=Math.cos(a),r=.40;
+   const a=axis*Math.PI*.5,dx=Math.sin(a),dz=Math.cos(a),r=.255;
    const q=[[-dx*r,0,-dz*r],[dx*r,0,dz*r],[dx*r,1.10,dz*r],[-dx*r,1.10,-dz*r]];
    const tex=[[6/2048,6/1024],[506/2048,6/1024],[506/2048,506/1024],[6/2048,506/1024]];
    for(const j of [0,1,2,0,2,3]){p.push(...q[j]);uv.push(...tex[j]);}
@@ -89,15 +91,17 @@ export function createUnderstory(scene,env){
  // Deterministic near-trunk colonies tie vegetation into the mature stands;
  // placements obey original geometry/trail/water restrictions. Render only.
  for(const t of env.mounts||[]){
-  if(t.dead||Math.sin(t.x*5.31+t.z*8.01)<.52)continue;
+  if(t.dead)continue;
+  const patch=woodlandPatch(t.x,t.z,t.y,env.shore(t.x,t.z),env.shade(t.x,t.z));
+  if(!patch.cohort)continue;
   const yaw=t.x*7.7+t.z,r=.85+t.h*.10;
-  for(let k=0;k<2;k++){
-   const a=yaw+k*2.1, x=t.x+Math.sin(a)*r,z=t.z+Math.cos(a)*r;
-   const kind=k===0?'shrub':'fern';
+  for(let k=0;k<(patch.wet>.4?4:2);k++){
+   const a=yaw+k*2.1,dr=r*(.76+.44*seedAt(t.x,t.z,40+k)),x=t.x+Math.sin(a)*dr,z=t.z+Math.cos(a)*dr;
+   const kind=k===0||k===3?'sapling':k===1?'shrub':'fern';
    if(env.trail(x,z)<3.7||!env.allowed(x,z,kind))continue;
    const key=Math.floor(x/step)+':'+Math.floor(z/step);
    if(!roots.has(key))roots.set(key,[]);
-   roots.get(key).push({x,z,y:env.height(x,z),kind,scale:(k===0?1.55:1.75)*(.9+.16*Math.cos(yaw)**2),yaw:a,tint:.8+.15*Math.sin(yaw)**2,dark:t.dark});
+   roots.get(key).push({x,z,y:env.height(x,z),kind,scale:(kind==='sapling'?2.15+1.62*patch.wet:1.58)*(.83+.29*Math.cos(a)**2),yaw:a,tint:.8+.15*Math.sin(yaw)**2,dark:t.dark});
   }
  }
  function cell(i,j){

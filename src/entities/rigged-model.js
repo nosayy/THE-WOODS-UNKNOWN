@@ -65,7 +65,13 @@ export function createRiggedModelController({
       return true;
     }
 
+    // Transfer the normalized stance cycle only between forward gaits.
+    const forward=n=>n==="Walk"||n==="Run"||n==="Crawl";
+    const source=previous?.getClip?.()?.duration, target=next.getClip?.()?.duration;
+    const phase=forward(activeName)&&forward(name)&&source>0&&target>0&&Number.isFinite(previous.time)
+      ? (previous.time%source)/source : 0;
     next.reset();
+    if(phase>0)next.time=phase*target;
     if (typeof next.setEffectiveTimeScale === "function") {
       next.setEffectiveTimeScale(Number.isFinite(options.timeScale) ? options.timeScale : 1);
     }
