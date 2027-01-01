@@ -13,7 +13,7 @@ helper="""
 window.controlsFacts=()=>({
   playing:touchPlaying,settings:{...controlSettings},pos:camera.position.toArray(),yaw:camera.rotation.y,
   move:[joystickX,joystickY],sprint:touchSprint.active,crouch:crouching,torch:flashlightOn,
-  jump:touchJump.active
+  jump:touchJump.active,grounded:isGrounded
 });
 window.layoutControls=()=>controlSettingsController.layout();
 window.padFrame=(count=1)=>{for(let i=0;i<count;i++){updateGamepad(1/60);updateMovement(1/60);}return controlsFacts();};
@@ -80,7 +80,7 @@ with sync_playwright() as pw:
     tap('#menu-settings-button')
     page.locator('#interface-language').select_option('en')
     assert page.locator('#main-menu-dialog-title').inner_text()=='SETTINGS'
-    assert page.locator('label[for="graphics-quality"]').inner_text()=='3D SCENE RESOLUTION'
+    assert page.locator('label[for="graphics-quality"]').inner_text()=='GRAPHICS QUALITY'
     assert page.locator('#enter-button').inner_text().strip().startswith('NEW GAME')
     # Preserve the selected locale across a true reload.
     page.reload(wait_until='domcontentloaded')
@@ -90,7 +90,7 @@ with sync_playwright() as pw:
     assert page.locator('#interface-language').input_value()=='en'
     page.locator('#interface-language').select_option('sk')
     assert page.locator('#main-menu-dialog-title').inner_text()=='NASTAVENIA'
-    assert page.locator('label[for="graphics-quality"]').inner_text()=='ROZLÍŠENIE 3D SCÉNY'
+    assert page.locator('label[for="graphics-quality"]').inner_text()=='GRAFICKÁ KVALITA'
     custom_settings()
     settings=page.evaluate('controlsFacts().settings')
     assert settings['leftHanded'] and settings['touchScale']==1.2 and settings['touchOpacity']==.65 and settings['sprintMode']=='toggle' and settings['crouchMode']=='hold'
@@ -156,6 +156,32 @@ with sync_playwright() as pw:
     tap('#resume-button')
     assert_layout(False)
     assert page.evaluate('controlsFacts().settings.touchScale')==1
+    # Two thumbs: steer by dragging the held sprint, including a slow
+    # gesture. A small accidental motion must not rotate the camera.
+    x,y,j=center('#joystick');sx,sy,_=center('#sprint-button')
+    p1=point(x,y-j['width']*.33,8)
+    start=page.evaluate('controlsFacts()')
+    send('touchStart',[p1,point(sx,sy,9)])
+    send('touchMove',[p1,point(sx-4,sy,9)])
+    assert page.evaluate('controlsFacts().yaw')==start['yaw']
+    send('touchMove',[p1,point(sx-35,sy-24,9)])
+    turned=page.evaluate('stepControls(8)')
+    assert turned['sprint'] and turned['yaw']!=start['yaw'] and turned['pos']!=start['pos'],turned
+    send('touchCancel',[])
+    assert page.evaluate('!controlsFacts().sprint && controlsFacts().move.every(n=>n===0)')
+    assert not errors,errors
+    # A complete tap between simulation frames must still jump once.
+    tap('#jump-button')
+    assert not page.evaluate('stepControls(1).grounded')
+    assert page.evaluate('stepControls(65).grounded')
+    jx,jy,_=center('#jump-button')
+    send('touchStart',[point(jx,jy,10)])
+    assert not page.evaluate('stepControls(1).grounded')
+    assert page.evaluate('stepControls(65).grounded')
+    send('touchEnd',[])
+    send('touchStart',[point(jx,jy,11)])
+    send('touchCancel',[])
+    assert page.evaluate('stepControls(1).grounded')
     assert not errors,errors
     print('Touch UX: persisted left layout, 3 viewport layouts, 4 concurrent touch owners, toggle sprint/pause reset, hold crouch, context and reset passed.',flush=True)
     context.close()

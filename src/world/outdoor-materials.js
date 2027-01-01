@@ -63,7 +63,7 @@ export function createTerrainMaterial(rainVisual=null){
   const material=new T.MeshStandardMaterial({map:soil,normalMap:placeholder,vertexColors:true,color:0xd7d8cb,roughness:.96});
   const ready={value:0},trailMap={value:trail},trailDetail={value:placeholder},litterMap={value:soil};
   const strata=scannedStrataTextures(),strataMap={value:strata.map},strataNormal={value:strata.normalMap};
-  material.name='woods-ground-photogrammetry';material.customProgramCacheKey=()=> 'woods-ground-strata-v22'+(rainVisual?'-rain-v2':'');
+  material.name='woods-ground-photogrammetry';material.customProgramCacheKey=()=> 'woods-ground-strata-v23'+(rainVisual?'-rain-v2':'');
   Promise.all([loadTerrainScan('soil'),loadTerrainScan('trail')]).then(([a,b])=>{
     material.map=a.color;material.normalMap=a.detail;trailMap.value=b.color;trailDetail.value=b.detail;
     ready.value=1;material.needsUpdate=true;
@@ -93,10 +93,24 @@ export function createTerrainMaterial(rainVisual=null){
       float exposedRock=clamp(vOutdoorBiome.y*1.24,0.,.86)*(1.-pathBlend);
       vec2 litterUV=vScenicWorld*.58+vec2(.31,.77);
       vec4 litter=texture2D(outdoorLitterMap,litterUV);
-      vec4 strata=texture2D(outdoorStrataMap,vScenicWorld*.42);
-      vec2 rockXY=texture2D(outdoorStrataNormal,vScenicWorld*.42).rg;
+      // Flat forest paths have exactly zero rock weight. Gradients are
+      // evaluated in uniform control flow, ahead of the optional fetches.
+      vec2 stoneUV=vScenicWorld*.42;
+      vec2 stoneDx=dFdx(stoneUV),stoneDy=dFdy(stoneUV);
+      vec4 strata=vec4(0.);
+      vec2 rockXY=soilDetail.rg;
+      if(exposedRock>0.0){
+        strata=textureGrad(outdoorStrataMap,stoneUV,stoneDx,stoneDy);
+        rockXY=textureGrad(outdoorStrataNormal,stoneUV,stoneDx,stoneDy).rg;
+      }
       vec3 forestColour=mix(soilSample.rgb,litter.rgb*vec3(1.05,.97,.86),leafEdge*.78);
       forestColour*=mix(vec3(.82,.93,.79),vec3(1.13,1.05,.93),vOutdoorBiome.z);
+      // Cooler, mossy hollows separated from warmer trampled shoulders.
+      // Albedo breakup uses existing forest-height and large biome fields.
+      float moss=smoothstep(.22,.86,vOutdoorBiome.x+.56*(litter.a-.45));
+      forestColour*=mix(vec3(.84,.90,.91),vec3(.49,.81,.62),moss);
+      forestColour*=.76+.55*litter.a;
+      trailSample.rgb*=mix(vec3(.74,.80,.85),vec3(1.09,1.04,.98),vOutdoorBiome.z);
       forestColour=mix(forestColour,strata.rgb*vec3(.83,.86,.82),exposedRock);
       vec4 outdoorSample=mix(vec4(forestColour,soilSample.a),trailSample,pathBlend);
       vec4 baseDetail=mix(soilDetail,vec4(rockXY,.88,.82),exposedRock);

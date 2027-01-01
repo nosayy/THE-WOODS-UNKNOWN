@@ -26,7 +26,8 @@ window.exposureProof=({distance,on})=>{
  importedEntity.updateRenderDetail(camera,entityGroup,flashlight);renderer.render(scene,camera);
  const after=renderer.domElement.toDataURL('image/png');
  const stateAfter={actor:entityGroup.position.toArray(),visible:entityGroup.visible,ai:entityAI.getSnapshot(),spot:flashlight.intensity,light:flashlight.visible,exposure:renderer.toneMappingExposure,maps:[skin.material.map?.uuid,skin.material.normalMap?.uuid,skin.material.roughnessMap?.uuid,skin.material.emissiveMap?.uuid]};
- return {distance,on,originalColor,tint:skin.material.color.toArray(),state,stateAfter,before,after,triangles:renderer.info.render.triangles};
+ const gain=renderer.properties.get(skin.material).uniforms.woodsActorBeamGain.value;
+ return {distance,on,gain,originalColor,tint:skin.material.color.toArray(),state,stateAfter,before,after,triangles:renderer.info.render.triangles};
 };'''
 def pixels(image,roi):
  vals=sorted(sum(p)/3 for p in image.crop(roi).getdata())
@@ -55,12 +56,17 @@ with sync_playwright() as pw:
    im=[]
    for key in ('before','after'):
     data=base64.b64decode(row.pop(key).split(',')[1]);(out/(name+'-'+key+'.png')).write_bytes(data);im.append(Image.open(BytesIO(data)).convert('RGB'))
+   # The r22 actor shader caps direct illumination. Original albedo and
+   # maps must be unchanged, even for a nearby source. The direct gain
+   # is mixed with .72 in GLSL, so a 15/255 absolute drop is not expected.
+   assert row['tint']==row['originalColor'],row
    if d==4 and on:
     before,after=[pixels(pic,(398,235,447,306)) for pic in im]
-    assert .40<row['tint'][0]<.65 and after['p95']<before['p95']-15 and after['bright']<before['bright']*.5,(row,before,after)
+    assert .50<=row['gain']<.65 and .85*before['p95']<after['p95']<.98*before['p95'],(row,before,after)
+    assert after['bright']==0,(row,before,after)
     row.update({'beforeHighlightROI':before,'afterHighlightROI':after})
    else:
-    assert row['tint']==row['originalColor'],row
+    assert row['gain']==1,row
     assert ImageChops.difference(*im).getbbox() is None, name
    print(name,row,flush=True)
  assert not err,err;b.close()

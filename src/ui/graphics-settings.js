@@ -1,4 +1,4 @@
-export const GRAPHICS_RUNTIME_REVISION="22.8";
+export const GRAPHICS_RUNTIME_REVISION="23.0";
 const LEVELS=Object.freeze({low:.85,balanced:1.2,high:1.6});
 const ART=Object.freeze({
  low:Object.freeze({weatherDetail:0,vegetationDetail:0,localLights:4,textureAnisotropy:1,contactShadows:false}),
@@ -75,10 +75,11 @@ export function mobileRenderBudget(profile,level,mobile,{sharp=false,frameCap=0}
   reflectionDetail:emergency?Math.min(1,profile.weatherDetail):profile.weatherDetail
  };
 }
-export function attachGraphicsSettings(renderer,mobile,{sharp=false,frameCap=0}={}){
+export function attachGraphicsSettings(renderer,mobile,{sharp=false,frameCap=0,previewHigh=false}={}){
  const quality=document.querySelector('#graphics-quality'),brightness=document.querySelector('#graphics-brightness'),output=document.querySelector('#graphics-brightness-value');
  let saved={};try{saved=JSON.parse(localStorage.getItem('woods-graphics-v1')??'{}')??{};}catch{}
- let settings=graphicsProfile(saved,window.devicePixelRatio,mobile);
+ // Preview links start High without rewriting the existing saved choice.
+ let settings=graphicsProfile(previewHigh?{...saved,quality:"high"}:saved,window.devicePixelRatio,mobile);
  const adaptive=createAdaptiveResolution(settings,mobile,{sharp,frameCap});
  let frameTimestamp=null;
  const apply=(persist=false)=>{

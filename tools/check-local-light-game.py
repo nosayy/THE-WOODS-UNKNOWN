@@ -4,6 +4,7 @@ from urllib.parse import urlparse
 import sys,json,base64,io
 from PIL import Image,ImageChops,ImageStat
 from playwright.sync_api import sync_playwright
+audit="--audit" in sys.argv
 repo=Path.cwd()
 three,chrome,out=map(lambda p:Path(p).resolve(),sys.argv[1:4]);out.mkdir(parents=True,exist_ok=True)
 helper=r'''
@@ -22,10 +23,16 @@ window.lightTest=()=>{
  return rows;
 };
 '''
+# Run this same script from each checkout for a fixed 13-view cross-build comparison.
+if audit:
+ helper=helper.replace("['spawn',", """['bank',124,159.15,136,159.15,-1],
+ ['river',bridges[0].x,bridges[0].z,bridges[0].x-4,bridges[0].z-7,-.8],
+ ['deep',216,34,220,22,-1],['trail',-.5,3,-2,-7,-2.5],
+ ['door',village.x-.32,village.z+4.4,village.x-.1,village.z,0],['spawn',""")
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path=str(chrome),args=['--no-sandbox','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--autoplay-policy=no-user-gesture-required'])
  errors=[];results={}
- for mode in ['legacy','fast']:
+ for mode in (['fast'] if audit else ['legacy','fast']):
   p=b.new_page(viewport={'width':640,'height':360},has_touch=True,is_mobile=True,device_scale_factor=3)
   p.add_init_script('let seed=12345678;Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);')
   p.on('pageerror',lambda e: errors.append(str(e)))
@@ -52,6 +59,13 @@ with sync_playwright() as pw:
    assert r['fast']==(mode=='fast') and r['glError']==0,r
    if mode=='fast':assert r['batches']['cabin']>=14 and r['batches']['bunker']>=12,r
   results[mode]=rows;p.close()
+ if audit:
+  assert not errors,errors
+  assert len(results['fast'])==13
+  (out/'views.json').write_text(json.dumps(results,indent=2))
+  print(json.dumps(results),flush=True)
+  b.close()
+  sys.exit(0)
  compare=[]
  for a,c in zip(results['legacy'],results['fast']):
   i=a['id'];assert i==c['id']
